@@ -13,15 +13,23 @@
       "gainDb": 5.5
     },
     {
-      "cue": "md_frost_blast",
-      "kit": "md",
-      "name": "BF_FrostNip_Cast",
-      "chosen": "2026-11-25",
-      "plays_when": "Frost Nip (blue tier 1) is cast. Take B, blast: a cold rush into a clashing ice strike and crackle.",
+      "cue": "cast_blue_t1",
+      "kit": "mat",
+      "name": "BF_Blue_FrostNip_Cast",
+      "chosen": "2026-12-04",
+      "plays_when": "Frost Nip (blue tier 1) is cast. Take B, blast: a cold rush into a clashing ice strike and crackle. Colour version (material signature): heard by the user only in the shuffled row; not picked on its own.",
       "game_hook": "VfxConfig.EFFECTS.cast_blue_t1. It currently uses SFX.cast, which every cast shares, so it gets its own SFX entry when wired.",
-      "sha256": "323979a11932f889f1260dce87b9f0329e2e9265652e7f979a67171ccd5c5bbf",
-      "assetId": 102428306446346,
-      "gainDb": 5.5
+      "sha256": "0ba020296aa0661fb48cbbfc0564cbcb5c4d2a8ebaa4d790d8db77683acfab2b",
+      "assetId": null,
+      "replaces": {
+        "name": "BF_FrostNip_Cast",
+        "lane": null,
+        "kit": "md",
+        "cue": "md_frost_blast",
+        "assetId": 102428306446346,
+        "sha256": "323979a11932f889f1260dce87b9f0329e2e9265652e7f979a67171ccd5c5bbf"
+      },
+      "lane": "colour"
     },
     {
       "cue": "md_burn_roar",
@@ -91,14 +99,22 @@
     },
     {
       "cue": "cast_red_t1",
-      "lane": "fire",
-      "kit": "b",
-      "name": "BF_Firebolt_Cast",
-      "chosen": "2026-11-28",
-      "plays_when": "Firebolt cast (red T1) (fire lane, take B).",
+      "lane": "colour",
+      "kit": "mat",
+      "name": "BF_Red_Firebolt_Cast",
+      "chosen": "2026-12-04",
+      "plays_when": "Firebolt cast (red T1) (fire lane, take B). Colour version (material signature): heard by the user only in the shuffled row; not picked on its own.",
       "game_hook": "VfxConfig.EFFECTS.cast_red_t1 (now SFX.cast, shared by every cast).",
-      "sha256": "ad7fd9f3063a8334b4e77d3dc86c9dfc513b2d37a6466ed847a9603a30658b23",
-      "assetId": 109503955523747
+      "sha256": "403a3846b41b63e971f334bb298a1dae2b01c0c5b557ac827cf7cfcf6089abdb",
+      "assetId": null,
+      "replaces": {
+        "name": "BF_Firebolt_Cast",
+        "lane": "fire",
+        "kit": "b",
+        "cue": "cast_red_t1",
+        "assetId": 109503955523747,
+        "sha256": "ad7fd9f3063a8334b4e77d3dc86c9dfc513b2d37a6466ed847a9603a30658b23"
+      }
     },
     {
       "cue": "projectile_red_t1",
@@ -124,14 +140,22 @@
     },
     {
       "cue": "cast_red_t2",
-      "lane": "fire",
-      "kit": "c",
-      "name": "BF_Fireball_Cast",
-      "chosen": "2026-11-28",
-      "plays_when": "Fireball cast (red T2) (fire lane, take C).",
+      "lane": "colour",
+      "kit": "mat",
+      "name": "BF_Red_Fireball_Cast",
+      "chosen": "2026-12-04",
+      "plays_when": "Fireball cast (red T2) (fire lane, take C). Colour version (material signature): heard by the user only in the shuffled row; not picked on its own.",
       "game_hook": "VfxConfig.EFFECTS.cast_red_t2.",
-      "sha256": "cfa982924cb920ed21a481b4dd8f1ea2038f6d3a07fa0f05c83f0716ce3f13f8",
-      "assetId": 118669505670359
+      "sha256": "9bceafb657fee54431df2bb7bb54920c0cbf65055695103a6a55ed81ea75caee",
+      "assetId": null,
+      "replaces": {
+        "name": "BF_Fireball_Cast",
+        "lane": "fire",
+        "kit": "c",
+        "cue": "cast_red_t2",
+        "assetId": 118669505670359,
+        "sha256": "cfa982924cb920ed21a481b4dd8f1ea2038f6d3a07fa0f05c83f0716ce3f13f8"
+      }
     },
     {
       "cue": "projectile_red_t2",
@@ -146,14 +170,22 @@
     },
     {
       "cue": "cast_red_t3",
-      "lane": "fire",
-      "kit": "b",
-      "name": "BF_Inferno_Cast",
-      "chosen": "2026-11-28",
-      "plays_when": "Inferno cast (red T3) (fire lane, take B).",
+      "lane": "colour",
+      "kit": "mat",
+      "name": "BF_Red_Inferno_Cast",
+      "chosen": "2026-12-04",
+      "plays_when": "Inferno cast (red T3) (fire lane, take B). Colour version (material signature): heard by the user only in the shuffled row; not picked on its own.",
       "game_hook": "VfxConfig.EFFECTS.cast_red_t3. Take B peaks about 0.1 s after it starts (a rush, then the burst); check it against the cast visual when wired.",
-      "sha256": "3c679eb74f9a9fa7deb07acdbe1d4757ba800f51291d560391b251c388c92227",
-      "assetId": 123580349414988
+      "sha256": "f7e7d27bd977a87c1c071a2e868cbf9b451dc09d116411227f392f4d17ec158d",
+      "assetId": null,
+      "replaces": {
+        "name": "BF_Inferno_Cast",
+        "lane": "fire",
+        "kit": "b",
+        "cue": "cast_red_t3",
+        "assetId": 123580349414988,
+        "sha256": "3c679eb74f9a9fa7deb07acdbe1d4757ba800f51291d560391b251c388c92227"
+      }
     },
     {
       "cue": "impact_damage_t3",
@@ -234,14 +266,22 @@
     },
     {
       "cue": "cast_blue_t2",
-      "lane": "nature",
-      "kit": "a",
-      "name": "BF_Shield_Cast",
-      "chosen": "2026-11-28",
-      "plays_when": "Shield cast (blue T2) (nature lane, take A; the lane's pick, NOT yet heard by the user (user: 'make your best recommendation, i want to hear the sounds in game first'; revised after the director's review, still unheard).",
+      "lane": "colour",
+      "kit": "mat",
+      "name": "BF_Blue_Shield_Cast",
+      "chosen": "2026-12-04",
+      "plays_when": "Shield cast (blue T2) (nature lane, take A; the lane's pick, NOT yet heard by the user (user: 'make your best recommendation, i want to hear the sounds in game first'; revised after the director's review, still unheard). Colour version (material signature): heard by the user only in the shuffled row; not picked on its own.",
       "game_hook": "VfxConfig.EFFECTS.cast_blue_t2.",
-      "sha256": "7ed2c0f2bfc98bf714abbc97d22221baa1c6c092298e21504430db023a3e051d",
-      "assetId": 83510420002099
+      "sha256": "d19e9ece159678fa6296b8ecc56e28cb27907eb45bfe4f2091da7ea21c403c99",
+      "assetId": null,
+      "replaces": {
+        "name": "BF_Shield_Cast",
+        "lane": "nature",
+        "kit": "a",
+        "cue": "cast_blue_t2",
+        "assetId": 83510420002099,
+        "sha256": "7ed2c0f2bfc98bf714abbc97d22221baa1c6c092298e21504430db023a3e051d"
+      }
     },
     {
       "cue": "impact_shield",
@@ -289,25 +329,41 @@
     },
     {
       "cue": "cast_blue_t3",
-      "lane": "nature",
-      "kit": "a",
-      "name": "BF_Stasis_Cast",
-      "chosen": "2026-11-28",
-      "plays_when": "Stasis cast (blue T3) (nature lane, take A; the lane's pick, NOT yet heard by the user (user: 'make your best recommendation, i want to hear the sounds in game first'; revised after the director's review, still unheard).",
+      "lane": "colour",
+      "kit": "mat",
+      "name": "BF_Blue_Stasis_Cast",
+      "chosen": "2026-12-04",
+      "plays_when": "Stasis cast (blue T3) (nature lane, take A; the lane's pick, NOT yet heard by the user (user: 'make your best recommendation, i want to hear the sounds in game first'; revised after the director's review, still unheard). Colour version (material signature): heard by the user only in the shuffled row; not picked on its own.",
       "game_hook": "VfxConfig.EFFECTS.cast_blue_t3.",
-      "sha256": "91dc1c6d6691c2370e396256610de6a0c5a9b388a9ab295e94d12d81f1983642",
-      "assetId": 112167167239780
+      "sha256": "f92381efd7664a2ca76317028972e584629e11ee6a71fa772ddb177897327501",
+      "assetId": null,
+      "replaces": {
+        "name": "BF_Stasis_Cast",
+        "lane": "nature",
+        "kit": "a",
+        "cue": "cast_blue_t3",
+        "assetId": 112167167239780,
+        "sha256": "91dc1c6d6691c2370e396256610de6a0c5a9b388a9ab295e94d12d81f1983642"
+      }
     },
     {
       "cue": "cast_green_t1",
-      "lane": "nature",
-      "kit": "a",
-      "name": "BF_Mend_Cast",
-      "chosen": "2026-11-28",
-      "plays_when": "Mend cast (green T1) (nature lane, take A; the lane's pick, NOT yet heard by the user (user: 'make your best recommendation, i want to hear the sounds in game first'; revised after the director's review, still unheard).",
+      "lane": "green",
+      "kit": "shimmer",
+      "name": "BF_Green_Mend_Cast",
+      "chosen": "2026-12-04",
+      "plays_when": "Mend cast (green T1) (nature lane, take A; the lane's pick, NOT yet heard by the user (user: 'make your best recommendation, i want to hear the sounds in game first'; revised after the director's review, still unheard). Colour version: the user picked 'bell + shimmer throughout' by ear, 2026-12-04.",
       "game_hook": "VfxConfig.EFFECTS.cast_green_t1.",
-      "sha256": "eae38825451aaabb4600be3b417a76458e2ec9a1953ad5b426b73f921e191d58",
-      "assetId": 90067404035305
+      "sha256": "8df3338380b63d858962f7f9e00db17870e6e3851f11e34799b2e2f96ad35f89",
+      "assetId": null,
+      "replaces": {
+        "name": "BF_Mend_Cast",
+        "lane": "nature",
+        "kit": "a",
+        "cue": "cast_green_t1",
+        "assetId": 90067404035305,
+        "sha256": "eae38825451aaabb4600be3b417a76458e2ec9a1953ad5b426b73f921e191d58"
+      }
     },
     {
       "cue": "impact_heal",
@@ -322,25 +378,41 @@
     },
     {
       "cue": "cast_green_t3",
-      "lane": "nature",
-      "kit": "a",
-      "name": "BF_Sanctuary_Cast",
-      "chosen": "2026-11-28",
-      "plays_when": "Sanctuary cast (green T3) (nature lane, take A; the lane's pick, NOT yet heard by the user (user: 'make your best recommendation, i want to hear the sounds in game first')).",
+      "lane": "green",
+      "kit": "shimmer",
+      "name": "BF_Green_Sanctuary_Cast",
+      "chosen": "2026-12-04",
+      "plays_when": "Sanctuary cast (green T3) (nature lane, take A; the lane's pick, NOT yet heard by the user (user: 'make your best recommendation, i want to hear the sounds in game first')). Colour version: the user picked 'bell + shimmer throughout' by ear, 2026-12-04.",
       "game_hook": "VfxConfig.EFFECTS.cast_green_t3.",
-      "sha256": "4e5044c4b5e371baade9e1378931ab4213314b1bb716233d7044a8171dcd08aa",
-      "assetId": 73035818632294
+      "sha256": "2a3450947abd2211b5a6615d74b10c22a716421f4a2b158304a0b732962f9ebb",
+      "assetId": null,
+      "replaces": {
+        "name": "BF_Sanctuary_Cast",
+        "lane": "nature",
+        "kit": "a",
+        "cue": "cast_green_t3",
+        "assetId": 73035818632294,
+        "sha256": "4e5044c4b5e371baade9e1378931ab4213314b1bb716233d7044a8171dcd08aa"
+      }
     },
     {
       "cue": "cast_green_t2",
-      "lane": "nature",
-      "kit": "b",
-      "name": "BF_StoneWall_Cast",
-      "chosen": "2026-11-28",
-      "plays_when": "Stone Wall cast (green T2) (nature lane, take B; picked by the user by ear).",
+      "lane": "green",
+      "kit": "shimmer",
+      "name": "BF_Green_StoneWall_Cast",
+      "chosen": "2026-12-04",
+      "plays_when": "Stone Wall cast (green T2) (nature lane, take B; picked by the user by ear). Colour version: the user picked 'bell + shimmer throughout' by ear, 2026-12-04.",
       "game_hook": "VfxConfig.EFFECTS.cast_green_t2.",
-      "sha256": "55c045f23ffaa1eb7c74206b56fc11ab74224a8fc5255cf9e72c4e5b2732926a",
-      "assetId": 135214410240580
+      "sha256": "bf3b84a79e1c711734041ca1f0771a050cd2c06d7f9222635fe6a44d62af055d",
+      "assetId": null,
+      "replaces": {
+        "name": "BF_StoneWall_Cast",
+        "lane": "nature",
+        "kit": "b",
+        "cue": "cast_green_t2",
+        "assetId": 135214410240580,
+        "sha256": "55c045f23ffaa1eb7c74206b56fc11ab74224a8fc5255cf9e72c4e5b2732926a"
+      }
     },
     {
       "cue": "wall_rise_rumble",

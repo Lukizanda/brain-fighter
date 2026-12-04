@@ -2330,3 +2330,7 @@ The user's first in-game listen found red, blue and green spells indistinguishab
 ## [2026-12-04] ingest | Green spells get bells
 
 The user asked for the green spells to be more distinct, with "a magical twinkle sound, like chimes or bells". `design/AudioDirection` records that as a rule replacing the director's unheard ruling that healing is physical; `design/audio-sfx-synthesis` records the green lab (`tools/sfx/cues/lane_green.py`, three bell takes with their measurements). Nothing is chosen, uploaded or changed in the game.
+
+## [2026-12-04] ingest | Green bell take picked; nine coloured casts packaged
+
+The user picked the green lab's `shimmer` take for all three green casts. `design/AudioDirection` and `design/audio-sfx-synthesis` record the pick and the packaging of nine replacement casts under colour names. `package.py` now leaves already-uploaded sounds out of the upload folder. Not yet uploaded; the game still plays the earlier casts.
