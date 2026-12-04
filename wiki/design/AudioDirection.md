@@ -48,7 +48,7 @@ These are decided. Each points at the chosen sound in `tools/sfx/chosen.json`.
 - **The boss's arrival is an approaching earthquake.** *From:* "none of they sound rumble-ly or bass-y, let's try something more like an approaching earth quake?"
 - **Eating is a crunch and a gulp.** *From:* "can i get a gulp an crunch sound?"
 - **Shields and wards are texture, not a hum.** Air pressed outward, a glassy surface forming, a faint shimmer while held. *Director's ruling in review (2026-11-28), not yet heard by the user:* the lane's first shield was a steady low tone, which is what "lawn mower" warned against.
-- **Healing is physical.** Rustle, a gust drawn into the body, a soft thump; any chime sits far underneath. *Director's ruling in review, same day, unheard:* it follows rule 5.
+- **Green spells twinkle (user, 2026-12-04).** *From:* "the green spell sounds need more work, can we try to make it more distinct? give it more of a magical twinkle sound, like chimes or bells". This overrules the director's ruling of 2026-11-28 that healing is physical with any chime far underneath, which the user had not heard. Green is support, so its bells sit on the key; attacks still never use a reward ingredient (rule 5). Which bell shape, and whether Stone Wall takes bells too, is open: `tools/sfx/cues/lane_green.py`.
 
 ## 4. Sparse beats clever
 

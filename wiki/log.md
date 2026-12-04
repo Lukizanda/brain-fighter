@@ -2326,3 +2326,7 @@ The user imported the 49 packaged sounds in Studio; the ids were read back throu
 ## [2026-11-28] ingest | Colour lab: spells of different colours sounded alike
 
 The user's first in-game listen found red, blue and green spells indistinguishable by ear, and measurement agreed (casts differ more within a colour than across). `design/audio-sfx-synthesis` § Colour lab records the cause, the four candidate fixes in `tools/sfx/cues/lane_colour.py` with their numbers, and the naming decision (colour in the file name). `design/build-plan` notes it under Phase 10. Nothing is chosen, uploaded or changed in the game; the user has not listened to the lab yet.
+
+## [2026-12-04] ingest | Green spells get bells
+
+The user asked for the green spells to be more distinct, with "a magical twinkle sound, like chimes or bells". `design/AudioDirection` records that as a rule replacing the director's unheard ruling that healing is physical; `design/audio-sfx-synthesis` records the green lab (`tools/sfx/cues/lane_green.py`, three bell takes with their measurements). Nothing is chosen, uploaded or changed in the game.
