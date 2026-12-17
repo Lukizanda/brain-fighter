@@ -2338,3 +2338,7 @@ The user picked the green lab's `shimmer` take for all three green casts. `desig
 ## [2026-12-17] ingest | Coloured hits built; twelve sounds packaged
 
 On the user's go-ahead to build with the director's recommendations, the colour signatures were carried onto the damage, freeze and heal hits (`tools/sfx/cues/lane_hits.py`). `design/audio-sfx-synthesis` records the build and its measurements; `design/AudioDirection` gained the colour rule in the user's words. Twelve files wait for upload; the game still plays the earlier sounds.
+
+## [2026-12-17] ingest | Colour-coded casts and hits are in the game
+
+Twelve sounds were uploaded through the Studio MCP at the user's choice and their ids swapped into `VfxConfig.SFX`. `design/audio-sfx-synthesis` records the upload route and the check; `systems/AudioSFX`, `design/build-plan` and `docs/agents/audio-sfx.md` were brought in line. Checked that each plays and loads on a client; not yet judged by ear.

@@ -17,7 +17,7 @@ Load this when a task creates, changes or reviews a sound effect. Getting a soun
 - **Hand-off to upload:**
   - Add the chosen sound to `tools/sfx/chosen.json`, with the game event it plays on and its hook in `VfxConfig`.
   - Run `package.py`. It puts named, linted files in `build/sfx/upload/` with an `UPLOAD.md` checklist.
-  - The user imports them in Studio by hand (decided 2026-11-25; a bulk import of 49 worked on 2026-11-28).
+  - Upload: ask the user first, every time. Either the user bulk-imports in Studio, or (user's choice on 2026-12-17) you upload through the Studio MCP: `open_cloud_invoke` `POST /assets/v1/assets`, body `{"request":{"assetType":"Audio","displayName":...,"creationContext":{"creator":{"userId":...}}}}`, the file as `fileContent`, scopes `asset:read` and `asset:write`. The user must first approve `build/sfx/upload` in Studio under Assistant Settings, MCP Permissions.
   - Read the ids yourself, no pasting needed: `open_cloud_invoke` `GET /cloud/v2/users/<userId>/inventory-items?filter=inventoryItemAssetTypes=AUDIO`, then `MarketplaceService:GetProductInfo(id)` for each name. A name Roblox's text filter rejects comes back as `#####`; match it by file length.
   - Check each loads in Studio with the local file's length, then write each id into `chosen.json` and onto its line in `VfxConfig.SFX`.
   - How sounds are wired (own effect entries, loops, timed sounds, the preloader) is [wiki/systems/AudioSFX.md](../../wiki/systems/AudioSFX.md).

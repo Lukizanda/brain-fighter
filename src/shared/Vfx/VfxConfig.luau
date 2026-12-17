@@ -301,7 +301,8 @@ local TRAIL_FADE = NumberSequence.new({
 -- SFX
 ----------------------------------------------------------------------
 -- Every sound here was synthesized for this game (tools/sfx; the theme is
--- wiki/design/AudioDirection.md) and uploaded 2026-11-28. One entry per
+-- wiki/design/AudioDirection.md) and uploaded 2026-11-28 (the nine casts and
+-- three hits that carry their spell's colour: 2026-12-17). One entry per
 -- uploaded file, named after it: `castFirebolt` is BF_Firebolt_Cast.
 -- tools/sfx/chosen.json maps each id back to the render it came from.
 --
@@ -316,26 +317,26 @@ local TRAIL_FADE = NumberSequence.new({
 -- buzzer in the HUD scripts, the status loops) reads its id from here.
 VfxConfig.SFX = {
 	-- Casts, one per spell.
-	castFirebolt  = "rbxassetid://109503955523747",
-	castFireball  = "rbxassetid://118669505670359",
-	castInferno   = "rbxassetid://123580349414988",
-	castFrostNip  = "rbxassetid://102428306446346",
-	castShield    = "rbxassetid://83510420002099",
-	castStasis    = "rbxassetid://112167167239780",
-	castMend      = "rbxassetid://90067404035305",
-	castStoneWall = "rbxassetid://135214410240580",
-	castSanctuary = "rbxassetid://73035818632294",
+	castFirebolt  = "rbxassetid://115330269043537",
+	castFireball  = "rbxassetid://101888215726738",
+	castInferno   = "rbxassetid://113880956097334",
+	castFrostNip  = "rbxassetid://95000335486037",
+	castShield    = "rbxassetid://71030331348752",
+	castStasis    = "rbxassetid://70522587992700",
+	castMend      = "rbxassetid://102922601567507",
+	castStoneWall = "rbxassetid://124081534546014",
+	castSanctuary = "rbxassetid://86802068066739",
 
 	-- Shots in flight (one-shot at launch; the sound rides the shot).
 	flightFirebolt = "rbxassetid://115859273363493",
 	flightFireball = "rbxassetid://86347100139772",
 
 	-- Impacts.
-	damageHit         = "rbxassetid://79413999314678",
+	damageHit         = "rbxassetid://86183258921142",
 	fireballExplosion = "rbxassetid://119657114308765",
 	infernoEruption   = "rbxassetid://86995873917114",
-	healHit           = "rbxassetid://96873793804242",
-	freezeHit         = "rbxassetid://99592342406656",
+	healHit           = "rbxassetid://85635063969308",
+	freezeHit         = "rbxassetid://140529085208725",
 	knockup           = "rbxassetid://91088698801249",
 	projectileDeath   = "rbxassetid://96481499721792",
 
@@ -421,6 +422,11 @@ local SFX_JITTER = NumberRange.new(0.97, 1.03)
 local ARENA_EMITTER_SIZE = 120
 local ARENA_ROLLOFF_MAX_DISTANCE = 400
 
+-- The Shield and Stasis cast files average about 5 dB under the other
+-- casts: the sharp glass tick that opens them sets their peak, and files
+-- are levelled by peak. This makes up the difference at play time.
+local QUIET_CAST_VOLUME_SCALE = 1.7
+
 -- Tier-keyed emitter knobs. Pattern: T1 small/narrow → T3 wide/dense.
 -- One shared profile per tier so red/green/blue cast bursts feel uniform
 -- in *intensity* (the spell tier) and only differ in *hue* (the color).
@@ -458,7 +464,7 @@ local TIER_PROFILES = {
 	[4] = { template = "BurstMedium", emitCount = 36, lifetime = NumberRange.new(0.35, 0.60), sizePeak = 0.90, speed = NumberRange.new(12, 20),  spreadDeg = 45, totalSec = 0.65, soundVol = 1.0 },
 }
 
-local function castEntry(palette: ColorPalette, tier: number, soundId: string): EffectSpec
+local function castEntry(palette: ColorPalette, tier: number, soundId: string, volumeScale: number?): EffectSpec
 	local p = TIER_PROFILES[tier]
 	return {
 		emitters = {
@@ -470,7 +476,7 @@ local function castEntry(palette: ColorPalette, tier: number, soundId: string): 
 				spreadDeg = p.spreadDeg,
 			}),
 		},
-		sound            = { soundId = soundId, volume = p.soundVol },
+		sound            = { soundId = soundId, volume = p.soundVol * (volumeScale or 1) },
 		totalDurationSec = p.totalSec,
 		-- Was "casterStaffTip" until Phase 5.7 deleted the staff.
 		anchor           = "caster",
@@ -658,8 +664,8 @@ VfxConfig.EFFECTS = {
 	-- firebolts, so it borrows Firebolt's.
 	cast_red_t4   = castEntry(C.red,   4, SFX.castFirebolt),
 	cast_blue_t1  = castEntry(C.blue,  1, SFX.castFrostNip),
-	cast_blue_t2  = castEntry(C.blue,  2, SFX.castShield),
-	cast_blue_t3  = castEntry(C.blue,  3, SFX.castStasis),
+	cast_blue_t2  = castEntry(C.blue,  2, SFX.castShield, QUIET_CAST_VOLUME_SCALE),
+	cast_blue_t3  = castEntry(C.blue,  3, SFX.castStasis, QUIET_CAST_VOLUME_SCALE),
 	-- Green was missing entirely until 2026-08-03: resolveCastId built
 	-- "cast_green_tN", found no entry, and VfxController silently skipped
 	-- the burst — so Mend, Stone Wall and Sanctuary cast with no muzzle
