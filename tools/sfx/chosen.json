@@ -129,14 +129,22 @@
     },
     {
       "cue": "impact_damage",
-      "lane": "fire",
-      "kit": "b",
-      "name": "BF_Damage_Hit",
-      "chosen": "2026-11-28",
-      "plays_when": "Damage hit (Firebolt, boss volley, Wizard bolt) (fire lane, take B).",
+      "lane": "hits",
+      "kit": "pick",
+      "name": "BF_Red_Damage_Hit",
+      "chosen": "2026-12-17",
+      "plays_when": "Damage hit (Firebolt, boss volley, Wizard bolt) (fire lane, take B). Colour version: the director's pick on the user's go-ahead, 2026-12-17; unheard.",
       "game_hook": "VfxConfig.EFFECTS.impact_damage (Firebolt hit, boss volley hit, Wizard bolt).",
-      "sha256": "b6274403a83e3f508811cf1e0c15543042c8f81984339f9b6567dba7769f35ee",
-      "assetId": 79413999314678
+      "sha256": "17d70672c29710605b95c120d257cbdbc05e4f60f11e4aed1476179ba1195508",
+      "assetId": null,
+      "replaces": {
+        "name": "BF_Damage_Hit",
+        "lane": "fire",
+        "kit": "b",
+        "cue": "impact_damage",
+        "assetId": 79413999314678,
+        "sha256": "b6274403a83e3f508811cf1e0c15543042c8f81984339f9b6567dba7769f35ee"
+      }
     },
     {
       "cue": "cast_red_t2",
@@ -255,14 +263,22 @@
     },
     {
       "cue": "impact_freeze",
-      "lane": "nature",
-      "kit": "b",
-      "name": "BF_Freeze_Hit",
-      "chosen": "2026-11-28",
-      "plays_when": "Freeze lands (Frost Nip, Stasis, Wizard bolt) (nature lane, take B; picked by the user by ear).",
+      "lane": "hits",
+      "kit": "pick",
+      "name": "BF_Blue_Freeze_Hit",
+      "chosen": "2026-12-17",
+      "plays_when": "Freeze lands (Frost Nip, Stasis, Wizard bolt) (nature lane, take B; picked by the user by ear). Colour version: the director's pick on the user's go-ahead, 2026-12-17; unheard.",
       "game_hook": "VfxConfig.EFFECTS.impact_freeze.",
-      "sha256": "5b3b66bb2d37b8a3a0502b35fa8280af0d5f4ca82e5df6176fe5de8150244e64",
-      "assetId": 99592342406656
+      "sha256": "5bbaa17b166f6c12b57b29f264512d35a6db60211a5af38dcb0da04aaace1fab",
+      "assetId": null,
+      "replaces": {
+        "name": "BF_Freeze_Hit",
+        "lane": "nature",
+        "kit": "b",
+        "cue": "impact_freeze",
+        "assetId": 99592342406656,
+        "sha256": "5b3b66bb2d37b8a3a0502b35fa8280af0d5f4ca82e5df6176fe5de8150244e64"
+      }
     },
     {
       "cue": "cast_blue_t2",
@@ -367,14 +383,22 @@
     },
     {
       "cue": "impact_heal",
-      "lane": "nature",
-      "kit": "a",
-      "name": "BF_Heal_Hit",
-      "chosen": "2026-11-28",
-      "plays_when": "Heal lands (nature lane, take A; the lane's pick, NOT yet heard by the user (user: 'make your best recommendation, i want to hear the sounds in game first'; revised after the director's review, still unheard).",
+      "lane": "hits",
+      "kit": "pick",
+      "name": "BF_Green_Heal_Hit",
+      "chosen": "2026-12-17",
+      "plays_when": "Heal lands (nature lane, take A; the lane's pick, NOT yet heard by the user (user: 'make your best recommendation, i want to hear the sounds in game first'; revised after the director's review, still unheard). Colour version: the director's pick on the user's go-ahead, 2026-12-17; unheard.",
       "game_hook": "VfxConfig.EFFECTS.impact_heal. Boss hunger and the scramble defuse borrow it today; they get their own from the boss lane.",
-      "sha256": "dcb1a33cee1f8fb345eb29ce7638e96ff05ea44e64e8f91d6d38865f589e8c65",
-      "assetId": 96873793804242
+      "sha256": "1ed1fcf069859e6054e481d35f934732d1b22f768d6eeb9c2d2a6ab675c92b8f",
+      "assetId": null,
+      "replaces": {
+        "name": "BF_Heal_Hit",
+        "lane": "nature",
+        "kit": "a",
+        "cue": "impact_heal",
+        "assetId": 96873793804242,
+        "sha256": "dcb1a33cee1f8fb345eb29ce7638e96ff05ea44e64e8f91d6d38865f589e8c65"
+      }
     },
     {
       "cue": "cast_green_t3",

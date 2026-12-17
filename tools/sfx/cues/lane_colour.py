@@ -78,7 +78,11 @@ _CHOSEN_PATH = Path(__file__).resolve().parents[1] / "chosen.json"
 
 def _shipped_builders() -> dict:
     """The builder behind each shipped cast, found through chosen.json."""
-    by_name = {e["name"]: e for e in json.loads(_CHOSEN_PATH.read_text(encoding="utf-8"))["sounds"]}
+    # An entry this lab has since replaced keeps its original under `replaces`.
+    by_name = {}
+    for e in json.loads(_CHOSEN_PATH.read_text(encoding="utf-8"))["sounds"]:
+        original = e.get("replaces") or e
+        by_name[original["name"]] = original
     out = {}
     for cue_id, (_, _, name) in CASTS.items():
         entry = by_name[name]
