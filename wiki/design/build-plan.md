@@ -25,7 +25,8 @@ The plan is a living doc — update it as systems land or discover new dependenc
 1. **Re-baseline.** Run all 8 suites after the six-week pause, and do the open client checks: the stage 6 two-client duel ([[design/lobby]]), the chunk 9 two-arena check, the charge-tier hold check Q4(a), and the nameplate check. *Suites done 2026-11-04: `RunTests=all` passed 43/43 with a clean boot, after the Studio MCP reconnected. The only new console noise was `ContentId rbxassetid://203785492 … Asset type does not match` ×3 on the client. That id is not in `src/` or the Edit DataModel, so something creates it at runtime. Traced 2026-11-18: it is the Rojo Studio plugin preloading its notification sound as an image, harmless and not part of the game ([[reference/rojo]] § Console noise from the Rojo plugin). The client checks are still open.*
 1a. **Boss arena layout (Phase 8), before the publish.** Added 2026-11-13: the user chose to land the new arena ahead of the unlisted publish, so the friends playtest sees it. All code stages (1, 2, 5–9) are in as of 2026-11-13; what remains is the user's walk-through, the swap and the tuning playtest (stages 3–4). See [[design/boss-arena]] § Pick up here.
 1b. **AI playtest of the boss arena (Phase 9), before a human playtest.** Added 2026-11-17 at the user's request: bots and a fight simulator score the arena against a fun-metric matrix, so the human playtest starts from a polished level. The simulator and its first results are in; the four design decisions were made 2026-11-17, and the tuning fixes, spores the word ward and key letters (2026-11-18) are built, and the bot has won a real fight on the new build. Next: a person taps a key letter on a client, then the human playtest. See [[design/ai-playtest]] § Pick up here.
-1c. **Bot duel (Phase 11), built; tuning open.** Added 2026-12-24: the user chose to build a practice duel against a bot ahead of the unlisted publish. Stages 1–7 and arena cloning (I0–I4) were built the same day. Open: save the place, the two-client check, stage 8 (tuning), and the boss-fight simulator re-run with the new sight rule before it ships. See [[design/bot-duel]] § Pick up here.
+1c. **Bot duel (Phase 11), built; tuning open.** Added 2026-12-24: the user chose to build a practice duel against a bot ahead of the unlisted publish. Stages 1–7 and arena cloning (I0–I4) were built the same day. The place is saved (version 654, not published). Open: the two-client check, stage 8 (tuning), and the boss-fight simulator re-run with the new sight rule before it ships. See [[design/bot-duel]] § Pick up here.
+1d. **No waiting (Phase 12).** Added 2026-12-24: the user set the criterion "people should be able to start playing the game without waiting". Stages 1 (human duels cannot be fought, from the code) and 2 (dead time) are in progress. See [[design/no-wait]].
 2. **Unlisted publish, early.** This is the only way to check analytics delivery to the dashboard. It also gives the friends playtest a build, and that playtest feeds the tuning pass.
 3. **Tutorial (5.3), on a minimal `PlayerData`.** The user chose to pull the ProfileStore-backed `PlayerData` module forward from 5.5, with a schema holding only the tutorial-seen flag. 5.5 then extends that module instead of starting from nothing. The tutorial needs a design pass first: [[systems/Tutorial]] still assumes a raw DataStore flag.
 4. **Audio (5.2): decision deferred.** The stand-in SFX stay for the unlisted friends test. Buying a pack versus using free sources is decided before the public listing, because the milestone requires no placeholder audio.
@@ -407,8 +408,26 @@ Plan, findings, architecture, stages and the open decisions: [[design/bot-duel]]
 
 **Status 2026-12-24:** stages 1, 1b, 2–7 and I0–I4 built; each duel runs in a cloned arena, checked with one client on localhost. The place is saved as version 654 (not published). The two-client check and stage 8 (tuning) are open. A level-art pass after tuning has been raised by the user and not approved. The sight rule (1b) changes every mode.
 
+## Phase 12 — No waiting (decided 2026-12-24; stages 1 and 2 in progress)
+
+The user's criterion: "people should be able to start playing the game without waiting". Audit, plan and decisions: [[design/no-wait]]. A follow-on to Phase 11.
+
+| Stage | Work | Status |
+|---|---|---|
+| 1 | Human duels fightable: auto-target picks the opponent (read from code, not played) | In progress |
+| 2 | Dead time: no empty-room intermission, intermission 10 s → 5 s, boss bar for late joiners | In progress |
+| 3 | A cloned arena per human pair, from a copy of the practice arena with pads on opposite sides | Not started; after 1 |
+| 4 | Keep the duel queue place through a bot duel the player chose, then a 3 s "Opponent found" notice (interpretation awaiting the user) | Not started; after 3 |
+| 5 | Play again on the result card | Not started; after 2 and 4 |
+| 6 | Stream wait on every long move | Not started; after 3 |
+| 7 | Hub: spawns nearer the portals, more letters, a second dummy (Studio) | Not started |
+
+Not in the stages: the user is to set the server size to 20 in the Creator Dashboard.
+
 ## Plan changelog
 
+- **2026-12-24** (no waiting): **Phase 12 added** — the user's criterion that people can start playing without waiting. An audit found the duel queue, the post-round flow and dead time break it, and that from the code a human duel cannot be fought. Stages 1 and 2 started ([[design/no-wait]]).
+- **2026-12-24** (evening): **Phase 11 stage 9 added** — level art for the bot duel arena, at the user's request: its own lighter "practice room" look. Shell pass now (floor, walls, lighting, signage; no colliding or queryable decoration, since visible collidable parts block instant spells); cover, pads and letter zones wait for tuning ([[design/bot-duel]] § Stages).
 - **2026-12-24** (later): **Phase 11 stage 7 and I4 built** — the bot duel runs in an arena cloned per player, a lost duel shows a tip, and analytics events are sent. The bot now hunts for sight and aims with a 3-stud error. As tuned it cannot win a round against a passive player. The place was then saved as version 654 (not published). Next: two-client check, tuning ([[design/bot-duel]] § Pick up here).
 
 - **2026-12-24**: **Phase 11 built to stage 6** — the bot duel is playable on one fixed arena; the arena cloner (I1–I3) is built but not live. Instant spells now need line of sight in every mode, and return pads work in duels and the boss arena again. Next: stage 7, I4, tuning ([[design/bot-duel]] § Pick up here).

@@ -269,6 +269,7 @@ systems and can be built side by side; the rest go in order.
 | 5 | Greybox in Studio, now the clone template (I4), saved in place version 654 |
 | 7 | Built: loss tip and analytics (leaderstats exclusion came with 2); tip wording awaits the user |
 | 8 | Not started |
+| 9 (level art) | Added 2026-12-24 at the user's request. Shell pass started the same day: floor, walls, doorway, alcove, lighting and signage only, in a `Dressing` folder inside the template, with its own lighter "practice room" look. Cover, pads and letter zones stay greybox until tuning fixes the layout; a second pass follows tuning |
 | I0–I4 | [[design/arena-instancing]]: I1–I4 built; I0 client half on localhost only; two-client check open |
 
 The plan as written:
@@ -692,7 +693,7 @@ at the full offset may make Firebolt (3-stud hit radius) miss often.
 
 Open, none fixed:
 
-- Human duels may have no auto-target: the client scans `NPC`- and
+- Human duels may have no auto-target (now [[design/no-wait]] § Stage 1, in progress): the client scans `NPC`- and
   `Damageable`-tagged rigs and the boss, never players. Not tried in play.
 - The respawn `ForceField` does not stop spells ([[systems/Health]]
   § Protection).
@@ -712,7 +713,8 @@ As of 2026-12-24, in order:
 1. **The two-client check** (§ Not verified). The place is saved (version 654,
    not published), so the template survives a Studio restart.
 2. **Stage 8:** tuning with the user; also their review of the loss-tip wording.
-3. **A level-art pass after tuning:** raised by the user, not yet approved as a
-   stage.
+3. **Level art (stage 9):** approved by the user on 2026-12-24. The shell pass
+   is under way; the pass on cover, pads and letter zones waits for tuning.
+   Dressing must not block sight, stand on the floor or carry tags (§ Stages).
 
 Work through § Not verified alongside these.
