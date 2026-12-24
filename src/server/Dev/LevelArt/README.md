@@ -10,6 +10,11 @@ Studio.
 
 Nothing here is game code and nothing in the game requires it.
 
+**Since 2026-12-24 the island wears the school-gym theme, not the rock one.** Its
+rulebook, kits and dress passes are in [`gym/`](gym/README.md). The rock files below
+stay as the reference the gym files were modelled on, and as the way back. The
+tooling, conventions and designer rulings on this page apply to both.
+
 ## Files
 
 | File | What it is |

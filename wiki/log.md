@@ -2376,3 +2376,7 @@ Updated build-plan (Phase 12, current focus, the stale "save the place" in 1c), 
 
 New page `design/boss-scaling` from a read-only plan at `66ff264`, rewritten where the user chose otherwise (health never falls; a refusal lasts the round). Starting values from arithmetic only; nothing built here.
 Updated no-wait (cross-link and the conflict), build-plan (Phase 13, current focus) and index.
+
+## [2026-12-24] ingest | Boss island re-themed as a school gym
+
+The user asked for the boss arena to follow the bot duel arena's look. `design/boss-arena` gains § School-gym re-theme (decisions, what was built, what is unchecked); `design/ArtDirection` names the gym as the level theme; build-plan gets Phase 8 stage 10f. Rulebook and files: `src/server/Dev/LevelArt/gym/`. Built blind by five artist agents; four screenshots seen by the lead; no designer review, no playtest.

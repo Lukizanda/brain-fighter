@@ -25,6 +25,12 @@ ART.ROWS = {
 	-- Points of interest: landmark pieces with no greybox box of their own. Behind
 	-- the vignette, because they are tall.
 	POI = { z = 1690, xMin = 170, xMax = 630, depth = 120 },
+	-- The school-gym theme (2026-12-24, gym/README.md): its own strips, further
+	-- along +Z, so the rock kit stays on the stage for comparison.
+	GymCover = { z = 1900, xMin = 170, xMax = 630, depth = 90 },
+	GymHall = { z = 2040, xMin = 170, xMax = 630, depth = 120 },
+	GymSet = { z = 2190, xMin = 170, xMax = 630, depth = 120 },
+	GymPOI = { z = 2350, xMin = 170, xMax = 630, depth = 120 },
 }
 
 ----------------------------------------------------------------------
@@ -80,6 +86,42 @@ ART.PAL = {
 	-- reserved hue and no neon. Pits only: pale and sharp must mean lethal.
 	Fang = { M.Salt, Color3.fromRGB(206, 200, 188) },
 	FangDark = { M.Slate, Color3.fromRGB(128, 124, 120) },
+	-- School-gym theme (2026-12-24): the bot duel arena's look, measured from
+	-- ServerStorage.ArenaTemplates.BotDuel. What each role means to a player is in
+	-- gym/README.md. Gym kits use these roles plus GateSeam, Crystal (window
+	-- glass), Fang / FangDark (pits only) and the Pad* roles; no rock roles.
+	-- The court: plank boards, a grain-free run-off border, painted lines.
+	GymFloor = { M.WoodPlanks, Color3.fromRGB(176, 140, 102) },
+	GymFloorDark = { M.WoodPlanks, Color3.fromRGB(152, 120, 88) },
+	GymRunoff = { M.SmoothPlastic, Color3.fromRGB(88, 110, 106) },
+	GymLine = { M.SmoothPlastic, Color3.fromRGB(236, 232, 222) },
+	GymPaint = { M.SmoothPlastic, Color3.fromRGB(44, 58, 84) },
+	-- The hall: cream wall, teal wainscot, timber trim.
+	GymWall = { M.SmoothPlastic, Color3.fromRGB(190, 174, 146) },
+	GymWallLight = { M.SmoothPlastic, Color3.fromRGB(206, 192, 166) },
+	GymWainscot = { M.SmoothPlastic, Color3.fromRGB(108, 142, 136) },
+	GymTimber = { M.Wood, Color3.fromRGB(146, 116, 86) },
+	GymTimberDark = { M.Wood, Color3.fromRGB(98, 80, 64) },
+	-- Breakable: pale canvas padding, the lightest thing in the hall, so the
+	-- damage tint toward (46, 38, 32) shows and a fossil glyph reads on it.
+	GymMat = { M.Fabric, Color3.fromRGB(208, 200, 184) },
+	GymMatLight = { M.Fabric, Color3.fromRGB(224, 218, 204) },
+	GymMatDark = { M.Fabric, Color3.fromRGB(176, 168, 152) },
+	-- Permanent cover: slate-blue vinyl on dark steel (the bot arena's screens).
+	GymVinyl = { M.Fabric, Color3.fromRGB(88, 103, 118) },
+	GymVinylLight = { M.Fabric, Color3.fromRGB(108, 122, 138) },
+	GymSteel = { M.Metal, Color3.fromRGB(70, 76, 90) },
+	GymSteelLight = { M.Metal, Color3.fromRGB(150, 156, 170) },
+	-- Regenerating gates: pale double doors; the light in the joints is GateSeam.
+	GymDoor = { M.SmoothPlastic, Color3.fromRGB(198, 196, 190) },
+	GymDoorDark = { M.SmoothPlastic, Color3.fromRGB(160, 160, 158) },
+	-- Roof lamps (the bot arena's pendants). Warm, so roof height only: never
+	-- below +30 over the floor, where it would sit beside wildcard gold.
+	GymLamp = { M.Neon, Color3.fromRGB(255, 226, 170) },
+	GymLampShade = { M.SmoothPlastic, Color3.fromRGB(122, 154, 150) },
+	-- The slab the hall stands on, seen from the pits and the ready room.
+	GymConcrete = { M.Concrete, Color3.fromRGB(120, 122, 128) },
+	GymConcreteDark = { M.Concrete, Color3.fromRGB(84, 86, 94) },
 	-- Stage only.
 	Stage = { M.SmoothPlastic, Color3.fromRGB(40, 42, 48) },
 	StageSign = { M.SmoothPlastic, Color3.fromRGB(24, 25, 30) },
@@ -340,7 +382,10 @@ end
 -- box (tall cover and spires: 3 studs above +12, designer ruling 2026-11-18),
 -- none over the glyph square on the two broad faces (the pair across the thinnest
 -- horizontal axis; the square is 0.7 x min(face width, face height), centred).
-ART.MAX_WALL_CHILDREN = 12 -- the game client sets no limit; this keeps a wall cheap
+-- The game client sets no limit; this keeps a wall cheap. 12 is still the norm:
+-- the ceiling went to 16 on 2026-12-24 for the gym theme's roller shutter, whose
+-- slats cannot cross the key square and so cost two parts each.
+ART.MAX_WALL_CHILDREN = 16
 
 type BreakableDef = {
 	kit: string,
@@ -979,6 +1024,7 @@ end
 --   "playfield" inside the ring: nothing above +12, lanes and letter bands clear
 --   "hub"       lobby, ready room or a future level; no arena rules apply
 type PoiDef = {
+	kit: string?, -- showcase folder; default "Kit_POI" (the gym theme uses "Kit_GymPOI")
 	name: string,
 	at: Vector3,
 	yaw: number?,
@@ -993,7 +1039,7 @@ local POI_PLACEMENTS = { rim = true, outside = true, playfield = true, hub = tru
 function ART.poi(def: PoiDef): Model
 	assert(POI_PLACEMENTS[def.placement], def.name .. ": unknown placement " .. tostring(def.placement))
 	local model = ART.asset({
-		kit = "Kit_POI",
+		kit = def.kit or "Kit_POI",
 		name = def.name,
 		at = def.at,
 		yaw = def.yaw,
@@ -1076,8 +1122,8 @@ ART.POI_REPLACE_RADIUS = 20
 
 -- Clone showcase POI `name` to a world pivot, its Collide_ proxies dropped (a
 -- POI out of reach needs no collision). The clone lives in `folder`.
-function ART.placePoi(folder: Instance, name: string, at: Vector3, yaw: number, why: string?): Model
-	local source = showcaseAsset("Kit_POI", name)
+function ART.placePoi(folder: Instance, name: string, at: Vector3, yaw: number, why: string?, kit: string?): Model
+	local source = showcaseAsset(kit or "Kit_POI", name)
 	local clone = source:Clone()
 	for _, child in clone:GetChildren() do
 		if child.Name:match("^Collide_%d+$") then

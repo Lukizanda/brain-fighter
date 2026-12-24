@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 8 plan (2026-11-13) for the PvE boss arena layout. Three concentric value rings (premium letters inside Ground Slam range, exposed standard letters mid, common letters behind outer cover), a permanent rim, breakable cover the boss destroys when its attacks miss, regenerating gates in front of wildcard balconies, and two single-colour vaults opened by baiting the boss. Fixes the tag and attribute contract between the new BreakableWalls system, the BlockSpawner zone extension and the Studio greybox. Revised the same day into an irregular floating island with three different ways out past the ridge, two caves, and a one-way teleporter in place of the bridge. Stages 1, 2 and 5 (code) built; the Studio greybox is next.
-updated: 2026-11-21
+updated: 2026-12-24
 ---
 
 # Boss Arena Layout
@@ -1105,6 +1105,97 @@ invisible colliders), not in the level; **not decided**.
 
 **Left for the user:** `IslandGreybox` (the baseline) and the old `Default` arena were
 not touched. The return stairs still stand.
+
+## School-gym re-theme (2026-12-24)
+
+The user liked the bot duel arena's look (a school sports hall) and asked for the
+boss arena to follow it: "a complete direction change", a complete overhaul of the
+level objects, by a team. **The rock look of § Level art, § The island dressed and
+§ Points of interest is superseded. The layout is not:** every greybox part keeps its
+place, size, tags and collision, so the fights, the AI playtest's tuning and the fall
+containment are untouched.
+
+**The picture.** A school sports hall with no roof skin, floating in the evening sky:
+plank court, cream walls with a teal wainscot and timber trim, bench rows, open
+trusses with pendant lamps. A tidy hall a giant Brain has moved into, not a ruin.
+
+**Rulebook.** [`gym/README.md`](../../src/server/Dev/LevelArt/gym/README.md) holds the
+bot arena's measured colours, the class reads and the full translation table. The
+lead art director's decisions in it (the session's own judgment; **the user has not
+reviewed them**):
+
+| Was | Now |
+|---|---|
+| Breakable letter-stone | **Padding**: pale canvas crash mats, padded columns, one giant landing mat for the Overhang slab. "If it is padded, it breaks" |
+| Basalt cores | Slate-blue vinyl plinths, ball cages and a scorer's bench on dark steel (the bot arena's cover colour) |
+| Cut-stone gates, cave plug | Pale double doors in a navy frame; the store's roller shutter. Light in the joints is unchanged (`GateSeam`), so "seams mean it opens" carries over |
+| Ridge lips and masses | Bench rows and wall bays in the bot arena's wall recipe; some bays carry high windows, wall bars or a backboard |
+| Soil floor | A plank court as non-colliding board slabs over the floor wedges (plank grain follows each part's axes, and the 96 wedges turn every way); the wedges become a grain-free border |
+| Plum rune dais | The centre circle: a navy disc whose white ring's outer edge is radius 22 |
+| Cave | The equipment store |
+| Overlook | A spectators' gallery |
+| Stones, Spit | Podium drums; a springboard run |
+| Exit markers | A flagpole (Spit), three medicine balls (Stones), a folded trampoline (Overhang) |
+| Floating rocks, rim crystals | Giant paper planes; floodlight masts |
+| — | **New: a roof.** Timber trusses and pendant lamps across the ring at +48 or higher, casting no shadow |
+
+Rules changed for the theme: the roof may cross the ring above the letter bands; a
+wall fitting that starts at +12 or higher may reach 3 studs toward the court. Rules
+kept on purpose: no readable letters or digits (no scoreboard digits, no text on
+boards), no reserved colours (so no orange hoops or balls, no gold trophies), neon
+only on gate seams and roof lamps.
+
+**Where the files are.** `src/server/Dev/LevelArt/gym/`, beside the rock kit, which
+stays in the repo and on the showcase for comparison. The gym kits have their own
+strips on `Workspace.LevelArtShowcase` further along +Z (z 1900 to 2350), and 30
+`Gym*` palette roles in the prelude.
+
+**Built and on the island (2026-12-24).** Five artist agents (Sonnet) in three
+rounds, each with one file to own and a scripted done condition; the lead set the
+rules, reviewed reports and sent notes between rounds.
+
+| Pass | On the island |
+|---|---|
+| `Gym_Cover` | 15 mat stacks, 2 tall mats, 3 padded columns (all breakable), 8 vinyl cores, three double-door gates, the store's roller shutter |
+| `Gym_Hall` | The court (107 boards, lines, a key at each end, at least 5 studs inside the rim), 8 bench rows, 4 low walls, 22 wall bays (windows, wall bars, hoops, plain), exit markers, drums, springboard, steps, the landing mat, rim kerb, underside |
+| `Gym_SetPieces` | Centre circle (radius 22.000 measured), gallery, store with stacked plinths, pads, floor scatter, 4 paper planes, 3 floodlights, the roof: six truss lines, 4 posts, 8 hanger brackets |
+| `Gym_POI` | Clock tower, goal, grandstand, trophy case, fallen school bell on the old landmark spots |
+| `Gym_Hazards` | The three pits as sharpened pencils (51 standing, 6 fallen); every height limit of § Fall containment kept, no collision changed |
+| `Gym_Lighting` | Floodlights, store, a white centre-circle light reaching radius 19.6, six pendants |
+
+About 2,950 art parts (the rock dress had about 2,360). `Dress_Rocks`,
+`Dress_Terrain`, `Dress_SetPieces`, `Dress_POI`, `Dress_Hazards` and `Dress_Lighting`
+are off the island; `Dress_Lead` stays. **The place has to be saved to keep it.**
+
+**Checked.** By script: every `Gym_*` audit reports `problems: 0`, `ART.undressed()`
+finds nothing left grey, no art part collides, answers queries or carries a tag, none
+is inside a letter or key volume, roof parts other than posts are at +48 or higher and
+cast no shadow, no light is within 18 studs of a breakable. By the lead in four Edit
+screenshots under the hub's daylight: the court, roof, centre circle, mats against
+vinyl, a gate, the store and the wall bays read as a school hall.
+
+**Not checked.** Almost all of it by eye: every artist built blind, because another
+session's playtests held Studio in Play and a capture would have moved its camera.
+Unseen: the benches, paper planes, exits, pits, landmarks, underside, anything under
+`BossDusk`, a real player camera, a fight, frame rate. The independent designer review
+the rock theme had has not been done.
+
+**Known weak points.**
+- The mats render cool white-grey in daylight, not warm canvas; the lamp shades a
+  bright pale cyan.
+- The three middle truss lines have no post at either end (the rim is low there).
+- The goal is 18.6 x 14 x 8, not 28 x 26, squeezed between a roof post and
+  `Hold_Stones`, 0.2 from the post. The grandstand's base overhangs the island edge.
+- The pencil field is thin (7 parts a pencil) and a point is two wedges, not four.
+- The pendant lights (42 up, range 36) do not reach the court.
+- The Stones' tops are 1, 2 and 3 studs *below* the floor; the old rulebook's
+  silhouette table says above.
+
+**Known risk, to measure before it ships.** The plank floor is lighter and warmer
+(#b08c66) than the designer's floor rule (value 30–45%), which was set so letters
+read against it. It is the bot arena's floor, which the user chose; whether gold
+wildcards and red letters still separate from it at boss-arena distances is the first
+thing to check on the court sample.
 
 ## Pick up here (rewritten 2026-11-14 at the end of the session)
 

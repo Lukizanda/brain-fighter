@@ -1,7 +1,7 @@
 ---
 type: design
 description: Visual direction — chunky lowpoly sci-fi proportions, greybox-first levels, no surface decoration on weapons
-updated: 2026-11-19
+updated: 2026-12-24
 ---
 
 # Art Direction
@@ -18,6 +18,20 @@ updated: 2026-11-19
 - **Greybox-first**. Geometry, sightlines, and cover layouts must work in monochrome before any prop / texture / lighting pass.
 - **Validate sightlines with raycasts**, not eyeballed screenshots — top-down views deceive about wedge orientations and chest-height occlusion.
 - Greybox parts share `Workspace.Arena.LevelGreybox` and use a naming prefix system (`Cover_`, `Catwalk_`, `Tower_`, `Bridge_`) so they can be batch-cleared by prefix without nuking the whole folder.
+
+### The school gym is the level theme (user, 2026-12-24)
+
+- The bot duel arena's look — a school sports hall: plank court with painted lines,
+  cream walls, teal wainscot, timber trim and trusses, pendant lamps, slate-blue
+  vinyl cover — is the theme for arenas. The user asked for the boss island to be
+  overhauled to match it. The floating rock island below is superseded as a *look*;
+  its rules on collision, envelope, air space and reserved colours still stand.
+- What reads as what: **padding breaks** (pale canvas mats and padded columns),
+  **slate-blue vinyl on steel is permanent**, **shut doors with light round the
+  edges open**. Rulebook and translation table:
+  [`src/server/Dev/LevelArt/gym/README.md`](../../src/server/Dev/LevelArt/gym/README.md);
+  record: [[design/boss-arena]] § School-gym re-theme.
+- No readable letters or digits in level art, in any theme: letters are gameplay.
 
 ### Level art (boss island, 2026-11-18)
 

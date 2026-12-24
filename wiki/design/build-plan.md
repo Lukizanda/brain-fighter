@@ -442,6 +442,8 @@ Boss health and time grow as players join, a vote admits late joiners once the b
 
 ## Plan changelog
 
+- **2026-12-24** (level art): **Phase 8 stage 10f added** — the boss island is re-themed as a school sports hall. The user liked the bot duel arena's look and asked for the boss arena to follow it, as a complete overhaul of the level objects by an art team. The layout and every greybox part stay; the rock art is replaced. Rules and translation table: [`gym/README.md`](../../src/server/Dev/LevelArt/gym/README.md); record: [[design/boss-arena]] § School-gym re-theme.
+
 - **2026-12-24** (boss scaling): **Phase 13 added** — the user asked for the boss to scale with joiners, a join vote and rewards. Decided: health never falls, vote only below 90% with friends and party skipping, a refusal locks out until the round ends, credit by players who helped, five badges, stage 1 now ([[design/boss-scaling]]).
 - **2026-12-24** (no waiting): **Phase 12 added** — the user's criterion that people can start playing without waiting. An audit found the duel queue, the post-round flow and dead time break it, and that from the code a human duel cannot be fought. Stages 1 and 2 started ([[design/no-wait]]).
 - **2026-12-24** (evening): **Phase 11 stage 9 added** — level art for the bot duel arena, at the user's request: its own lighter "practice room" look. Shell pass now (floor, walls, lighting, signage; no colliding or queryable decoration, since visible collidable parts block instant spells); cover, pads and letter zones wait for tuning ([[design/bot-duel]] § Stages).
