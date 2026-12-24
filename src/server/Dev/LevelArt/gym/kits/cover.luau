@@ -15,6 +15,7 @@ local PAIR_GAP = 6 -- Core_A beside Cover_Low_A
 local LANE2_DZ = 30 -- the second showcase lane, behind the first (signs need the room)
 local GLYPH_GAP = 0.25 -- air between the glyph square and the nearest child
 local SEAM_W = 0.32
+local LEAF_JOINT_W = 0.25 -- the dark line where the two door leaves meet
 local NARROW_ALLOW = 0.55 -- extra air for a variant that is squeezed in X on the island
 
 local V = Vector3.new
@@ -298,8 +299,8 @@ local function spireC(deco, W, H, D)
 end
 
 ----------------------------------------------------------------------
--- Gates: sealed, but it opens. Light in the joints along both sides and the top,
--- and in the middle joint above and below the key square. Bottom joint dark.
+-- Gates: sealed, but it opens. Light in the joints along both sides and the top.
+-- Bottom joint dark.
 ----------------------------------------------------------------------
 -- Every seam sits on navy: a GymPaint backing at least GROOVE_EDGE wider than the
 -- strip on each side, and the strip stands a little proud of it.
@@ -312,11 +313,12 @@ local function gateRidge(body, origin)
 	for _, z in { -1, 1 } do
 		deco("GymPaint", "Block", V(5.2, 18, 2.1), V(0, 9, z * 9.8))
 	end
-	-- the navy head under the lintel backs the top seam and the upper middle seam
-	deco("GymPaint", "Block", V(5.2, 1.95, 21.7), V(0, 17.025, 0))
+	-- the navy head under the lintel backs the top seam
+	deco("GymPaint", "Block", V(5.2, 1.1, 21.7), V(0, 17.45, 0))
 	deco("GymTimber", "Block", V(5.6, 2, 21.9), V(0, 19, 0))
-	-- the lower middle joint, under the key square
-	deco("GymPaint", "Block", V(4.2, 1.95, 1.1), V(0, 0.975, 0))
+	-- the unlit joint between the two leaves, above and below the key square
+	deco("GymPaint", "Block", V(4.2, 0.88, LEAF_JOINT_W), V(0, 16.46, 0))
+	deco("GymPaint", "Block", V(4.2, 1.98, LEAF_JOINT_W), V(0, 0.99, 0))
 	-- push bars, one per leaf, between the key square and the frame
 	for _, z in { -1, 1 } do
 		deco("GymSteel", "Block", V(5, 6.5, 0.7), V(0, 7, z * 7.75))
@@ -325,8 +327,6 @@ local function gateRidge(body, origin)
 		seam("GateSeam", "Block", V(5.4, 17.15, SEAM_W), V(0, 0.35 + 17.15 / 2, z * 9.3))
 	end
 	seam("GateSeam", "Block", V(5.4, SEAM_W, 18.6 + SEAM_W), V(0, 17.45, 0))
-	seam("GateSeam", "Block", V(5.4, 0.95, SEAM_W), V(0, 16.85, 0))
-	seam("GateSeam", "Block", V(4.5, 1.3, SEAM_W), V(0, 1, 0))
 end
 
 -- Roller shutter: broad faces face +-Z. Key square x -5..5, y 2..12. This is the one
@@ -340,9 +340,8 @@ local function cavePlug(body, origin)
 	end
 	-- the rolled drum over the opening
 	deco("GymDoorDark", "Cylinder", V(18.8, 4, 4), V(0, 14, 0))
-	-- backings for the top seam and the lower middle seam
+	-- backing for the top seam
 	deco("GymPaint", "Block", V(16.6, 0.95, 3.3), V(0, 12.485, 0))
-	deco("GymPaint", "Block", V(1.1, 1.95, 3.3), V(0, 0.975, 0))
 	-- slat joints either side of the key square
 	for _, x in { -1, 1 } do
 		for _, y in { 3.6, 6.7, 9.8 } do
@@ -353,8 +352,6 @@ local function cavePlug(body, origin)
 		seam("GateSeam", "Block", V(SEAM_W, 12.05, 4.4), V(x * 7.9, 0.4 + 12.05 / 2, 0))
 	end
 	seam("GateSeam", "Block", V(16.12, SEAM_W, 3.45), V(0, 12.48, 0))
-	seam("GateSeam", "Block", V(SEAM_W, 0.24, 3.45), V(0, 12.2, 0))
-	seam("GateSeam", "Block", V(SEAM_W, 1.4, 3.45), V(0, 1, 0))
 end
 
 local function gate(name, at, yaw, size, build, note)

@@ -102,11 +102,13 @@ ART.PAL = {
 	GymWainscot = { M.SmoothPlastic, Color3.fromRGB(108, 142, 136) },
 	GymTimber = { M.Wood, Color3.fromRGB(146, 116, 86) },
 	GymTimberDark = { M.Wood, Color3.fromRGB(98, 80, 64) },
+	-- Warmed a little and the lamp shade darkened on 2026-12-24: in daylight the
+	-- mats read cold white-grey and the shades a loud pale cyan.
 	-- Breakable: pale canvas padding, the lightest thing in the hall, so the
 	-- damage tint toward (46, 38, 32) shows and a fossil glyph reads on it.
-	GymMat = { M.Fabric, Color3.fromRGB(208, 200, 184) },
-	GymMatLight = { M.Fabric, Color3.fromRGB(224, 218, 204) },
-	GymMatDark = { M.Fabric, Color3.fromRGB(176, 168, 152) },
+	GymMat = { M.Fabric, Color3.fromRGB(212, 200, 178) },
+	GymMatLight = { M.Fabric, Color3.fromRGB(228, 218, 198) },
+	GymMatDark = { M.Fabric, Color3.fromRGB(180, 168, 146) },
 	-- Permanent cover: slate-blue vinyl on dark steel (the bot arena's screens).
 	GymVinyl = { M.Fabric, Color3.fromRGB(88, 103, 118) },
 	GymVinylLight = { M.Fabric, Color3.fromRGB(108, 122, 138) },
@@ -118,7 +120,7 @@ ART.PAL = {
 	-- Roof lamps (the bot arena's pendants). Warm, so roof height only: never
 	-- below +30 over the floor, where it would sit beside wildcard gold.
 	GymLamp = { M.Neon, Color3.fromRGB(255, 226, 170) },
-	GymLampShade = { M.SmoothPlastic, Color3.fromRGB(122, 154, 150) },
+	GymLampShade = { M.SmoothPlastic, Color3.fromRGB(96, 128, 122) },
 	-- The slab the hall stands on, seen from the pits and the ready room.
 	GymConcrete = { M.Concrete, Color3.fromRGB(120, 122, 128) },
 	GymConcreteDark = { M.Concrete, Color3.fromRGB(84, 86, 94) },

@@ -35,10 +35,10 @@ local CENTRE_HEIGHT = 3 -- above the greybox dais top
 local CENTRE_RANGE = 20
 local CENTRE_BRIGHTNESS = 0.6
 
-local LAMPS = 6
+local LAMPS = 10
 local LAMP_DROP = 0.8 -- below the glow disc's centre
-local LAMP_RANGE = 36
-local LAMP_BRIGHTNESS = 0.5
+local LAMP_RANGE = 52 -- the pendants hang 42 up: enough to reach the court
+local LAMP_BRIGHTNESS = 0.35
 
 local HOLDER_SIZE = Vector3.new(0.2, 0.2, 0.2)
 
@@ -155,16 +155,47 @@ local audit = ART.dress(PASS, function(folder)
 		end
 	end
 	assert(#glows >= LAMPS, "found only " .. #glows .. " lamp glows")
-	table.sort(glows, function(a, b)
-		local da, db = math.abs(a.Position.X - center.X), math.abs(b.Position.X - center.X)
-		if da ~= db then
-			return da < db
+	-- One lamp per truss line first, then a second on the lines nearest the middle.
+	local byLine: { [number]: { BasePart } } = {}
+	local offsets: { number } = {}
+	for _, glow in glows do
+		local z = math.floor(glow.Position.Z - center.Z + 0.5)
+		if not byLine[z] then
+			byLine[z] = {}
+			table.insert(offsets, z)
 		end
-		return a.Position.Z < b.Position.Z
+		table.insert(byLine[z], glow)
+	end
+	table.sort(offsets, function(a, b)
+		if math.abs(a) ~= math.abs(b) then
+			return math.abs(a) < math.abs(b)
+		end
+		return a < b
 	end)
-	local chosen = table.move(glows, 1, LAMPS, 1, {})
+	for _, z in offsets do
+		table.sort(byLine[z], function(a, b)
+			local da, db = math.abs(a.Position.X - center.X), math.abs(b.Position.X - center.X)
+			if da ~= db then
+				return da < db
+			end
+			return a.Position.X < b.Position.X
+		end)
+	end
+	local chosen: { BasePart } = {}
+	local rank = 1
+	while #chosen < LAMPS do
+		for _, z in offsets do
+			if #chosen < LAMPS and byLine[z][rank] then
+				table.insert(chosen, byLine[z][rank])
+			end
+		end
+		rank += 1
+	end
 	table.sort(chosen, function(a, b)
-		return a.Position.Z < b.Position.Z
+		if math.abs(a.Position.Z - b.Position.Z) > 0.5 then
+			return a.Position.Z < b.Position.Z
+		end
+		return a.Position.X < b.Position.X
 	end)
 	for i, glow in chosen do
 		local at = glow.Position - Vector3.new(0, LAMP_DROP, 0)

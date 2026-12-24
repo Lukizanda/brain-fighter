@@ -1204,14 +1204,44 @@ through another's visible surface, except into concrete or the blind inside of a
   The wall behind the store is cut away, leaving a gap to the sky there, and the plain
   boxes read as blank slabs.
 
+**Polish round (2026-12-24, after the user's second look).** Each weak point from the
+first two rounds got one fix.
+- **Palette:** mats warmer (`GymMat` 212,200,178), lamp shades darker.
+- **Gates:** the lit seam runs along the top and both sides only; kick plates instead
+  of push bars; a thin dark centre joint (too faint to see at 50 studs).
+- **Cover:** the plain three-block cores have a skid, a gap line and a top pad.
+- **Store:** the 5 plain boxes are banded stacks. The wall behind the store is closed:
+  walls are cut only by the store and stack parts that occupy them (741 samples, none
+  bare).
+- **Walls:** the dress pass builds fittings to fit each clear stretch between posts.
+  10 of 22 bays carry one (8 windows, 10 wall-bar ladders, 2 hoops); 9 of the rest
+  are 5 to 8 stud segments taken up by their posts and 3 are behind the store. 28
+  posts; 7 stubs taken into widened posts. The Overhang marker moved from `Ridge_17`
+  to `Ridge_26`.
+- **Roof:** six supports (two timber posts, four steel columns standing on the floor
+  outside the court). No support stands within 3 studs of a landmark, which removed
+  the posts that crowded the goal and the trophy case; those truss ends rest on
+  brackets.
+- **Landmarks:** the bell has a flare and a lip and faces the court; the grandstand
+  has struts under its overhang; the goal stands 14 studs clear of `Hold_Stones`.
+- **Pits:** 110 standing pencils with four-wedge points (1,270 parts). The greybox
+  shelf is hidden under an art floor at −57.5; it still collides and the kill volume
+  is unchanged.
+- **Lights:** the 10 pendants have range 52, brightness 0.35.
+- **Checked:** all six passes `problems: 0`, nothing left grey, the clip checker back
+  to the same 13 body-in-body pairs plus the court under cover. 3,681 art parts
+  including the hidden references. Five screenshots by the lead in hub daylight
+  (overview, store from above and from the court, Spit gate wall, Spit pit).
+- **Still not checked:** `BossDusk`, a real player camera, a fight, frame rate, an
+  independent designer review.
+
 **Known weak points.**
-- The mats render cool white-grey in daylight, not warm canvas; the lamp shades a
-  bright pale cyan.
-- The three middle truss lines have no post at either end (the rim is low there).
-- The goal is 18.6 x 14 x 8, not 28 x 26, squeezed between a roof post and
-  `Hold_Stones`, 0.2 from the post. The grandstand's base overhangs the island edge.
-- The pencil field is thin (7 parts a pencil) and a point is two wedges, not four.
-- The pendant lights (42 up, range 36) do not reach the court.
+- The gates' centre joint does not read; a shut gate looks like one panel.
+- Posts crowd together where the rim has runs of short segments (left of the Spit
+  gate); merging them would also free more bays for fittings.
+- The mats still read pale grey-white in hub daylight.
+- Four of the ten truss ends rest on brackets with nothing under them.
+- The pit walls are plain slabs.
 - The Stones' tops are 1, 2 and 3 studs *below* the floor; the old rulebook's
   silhouette table says above.
 

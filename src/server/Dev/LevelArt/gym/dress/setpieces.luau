@@ -38,7 +38,10 @@ local CRYSTAL_MAX_ROLL = 8
 local FLOOD_OUT = 1.7 -- box centre this far outside the mass face (head box embeds in it)
 local FLOOD_BELOW_TOP = 2 -- box centre under the mass top: the tips end 3 over it
 
-local CLADDING_BASE = 1.2 -- steel base height of a plain (unfittable) cladding box
+-- A plain (unfittable) box is drawn as a pile of thin plinth blocks.
+local SKID_HEIGHT, PAD_HEIGHT, GAP_LINE = 0.8, 0.6, 0.3
+local TIER_TARGET, TIER_MAX = 4.6, 6 -- tier height aimed for; 6 tiers is 9 parts
+local CORE_INSET, SIDE_INSET = 0.5, 0.3
 local THREE_TIERS_OVER = 26 -- a tall stack takes two cladding tiers, three above this height
 local TIER_INSET, TIER_SHIFT = 1, 0.4 -- the middle (or top) block sits in and off centre
 local STACK_CELL = 1 -- grid a rock's box is searched on for its clear part
@@ -66,6 +69,10 @@ local SPAN = 120
 local TRUSS_TOP = 65.2 -- top of a post shaft, under its cap (the kit's TOP_Y + 1.2)
 local POST_MIN_RIDGE = 12 -- a post needs a wall bay under it, not a bench row or low wall
 local HANGER_FOOT = 48.2 -- foot of the bracket that ends a line with no post
+-- Slim steel columns under the hall's three middle lines, behind the benches.
+local COLUMN_LINES = { [-66] = true, [-22] = true, [22] = true }
+local COLUMN_WIDTH, PLATE_WIDTH, PLATE_HEIGHT = 1.2, 2, 0.3
+local COLUMN_OUT, COLUMN_IN, COLUMN_STEP = 2.4, -1, 0.2 -- from the line's end, positive outward
 local POST_INSET = 1 -- post centre this far in from the line's end
 local POST_SINK = 0.2 -- a post's foot bites this far into the wall cap under it
 local POST_SHIFTS = { 0, 0.5, 1, 1.5, 2, 2.5, 3, -0.5, -1 } -- along the line, positive inward
@@ -74,6 +81,7 @@ local END_SNAP = 8 -- a ridge segment this close to the collider ring carries th
 local SEGMENT_SLACK = 0.6 -- a post this far past a segment's end still stands on it
 local POST_VOLUME_CLEAR = 4
 local POST_GATE_CLEAR = 20
+local POST_LANDMARK_CLEAR = 3 -- from any visible part of a gym landmark
 
 local rad = math.rad
 local rng = Random.new(SEED)
@@ -327,20 +335,32 @@ local function stack(model: Model, rock: BasePart, cf: CFrame, size: Vector3): n
 		return tiers
 	end
 
-	local base = math.min(CLADDING_BASE, size.Y / 3)
-	ART.prim(model, {
-		role = "GymSteel",
-		name = "PlainBase",
-		size = Vector3.new(size.X, base, size.Z),
-		cf = cf * CFrame.new(0, -size.Y / 2 + base / 2, 0),
-	})
-	ART.prim(model, {
-		role = "GymVinyl",
-		name = "PlainBlock",
-		size = Vector3.new(size.X, size.Y - base, size.Z),
-		cf = cf * CFrame.new(0, base / 2, 0),
-		color = ART.shade("GymVinyl", rng:NextNumber(-0.03, 0.03)),
-	})
+	-- Skid, a recessed steel core showing as the gap lines, tiers, a top pad.
+	local height = size.Y - SKID_HEIGHT - PAD_HEIGHT
+	local count = math.clamp(math.floor((height + GAP_LINE) / (TIER_TARGET + GAP_LINE) + 0.5), 1, TIER_MAX)
+	local tier = (height - GAP_LINE * (count - 1)) / count
+	local bottom = -size.Y / 2
+	local function slab(role: string, name: string, x: number, y0: number, y1: number, z: number, color: Color3?)
+		ART.prim(model, {
+			role = role,
+			name = name,
+			size = Vector3.new(x, y1 - y0, z),
+			cf = cf * CFrame.new(0, bottom + (y0 + y1) / 2, 0),
+			color = color,
+		})
+	end
+	slab("GymSteel", "PlainSkid", size.X, 0, SKID_HEIGHT, size.Z)
+	if count > 1 then
+		slab("GymSteel", "PlainCore", size.X - 2 * CORE_INSET, SKID_HEIGHT, size.Y - PAD_HEIGHT - tier / 2, size.Z - 2 * CORE_INSET)
+	end
+	local shade = ART.shade("GymVinyl", rng:NextNumber(-0.03, 0.03))
+	for i = 1, count do
+		local y = SKID_HEIGHT + (i - 1) * (tier + GAP_LINE)
+		local inX = if i % 2 == 0 then 2 * SIDE_INSET else 0
+		local inZ = if i % 2 == 0 then 0 else 2 * SIDE_INSET
+		slab("GymVinyl", "PlainTier", size.X - inX, y, y + tier, size.Z - inZ, shade)
+	end
+	slab("GymVinylLight", "PlainPad", size.X - 2 * CORE_INSET, size.Y - PAD_HEIGHT, size.Y, size.Z - 2 * CORE_INSET)
 	return 0
 end
 
@@ -803,13 +823,13 @@ local function ridgeTop(x: number, z: number): number?
 end
 
 -- Why a post from `foot` to `head` may not stand, or nil.
-local function postBlocked(x: number, z: number, foot: number, head: number): string?
+local function postBlocked(x: number, z: number, foot: number, head: number, width: number?): string?
 	local gates = {}
 	for _, p in ART.greybox("Gate_") do
 		table.insert(gates, p)
 	end
 	local blockers = volumes()
-	local half = 1.8 -- the cap's half width
+	local half = width or 1.8 -- the cap's half width
 	local y = foot
 	while true do
 		for _, dx in { -half, 0, half } do
@@ -832,6 +852,26 @@ local function postBlocked(x: number, z: number, foot: number, head: number): st
 		end
 		y = math.min(y + 1, head)
 	end
+end
+
+-- Whether a post or column (its parts) stands within POST_LANDMARK_CLEAR of a
+-- landmark. The landmarks keep their spots, so the ones on the island are read.
+local function byLandmark(parts: { BasePart }): boolean
+	local root = workspace:FindFirstChild(ART.DRESS_ROOT_NAME)
+	local landmarks = root and root:FindFirstChild("Gym_POI")
+	if not landmarks then
+		return false
+	end
+	for _, d in landmarks:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 then
+			for _, own in parts do
+				if depth(own.CFrame, own.Size + Vector3.one * (2 * POST_LANDMARK_CLEAR), d.CFrame, d.Size) > 0 then
+					return true
+				end
+			end
+		end
+	end
+	return false
 end
 
 -- One span of the showcase truss, `length` long, centred at `cf`. Chords and
@@ -937,24 +977,84 @@ local function clearLamps(line: Instance)
 	end
 end
 
--- Ends a truss line that has no post: a short timber drop over the chord ends.
-local function hanger(folder: Folder, x: number, z: number, floor: number)
+-- Ends a truss line that has no timber post: a short drop over the chord end,
+-- from x = `a` to x = `b`.
+local function hanger(folder: Folder, a: number, b: number, z: number, floor: number)
 	local head = floor + TRUSS_TOP
 	local foot = floor + HANGER_FOOT
+	local width = math.abs(b - a)
 	ART.prim(folder, {
 		role = "GymTimber",
 		name = "Hanger",
-		size = Vector3.new(2.6, head - foot, 2.8),
-		cf = CFrame.new(x, (foot + head) / 2, z),
+		size = Vector3.new(width, head - foot, 2.8),
+		cf = CFrame.new((a + b) / 2, (foot + head) / 2, z),
 		shadow = false,
 	})
 	ART.prim(folder, {
 		role = "GymTimberDark",
 		name = "Hanger_Cap",
-		size = Vector3.new(3.6, 0.8, 3.6),
-		cf = CFrame.new(x, head + 0.4, z),
+		size = Vector3.new(width + 1, 0.8, 3.6),
+		cf = CFrame.new((a + b) / 2, head + 0.4, z),
 		shadow = false,
 	})
+end
+
+-- What a column standing at (x, z) rests on: the highest art under its plate,
+-- or the floor.
+local function restOn(x: number, z: number, floor: number): number
+	local best = floor
+	for _, b in solid do
+		local h = b.size / 2
+		local cf = b.cf
+		local top = cf.Y + math.abs(cf.XVector.Y) * h.X + math.abs(cf.YVector.Y) * h.Y + math.abs(cf.ZVector.Y) * h.Z
+		if top > best and top < floor + 30 then
+			if depth(cf, b.size, CFrame.new(x, top - 0.05, z), Vector3.new(PLATE_WIDTH, 0.1, PLATE_WIDTH)) > 0 then
+				best = top
+			end
+		end
+	end
+	return best
+end
+
+-- A slim steel column near the line's end at `lineX`, as far behind the benches
+-- as is clear. Returns its x and foot, or nil and why.
+local function column(folder: Folder, lineX: number, outward: number, z: number, floor: number): (number?, number?, string?)
+	local head = floor + HANGER_FOOT
+	local why = "no clear spot"
+	for step = 0, math.floor((COLUMN_OUT - COLUMN_IN) / COLUMN_STEP) do
+		local x = lineX + outward * (COLUMN_OUT - step * COLUMN_STEP)
+		local foot = restOn(x, z, floor)
+		local blocked = postBlocked(x, z, foot, head, PLATE_WIDTH / 2)
+		if blocked then
+			why = blocked
+			continue
+		end
+		local plate = ART.prim(folder, {
+			role = "GymSteelLight",
+			name = "Column_Foot",
+			size = Vector3.new(PLATE_WIDTH, PLATE_HEIGHT, PLATE_WIDTH),
+			cf = CFrame.new(x, foot + PLATE_HEIGHT / 2, z),
+			shadow = false,
+		})
+		local shaft = ART.prim(folder, {
+			role = "GymSteel",
+			name = "Column",
+			size = Vector3.new(COLUMN_WIDTH, head - foot - PLATE_HEIGHT, COLUMN_WIDTH),
+			cf = CFrame.new(x, (foot + PLATE_HEIGHT + head) / 2, z),
+			shadow = false,
+		})
+		if not clips({ plate, shaft }) then
+			if byLandmark({ plate, shaft }) then
+				plate:Destroy()
+				shaft:Destroy()
+				return nil, nil, "within " .. POST_LANDMARK_CLEAR .. " of a landmark"
+			end
+			return x, foot, nil
+		end
+		plate:Destroy()
+		shaft:Destroy()
+	end
+	return nil, nil, why
 end
 
 local function roof(folder: Folder)
@@ -1021,13 +1121,45 @@ local function roof(folder: Folder)
 				end
 			end
 			if stood then
+				local cap
+				for _, d in line:GetChildren() do
+					if d.Name == "Post_Cap" and math.abs(d.Position.X - stood.Position.X) < 0.1 then
+						cap = d
+					end
+				end
+				if byLandmark({ stood, cap :: BasePart }) then
+					stood:Destroy();
+					(cap :: BasePart):Destroy()
+					stood = nil
+					why = "within " .. POST_LANDMARK_CLEAR .. " of a landmark"
+				end
+			end
+			if stood then
 				table.insert(
 					notes,
 					string.format("%s post at x %+.1f z %+.1f, foot +%.1f, shifted %.1f", e[1], stood.Position.X - center.X, offset, (footY :: number) - center.Y, moved)
 				)
 			else
-				hanger(line, e[2], z, center.Y)
-				table.insert(notes, e[1] .. " hanger: " .. (why :: string))
+				local outward = if e[1] == "west" then -1 else 1
+				local head0, head1 = e[2] - 1.3, e[2] + 1.3
+				local note = e[1] .. " hanger: " .. (why :: string)
+				if COLUMN_LINES[offset] then
+					local lineX = e[2] + outward * POST_INSET
+					local x, foot, blocked = column(line, lineX, outward, z, center.Y)
+					if x then
+						local far = x + outward * 0.8
+						local near = e[2] - outward * 1.3
+						head0, head1 = math.min(far, near), math.max(far, near)
+						note = string.format(
+							"%s column at x %+.1f z %+.1f, foot +%.1f (%s)",
+							e[1], x - center.X, offset, (foot :: number) - center.Y, why :: string
+						)
+					else
+						note ..= "; no column: " .. (blocked :: string)
+					end
+				end
+				hanger(line, head0, head1, z, center.Y)
+				table.insert(notes, note)
 			end
 		end
 		table.insert(

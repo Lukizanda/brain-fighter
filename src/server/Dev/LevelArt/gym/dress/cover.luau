@@ -61,8 +61,18 @@ local CHANNEL_DEPTH = 4 -- the shutter's guide channels, front to back
 local COURT_SINK = 0.05 -- how far under the floor top a child or core part may still reach
 local UPRIGHT = 0.99 -- |Y| of an axis that counts as vertical (some walls lean a few degrees)
 local JAMB_W = 0.98
-local BAR_Y = 1.35 -- push bars lie under the key square, over the gate's foot
-local BAR_H = 0.35
+-- Push bars need this much door between the key square and the jamb; a narrower
+-- gate gets a kick plate along the foot of each leaf instead.
+local BAR_STRIP = 1.2
+local KICK_Y0 = 0.1 -- over the gate's foot
+local KICK_Y1 = 1.5
+local KICK_PROUD = 0.25 -- out of each door face
+local LEAF_GAP = 0.25 -- between the two kick plates: the width of the centre joint they meet
+-- What a stripped core's blocks still wear.
+local SKID_H = 0.7
+local GAP_LINE_H = 0.25
+local TOP_PAD_H = 0.35
+local TOP_PAD_PROUD = 0.15
 
 local rng = Random.new(SEED)
 local log: { string } = {}
@@ -355,12 +365,13 @@ local function extents(wall: BasePart, part: BasePart): (Vector3, Vector3, boole
 end
 
 -- Push any face that lies in the same plane as a face of the Body or of an earlier
--- child (same direction, overlapping) PROUD studs out.
-local function unflicker(wall: BasePart)
+-- child (same direction, overlapping) PROUD studs out. A placed core passes its
+-- GreyboxRef as `wall` and its own `parts`; there is no Body to compare with.
+local function unflicker(wall: BasePart, parts: { BasePart }?)
 	local half = wall.Size / 2
-	local done: { { Vector3 } } = { { -half, half } }
+	local done: { { Vector3 } } = if parts then {} else { { -half, half } }
 	local AXES = { "X", "Y", "Z" }
-	for _, part in childrenOf(wall) do
+	for _, part in parts or childrenOf(wall) do
 		if part:IsA("Part") and part.Shape == Enum.PartType.Block then
 			for _ = 1, 10 do
 				local lo, hi, square = extents(wall, part)
@@ -535,28 +546,41 @@ local function squeezeGate(part: BasePart)
 		child.Size = Vector3.new(child.Size.X, child.Size.Y, z1 - z0)
 		child.CFrame = part.CFrame * CFrame.new(rel.X, rel.Y, (z0 + z1) / 2)
 	end
+	-- the door left showing between the key square and the narrower jamb
+	local key = KEY_SQUARE[GATE_RIDGE].half
+	local inner = math.min(out[-1], out[1]) - JAMB_W
+	local bars = inner - key >= BAR_STRIP
 	for _, child in childrenOf(part) do
 		local rel = part.CFrame:ToObjectSpace(child.CFrame)
 		local side = if rel.Z < 0 then -1 else 1
 		local wide = child.Size.Z > part.Size.Z / 2
-		local isSide = math.abs(rel.Z) > KEY_SQUARE[GATE_RIDGE].half
 		local bar = child.Material == ART.PAL.GymSteel[1]
-		if wide then
+		if bar then
+			if bars then
+				child.CFrame = part.CFrame * CFrame.new(rel.X, 0, side * (key + inner) / 2)
+			else
+				local z0, z1 = LEAF_GAP / 2, inner - LEAF_GAP / 2
+				child.Size = Vector3.new(part.Size.X + 2 * KICK_PROUD, KICK_Y1 - KICK_Y0, z1 - z0)
+				child.CFrame = part.CFrame
+					* CFrame.new(0, -half.Y + (KICK_Y0 + KICK_Y1) / 2, side * (z0 + z1) / 2)
+			end
+		elseif wide then
 			-- head, lintel, top seam
 			if child.Name:match("^Seam_") then
 				setZ(child, -(out[-1] - JAMB_W / 2), out[1] - JAMB_W / 2)
 			else
 				setZ(child, -out[-1], out[1])
 			end
-		elseif bar then
-			child.Size = Vector3.new(child.Size.X, BAR_H, 5)
-			child.CFrame = part.CFrame * CFrame.new(0, -half.Y + BAR_Y, side * 3.6)
-		elseif isSide then
+		elseif math.abs(rel.Z) > key then
 			local centre = side * (out[side] - JAMB_W / 2)
 			local w = if child.Name:match("^Seam_") then child.Size.Z else JAMB_W
 			setZ(child, centre - w / 2, centre + w / 2)
 		end
 	end
+	table.insert(
+		log,
+		string.format("%s strip beside the key square %.2f: %s", part.Name, inner - key, if bars then "push bars" else "kick plates")
+	)
 	table.insert(log, string.format("%s frame squeezed: open %.2f / %.2f of %.2f", part.Name, open[-1], open[1], half.Z))
 end
 
@@ -633,6 +657,58 @@ local function dressCores()
 	return n
 end
 
+-- A stripped block's steel skid, middle gap line and top pad, each cut back wherever
+-- it would reach into the mats beside it.
+local function dressPlainBlocks()
+	local mats = {}
+	for _, wall in dressedWalls() do
+		table.insert(mats, boxOf(wall))
+		for _, child in childrenOf(wall) do
+			table.insert(mats, boxOf(child))
+		end
+	end
+	for _, c in coreClones do
+		if not plainCores[c.part] then
+			continue
+		end
+		local blocks = {}
+		for _, d in c.clone:GetDescendants() do
+			if d:IsA("BasePart") and PLAIN_PARTS[d.Name] then
+				table.insert(blocks, d)
+			end
+		end
+		for _, block in blocks do
+			local size = block.Size
+			local function detail(name: string, role: string, y: number, h: number, dx: number, dz: number)
+				local piece = ART.prim(c.clone, {
+					role = role,
+					name = block.Name .. "_" .. name,
+					size = Vector3.new(size.X + dx, h, size.Z + dz),
+					cf = block.CFrame * CFrame.new(0, y, 0),
+				})
+				cut(piece, mats)
+			end
+			-- along X the pieces stay inside the gaps between blocks
+			detail("Skid", "GymSteel", -size.Y / 2 + SKID_H / 2 + PROUD, SKID_H, 0.1, 0.2)
+			detail("Gap", "GymSteel", SKID_H / 2, GAP_LINE_H, 0.1, 0.1)
+			detail("Pad", "GymVinylLight", size.Y / 2 + TOP_PAD_PROUD - TOP_PAD_H / 2, TOP_PAD_H, -0.3, -0.3)
+		end
+	end
+end
+
+local function unflickerCores()
+	for _, c in coreClones do
+		local ref = c.clone.PrimaryPart :: BasePart
+		local parts = {}
+		for _, d in c.clone:GetDescendants() do
+			if d:IsA("BasePart") and d ~= ref then
+				table.insert(parts, d)
+			end
+		end
+		unflicker(ref, parts)
+	end
+end
+
 -- the cores' envelope on the island, against the greybox part, after any cutting
 local function coreEnvelope()
 	for _, c in coreClones do
@@ -707,6 +783,8 @@ local report = ART.dress(PASS, function()
 	local cores = dressCores()
 	local gates = dressGates()
 	settle()
+	dressPlainBlocks()
+	unflickerCores()
 	-- the walls again, as they stand now
 	table.clear(issues)
 	for _, wall in dressedWalls() do

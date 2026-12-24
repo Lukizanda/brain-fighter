@@ -2384,3 +2384,7 @@ The user asked for the boss arena to follow the bot duel arena's look. `design/b
 ## [2026-12-24] ingest | Gym theme: clipping fixed
 
 After the user's first look. `design/boss-arena` § School-gym re-theme gains the clipping record: a box-maths checker (`gym/clip_check.luau`), 481 overlapping pairs down to body-in-body only, corner posts at wall joints, stacks pulled clear of the store, cover trimmed. Run order of the dress passes changed.
+
+## [2026-12-24] ingest | Gym theme: polish round
+
+After the user's second look. `design/boss-arena` § School-gym re-theme gains the polish record (warmer mats, gate seams on three sides, wall fittings built to fit, store wall closed, roof supports, bell and goal, four-wedge pencils, wider pendants) and a rewritten weak-points list. All passes audit clean; five screenshots by the lead; still no dusk, playtest or frame-rate check.

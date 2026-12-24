@@ -539,6 +539,19 @@ local function otherArt()
 			end
 		end
 	end
+	-- stacks and other floor pieces are as solid to a wall as the store is
+	local stacks = {}
+	if setPieces then
+		for _, m in setPieces:GetChildren() do
+			local name = m.Name
+			if not (name:match("^Cave_Ridge") or name:match("^Overlook") or name:match("^Floodlight") or name:match("^Truss") or name:match("^Roof")) then
+				for _, p in visibleParts(m) do
+					table.insert(stacks, partBox(p) or boundsBox(roof.CFrame, { p }))
+				end
+			end
+		end
+	end
+	append(found.store, stacks)
 	-- the spectators' gallery and the floodlight masts, part by part
 	if setPieces then
 		for _, m in setPieces:GetChildren() do
@@ -555,9 +568,13 @@ local function otherArt()
 			end
 		end
 	end
-	local store = boundsBox(roof.CFrame, shell)
-	store.upper = true
-	table.insert(found.store, store)
+	found.shell = boundsBox(roof.CFrame, shell)
+	-- walls are cut only by what can actually be seen of the store
+	for _, p in shell do
+		if p.Transparency < 1 then
+			table.insert(found.store, partBox(p) or boundsBox(roof.CFrame, { p }))
+		end
+	end
 
 	for _, wall in ART.island():GetChildren() do
 		if wall:IsA("BasePart") and (wall.Name:match("^Gate_") or wall.Name:match("^Cover")) and wall.Name ~= "Gate_OverhangSlab" and wall.Name ~= "Gate_CaveRidge" then
@@ -597,7 +614,7 @@ end
 ----------------------------------------------------------------------
 local usage: { [string]: number } = {}
 local assignments: { string } = {}
-local ridgeStats = { posts = 0, slid = 0, dropped = 0, plain = 0 }
+local ridgeStats = { posts = 0, stubs = 0, plain = 0, bays = 0, carrying = 0, Window = 0, Bars = 0, Hoop = 0 }
 
 local function inwardTurn(part: BasePart): number
 	-- the kit's playfield face is local +X
@@ -684,8 +701,52 @@ local function buildPost(folder: Folder, frame: CFrame, width: number, z0: numbe
 	block("GymTimber", POST_CAP_OUT, height - POST_CAP_H, height, "Post_Cap")
 end
 
+type Post = { frame: CFrame, width: number, z0: number, z1: number, height: number, box: Box }
+
+-- Keep z0..z1 of a post's footprint out of `blockers`, keeping the longer side.
+local function clipPost(origin: Vector2, axisX: Vector2, axisZ: Vector2, reach: number, z0: number, z1: number, y1: number, blockers: { Box }): (number, number)
+	for _, b in blockers do
+		if math.min(b.y1, y1) - math.max(b.y0, floorTop) > SKIN then
+			local from, to = reachAlong(origin, axisZ, axisX, reach - SKIN, b, POST_CAP_OUT)
+			if from and (to :: number) > z0 and from < z1 then
+				if from - z0 >= z1 - (to :: number) then
+					z1 = from
+				else
+					z0 = to :: number
+				end
+			end
+		end
+	end
+	return z0, z1
+end
+
+local function postBlockers(others): { Box }
+	local blockers = {}
+	for _, list in { others.gates, others.cover, others.store, others.fixtures, others.masts, others.landmarks } do
+		append(blockers, list)
+	end
+	return blockers
+end
+
+local function addPost(specs: { Post }, posts: { Box }, frame: CFrame, width: number, z0: number, z1: number, height: number)
+	local axisX, axisZ = flat(frame.XVector).Unit, flat(frame.ZVector).Unit
+	-- posts stand upright even where the segment leans
+	local upright = CFrame.fromMatrix(frame.Position, V3(axisX.X, 0, axisX.Y), V3(0, 1, 0), V3(axisZ.X, 0, axisZ.Y))
+	local box: Box = {
+		c = flat(frame.Position) + axisZ * (z0 + z1) / 2,
+		a = axisX,
+		b = axisZ,
+		ha = width / 2 + POST_CAP_OUT,
+		hb = (z1 - z0) / 2 + POST_CAP_OUT,
+		y0 = floorTop,
+		y1 = floorTop + height,
+	}
+	table.insert(posts, box)
+	table.insert(specs, { frame = upright, width = width, z0 = z0, z1 = z1, height = height, box = box })
+end
+
 -- One post per joint between a ridge segment and its neighbour (segment or gate).
-local function planPosts(folder: Folder, segments: { BasePart }, others): { Box }
+local function planPosts(specs: { Post }, segments: { BasePart }, others): { Box }
 	local posts: { Box } = {}
 	local joints = {}
 	local boxes = {}
@@ -763,58 +824,36 @@ local function planPosts(folder: Folder, segments: { BasePart }, others): { Box 
 			z1 -= 0.25
 		end
 		-- stay out of earlier posts, gate frames, cover and the store
-		local blockers = {}
+		local blockers = postBlockers(others)
 		append(blockers, posts)
-		append(blockers, others.gates)
-		append(blockers, others.cover)
-		append(blockers, others.store)
-		append(blockers, others.fixtures)
-		append(blockers, others.masts)
-		append(blockers, others.landmarks)
-		local y1 = floorTop + joint.height + POST_RISE
-		for _, b in blockers do
-			if math.min(b.y1, y1) - math.max(b.y0, floorTop) > SKIN then
-				local from, to = reachAlong(origin, axisZ, axisX, reach - SKIN, b, POST_CAP_OUT)
-				if from and (to :: number) > z0 and from < z1 then
-					-- keep the longer side
-					if from - z0 >= (z1 :: number) - (to :: number) then
-						z1 = from
-					else
-						z0 = to :: number
-					end
-				end
-			end
-		end
+		local height = joint.height + POST_RISE
+		z0, z1 = clipPost(origin, axisX, axisZ, reach, z0, z1, floorTop + height, blockers)
 		if z1 - z0 >= POST_MIN then
-			-- posts stand upright even where the segment leans
-			local upright = CFrame.fromMatrix(frame.Position, V3(axisX.X, 0, axisX.Y), V3(0, 1, 0), V3(axisZ.X, 0, axisZ.Y))
-			buildPost(folder, upright, width, z0, z1, joint.height + POST_RISE)
-			local centre = origin + axisZ * (z0 + z1) / 2
-			table.insert(posts, { c = centre, a = axisX, b = axisZ, ha = reach, hb = (z1 - z0) / 2 + POST_CAP_OUT, y0 = floorTop, y1 = y1 })
+			addPost(specs, posts, frame, width, z0, z1, height)
 		end
 	end
 	return posts
 end
 
 ----------------------------------------------------------------------
--- Fittings: moved along their bay, or dropped, to stay clear of joints
+-- Fittings and markers: keeping clear along a bay
 ----------------------------------------------------------------------
-local JOINT_CLEAR = 2
+local JOINT_CLEAR = 2.25
 local TOUCH_CLEAR = 0.3
 
-local function fittingKey(part: BasePart): string?
+local function isFitting(part: BasePart): boolean
 	local name = part.Name
-	local window = name:match("^Frame_(%d)$") or name:match("^Glass_(%d)$") or name:match("^Mullion_(%d)$") or name:match("^Sill_(%d)$")
-	if window then
-		return "Window_" .. window
-	end
-	if name == "Upright" or name == "Rung" then
-		return "Bars"
-	end
-	if name == "BoardFrame" or name == "Board" or name == "Bracket" or name:match("^Square_") or name:match("^Rim_") then
-		return "Hoop"
-	end
-	return nil
+	return name:match("^Frame_%d$") ~= nil
+		or name:match("^Glass_%d$") ~= nil
+		or name:match("^Mullion_%d$") ~= nil
+		or name:match("^Sill_%d$") ~= nil
+		or name == "Upright"
+		or name == "Rung"
+		or name == "BoardFrame"
+		or name == "Board"
+		or name == "Bracket"
+		or name:match("^Square_") ~= nil
+		or name:match("^Rim_") ~= nil
 end
 
 -- The nearest shift that puts z0..z1 inside lo..hi and clear of `blocked`.
@@ -882,6 +921,448 @@ local function moveAlong(frame: CFrame, parts: { BasePart }, d: number)
 end
 
 ----------------------------------------------------------------------
+-- Plain wall behind the store: the kit's layers, cut round what stands there
+----------------------------------------------------------------------
+-- layer: role, face (from the greybox face), bottom, top (above the bay floor)
+local WALL_LAYERS = {
+	{ "Wall", "GymWall", -0.3, 0, -0.8 },
+	{ "Skirting", "GymTimberDark", 0.05, 0, 0.9 },
+	{ "Wainscot", "GymWainscot", -0.1, 0.9, 5.6 },
+	{ "Rail", "GymTimber", 0.1, 5.6, 6.2 },
+	{ "Cap", "GymTimber", 0.2, -0.8, 0 }, -- negative heights count from the top
+}
+local WALL_MIN = 1.2
+
+-- The parts of the bay's face (along z, up y; segment local) that are still free.
+-- `inner` narrows the test to a strip behind the face, from there outward.
+local function freeCells(s: BasePart, blockers: { Box }, inner: number?): { { z0: number, z1: number, spans: { { number } } } }
+	local frame = segmentFrame(s)
+	local axisX, axisZ = flat(frame.XVector).Unit, flat(frame.ZVector).Unit
+	local half, top = s.Size.Z / 2, s.Size.Y / 2
+	local outer = s.Size.X / 2 + 0.15
+	local back = inner or -outer
+	local centre = flat(frame.Position) + axisX * (back + outer) / 2
+	local rects = {}
+	local edges = { -half, half }
+	for _, b in blockers do
+		local y0, y1 = b.y0 - frame.Position.Y, b.y1 - frame.Position.Y
+		if math.min(y1, top) - math.max(y0, -top) > SKIN then
+			local from, to = reachAlong(centre, axisZ, axisX, (outer - back) / 2 + lean(s), b, 0.1)
+			if from and (to :: number) > -half and from < half then
+				local z0 = math.max(math.floor(from * 2) / 2, -half)
+				local z1 = math.min(math.ceil((to :: number) * 2) / 2, half)
+				y0 = if y0 < -top + 1.5 then -top else math.floor(y0 * 2) / 2
+				table.insert(rects, { z0, z1, y0, math.ceil(y1 * 2) / 2 })
+				table.insert(edges, z0)
+				table.insert(edges, z1)
+			end
+		end
+	end
+	table.sort(edges)
+	local cells = {}
+	for i = 1, #edges - 1 do
+		local z0, z1 = edges[i], edges[i + 1]
+		if z1 - z0 < 0.01 then
+			continue
+		end
+		local mid = (z0 + z1) / 2
+		local cuts = {}
+		for _, r in rects do
+			if mid > r[1] and mid < r[2] then
+				table.insert(cuts, r)
+			end
+		end
+		table.sort(cuts, function(a, b)
+			return a[3] < b[3]
+		end)
+		local spans, y = {}, -top
+		for _, r in cuts do
+			if r[3] - y >= WALL_MIN then
+				table.insert(spans, { y, math.min(r[3], top) })
+			end
+			y = math.max(y, r[4])
+		end
+		if top - y >= WALL_MIN then
+			table.insert(spans, { y, top })
+		end
+		local last = cells[#cells]
+		local same = last ~= nil and #last.spans == #spans and math.abs(last.z1 - z0) < 0.01
+		for k, span in spans do
+			same = same and math.abs(last.spans[k][1] - span[1]) < 0.01 and math.abs(last.spans[k][2] - span[2]) < 0.01
+		end
+		if same then
+			last.z1 = z1
+		else
+			table.insert(cells, { z0 = z0, z1 = z1, spans = spans })
+		end
+	end
+	return cells
+end
+
+-- A post at each end of the wall that stops against the store.
+local function storePosts(specs: { Post }, posts: { Box }, s: BasePart, blockers: { Box }, others)
+	local frame = segmentFrame(s)
+	local axisX, axisZ = flat(frame.XVector).Unit, flat(frame.ZVector).Unit
+	local half, top = s.Size.Z / 2, s.Size.Y / 2
+	local width = s.Size.X + 2 * POST_PROUD
+	local function whole(cell): boolean
+		return cell ~= nil and #cell.spans == 1 and cell.spans[1][1] <= -top + 0.01 and cell.spans[1][2] >= top - 0.01
+	end
+	local cells = freeCells(s, blockers)
+	for i, cell in cells do
+		if not whole(cell) then
+			continue
+		end
+		for _, side in { -1, 1 } do
+			local beside = cells[i + side]
+			if beside and not whole(beside) then
+				local edge = if side < 0 then cell.z0 else cell.z1
+				local z0 = math.max(math.min(edge, edge - side * POST_MIN_LONG), -half)
+				local z1 = math.min(math.max(edge, edge - side * POST_MIN_LONG), half)
+				local height = s.Position.Y + top - floorTop + POST_RISE
+				local list = postBlockers(others)
+				append(list, posts)
+				z0, z1 = clipPost(flat(frame.Position), axisX, axisZ, width / 2 + POST_CAP_OUT, z0, z1, floorTop + height, list)
+				if z1 - z0 >= POST_MIN then
+					addPost(specs, posts, frame, width, z0, z1, height)
+				end
+			end
+		end
+	end
+end
+
+local CLOSER_T = 1.4 -- a thin facing where a neighbour grazed the back of a bay away
+local CLOSER_MIN = 3
+
+local function buildStoreWall(model: Model, s: BasePart, blockers: { Box }, inner: number?): { BasePart }
+	local frame = segmentFrame(s)
+	local bottom, top = -s.Size.Y / 2, s.Size.Y / 2
+	local out = {}
+	for _, cell in freeCells(s, blockers, inner) do
+		if cell.z1 - cell.z0 < (if inner then CLOSER_MIN else WALL_MIN) then
+			continue
+		end
+		for _, span in cell.spans do
+			for _, layer in WALL_LAYERS do
+				local y0 = if layer[4] < 0 then top + layer[4] else bottom + layer[4]
+				local y1 = if layer[5] > 0 then bottom + layer[5] else top + layer[5]
+				y0, y1 = math.max(y0, span[1]), math.min(y1, span[2])
+				if y1 - y0 >= 0.4 then
+					local cf = frame * CFrame.new(0, (y0 + y1) / 2, (cell.z0 + cell.z1) / 2)
+					local x1 = s.Size.X / 2 + layer[3]
+					local x0 = inner or -x1
+					cf *= CFrame.new((x0 + x1) / 2, 0, 0)
+					table.insert(out, prim(model, layer[2], V3(x1 - x0, y1 - y0, cell.z1 - cell.z0), cf, layer[1]))
+				end
+			end
+		end
+	end
+	return out
+end
+
+----------------------------------------------------------------------
+-- Stubs: a short end of wall beyond a post goes into the post
+----------------------------------------------------------------------
+local STUB_MAX = 4
+
+local function clearStubs(s: BasePart, model: Model, specs: { Post }, others, grown: { Box })
+	local frame = segmentFrame(s)
+	local walls = {}
+	for _, p in artOf(model) do
+		if p.Name:match("^Wall") then
+			table.insert(walls, p)
+		end
+	end
+	for _, wall in walls do
+		if wall.Parent == nil then
+			continue
+		end
+		local lo, hi = extents(frame, { wall })
+		-- judged along the length, over every piece that continues it
+		local z0, z1 = lo.Z, hi.Z
+		if z1 - z0 >= STUB_MAX then
+			continue
+		end
+		local box = boundsBox(frame, { wall })
+		local post: Post? = nil
+		for _, spec in specs do
+			if meets(box, spec.box, 0.7) then
+				post = spec
+				break
+			end
+		end
+		if not post then
+			continue
+		end
+		local continues = false
+		for _, other in walls do
+			if other ~= wall and other.Parent then
+				local a, b = extents(frame, { other })
+				if b.Z - a.Z >= STUB_MAX and a.Z < z1 + 0.5 and b.Z > z0 - 0.5 then
+					continues = true
+				end
+			end
+		end
+		if continues then
+			continue
+		end
+		for _, p in artOf(model) do
+			local a, b = extents(frame, { p })
+			local mid = (a.Z + b.Z) / 2
+			if (a.Z >= z0 - 0.4 and b.Z <= z1 + 0.4) or (p.Name:match("^Rib_") and mid >= z0 - 0.7 and mid <= z1 + 0.7) then
+				p:Destroy()
+			end
+		end
+		ridgeStats.stubs += 1
+		-- widen the post over it, as far as 6 studs and its neighbours allow
+		local b = post.box
+		local mid = (post.z0 + post.z1) / 2
+		local from, to = post.z0, post.z1
+		for _, corner in corners(box, 0) do
+			local v = mid + (corner - b.c):Dot(b.b)
+			from, to = math.min(from, v), math.max(to, v)
+		end
+		local spare = math.max(POST_MAX_LONG - (post.z1 - post.z0), 0)
+		local low = math.min(post.z0 - from, spare)
+		local high = math.min(to - post.z1, spare - low)
+		local origin = b.c - b.b * mid
+		local blockers = postBlockers(others)
+		for _, spec in specs do
+			if spec ~= post then
+				table.insert(blockers, spec.box)
+			end
+		end
+		local nz0, nz1 = clipPost(origin, b.a, b.b, post.width / 2 + POST_CAP_OUT, post.z0 - low, post.z1 + high, b.y1, blockers)
+		nz0, nz1 = math.min(nz0, post.z0), math.max(nz1, post.z1)
+		post.z0, post.z1 = nz0, nz1
+		b.c = origin + b.b * (nz0 + nz1) / 2
+		b.hb = (nz1 - nz0) / 2 + POST_CAP_OUT
+		table.insert(grown, b)
+	end
+end
+
+----------------------------------------------------------------------
+-- Fittings, built into whatever clear stretch each wall bay has
+----------------------------------------------------------------------
+local CLEAR_MIN = 6 -- between posts, cover and the like
+local TALL = 20 -- windows from this height, wall bars under it
+local FIT_GAP = 3 -- between two of a kind
+local FIT_WIDEST = 8
+local FIT_NARROWEST = 2
+local HOOPS = 2
+local HOOP_W = 12
+local HOOP_NARROWEST = 8
+local HOOP_R = 1.2
+local HOOP_SIDES = 8
+local LONG_AXIS = V3(1, 0, 0) -- the court's keys are at the two X ends
+local DEPTH = { Window = 0.9, Bars = 0.8, Hoop = 3.3 }
+
+-- {a, b} minus the {a, b} intervals of `blocked`
+local function subtract(spans: { { number } }, blocked: { { number } }): { { number } }
+	for _, b in blocked do
+		local out = {}
+		for _, sp in spans do
+			if b[1] > sp[1] then
+				table.insert(out, { sp[1], math.min(sp[2], b[1]) })
+			end
+			if b[2] < sp[2] then
+				table.insert(out, { math.max(sp[1], b[2]), sp[2] })
+			end
+		end
+		spans = out
+	end
+	return spans
+end
+
+-- The wall's face (local x) and the clear stretches for a fitting y0..y1 up the bay.
+local function clearStretches(s: BasePart, model: Model, kind: string, y0: number, y1: number, posts: { Box }, walls: { Box }, others): (number, { { number } })
+	local frame = segmentFrame(s)
+	local face = -math.huge
+	local spans = {}
+	local ribs = {}
+	for _, p in artOf(model) do
+		if p.Name:match("^Rib_") then
+			table.insert(ribs, partBox(p) :: Box)
+		elseif p.Name:match("^Wall") and not p.Name:match("^Wainscot") then
+			local lo, hi = extents(frame, { p })
+			if lo.Y <= y0 + 0.1 and hi.Y >= y1 - 0.1 then
+				face = math.max(face, (frame:PointToObjectSpace(p.Position)).X + p.Size.X / 2)
+				table.insert(spans, { lo.Z, hi.Z })
+			end
+		end
+	end
+	if #spans == 0 then
+		return 0, spans
+	end
+	table.sort(spans, function(a, b)
+		return a[1] < b[1]
+	end)
+	local joined = { spans[1] }
+	for i = 2, #spans do
+		local last = joined[#joined]
+		if spans[i][1] <= last[2] + 0.3 then
+			last[2] = math.max(last[2], spans[i][2])
+		else
+			table.insert(joined, spans[i])
+		end
+	end
+	local y = frame.Position.Y
+	local function blocked(lists)
+		return blockedZ(frame, face + 0.05, face + (DEPTH :: any)[kind], y + y0, y + y1, lists)
+	end
+	-- 6 clear studs first, then the 2 kept from every post
+	local free = subtract(joined, blocked({ { posts, 0 }, { others.gates, 0 }, { others.cover, 0 }, { others.landmarks, 0 }, { others.store, 0 }, { others.fixtures, 0 } }))
+	local wide = {}
+	for _, sp in free do
+		if sp[2] - sp[1] >= CLEAR_MIN then
+			table.insert(wide, sp)
+		end
+	end
+	wide = subtract(wide, blocked({
+		{ posts, JOINT_CLEAR },
+		{ walls, 0.5 },
+		{ others.gates, JOINT_CLEAR },
+		{ others.cover, 0.5 },
+		{ others.landmarks, 0.5 },
+		{ others.store, 0.5 },
+		{ others.fixtures, 0.5 },
+		{ if kind == "Hoop" then {} else ribs, TOUCH_CLEAR }, -- a backboard takes the rib down
+	}))
+	return face, wide
+end
+
+local function fittingHeights(s: BasePart, kind: string): (number, number)
+	local bottom, height = -s.Size.Y / 2, s.Size.Y
+	if kind == "Window" then
+		local y1 = math.min(20.5, height - 2.3)
+		return bottom + y1 - 7.5, bottom + y1
+	elseif kind == "Bars" then
+		return bottom, bottom + math.min(12.5, height - 2)
+	end
+	local y1 = math.min(19.4, height - 1.4)
+	return bottom + y1 - 7.4, bottom + y1
+end
+
+local function buildFitting(model: Model, frame: CFrame, kind: string, face: number, z: number, w: number, y0: number, y1: number)
+	-- a block from its bottom and top, `out` studs proud of the wall
+	local function block(role: string, out: number, thick: number, b: number, t: number, zc: number, length: number, name: string)
+		prim(model, role, V3(thick, t - b, length), frame * CFrame.new(face + out, (b + t) / 2, zc), name)
+	end
+	if kind == "Window" then
+		ridgeStats.Window += 1
+		block("GymTimber", 0.15, 0.3, y0, y1, z, w, "Frame_1")
+		block("Crystal", 0.35, 0.2, y0 + 0.5, y1 - 0.5, z, w - 0.8, "Glass_1")
+		block("GymTimber", 0.45, 0.2, y0 + 0.3, y1 - 0.3, z, 0.4, "Mullion_1")
+		block("GymTimber", 0.4, 0.8, y0 - 0.5, y0, z, w + 0.6, "Sill_1")
+	elseif kind == "Bars" then
+		ridgeStats.Bars += 1
+		for _, k in { -1, 1 } do
+			block("GymTimber", 0.75, 0.5, y0, y1, z + k * (w - 0.6) / 2, 0.6, "Upright")
+		end
+		for i = 1, 7 do
+			local y = y0 + 1.6 + (i - 1) * (y1 - y0 - 2.4) / 6
+			block("GymTimberDark", 0.6, 0.4, y, y + 0.45, z, w, "Rung")
+		end
+	else
+		ridgeStats.Hoop += 1
+		block("GymPaint", 0.25, 0.5, y0, y1, z, w, "BoardFrame")
+		block("GymLine", 0.55, 0.2, y0 + 0.5, y1 - 0.5, z, w - 1, "Board")
+		local q0, q1, qw = y0 + 2, y0 + 5, 4.4
+		block("GymPaint", 0.7, 0.12, q0, q0 + 0.4, z, qw, "Square_Bottom")
+		block("GymPaint", 0.7, 0.12, q1 - 0.4, q1, z, qw, "Square_Top")
+		for _, k in { -1, 1 } do
+			block("GymPaint", 0.7, 0.12, q0 + 0.4, q1 - 0.4, z + k * (qw - 0.4) / 2, 0.4, "Square_Side")
+		end
+		local rimY = y0 + 1.8
+		block("GymSteel", 0.8, 0.4, rimY - 0.5, rimY + 0.2, z, 1.6, "Bracket")
+		local side = 2 * HOOP_R * math.tan(math.pi / HOOP_SIDES) + 0.2
+		for i = 1, HOOP_SIDES do
+			local a = math.pi * 2 * i / HOOP_SIDES
+			local at = frame * CFrame.new(face + 0.65 + HOOP_R + math.cos(a) * HOOP_R, rimY, z + math.sin(a) * HOOP_R)
+			prim(model, "GymSteel", V3(0.3, 0.3, side), at * CFrame.Angles(0, -a, 0), "Rim_" .. i)
+		end
+	end
+end
+
+-- n of them spread over one clear stretch
+local function fill(model: Model, frame: CFrame, kind: string, face: number, sp: { number }, y0: number, y1: number)
+	local room = sp[2] - sp[1] - (if kind == "Window" then 0.6 else 0) -- the sill overhangs
+	if room < FIT_NARROWEST then
+		return false
+	end
+	local n = math.max(1, math.floor((room + FIT_GAP) / (FIT_WIDEST + FIT_GAP) + 0.5))
+	local w = math.min(FIT_WIDEST, (room - FIT_GAP * (n - 1)) / n)
+	if w < FIT_NARROWEST then
+		n, w = 1, math.min(FIT_WIDEST, room)
+	end
+	local pitch = (sp[2] - sp[1]) / n
+	for i = 1, n do
+		buildFitting(model, frame, kind, face, sp[1] + pitch * (i - 0.5), w, y0, y1)
+	end
+	return true
+end
+
+local function fitBays(bays: { { s: BasePart, model: Model } }, posts: { Box }, occupied: { Box }, others)
+	local function otherWalls(model: Model): { Box }
+		local walls = {}
+		for _, b in occupied do
+			if (b :: any).owner ~= model then
+				table.insert(walls, b)
+			end
+		end
+		return walls
+	end
+	-- hoops first: the bays facing down the court with the widest stretch
+	local hoops = {}
+	for _, bay in bays do
+		if math.abs(segmentFrame(bay.s).XVector:Dot(LONG_AXIS)) < 0.8 or bay.s.Size.Y < 16 then
+			continue
+		end
+		local y0, y1 = fittingHeights(bay.s, "Hoop")
+		local face, spans = clearStretches(bay.s, bay.model, "Hoop", y0 - 0.5, y1, posts, otherWalls(bay.model), others)
+		for i, sp in spans do
+			if sp[2] - sp[1] >= HOOP_NARROWEST + 0.5 then
+				table.insert(hoops, { bay = bay, i = i, face = face, spans = spans, y0 = y0, y1 = y1, room = sp[2] - sp[1] })
+				break
+			end
+		end
+	end
+	table.sort(hoops, function(a, b)
+		return a.room > b.room
+	end)
+	local hooped: { [Model]: { number } } = {}
+	for i = 1, math.min(HOOPS, #hoops) do
+		local h = hoops[i]
+		local sp = h.spans[h.i]
+		local z = (sp[1] + sp[2]) / 2
+		local w = math.min(HOOP_W, sp[2] - sp[1] - 0.5)
+		local frame = segmentFrame(h.bay.s)
+		for _, p in artOf(h.bay.model) do
+			if p.Name:match("^Rib_") and math.abs(frame:PointToObjectSpace(p.Position).Z - z) < w / 2 + 1 then
+				p:Destroy()
+			end
+		end
+		buildFitting(h.bay.model, frame, "Hoop", h.face, z, w, h.y0, h.y1)
+		hooped[h.bay.model] = { z - w / 2 - FIT_GAP, z + w / 2 + FIT_GAP }
+	end
+	for _, bay in bays do
+		local s, model = bay.s, bay.model
+		local kind = if s.Size.Y >= TALL then "Window" else "Bars"
+		local y0, y1 = fittingHeights(s, kind)
+		local face, spans = clearStretches(s, model, kind, if kind == "Window" then y0 - 0.5 else y0, y1, posts, otherWalls(model), others)
+		if hooped[model] then
+			spans = subtract(spans, { hooped[model] })
+		end
+		local any = hooped[model] ~= nil
+		for _, sp in spans do
+			any = fill(model, segmentFrame(s), kind, face, sp, y0, y1) or any
+		end
+		ridgeStats.carrying += if any then 1 else 0
+		pace()
+	end
+end
+
+----------------------------------------------------------------------
 -- Markers
 ----------------------------------------------------------------------
 -- The silhouette of a marker asset, at its built size, standing on a segment.
@@ -912,7 +1393,7 @@ local function silhouetteShift(s: BasePart, model: Model, posts: { Box }, others
 		{ posts, clear },
 		{ others.gates, clear },
 		{ others.landmarks, TOUCH_CLEAR },
-		{ others.store, TOUCH_CLEAR },
+		{ { others.shell }, TOUCH_CLEAR },
 		{ others.masts, TOUCH_CLEAR },
 		{ others.trusses, TOUCH_CLEAR },
 	})
@@ -926,8 +1407,8 @@ local BODY = { Skirting = true, Rail = true, End = true, Wall = true, Seat_1 = t
 
 local function dressRidge(folder: Folder, others, occupied: { Box })
 	local segments = ART.greybox("Ridge_Segment")
-	local posts = planPosts(folder, segments, others)
-	local store = others.store[1]
+	local specs: { Post } = {}
+	local posts = planPosts(specs, segments, others)
 
 	-- exit markers: the nearest long, tall segment beside each gate with room for one
 	local markerFor: { [BasePart]: { any } } = {}
@@ -946,7 +1427,7 @@ local function dressRidge(folder: Folder, others, occupied: { Box })
 					and dist <= MARKER_MAX_GATE_DIST
 					and dist < bestDist
 					and not markerFor[s]
-					and not meets(segmentBox(s), store)
+					and not meets(segmentBox(s), others.shell)
 				then
 					local model = silhouetteFor(s, marker, try.scale)
 					local shift = silhouetteShift(s, model, posts, others, try.clear)
@@ -993,31 +1474,21 @@ local function dressRidge(folder: Folder, others, occupied: { Box })
 	end)
 
 	-- walls and benches
-	local fittings = {}
+	local bays = {}
+	for _, piece in placed do
+		if piece.rank == 3 and meets(segmentBox(piece.s), others.shell) then
+			local list = postBlockers(others)
+			append(list, posts)
+			storePosts(specs, posts, piece.s, list, others)
+		end
+	end
 	for _, piece in placed do
 		local s, model = piece.s, piece.model
 		local frame = segmentFrame(s)
-		local behindStore = meets(segmentBox(s), store)
-		if behindStore then
-			ridgeStats.plain += 1
-		end
-		local groups: { [string]: { BasePart } } = {}
+		local behindStore = piece.rank == 3 and meets(segmentBox(s), others.shell)
 		local body = {}
 		for _, p in artOf(model) do
-			local key = fittingKey(p)
-			if key then
-				if key == "Bars" then
-					key = "Bars_" .. (if frame:PointToObjectSpace(p.Position).Z < 0 then "a" else "b")
-				end
-				if behindStore then
-					ridgeStats.dropped += if groups[key] then 0 else 1
-					groups[key] = {}
-					p:Destroy()
-				else
-					groups[key] = groups[key] or {}
-					table.insert(groups[key], p)
-				end
-			elseif behindStore and p.Name:match("^Rib_") and meets(partBox(p) :: Box, store) then
+			if behindStore or isFitting(p) then
 				p:Destroy()
 			else
 				table.insert(body, p)
@@ -1032,7 +1503,34 @@ local function dressRidge(folder: Folder, others, occupied: { Box })
 		if piece.rank < 3 then
 			append(obstacles, others.cover)
 		end
-		body = trim(body, obstacles, flat(frame.ZVector).Unit)
+		if behindStore then
+			ridgeStats.plain += 1
+			body = buildStoreWall(model, s, obstacles)
+		else
+			body = trim(body, obstacles, flat(frame.ZVector).Unit)
+		end
+		if piece.rank == 3 then
+			ridgeStats.bays += 1
+			local grown = {}
+			clearStubs(s, model, specs, others, grown)
+			-- a widened post swallows what was built up to its old face
+			for _, done in bays do
+				trim(artOf(done.model), grown, flat(segmentFrame(done.s).ZVector).Unit)
+			end
+			body = artOf(model)
+			trim(body, grown, flat(frame.ZVector).Unit)
+			body = artOf(model)
+			local left = {}
+			for _, p in body do
+				if p.Parent then
+					table.insert(left, p)
+				end
+			end
+			body = left
+			if not behindStore then
+				table.insert(bays, { s = s, model = model })
+			end
+		end
 
 		-- what is left is solid for everything built after it
 		local scale = s.Size.X / kitAsset(piece.asset).PrimaryPart.Size.X
@@ -1054,71 +1552,57 @@ local function dressRidge(folder: Folder, others, occupied: { Box })
 					hb = (hi.Z - lo.Z) / 2,
 					y0 = floorTop,
 					y1 = floorTop + top,
-				})
+					owner = model,
+				} :: any)
 			end
 		end
-		table.insert(fittings, { piece = piece, groups = groups })
+	end
+
+	-- close any stretch of a tall bay's face that was trimmed away
+	for _, piece in placed do
+		if piece.rank == 3 then
+			local s = piece.s
+			local list = {}
+			for _, from in { posts, occupied, others.gates, others.store, others.fixtures, others.landmarks } do
+				append(list, from)
+			end
+			local frame = segmentFrame(s)
+			for _, p in buildStoreWall(piece.model, s, list, s.Size.X / 2 - CLOSER_T) do
+				if p.Name == "Cap" then
+					local lo, hi = extents(frame, { p })
+					table.insert(occupied, {
+						c = flat(frame:PointToWorldSpace((lo + hi) / 2)),
+						a = flat(frame.XVector).Unit,
+						b = flat(frame.ZVector).Unit,
+						ha = (hi.X - lo.X) / 2,
+						hb = (hi.Z - lo.Z) / 2,
+						y0 = floorTop,
+						y1 = floorTop + s.Size.Y,
+						owner = piece.model,
+					} :: any)
+				end
+			end
+		end
 	end
 
 	-- fittings, after every wall is where it will stay
-	for _, entry in fittings do
-		local s, model = entry.piece.s, entry.piece.model
-		local frame = segmentFrame(s)
-		-- the walls of other pieces (this one's own boxes are behind the fitting)
-		local walls = {}
-		for _, b in occupied do
-			if (b.c - flat(frame.Position)):Dot(flat(frame.XVector).Unit) ^ 2 > 0.04 or math.abs(b.a:Dot(flat(frame.XVector).Unit)) < 0.999 then
-				table.insert(walls, b)
-			end
-		end
-		local keys = {}
-		for key in entry.groups do
-			table.insert(keys, key)
-		end
-		table.sort(keys)
-		local taken: { Box } = {}
-		for _, key in keys do
-			local parts = entry.groups[key]
-			if #parts == 0 then
-				continue
-			end
-			local lo, hi = extents(frame, parts)
-			local y = frame.Position.Y
-			local ribs = {}
-			for _, p in artOf(model) do
-				if p.Name:match("^Rib_") then
-					table.insert(ribs, partBox(p))
-				end
-			end
-			local blocked = blockedZ(frame, lo.X + 0.3, hi.X, y + lo.Y, y + hi.Y, {
-				{ posts, JOINT_CLEAR },
-				{ walls, JOINT_CLEAR },
-				{ others.gates, JOINT_CLEAR },
-				{ others.cover, TOUCH_CLEAR },
-				{ others.landmarks, TOUCH_CLEAR },
-				{ taken, TOUCH_CLEAR },
-				{ ribs, TOUCH_CLEAR },
-			})
-			local shift = freeShift(lo.Z, hi.Z, -s.Size.Z / 2, s.Size.Z / 2, blocked)
-			if shift then
-				moveAlong(frame, parts, shift)
-				ridgeStats.slid += if math.abs(shift) > 0.01 then 1 else 0
-				table.insert(taken, boundsBox(frame, parts))
-			else
-				ridgeStats.dropped += 1
-				for _, p in parts do
-					p:Destroy()
-				end
-			end
-		end
+	table.sort(bays, function(a, b)
+		return a.model.Name < b.model.Name
+	end)
+	fitBays(bays, posts, occupied, others)
+	for _, piece in placed do
+		local s, model = piece.s, piece.model
 		local marker = markerFor[s]
 		if marker then
 			local silhouette = silhouetteFor(s, marker[1], marker[3])
-			moveAlong(frame, silhouette:GetChildren() :: any, marker[2])
+			moveAlong(segmentFrame(s), silhouette:GetChildren() :: any, marker[2])
 			silhouette.Parent = model
-			assignments[#assignments + 1] = string.format("%s carries the %s silhouette (moved %.1f along, size %.2f)", entry.piece.name, marker[1], marker[2], marker[3])
+			assignments[#assignments + 1] = string.format("%s carries the %s silhouette (moved %.1f along, size %.2f)", piece.name, marker[1], marker[2], marker[3])
 		end
 		pace()
+	end
+	for _, spec in specs do
+		buildPost(folder, spec.frame, spec.width, spec.z0, spec.z1, spec.height)
 	end
 	return posts
 end
@@ -1452,7 +1936,8 @@ return table.concat({
 	report,
 	"art parts in folder excluding GreyboxRef: " .. total,
 	"ridge: " .. table.concat(used, " "),
-	string.format("corner posts %d, fittings slid %d, dropped %d, bays behind the store %d", ridgeStats.posts, ridgeStats.slid, ridgeStats.dropped, ridgeStats.plain),
+	string.format("corner posts %d, stubs taken into posts %d, bays behind the store %d", ridgeStats.posts, ridgeStats.stubs, ridgeStats.plain),
+	string.format("wall bays %d, carrying a fitting %d: windows %d, wall bars %d, hoops %d", ridgeStats.bays, ridgeStats.carrying, ridgeStats.Window, ridgeStats.Bars, ridgeStats.Hoop),
 	table.concat(assignments, "\n"),
 	"still grey:\n" .. ART.undressed(),
 }, "\n")

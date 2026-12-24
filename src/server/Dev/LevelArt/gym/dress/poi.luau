@@ -12,8 +12,9 @@ local KIT = "Kit_GymPOI"
 -- half the footprint height above it).
 local SPOTS = {
 	-- Old arch spot moved 9 along its wall and squared to it: clear of the roof
-	-- post at truss z+110 and 14 short of Hold_Stones.
-	{ poi = "POI_GoalFrame", x = 840.18, z = 646.76, yaw = 47.4, ground = 16, why = "marks the Stones exit" },
+	-- post at truss z+110 and 14 short of Hold_Stones, which caps the clearance:
+	-- any further from the post and the goal is inside that 14.
+	{ poi = "POI_GoalFrame", x = 839.45, z = 647.11, yaw = 47.4, ground = 16, why = "marks the Stones exit" },
 	-- Old geode spot moved 10 along its wall: clear of the post at truss z-110.
 	{ poi = "POI_TrophyCase", x = 847.19, z = 424.42, yaw = 148.7, ground = 18, why = "marks the Overhang" },
 	-- 1.4 toward the court, up to the back of the lip: less of its base past the floor's edge.

@@ -162,8 +162,8 @@ local NET = 0.2
 
 local function buildGoal(model: Model, origin: CFrame)
 	-- buried plinth (inside the wall's thickness) and its cap on the wall top
-	box(model, origin, "GymConcreteDark", -GOAL_HALF + 0.1, GOAL_HALF - 0.1, -15, 0, -3.3, 3.3, "Plinth")
-	box(model, origin, "GymConcrete", -GOAL_HALF, GOAL_HALF, 0, 0.9, -3.9, 3.7, "PlinthCap")
+	box(model, origin, "GymConcreteDark", -GOAL_HALF + 0.1, GOAL_HALF - 0.1, -15, 0, -2.8, 3.3, "Plinth")
+	box(model, origin, "GymConcrete", -GOAL_HALF, GOAL_HALF, 0, 0.9, -3.9, 3.3, "PlinthCap")
 	local front, back = GOAL_FRONT_Z, GOAL_BACK_Z
 	for _, sx in { -1, 1 } do
 		local x = sx * GOAL_POST_X
@@ -205,8 +205,23 @@ local TIERS = { -- front z, back z, deck top
 local STAND_HALF = 18.6
 
 local function buildStand(model: Model, origin: CFrame)
-	box(model, origin, "GymConcreteDark", -19.8, 19.8, -15, -0.2, -4.7, 4.7, "Plinth")
+	-- the back half stands past the island's edge: a deck slab cantilevered from a
+	-- root under the front half, carried by raking struts
+	box(model, origin, "GymConcreteDark", -19.8, 19.8, -15, -2, -4.7, -0.6, "Plinth")
+	box(model, origin, "GymConcreteDark", -20, 20, -2, -0.2, -4.9, 5, "Deck_Slab")
 	box(model, origin, "GymConcrete", -20, 20, -0.2, 0.8, -5, 5, "PlinthCap")
+	for _, x in { -16, 0, 16 } do
+		local top, foot = V3(x, -2.2, 3.9), V3(x, -13, -1)
+		local run = top - foot
+		ART.prim(model, {
+			role = "GymConcrete",
+			name = "Strut",
+			size = V3(1.8, 1.8, run.Magnitude),
+			cf = origin * CFrame.lookAt((top + foot) / 2, top),
+		})
+		box(model, origin, "GymConcrete", x - 1.4, x + 1.4, -3, -2, 2.6, 4.9, "StrutHead")
+		box(model, origin, "GymConcrete", x - 1.4, x + 1.4, -14.6, -12, -1.4, -0.2, "StrutFoot")
+	end
 	for i, t in TIERS do
 		local z0, z1, top = t[1], t[2], t[3]
 		box(model, origin, "GymWainscot", -STAND_HALF, STAND_HALF, 0.8, top, z0, z1, "Deck_" .. i)
@@ -234,7 +249,7 @@ local function buildStand(model: Model, origin: CFrame)
 	end
 	box(model, origin, "GymVinyl", -19.8, 19.8, 15.5, 16.6, -5, -4.7, "Fascia")
 
-	ART.proxy(model, origin, V3(0, -7, 0), V3(40, 15.6, 10))
+	ART.proxy(model, origin, V3(0, -1, 0), V3(40, 3.6, 10))
 	ART.proxy(model, origin, V3(0, 4.6, 0.8), V3(39, 7.6, 7.2))
 	ART.proxy(model, origin, V3(0, 16.8, 0), V3(39.6, 1.6, 10))
 end
@@ -253,7 +268,7 @@ local function cup(model, origin, x: number, y: number, s: number)
 	disc(2.6, 3, 5, "CupBowl")
 	disc(3, 5, 5.35, "CupLip")
 	for _, sx in { -1, 1 } do
-		box(model, origin, "GymSteelLight", x + (sx * 1.75 - 0.2) * s, x + (sx * 1.75 + 0.2) * s, y + 2.9 * s, y + 4.7 * s, -0.55, -0.05, "CupHandle")
+		box(model, origin, "GymSteelLight", x + (sx * 1.5 - 0.25) * s, x + (sx * 1.5 + 0.25) * s, y + 2.9 * s, y + 4.7 * s, -0.55, -0.05, "CupHandle")
 	end
 end
 
@@ -285,8 +300,12 @@ end
 ----------------------------------------------------------------------
 -- School bell (22 x 20 x 24, fallen into its own concrete outcrop)
 ----------------------------------------------------------------------
-local BELL_AXIS = V3(0.75, 0.16, -0.65).Unit -- crown toward mouth
-local BELL_CENTER = V3(0, 5.6, 0)
+-- Mouth toward the Spit walkway and the court, 30 degrees up (dress yaw 41).
+local BELL_AXIS = V3(0.568, 0.5, -0.654).Unit -- crown toward mouth
+local BELL_CENTER = V3(0, 5, 0)
+local LIP_SEGMENTS = 16
+local LIP_OUTER = 9
+local LIP_INNER = 7.1
 
 local function buildBell(model: Model, origin: CFrame)
 	-- outcrop
@@ -298,40 +317,51 @@ local function buildBell(model: Model, origin: CFrame)
 	-- the bell's frame: local +X runs from the crown to the mouth
 	local side = BELL_AXIS:Cross(Vector3.yAxis).Unit
 	local bell = origin * CFrame.fromMatrix(BELL_CENTER, BELL_AXIS, side:Cross(BELL_AXIS))
-	local function disc(role, dia, x0, x1, name)
-		put(model, bell, role, V3(x1 - x0, dia, dia), V3((x0 + x1) / 2, 0, 0), { shape = "Cylinder", name = name })
+	local function disc(role, dia, x0, x1, name, shift)
+		put(model, bell, role, V3(x1 - x0, dia, dia), V3((x0 + x1) / 2, 0, 0), {
+			shape = "Cylinder",
+			name = name,
+			color = if shift then ART.shade(role, shift) else nil,
+		})
 	end
-	disc("GymSteelLight", 18, 6.6, 8.4, "Lip")
-	disc("GymSteel", 16.6, 4.6, 6.6, "Flare")
-	disc("GymSteel", 14.6, 2, 4.6, "Waist")
-	disc("GymSteelLight", 14.9, 1.4, 2, "Band")
-	disc("GymSteel", 13, -3.6, 1.4, "Body")
-	disc("GymSteel", 11.4, -5.4, -3.6, "Shoulder")
-	disc("GymSteel", 8.4, -6.4, -5.4, "Crown")
-	-- the open mouth: a dark recess and its clapper
-	disc("GymPaint", 15, 8.3, 8.5, "Mouth")
-	rod(model, bell, "GymSteel", V3(7.8, -1.5, 0), V3(10.6, -4.4, 0), 1, "ClapperRod")
-	put(model, bell, "GymSteelLight", V3(3, 3, 3), V3(11, -4.9, 0), { shape = "Ball", name = "Clapper" })
-	-- timber yoke on the crown, with its two steel straps
-	box(model, bell, "GymTimber", -8.6, -6.4, -1.6, 1.6, -7.5, 7.5, "Yoke")
-	for _, z in { -3.2, 3.2 } do
-		box(model, bell, "GymSteelLight", -8.9, -5.2, -1.9, 1.9, z - 0.5, z + 0.5, "Strap")
+	-- rounded crown, waist, then three rings stepping out to the lip
+	put(model, bell, "GymSteel", V3(8.6, 8.6, 8.6), V3(-5.2, 0, 0), { shape = "Ball", name = "Crown" })
+	disc("GymSteel", 9.6, -5.4, -3.6, "Shoulder", 0.05)
+	disc("GymSteel", 10.4, -3.6, 1, "Waist")
+	disc("GymSteelLight", 10.9, -2.8, -2.2, "Band")
+	disc("GymSteel", 12.2, 1, 3, "Flare_1", 0.05)
+	disc("GymSteel", 14, 3, 4.8, "Flare_2")
+	disc("GymSteel", 16, 4.8, 6.6, "Flare_3", 0.05)
+	-- the lip is a real ring, so the mouth inside it is recessed
+	local mid = (LIP_OUTER + LIP_INNER) / 2
+	local chord = 2 * LIP_OUTER * math.tan(math.pi / LIP_SEGMENTS)
+	for i = 1, LIP_SEGMENTS do
+		local a = 360 / LIP_SEGMENTS * i
+		put(model, bell, "GymSteelLight", V3(2.2, LIP_OUTER - LIP_INNER, chord), V3(7.6, math.cos(rad(a)) * mid, math.sin(rad(a)) * mid), { rot = V3(a, 0, 0), name = "Lip" })
 	end
-	for _, z in { -7.9, 7.9 } do
-		put(model, bell, "GymSteel", V3(1.6, 1.6, 1), V3(-7.5, 0, z), { shape = "Cylinder", axisZ = true, name = "Pin" })
+	disc("GymSteel", LIP_INNER * 2 + 0.3, 6.5, 6.8, "Mouth", -0.06)
+	rod(model, bell, "GymSteel", V3(6.6, 0, 0), V3(9, -3.8, 0), 1, "ClapperRod")
+	put(model, bell, "GymSteelLight", V3(3.6, 3.6, 3.6), V3(9.4, -4.5, 0), { shape = "Ball", name = "Clapper" })
+	-- timber yoke across the crown, set high so the ground never hides it
+	box(model, bell, "GymTimber", -10.4, -8.2, -0.8, 2.8, -8, 8, "Yoke")
+	for _, z in { -2.8, 2.8 } do
+		box(model, bell, "GymSteelLight", -10.7, -7.4, -1.1, 3.1, z - 0.5, z + 0.5, "Strap")
 	end
-	-- concrete lifted round the half-buried side
+	for _, z in { -8.4, 8.4 } do
+		put(model, bell, "GymSteel", V3(1.6, 1.6, 1), V3(-9.3, 1, z), { shape = "Cylinder", axisZ = true, name = "Pin" })
+	end
+	-- concrete lifted round the sunk crown and wedged under the mouth
 	for _, s in {
-		{ V3(-7.6, 0.6, -5.5), V3(4.6, 1.6, 6), V3(0, 25, 16) },
-		{ V3(4.4, 0.4, 7.2), V3(6, 1.6, 4.4), V3(-15, 30, -6) },
-		{ V3(-3.4, 0.5, 8.8), V3(6.4, 1.4, 4), V3(-18, -10, 0) },
-		{ V3(3.2, 0.3, -9), V3(5, 1.2, 4), V3(14, 8, 0) },
+		{ V3(-7.8, 0.5, 5.8), V3(4.6, 1.6, 6), V3(0, -30, 16) },
+		{ V3(5.6, 0.4, -3.6), V3(5, 2, 4.4), V3(0, 33, -10) },
+		{ V3(-3.4, 0.4, 8.6), V3(6.4, 1.4, 4), V3(-16, -10, 0) },
+		{ V3(-8.6, 0.3, -5.4), V3(4.4, 1.2, 4), V3(14, 20, 10) },
 	} do
 		put(model, origin, "GymConcrete", s[2], s[1], { rot = s[3], name = "Slab" })
 	end
 
 	ART.proxy(model, origin, V3(0, -2, 0), V3(22, 4, 24))
-	ART.proxy(model, origin, V3(0, 6.5, 0), V3(15, 13, 15))
+	ART.proxy(model, origin, V3(0, 7, 0), V3(15, 14, 15))
 end
 
 ----------------------------------------------------------------------
