@@ -1,12 +1,12 @@
 ---
 type: concept
 description: Pre-commit validator for `.meta.json` / `.model.json` files; hard-blocks the silent-fail traps Rojo doesn't warn about
-updated: 2026-09-23
+updated: 2026-12-24
 ---
 
 # Rojo JSON Validator
 
-**Files:** [`tools/validate_rojo_json.py`](../tools/validate_rojo_json.py) (the linter) + [`.githooks/pre-commit`](../.githooks/pre-commit) (the hook).
+**Files:** [`tools/validate_rojo_json.py`](../../tools/validate_rojo_json.py) (the linter) + [`.githooks/pre-commit`](../../.githooks/pre-commit) (the hook).
 
 ## Why
 

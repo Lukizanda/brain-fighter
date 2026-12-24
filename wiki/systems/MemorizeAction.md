@@ -1,7 +1,7 @@
 ---
 type: system
 description: Phase 2 action — validates the buffered word, deposits value-weighted per-color energy into the reservoirs, and clears the buffer. Fizzle on empty (no mutation) or invalid (buffer cleared — letters consumed regardless).
-updated: 2026-11-14
+updated: 2026-12-24
 ---
 
 # MemorizeAction
@@ -66,7 +66,7 @@ The success path runs in this order (steps 2–5 live in `scoreTiles`, which `tr
 2. `word = Dictionary.resolve(pattern, EnergyEconomy.computeWordEnergy)` — collapses the pattern to the concrete match worth the most energy, or `nil` to fail. Every candidate is the same length, so maximizing whole-word energy is exactly maximizing the letters the stars stand in for. A wildcard-free pattern resolves to itself via an O(1) lookup, so this is also the plain path.
 3. Snapshot tiles via `buffer:tiles()` (defensive copy — caller mutation is safe).
 4. **Stamp the resolved letter onto every tile** (a new `{ letter = word:sub(i, i), color = tile.color }` per tile), so wildcards score as the letter they became. Colors are deliberately left alone — a wild tile stays `"wild"` so the split still spreads its energy across all three reservoirs rather than banking it in one.
-5. Split via `EnergyEconomy.splitByColor(tiles)` — the floor-reconciled algorithm that guarantees `Σ split values == computeWordEnergy(word)` exactly. See [[systems/EnergyEconomy#splitByColor]].
+5. Split via `EnergyEconomy.splitByColor(tiles)` — the floor-reconciled algorithm that guarantees `Σ split values == computeWordEnergy(word)` exactly, unless the `MIN_WORD_ENERGY` floor (5) lifts the largest colour. See [[systems/EnergyEconomy#splitByColor]].
 6. For each `(color, amount)` in the split: `reservoirs:add(color, amount)`. Per [[systems/EnergyReservoirs]] each add caps at 60 silently; overshoot is design-intentional.
 7. `buffer:clear()` AFTER the split has been computed.
 8. Return `{ ok = true, energyByColor = split, word = word, pattern = pattern }`.

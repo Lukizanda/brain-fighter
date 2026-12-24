@@ -1,7 +1,7 @@
 ---
 type: system
 description: Thin origin-resolver that delegates spell casting to SkillDelivery (delivery) and SkillEffects (effects). All damage/heal/freeze/shield/buff logic lives in src/shared/Skills/. Damage against server-owned targets (boss, NPCs) must run server-side — SpellCastService relays client casts via RemoteEvent, including target-less self-buffs and placements.
-updated: 2026-11-14
+updated: 2026-12-24
 ---
 
 # SpellExecutor
@@ -78,6 +78,8 @@ The chosen "extend, don't replace" semantics is slightly richer than the build-p
 
 Internally each extension schedules its own `task.delay` for the new deadline; every timer re-checks `_freezeState[target].restoreAt` when it fires and only purges once the deadline has passed, so a superseded earlier timer is harmless. If the Humanoid dies or is destroyed meanwhile, the Died/HealthChanged/Destroying connections purge the entry without writing `WalkSpeed`.
 
+Boss rigs (tag `Boss`) are immune to a fresh freeze for `BOSS_FREEZE_IMMUNITY_SEC` (4 s) after one ends. The refused freeze is a silent `ok=true`, so the spell's other effects still land. Players are unaffected.
+
 ## Freeze interrupts in-progress casts
 
 Freeze isn't just a movement debuff — fresh freezes interrupt the target's pending scheduled work. The mechanism lives in `src/shared/Skills/SkillInterrupt.luau`:
@@ -104,7 +106,7 @@ Still outstanding for Stone Wall: the placement targeting UX from [[design/gamep
 
 `__tests.luau` exports `runAll() -> (passed, failed)` and exercises eleven scenarios via `pcall`-wrapped cases:
 
-- Damage 20% on 100 → 80; damage on 0-HP clamps; heal 15% on 50 → 65; heal cap at MaxHealth; heal `target=nil` falls back to caster.
+- Fireball (16%) projectile on a tagged target, 100 → 84; damage on 0-HP clamps; heal 15% on 50 → 65; heal cap at MaxHealth; heal `target=nil` falls back to caster.
 - Freeze 1s → `WalkSpeed=0` immediately; after `task.wait(1.15)` → `WalkSpeed` restored.
 - Shield grants a positive absorb pool; `world_spawn` (Stone Wall) succeeds at a placement point; `buff` applies a 2× `damageAmp`.
 - Unknown kind → `ok=false`, reason mentions the kind.

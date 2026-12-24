@@ -1,7 +1,7 @@
 ---
 type: system
 description: Shared helpers and server handler for block consumption. Client input is BlockTapController (Phase 5.7 — click/tap a block directly). Server-trust validation added in 5.4 and unchanged by the input migration.
-updated: 2026-11-18
+updated: 2026-12-24
 ---
 
 # BlockShoot
@@ -27,9 +27,9 @@ Shared library and server handler for the letter-block consume pipeline. The inp
 Steps 1–3 live in `BlockTapController`; 4–8 are this module.
 
 1. Player clicks or taps (`UserInputService.InputBegan`, `MouseButton1` or `Touch`). **Input over GUI is dropped via `gameProcessedEvent`** — see below.
-2. Cooldown gate, then `MindFullManager:isMindFull()` — refuses when the buffer is at 12/12, and a living-character check.
+2. A living-character check.
 3. Raycast from camera through the tap position, excluding the player's character.
-4. If the hit instance is inside a tagged `LetterBlock` Model (ancestor walk via `findLetterBlock`), read `Block.Letter` + `Block.Color` attributes (`readBlock`).
+4. If the hit instance is inside a tagged `LetterBlock` Model (ancestor walk via `findLetterBlock`), read `Block.Letter` + `Block.Color` attributes (`readBlock`); then the cooldown gate and `MindFullManager:isMindFull()`, which refuses when the buffer is at 12/12.
 5. `WordBuffer:append(letter, color)` on the local session buffer.
 6. Fire `ConsumeBlock` remote to the server with the block Model reference.
 7. Server handler validates the payload (rate, Instance, in-workspace, tagged, same arena, in-range — see § Trust model) and calls `block:Destroy()`.
@@ -181,7 +181,7 @@ Checks run in this order, cheapest and most-abused first. Every failure drops th
 
 **Arena membership (refactor chunk 9, 2026-09-10).** Every block carries the `ArenaId` of the [[systems/BlockSpawner]] pool that spawned it; the player's arena is their session's (`SessionRegistry.arenaIdFor`). Check 5 refuses a mismatch with `arena mismatch (player in X, block in Y)` in the server log. It sits before the range check on purpose: distance is not membership — the 300-stud bound is wide enough that a hub player at an arena's edge is "in range" of its blocks — and a cross-arena attempt should log as the rule it broke, not as a long tap. An unstamped block is the Default arena's, per `Arena.idOf`. The rejection reaches the client the same way as every other check (the request id echo), so `BlockTapController` rolls the letter back. Covered by `Suites/Hardening/blockshoot_arena_match`.
 
-Check 3 also makes a double-consume race a no-op for free: the first `Destroy` unparents the block, so the second request fails the check rather than needing a claimed-set. This is the half of the PvP contention problem that already works — see § Known gap for the half that does not.
+Check 3 also makes a double-consume race a no-op for free: the first `Destroy` unparents the block, so the second request fails the check rather than needing a claimed-set. This is the half of the PvP contention problem that already works — see § Contested blocks for the half that does not.
 
 ### Tuning
 
@@ -215,12 +215,12 @@ tapped a key letter yet.
 
 ### What this does not cover
 
-These are instance-level checks. They bound *what* a client may destroy and *how fast*; they cannot verify the letter actually reached that player's word buffer, because [[systems/WordBuffer]] and [[systems/EnergyReservoirs]] both live client-side. The same gap is what blocks server-side affordability on the cast remote — see [[systems/SpellCastService]] § Trust model.
+These are instance-level checks. They bound *what* a client may destroy and *how fast*; they cannot verify the letter actually reached that player's word buffer, because [[systems/WordBuffer]] and [[systems/EnergyReservoirs]] both live client-side. Affordability is nonetheless enforced server-side from the pops the server accepted (`EnergyLedger`) — see [[systems/SpellCastService]] § Trust model.
 
 ## Server signal — `BlockConsumed` (2026-09-22)
 
 `src/server/BlockShoot/Events/BlockConsumed` (BindableEvent) fires
-`(player, letter, color, arenaId)` at the end of the accept branch in
+`(player, letter, color, arenaId, wasSpore)` at the end of the accept branch in
 `BlockShootService` — after the ledger credit and the pop broadcast, so a
 listener can never hear about a consume the server refused. First
 consumer: [[systems/Analytics]] (the `first_pop` funnel step and the

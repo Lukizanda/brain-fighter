@@ -1,7 +1,7 @@
 ---
 type: system
 description: Pure-Luau config layer for the spell roster (R/G/B × T1–T3; T4 parked 2026-09-23) — name, color, tier, cost, targeting mode, skill:SkillSpec. Single source of truth consumed by SpellExecutor and the cast-menu HUD.
-updated: 2026-11-17
+updated: 2026-12-24
 ---
 
 # SpellRegistry
@@ -95,7 +95,7 @@ Declared as `TIER_COSTS = { 5, 10, 20, 40 }` in `init.luau`; the fourth rung is 
 | Green | T3 | Sanctuary | self | `instant` | `heal fractionOfMaxHP=1.0 + shield amount=40` |
 | Blue | T1 | Frost Nip | `auto` | `instant` | `freeze durationSec=3 + damage fractionOfMaxHP=0.05` |
 | Blue | T2 | Shield | self | `instant` | `shield amount=40` (no expiry) |
-| Blue | T3 | Stasis | `auto` | `instant` | `freeze durationSec=5 + buff damageAmp ×2 for 5s` |
+| Blue | T3 | Stasis | `auto` | `instant` | `freeze durationSec=5 + buff damageAmp ×1.5 for 5s` |
 
 These numbers are first-prototype starting points. Tuning is expected — see [[design/gameplay-loop]] § "Playtest verification".
 

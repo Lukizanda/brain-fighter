@@ -1,7 +1,7 @@
 ---
 type: system
 description: Phase 5.4 analytics (2026-09-22) — the onboarding funnel (joined → first_pop → first_memorize → first_cast → first_boss_damage → boss_kill) and the loop-health custom events (word_memorized, memorize_fizzle, spell_cast, round_played, blocks_popped, session_length), sent to Roblox AnalyticsService by one listening Script. Gameplay domains fire their own BindableEvents on the accept branch; AnalyticsReporter subscribes, OnboardingFunnel enforces once-and-in-order, AnalyticsSink budgets and pcalls every send. Funnel step and event count are published as Player attributes.
-updated: 2026-09-22
+updated: 2026-12-24
 ---
 
 # Analytics
@@ -109,7 +109,7 @@ src/server/Analytics/
   OnboardingFunnel.luau        — reach(player, step) / stepOf / forget
   AnalyticsSink.luau           — new(backend?, budget?) → onboardingStep / custom / counts; engineBackend()
   AnalyticsReporter.server.luau — the listener
-src/server/BlockShoot/Events/BlockConsumed.model.json     — (player, letter, color, arenaId)
+src/server/BlockShoot/Events/BlockConsumed.model.json     — (player, letter, color, arenaId, wasSpore)
 src/server/Economy/Events/WordMemorized.model.json        — (player, word, energyByColor)
 src/server/Economy/Events/MemorizeFizzled.model.json      — (player)
 src/server/SpellCast/Events/SpellCast.model.json          — (player, spellName, color, tier, cost, targetName?)

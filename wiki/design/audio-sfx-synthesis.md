@@ -1,12 +1,12 @@
 ---
 type: design
-description: Phase 10 plan and history (2026-11-23 to 28; 49 sounds uploaded and wired 2026-11-28) — replace every sound effect with ones synthesized from a script-defined kit of voices, rendered offline in Python and uploaded through Open Cloud; cue scope, pipeline, team and stages
-updated: 2026-11-28
+description: Phase 10 plan and history (2026-11-23 to 12-17; 49 sounds wired 2026-11-28, twelve colour-coded casts and hits swapped in 2026-12-17) — replace every sound effect with ones synthesized from a script-defined kit of voices, rendered offline in Python and uploaded through Open Cloud; cue scope, pipeline, team and stages
+updated: 2026-12-24
 ---
 
 # Synthesized audio FX (Phase 10)
 
-**Status 2026-11-28: 49 sounds are uploaded and wired into the game (§ Uploaded and wired). About half have never been heard by the user, and none has been judged in a real fight. Next: the user's listening playtest, re-renders from it, then the silent events (tier B).**
+**Status 2026-11-28: 49 sounds are uploaded and wired into the game (§ Uploaded and wired). About half have never been heard by the user, and none has been judged in a real fight. On 2026-12-17 nine casts and three hits that carry their spell colour replaced the originals (§ Colour lab, commits 0dda034 and 1fd8e1e). Next: the user's listening playtest, re-renders from it, then the silent events (tier B).**
 
 The user asked to replace the stand-in sound effects, and fill the silent events, with sounds built from scratch by synthesis so that the whole game sounds like one instrument. This supersedes the "buy a pack or use free sources" question in [[design/build-plan]] § Current focus item 4. Inventory of what plays today: [[systems/AudioSFX]] (stale in places, see § What the audit found).
 
@@ -226,7 +226,7 @@ Checked on one Studio client: everything loads, and each new path plays. **Not c
 - Volley (parked) borrows Firebolt's sounds. The buff sound is still the old latch.
 - Volumes are first guesses by role. Expect a balance pass after the listening playtest.
 
-### Colour lab, 2026-11-28 (open: the user has not listened yet)
+### Colour lab, 2026-11-28 (resolved 2026-12-17, see the end of this section)
 
 After the first in-game listen the user said: "there is no real audio differentiated between the red, blue, and green spells. The player can't tell the difference, and use that as additional information in the game?" The files agree. Measured as spectral shape over four bands, two casts of one colour differ more (0.87) than casts of different colours (0.77), and only 1 of 9 casts has a same-colour cast as its nearest neighbour. Cause: each cast was designed around its own spell, and nothing was shared per colour.
 

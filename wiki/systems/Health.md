@@ -1,7 +1,7 @@
 ---
 type: system
 description: Damage pipeline — one path. applyDamage.process / applyDamage.heal are the only Humanoid.Health writers; spells reach them through the DamageSink HealthService injects into SkillEffects; every request carries a cause id the kill feed credits; PvP is allowsPvP on the victim's mode, resolved through their session.
-updated: 2026-11-18
+updated: 2026-12-24
 ---
 
 # Health System
@@ -44,9 +44,11 @@ Whether player A may damage player B is a property of **the mode B is playing un
 ## Files
 
 - `src/shared/Health/DamageTypes.luau` — `DamageRequest`/`DamageResult` (with `cause`), `HealRequest`/`HealResult`, `DamageSink`, the `DamageType`, `HitZone` and `Cause` enums
-- `src/shared/Health/DamageModifierRegistry.luau` — pluggable damage modifiers (headshot, armor, shield)
+- `src/shared/Health/DamageModifierRegistry.luau` — pluggable damage modifiers, applied in order headshot, vulnerability, armor, shield, floor
+- `src/shared/Health/Vulnerability.luau` — timed damage multiplier (`_vulnerableUntil` / `_vulnerableMultiplier`), opened on the boss by `BossExposure` ([[design/boss-movement]])
+- `src/shared/Health/HealthFloor.luau` / `Protection.luau` — health floor (word ward) and arrival protection
 - `src/shared/Health/HealthConstants.luau` — magic-number-free constants (incl. `INSTANT_KILL_DAMAGE`)
-- `src/shared/Health/getHitZone.luau` — head/torso/limb classification from hit position
+- `src/shared/Health/getHitZone.luau` — head/torso/limb classification from the hit part
 - `src/server/Health/Scripts/HealthService/init.server.luau` — spawn-init health, round-start heal, wires `applyDamage` and injects it into `SkillEffects`
 - `src/server/Health/Scripts/HealthService/applyDamage.luau` — `process(...)` and `heal(...)`, the only `Health` writers
 - `src/server/Health/Scripts/DeathHandler.server.luau` — Damageable death cleanup + respawn
@@ -63,7 +65,7 @@ Whether player A may damage player B is a property of **the mode B is playing un
 
 ## Hit zones
 
-`getHitZone` classifies the hit `Vector3` against the target's R15 rig and returns a multiplier (head > torso > limb). Multipliers live in `HealthConstants`.
+`getHitZone` maps the hit part to a zone (head, torso, limb); `headshotModifier` in `DamageModifierRegistry` applies the multiplier. Multipliers live in `HealthConstants`.
 
 ## Death pipeline
 

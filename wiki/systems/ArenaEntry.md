@@ -1,7 +1,7 @@
 ---
 type: system
 description: One-way teleporter from an arena's ready room onto its island (Phase 8 stage 5, 2026-11-13). A player of the pad's arena who touches a part tagged ArenaEntryPad is moved onto a random ArenaArrivalPoint of the same ArenaId. Nothing leads back; dying respawns the player in the ready room. Server-owned, cues through VfxBroadcast. 5 tests; the physical touch was verified with a walking character, and the review island has a pad and arrival point; the shipped Default arena has none until the swap.
-updated: 2026-11-17
+updated: 2026-12-24
 ---
 
 # ArenaEntry
@@ -60,8 +60,8 @@ registry [[systems/BlockShoot]] also reads. It deliberately does not use BlockSh
 `arenaIdFor` helper, which falls back to `Default` for a player with no session and
 would let such a player use a `Default` pad.
 
-Cues are `impact_shield` on departure and `impact_buff` on arrival, sent with
-`VfxBroadcast.playAt`. They are stand-ins reused from spells.
+Cues are `teleport_depart` on departure and `teleport_arrive` on arrival, sent with
+`VfxBroadcast.playAt`. They use spell looks with their own synthesized sounds.
 
 ## Arrival signal (stage 6, 2026-11-13)
 

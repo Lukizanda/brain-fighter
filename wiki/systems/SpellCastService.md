@@ -1,7 +1,7 @@
 ---
 type: system
 description: Server relay for client-initiated spell casts. Applies effects server-side because client Humanoid.Health writes don't replicate for server-owned rigs. Hardened in 5.4; affordability is checked and, since 2026-09-08, enforced by the validated-memorize ledger.
-updated: 2026-11-14
+updated: 2026-12-24
 ---
 
 # SpellCastService
@@ -59,7 +59,7 @@ The `ChargeState` remote itself lives in `server/SpellCast/ChargeStateService.se
 
 ### Server-side affordability
 
-> **Resolved 2026-09-08 (refactor chunk 6). The server-side affordability check exists and is ENFORCED.** `EnergyLedger.checkCast` prices every cast at `SpellCastService.server.luau:127` from blocks the server watched that player take and words it validated them spelling, and `EconomyConstants.ENFORCE = true` makes an unaffordable cast return rather than merely log. What follows is the record of how it got there; it is written in the present tense of 2026-08-10, when the server genuinely could not price a cast.
+> **Resolved 2026-09-08 (refactor chunk 6). The server-side affordability check exists and is ENFORCED.** `EnergyLedger.checkCast` prices every cast in `SpellCastService.server.luau` from blocks the server watched that player take and words it validated them spelling (plus the word grant for a defused scramble bomb, `EnergyLedger.creditWordGrant`), and `EconomyConstants.ENFORCE = true` makes an unaffordable cast return rather than merely log. What follows is the record of how it got there; it is written in the present tense of 2026-08-10, when the server genuinely could not price a cast.
 
 **The server still takes the client's word that the caster could afford the spell.** This is the one item of the 5.4 brief that was not delivered, and it is an architecture decision rather than an oversight.
 

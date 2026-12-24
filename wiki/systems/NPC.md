@@ -1,7 +1,7 @@
 ---
 type: system
 description: NPC AI — three-layer Perception → Decision → Action architecture, Patroller archetype shipped (MVP). One NPC set per arena session since refactor chunk 9; Perception scans only the NPC's own arena roster via the shared Hittables definition. The three generic layers live in server/AI since chunk 11 and are shared with the boss.
-updated: 2026-11-14
+updated: 2026-12-24
 ---
 
 # NPC System
@@ -74,7 +74,7 @@ NPCs used to be spawned once at boot from every `NPCSpawn` marker in the place a
 - `src/server/AI/Scripts/WorldDataService.server.luau` — initializes WorldDataManager
 - `src/server/AI/Scripts/WorldDataManager.luau` — scans tagged markers, snapshots positions, destroys runtime markers (preserves them in edit mode)
 
-## Studio state (committed via .rbxlx)
+## Studio state (committed in `BrainFighter.rbxl`)
 
 - `ServerStorage.AIWorldData.Rigs.Patroller` — R15 dummy
 - `ServerStorage.AIWorldData.Markers.SpawnMarker`, `PatrolMarker` — templates

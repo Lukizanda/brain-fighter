@@ -1,7 +1,7 @@
 ---
 type: system
 description: Server-side letter-block populator — one instance per arena, maintaining that arena's target count of floating LetterBlocks with Scrabble-weighted letter distribution, configurable color weights, and a per-block respawn cooldown.
-updated: 2026-11-18
+updated: 2026-12-24
 ---
 
 # BlockSpawner
@@ -39,7 +39,7 @@ Server-side populator that keeps a target count of [[systems/LetterBlock|LetterB
 | `:rollLetter(table)` | `(string) -> (string, string)` | A letter and colour drawn as a volume would draw them (wildcards gold), spawning nothing. |
 | `:spawnTimedBlock(letter, color, cframe, lifetimeSec)` | `-> Model?` | A poppable block of this arena that sits in no box: not in the target, never refilled, left alone by `rerollAll()`. Removes itself after the lifetime. |
 | `:getTimedBlocks()` / `:clearTimedBlocks()` | `() -> { Model }` / `() -> number` | The live timed blocks, and remove them all. `destroy()` clears them too. |
-| `:beginTow(point, radius)` / `:advanceTow(...)` / `:cancelTow(block)` / `:isTowed(block)` | see § Tows | Pull one ordinary block toward a moving point. Replaced `takeNearestEligible` on 2026-11-14. |
+| `:beginTow(point, radius)` / `:advanceTow(...)` / `:cancelTow(block)` / `:isTowed(block)` | see § Tows | Pull one ordinary block toward a moving point. Replaced `takeNearestEligible` on 2026-11-14. `:scheduleTow(block, schedule)` publishes a hold-then-snap timetable (`TowFrom` / `TowBeganAt` / `TowSnapAt` / `TowArriveAt` / `TowPausedAt`) the client draws from server time. |
 | `:getKitGates()` / `:getKitWords()` | `() -> { string }` | The gate ids the pool's kits listen for, and the word each kit currently shows. |
 | `.LETTER_FREQUENCIES` | `{ [string]: number }` | Scrabble-standard 98-tile distribution used for weighted letter picks. Module-level: derived from constants, so it is built once at require rather than per pool. |
 
@@ -233,7 +233,7 @@ an arena's pool. The pools are built inside `BlockSpawnerService`, a Script that
 be required, so the service registers each pool here. It is a module and not a
 BindableFunction, following `SessionRegistry`: typed calls, no yield when nothing is
 bound, and a test can register a pool under its own arena id. It holds references and
-forwards questions; it owns no block state. The only asker today is the boss's hunger
+forwards questions; it owns no block state. The askers are the boss's hunger, spores and word ward
 ([[systems/Boss]] § Hunger).
 
 ### Tows
@@ -366,9 +366,9 @@ When any tagged `LetterBlock` is removed from CollectionService, the spawner che
 
 Before 2026-08-08 the refill was `task.defer(maintainCount)`, and `maintainCount` loops until the arena is back at target. Instant refill made a replacement appear in the player's face the moment they shot something, so the refill is now delayed by `respawnDelay`.
 
-Delaying that same call would have been wrong. `maintainCount` fills *every* missing slot, so with three blocks shot a second apart, the first expiring timer would refill all three at once — two of them a full cooldown early, arriving as a burst. The delayed path therefore calls `spawnOneIfBelowTarget`, which replaces exactly one block. One destroy queues one timer which produces one spawn, so replacements stay on the clock their own destruction started.
+Delaying that same call would have been wrong. `_maintainCount` fills *every* missing slot, so with three blocks shot a second apart, the first expiring timer would refill all three at once — two of them a full cooldown early, arriving as a burst. The delayed path therefore calls `_spawnOneIfBelowTarget`, which replaces exactly one block. One destroy queues one timer which produces one spawn, so replacements stay on the clock their own destruction started.
 
-`maintainCount` is still used, but only by `start()` for the initial fill — the cooldown is about *replacing* blocks, and an empty arena at round start should populate immediately.
+`_maintainCount` is still used, but only by `start()` for the initial fill — the cooldown is about *replacing* blocks, and an empty arena at round start should populate immediately.
 
 The `_activeCount >= targetCount` bound is what makes a stale timer harmless: one surviving a `disable()` / `start()` cycle finds the arena already full and no-ops, so it cannot push the count over target.
 
@@ -411,11 +411,11 @@ Each block spawns with a random initial Y-axis rotation so a cluster doesn't loo
 |---|---|---|
 | Target count | density-computed **per arena** — 40 in the shipped `Default` arena | `GameConfig.BLOCK_SPAWN_DENSITY` × that arena's volume ÷ 1000 |
 | Density | 0.1 blocks per 1000 studs³ | `GameConfig.BLOCK_SPAWN_DENSITY` |
-| Arena box | shipped: 8 volumes, 397,600 studs³ · module fallback: 40×8×40, Y 8–16 | `BlockSpawnVolume` tagged parts, grouped by `ArenaId` |
+| Arena box | shipped: 8 volumes, 397,600 studs³, spanning 219×20×248 and holding 40 blocks · module fallback: 40×8×40, Y 8–16 | `BlockSpawnVolume` tagged parts, grouped by `ArenaId` |
 | Color weights | uniform (1, 1, 1) | gameplay-loop § Spawner |
 | Min spacing | derived — 10.39 studs at `BLOCK_SCALE = 1.5` | `LetterBlocks.tumbleDiameter()` × `GameConfig.BLOCK_SPACING_CLEARANCE` |
 | Respawn cooldown | 3 s per consumed block | `GameConfig.BLOCK_RESPAWN_DELAY`; `0` refills next frame |
-| Wildcard frequency | `4` → 4/102 ≈ 3.9% | `WILDCARD_FREQUENCY` in `BlockSpawner/init.luau`; `0` disables |
+| Wildcard frequency | `4` → 4/102 ≈ 3.9% | `STANDARD_WILDCARD_FREQUENCY` in `BlockSpawner/LetterTables.luau`; `0` disables |
 
 ### Wildcard rolls
 

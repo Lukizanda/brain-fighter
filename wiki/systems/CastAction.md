@@ -1,7 +1,7 @@
 ---
 type: system
 description: Phase 2 action — the cast pipeline. castSpecific fires an explicitly-picked tier (the production path since 5.8's hold-to-charge); resolveSpecAtCharge picks that tier from a hold duration. Checks the cast can resolve, then drains the reservoir and fires the client-local `spellResolved` signal on success. (The tap-era `tapReservoir` / `resolveTapSpec` have been removed.)
-updated: 2026-11-14
+updated: 2026-12-24
 ---
 
 # CastAction
@@ -119,7 +119,7 @@ No throttling — casts are rare-per-frame.
 - **VFX: VfxController** — listens on `Remotes/SpellResolved` and draws the caster's **cast cue only** (see [Signal](#signal)). Impact cues and the copy other players see come from the authoritative run over `VfxBroadcast`; the client-originated relay was deleted 2026-09-08 ([[design/client-server-boundary]]).
 - **Tutorial / scripted first cast** — may call either entry point directly to drive a scripted cast in an intro level.
 
-Beyond its three dependencies and the `spellResolved` BindableEvent it owns, this module does not touch the HUD or write to attributes — the HUD reads `CastResult` from the caller. Per [[concepts/SingleOwnership]], only CastAction writes via `:drain` on the reservoirs (and only it refunds via `:add` in the failure path); MemorizeAction is the only other writer (via `:add` on Memorize success).
+Beyond its three dependencies and the `spellResolved` BindableEvent it owns, this module does not touch the HUD or write to attributes — the HUD reads `CastResult` from the caller. Per [[concepts/SingleOwnership]], only CastAction writes via `:drain` on the reservoirs (and only it refunds via `:add` in the failure path); the other `:add` writers are MemorizeAction (on Memorize success) and `client/EnergyGrantReceiver` (the scramble-bomb word grant).
 
 ## Verification
 

@@ -2,7 +2,7 @@
 type: system
 description: Visual effects — particle effects for spell casts/impacts (the caster's client predicts the cast cue off SpellResolved; the authoritative run broadcasts cast + impact cues over the one VfxBroadcast → WorldVfxEvent lane), projectile bodies and trails, persistent status visuals (shield / freeze / burn / charge orb) bound by one shared CharacterAttributeWatcher, boss windup telegraphs, UI feedback animations, and per-color theming. Core, PERF guardrails and the block-pop collect stream are all shipped.
 status: implemented
-updated: 2026-11-28
+updated: 2026-12-24
 ---
 
 # Visual Effects
@@ -14,7 +14,7 @@ updated: 2026-11-28
 > - `src/shared/Vfx/LoopSound.luau` — a looping sound that lasts as long as a status (burning, shield); `src/client/Vfx/SfxPreloader.client.luau` fetches every `SFX` id at client start.
 > - `src/shared/Vfx/spawnEffect.luau` — **the shared spawn engine** (cast/impact/projectile), used by *both* the client `VfxController` and `SkillDelivery`. The plan's inline `VfxController.spawnCast/spawnImpact` methods were never built that way.
 > - `src/client/Vfx/VfxController.client.luau` — **the prediction layer**: listens on the `CastAction/Remotes/SpellResolved` BindableEvent (no `CastAction` require) and draws the caster's cast cue on the frame they cast, via `SkillVisuals.spawnCastCue`. Nothing at the target. (Refactor chunk 7, 2026-09-08; it used to also predict impact bursts and relay both through a client-trusted remote — see § Architecture below.)
-> - `src/shared/Vfx/VfxBroadcast.luau` + `src/client/Vfx/WorldVfxController.client.luau` — **the server's only legal way to make a player see or hear something** (2026-08-04), and since chunk 7 the *only* cross-client VFX lane. Kinds: `point`, `attached`, `beam`, `collect`, `shockwave`, `projectile`, `telegraph` (the last added by chunk 10, 2026-09-11, which retired `BossWindupEvent`). See § "Nothing player-facing runs on the server" below.
+> - `src/shared/Vfx/VfxBroadcast.luau` + `src/client/Vfx/WorldVfxController.client.luau` — **the server's only legal way to make a player see or hear something** (2026-08-04), and since chunk 7 the *only* cross-client VFX lane. Kinds: `point`, `attached`, `beam`, `collect`, `shockwave`, `projectile`, `lob`, `telegraph` (`telegraph` added by chunk 10, 2026-09-11, which retired `BossWindupEvent`). See § "Nothing player-facing runs on the server" below.
 > - `src/shared/Vfx/Remotes/WorldVfxEvent.model.json` — the one remote. `BroadcastSpellVfx`, `SpellVfxEvent`, `ProjectileVfxEvent` and `server/Vfx/VfxBroadcastService` were deleted 2026-09-08; `Boss/BossEvents/BossWindupEvent` and `client/BossWindupClient` followed on 2026-09-11 (refactor chunk 10) — the windup telegraph is now a `telegraph` payload on this lane.
 > - `src/shared/Vfx/CharacterAttributeWatcher.luau` — **the binding half of every attribute-driven status visual** (chunk 10). One factory the five status controllers share (Freeze, Inferno, Shield, ChargeOrb, and `ArrivalProtectionVfxController` — the gold bubble driven by the `_protectedUntil` attribute, owned by [[systems/Health]]): rig table keyed by Model, cached Humanoid, both exits (`Humanoid.Died` + `AncestryChanged`), the `initial` refresh a late joiner needs, and the tagged-rig retry for a rig tagged before its Humanoid is parented. `enable()` / `disable()` / `destroy()`; `disable()` detaches every rig so the handlers take their geometry off. It holds the **one** `Skills` require left in `src/shared/Vfx` (`SkillConstants`, for `DAMAGEABLE_TAGS`) — see § "The Vfx layer does not depend on the Skills layer".
 > - `src/shared/Vfx/MotePath.luau` — the curved flight of a mote toward a *moving* destination (quadratic Bézier, bowed control point in a random roll, per-mote flight jitter), shared by `ChargeOrbVfx` and `collectStream`, which each had their own drifting copy. The numbers (ring radius, size, curve amount, flight length) stay with the callers: the two effects are not supposed to look the same.
@@ -615,7 +615,7 @@ Every new method that creates Instances or Tweens must:
 ### `WorldVfxEvent` (RemoteEvent, server → all clients) — the only lane
 
 - **Location**: `ReplicatedStorage.Shared.Vfx.Remotes.WorldVfxEvent` (`src/shared/Vfx/Remotes/WorldVfxEvent.model.json`).
-- **Fired by**: `VfxBroadcast.*` only, and `VfxBroadcast` refuses (loudly) on a client. Callers are `SkillVisuals` (cast cue, impact cues, shockwave, barrier overlay, telegraph), `SkillDelivery` (`projectile`), `BlockShootService` (`collect`).
+- **Fired by**: `VfxBroadcast.*` only, and `VfxBroadcast` refuses (loudly) on a client. Callers are `SkillVisuals` (cast cue, impact cues, shockwave, barrier overlay, telegraph), `SkillDelivery` (`projectile`), `BlockShootService` (`collect`), plus the boss modules, `SpellExecutor` and `ArenaEntryService`.
 - **Listened by**: every client's `WorldVfxController`, which drops the payload when `drawnLocallyBy == LocalPlayer.UserId` and otherwise dispatches on `kind`:
 
 | `kind` | Built by | Drawn as |
@@ -626,6 +626,7 @@ Every new method that creates Instances or Tweens must:
 | `collect` | `VfxBroadcast.collect` | `collectStream.play` onto a UserId (block-pop mana stream) |
 | `shockwave` | `VfxBroadcast.shockwave` | `SkillVisuals.spawnShockwave` ground ring + optional burst |
 | `projectile` | `VfxBroadcast.projectile` | `CosmeticProjectile.launch` — the seen copy of the invisible server shot |
+| `lob` | `VfxBroadcast.lob` | `CosmeticLob`: pods arcing to their landing points with a filling ground marker (`CosmeticRing`) |
 | `telegraph` | `VfxBroadcast.telegraph` | `SkillVisuals.spawnTelegraph` — a rig's windup warning: `aoe_indicator` (a ground disc covering the danger zone, pulsing faster as the window closes) or `charge_glow` (a ball over the rig that swells). Carries the rig as an Instance, which is safe because a boss is long-lived; no `drawnLocallyBy`, because nothing predicts a warning about someone else's attack. |
 
 - **Trust model**: only the server fires it, so the payload is a wire boundary rather than a trust boundary — each handler type-checks its fields and drops one cosmetic on a malformed entry rather than throwing.
@@ -690,7 +691,7 @@ Ordered so each step is independently testable; **bold** items are blocking for 
 12. ~~**Edit `src/shared/Hud/ReservoirBarsBuilder.luau`**~~ **Done** — per-color delta tracking + bar routing implemented; `lastEnergy` cache on handle.
 13. ~~**Edit `src/shared/Hud/SpellMenuBuilder.luau`** + `SpellMenuConfig.luau`~~ **Done** — `playAffordBounce`, `playFiredFlash`, `wasAffordable` map implemented; constants in `SpellMenuConfig.luau`.
 14. **Edit `src/client/UI/GameplayHudGui.client.luau`** to wire `:playMemorizeOk/Fail` and `:setMindFullPulse` into the existing memorize / MindFull listeners. **Not done as of 2026-11-14** — the handle methods exist on `BufferDisplayBuilder`, but nothing in `src/` calls `popTile`, `playMemorizeOk`, `playMemorizeFail` or `setMindFullPulse` (`GameplayHudGui` only calls `setTiles`, `setValidWordGlow`, `setSparkle`).
-15. **Edit `src/client/UI/SpellMenuGui.client.luau`** to call `menu:playFiredFlash(color)` on `result.ok`.
+15. **Edit `src/client/UI/SpellMenuGui.client.luau`** to call `menu:playFiredFlash(color)` on `result.ok`. **Done.**
 
 ### Phase E — Validation
 17. **Playtest pass — 10-block spam**: spawn 10 blocks, shoot all in 2 s. Verify collect pops respect the per-frame cap and FPS stays > 50.

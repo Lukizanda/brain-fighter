@@ -1,7 +1,7 @@
 ---
 type: system
 description: Code-driven HUD — Builder + Config + LayoutManager pattern. Attribute bars, BuffTray, the Phase 4 gameplay widgets (BufferDisplay, SpellMenu as circular hold-to-charge panels with concentric tier rings, MemorizeButton, MindFullIndicator), the mobile DashButton, and the seven ported-in-chunk-12 elements (six own-ScreenGui: DeathScreen, DamageFeedback, GameState, Scoreboard, BossHud, RoundTimer — the last ported 2026-09-19 — plus KillFeed, which registers into TopRight), the lobby-only SettingsGui (2026-09-20). Round-over copy comes from the payload's outcome id via RoundOutcomeCopy. (WeaponRolodex + LoadoutDropClient removed 2026-06-22, commit 6610291. SettingsMenu cut 2026-09-15, refactor chunk 12.)
-updated: 2026-11-14
+updated: 2026-12-24
 ---
 
 # HUD System
@@ -50,7 +50,7 @@ flowchart LR
     SBG["ScoreboardGui<br/>(Tab modal)"]:::modal
     GSG["GameStateGui<br/>(end-of-round modal)"]:::modal
     DSG["DeathScreenGui"]:::modal
-    DFG["DamageFeedbackGui<br/>(directional indicator)"]:::modal
+    DFG["DamageFeedbackGui<br/>(damage flash)"]:::modal
   end
 
   subgraph BLD["Builders (src/shared/Hud/, pure modules)"]
@@ -260,7 +260,7 @@ src/shared/Hud/
 src/client/UI/
   GameplayHudGui.client.luau      — BottomCenter coordinator: single LAYOUT table owns tile/health/ABSORB
                                     stacking order; also owns CharacterAdded → adapter wiring
-  DamageFeedbackGui.client.luau   — directional damage indicators; own ScreenGui at HudConstants.LAYERS.Feedback
+  DamageFeedbackGui.client.luau   — full-screen damage flash; own ScreenGui at HudConstants.LAYERS.Feedback
   DeathScreenGui.client.luau      — death overlay; own ScreenGui at HudConstants.LAYERS.Modal
   SpellMenuGui.client.luau        — BottomRight; consumes the builder's charge signals, drives the local
                                     charge orb + the ChargeState relay, forwards castRequested to
@@ -303,7 +303,7 @@ The weapon-cycling card widget (Builder + Config + `WeaponRolodexGui` coordinato
 
 ## Reticle / TouchControl — REMOVED (2026-09-08, refactor chunk 0)
 
-`ReticleBuilder`/`ReticleConfig` (white `+` crosshair, red `X` hitmarker) and `TouchControlBuilder`/`TouchControlConfig` (mobile touch overlay) were dead code — grep found zero requires of any of the four modules anywhere in `src/`, and no coordinator LocalScript ever built or registered them. Deleted rather than kept as unused scaffolding. Aiming feedback is currently `DamageFeedbackGui`'s directional indicator only; there is no crosshair or mobile touch overlay in the HUD today.
+`ReticleBuilder`/`ReticleConfig` (white `+` crosshair, red `X` hitmarker) and `TouchControlBuilder`/`TouchControlConfig` (mobile touch overlay) were dead code — grep found zero requires of any of the four modules anywhere in `src/`, and no coordinator LocalScript ever built or registered them. Deleted rather than kept as unused scaffolding. Aiming feedback is currently `DamageFeedbackGui`'s damage flash only; there is no crosshair or mobile touch overlay in the HUD today.
 
 ## Cross-references
 

@@ -1,7 +1,7 @@
 ---
 type: design
 description: Sound direction — a 16-bit console RPG heard as a physical world; world sounds are noise-led and real, only the player's own progress is musical, and nothing gets busy. Every decision cites the user's words.
-updated: 2026-11-28
+updated: 2026-12-24
 ---
 
 # Audio Direction

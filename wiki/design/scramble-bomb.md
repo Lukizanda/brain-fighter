@@ -1,14 +1,13 @@
 ---
 type: design
-description: Phase 8 stage 12 plan (2026-11-21) for the scramble bomb, which replaces the boss's spore lob. The boss lobs one bomb carrying a scrambled 3- or 4-letter word; tapping the tiles in a spelling order defuses it and sends it back at the boss, a wrong tap costs fuse time, and a bomb left alone bursts. Chosen by the user after a design pass found that spores carry no risk and that every way of making the pop harder cost the novice its win. Holds the rule, the starting numbers, the simulator results, the contract and a six-stage build plan. Nothing is built.
-updated: 2026-11-25
+description: Phase 8 stage 12 plan (2026-11-21) for the scramble bomb, which replaces the boss's spore lob. The boss lobs one bomb carrying a scrambled 3- or 4-letter word; tapping the tiles in a spelling order defuses it and sends it back at the boss, a wrong tap costs fuse time, and a bomb left alone bursts. Chosen by the user after a design pass found that spores carry no risk and that every way of making the pop harder cost the novice its win. Holds the rule, the starting numbers, the simulator results, the contract and the stage plan. Built and committed 2026-11-25 (045a575) after three redesigns (§ As committed); retiring spores is not done.
+updated: 2026-12-24
 ---
 
 # Scramble bomb
 
 Companion to [[systems/Boss]] § Spore letters, [[design/ai-playtest]] and
-[[design/boss-movement]]. **Status: the static bomb was built and run once on 2026-11-21; the user then chose letter missiles instead (§ Revision), being built. Not committed,
-not yet seen by a person** (§ Built and first runs). Spores are switched off for the
+[[design/boss-movement]]. **Status: built and committed 2026-11-25 (045a575), and the user has played and tuned it (§ As committed).** "Not committed" notes in the dated sections below describe their own day. Spores are switched off for the
 Brain but their code and tests remain (stage 6 is not done).
 
 ## As committed (2026-11-25)
@@ -513,8 +512,7 @@ One real fight (Average bot, `IslandReview`): **won in 142 s with 3 deaths.**
   the bomb. The simulator's answer rests on both.
 - A defuse does not use the buffer, so it does not teach pop, arrange, memorize.
   Whether that matters for the tutorial is undecided.
-- The spore telegraph and the hunger rework are still uncommitted and waiting for the
-  user's playtest; stage 1 builds on the telegraph.
+- The spore telegraph and the hunger rework were committed with the puzzle (045a575).
 
 ## Running the simulator with a bomb
 

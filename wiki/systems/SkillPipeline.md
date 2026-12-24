@@ -1,7 +1,7 @@
 ---
 type: system
 description: Unified data + dispatch pipeline shared by player spells and boss attacks. SkillSpec (data) + SkillEffects (effects) + SkillDelivery (deliveries), with caller-resolved origin so any caster (player, boss, future NPC) plugs in the same way.
-updated: 2026-11-17
+updated: 2026-12-24
 ---
 
 # Skill Pipeline
@@ -26,7 +26,7 @@ graph LR
         direction TB
         SR["SpellRegistry<br/>cost / color / tier"]
         CA["CastAction<br/>drain / refund"]
-        SE["SpellExecutor<br/>resolves Staff Tip origin"]
+        SE["SpellExecutor<br/>resolves caster HRP origin"]
         SR --> CA --> SE
     end
 
@@ -121,7 +121,7 @@ sequenceDiagram
     loop For each hit humanoid
         DR->>ER: apply({damage 25}, h)
         ER->>HS: applyDamage.process
-        DR->>ER: apply({knockup force}, h) → hrp.Velocity.Y += force
+        DR->>ER: apply({knockup force}, h) → hrp.AssemblyLinearVelocity.Y += force
     end
 ```
 
@@ -148,7 +148,7 @@ sequenceDiagram
     SE-->>CA: { ok=true } → fire spellResolved
 ```
 
-**Note**: this is the exact same `SkillDelivery.handlers.projectile` that the boss's FireballVolley uses. The only difference is the origin (Staff Tip vs Boss HRP) and the wrapping context (SpellRegistry adds cost; BossConfig adds phase).
+**Note**: this is the exact same `SkillDelivery.handlers.projectile` that the boss's FireballVolley uses. The only difference is the origin (caster HRP vs Boss HRP) and the wrapping context (SpellRegistry adds cost; BossConfig adds phase).
 
 ### Projectile detonation model (2026-08-03)
 
@@ -390,7 +390,7 @@ Drawn as SurfaceGui line segments, not a crack texture: a decal would need an as
 
 Two gotchas worth keeping:
 
-- The wall's facing comes from the caster's **HumanoidRootPart**, not `ctx.origin` — origin is the staff Tip attachment, whose LookVector tracks wherever the weapon is swung rather than where the player is looking.
+- The wall's facing comes from the caster's **HumanoidRootPart**, not `ctx.origin`. (The origin was once the staff's Tip attachment, whose LookVector tracked the swing; the staff was removed in Phase 5.7.)
 - The base is settled onto the floor with a downward raycast using `RespectCanCollide = true`. Without it the probe stops on the arena's non-collidable trigger volumes (`SpawnZoneBox`, block spawn volumes) and the wall hovers ~9 studs up with a gap the boss walks straight under. Caught in playtest 2026-08-03.
 
 **Still outstanding:** there is no placement reticle. `world_spawn` accepts a `Vector3` target when one is supplied, but the cast UI passes `nil`, so a Stone Wall currently drops a fixed 12 studs ahead of the caster's facing. The reticle UX is Phase 5.3 ([[design/gameplay-loop]] § Targeting describes the intended ⌖ marker).
@@ -430,7 +430,7 @@ is [[systems/BreakableWalls]].
 
 ## Testing
 
-- `src/shared/Skills/__tests.luau` — smoke suite (`.run()` harness): token lifecycle, cancel/finish, silence/unsilence, all four death/despawn purge races, plus the 5.2 defensive scenarios (shield absorb through `DamageModifierRegistry`, additive stacking + death purge, damageAmp multiplication, lazy buff expiry). 11 scenarios.
+- `src/shared/Skills/__tests.luau` — smoke suite (`.run()` harness): token lifecycle, cancel/finish, silence/unsilence, all four death/despawn purge races, plus the 5.2 defensive scenarios (shield absorb through `DamageModifierRegistry`, additive stacking + death purge, damageAmp multiplication, lazy buff expiry) and boss freeze immunity. 12 scenarios.
 - `src/shared/Tests/Suites/Skills/` — autorunner suite (`workspace:SetAttribute("RunTests", "Skills")`): five test files today — `skillinterrupt_smoke` (wraps the smoke suite), `spellexecutor_tests` (`SpellExecutor.__tests`), `castaction_tests` (`CastAction.__tests`), `cast_rejected_before_drain` and `predicted_run_writes_nothing`. (The 2026-08-03 count was 4/4 with `cast_refund_on_failure`, which `cast_rejected_before_drain` has since superseded.)
 
 `cast_refund_on_failure` replaced 5.1's `stub_cast_refunds`; it was itself superseded by `cast_rejected_before_drain` (Phase 5.6 stage 5), which asserts a refused cast never fires `EnergyReservoirs.changed` at all (never drained) instead of drain-then-refund.

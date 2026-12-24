@@ -1,7 +1,7 @@
 ---
 type: system
 description: Full boss system — custom non-humanoid rig (BossBrain) on an invisible R15 skeleton, AI state machine, phase scaffolding, two attack types, and client HUD. One boss cycle per arena session, started on RoundStarted and stopped on RoundEnded; HUD remotes, perception and skill targets are all scoped to the BossPoint's arena (Phase 6 stage 3 + refactor chunk 9).
-updated: 2026-11-28
+updated: 2026-12-24
 ---
 
 # Boss
@@ -62,7 +62,7 @@ Model "Boss"  [tag: "Boss"]
 **The animated body (2026-11-18, [[design/boss-movement]] stage 11a).** The tree above is the Studio template. A type with `body = "Brain"` (the Brain has it) has those four welded parts replaced at spawn by `Shared/Boss/BrainBody.build`, on disk: an invisible `BrainRoot` on a Motor6D from the root part, and on Motor6Ds from it two ellipsoid lobes (a `Sphere` SpecialMesh, hinged at the bottom of the fissure so they can swing open, three darker ridges welded to each), a neon `Core` with a `PointLight` that the closed lobes hide but for a glowing seam, a cerebellum, a stem hinged at its top, two neon eyes with welded pupils and four `Neuron` balls tied to the core by `Beam`s. Every part is massless, non-colliding and non-queryable, so the Humanoid physics and every hit check are unchanged. The Model carries `BossBody = "Brain"` and `Phase`.
 
 - **Who writes what.** The server builds the body and owns its colours: `BossController` sets `Phase` and calls `BrainBody.recolor` on each phase change, so phase 2's Crimson now shows. `client/Vfx/BossPuppet` owns every body joint's `Transform` and the lobes' mesh `Scale`, neither of which replicates: hover bob, breathing, a lean into its travel (pitch and roll from the replicated root velocity), a trailing stem, eyes turned to the nearest player (clamped to 40°), orbiting neurons, a pulsing core light, and on each health drop a spring wobble (squash, tilt, lobes flinching open) with a white `Highlight` flash. While `_frozen` is set every joint holds its pose. Tuning: `Shared/Boss/BossPuppetConstants`.
-- Verified 2026-11-18 in a playtest with a boss spawned by `BossSpawner` and moved by hand (no AI): leaning 9.6° at walk speed 6, a 60-damage hit flashed, squashed and flinched, a freeze held the pose and let go; screenshots front and side. Arena suite 48/48 after the spawner change. **Not seen in a real fight**, and no attack tells yet (stage 11b).
+- Verified 2026-11-18 in a playtest with a boss spawned by `BossSpawner` and moved by hand (no AI): leaning 9.6° at walk speed 6, a 60-damage hit flashed, squashed and flinched, a freeze held the pose and let go; screenshots front and side. Arena suite 48/48 after the spawner change. **Not seen in a real fight**, and the attack tells came later (stages 11b–11d, commit 045a575).
 
 **KeepColor attribute**: parts with `KeepColor=true` are skipped by BossSpawner's coloring loop and keep their template color. Used for the eyes.
 
@@ -106,7 +106,7 @@ States defined in `BossStates.luau`, instantiated via `StateMachine.new()` (shar
 Idle ──(player ≤ 160 studs)─────────────→ Patrol
 Patrol ──(player ≤ attackRange, 150)────→ AttackPrep
 Patrol ──(no player in range)────────────→ Idle
-AttackPrep ──(0.5 s windup elapsed)──────→ Attack
+AttackPrep ──(attack prep elapsed: volley 0.8 s, lob 0.9 s, slam 1.0 s)──────→ Attack
 Attack ──(attackComplete = true)─────────→ Cooldown
 Cooldown ──(timer + player in range)─────→ AttackPrep
 Cooldown ──(timer + player out of range)─→ Patrol
@@ -137,11 +137,11 @@ Implementations live in [[systems/SkillPipeline|SkillDelivery]] (`handlers.proje
 
 ### FireballVolley (`delivery = "projectile"`)
 
-Part projectiles in spread. Each is `CanCollide = false` with a `LinearVelocity` constraint — Touched doesn't fire so hit detection is a per-Heartbeat proximity check (`≤ 3 studs`). 0.15 s stagger between projectiles; `attackComplete` set via `ctx.onComplete` after all are in flight. Brain's tuning: `count=20`, `speed=90`, damage `5 HP` (`onImpact = [{kind="damage", amount=5}]`). SFX hooks added 2026-08-04, both Brain and Wizard: `deliveryParams.launchEffectId = "projectile_boss_fireball"` (fired at the muzzle on every client) and `deliveryParams.impactEffectId = "impact_damage"`. Both `VfxConfig.EFFECTS` entries are audible reused-asset stubs, not final art. The launch cue was initially hung on `cosmeticEffectId` and was inaudible for two compounding reasons — see [[systems/AudioSFX]] § "Two traps that make a world SFX inaudible"; the short version is that a Sound is a child of its anchor (so the shot's death truncated it) and default 3D rolloff scales a 100-stud-away sound to roughly a tenth volume.
+Part projectiles in spread. Each is `CanCollide = false` with a `LinearVelocity` constraint — Touched doesn't fire so hit detection is a per-Heartbeat proximity check (`≤ 3 studs`). 0.15 s stagger between projectiles; `attackComplete` set via `ctx.onComplete` after all are in flight. Brain's tuning: `count=20`, `speed=90`, damage `5 HP` (`onImpact = [{kind="damage", amount=5}]`). SFX hooks added 2026-08-04, both Brain and Wizard: `deliveryParams.launchEffectId = "projectile_boss_fireball"` (fired at the muzzle on every client) and `deliveryParams.impactEffectId = "impact_damage"`. Both `VfxConfig.EFFECTS` entries have had synthesized sounds since 2026-11-28 ([[systems/AudioSFX]]). The launch cue was initially hung on `cosmeticEffectId` and was inaudible for two compounding reasons — see [[systems/AudioSFX]] § "Two traps that make a world SFX inaudible"; the short version is that a Sound is a child of its anchor (so the shot's death truncated it) and default 3D rolloff scales a 100-stud-away sound to roughly a tenth volume.
 
 ### GroundSlam (`delivery = "aoe"`)
 
-0.8 s windup delay, then AOE within `radius=22` studs. The skill has `maxSelectRange = 18` (named `minRange` until 2026-11-17, although it was always an upper bound), and `AttackPrep` only offers it when the target is at or inside 18 studs (`dist <= maxSelectRange`), so at longer range the boss picks FireballVolley. Spawns a flat Cylinder shockwave visual (Neon yellow, Debris 0.5 s). All humanoids in radius take damage and receive a knockup. `attackComplete` set via `ctx.onComplete` after total cycle. Brain's tuning: `onImpact = [{kind="damage", amount=25}, {kind="knockup", force=60}]` — multi-effect composition. `deliveryParams.cosmeticEffectId = "aoe_boss_groundslam"` (added 2026-08-04) gives the shockwave a sound stub (reuses `SFX.impactHeavy` pitched down) — was previously silent.
+0.8 s windup delay, then AOE within `radius=22` studs. The skill has `maxSelectRange = 18` (named `minRange` until 2026-11-17, although it was always an upper bound), and `AttackPrep` only offers it when the target is at or inside 18 studs (`dist <= maxSelectRange`), so at longer range the boss picks FireballVolley. Spawns a flat Cylinder shockwave visual (Neon yellow, Debris 0.5 s). All humanoids in radius take damage and receive a knockup. `attackComplete` set via `ctx.onComplete` after total cycle. Brain's tuning: `onImpact = [{kind="damage", amount=25}, {kind="knockup", force=60}]` — multi-effect composition. `deliveryParams.cosmeticEffectId = "aoe_boss_groundslam"` (added 2026-08-04) gives the shockwave its sound (its own synthesized `SFX.bossGroundSlam` since 2026-11-28) — was previously silent.
 
 ## Client HUD
 
@@ -191,8 +191,8 @@ real — empty — Default roster. `BossHudGui`'s existing late-join path (which
 reads `workspace.Boss` directly) is what populates the bar for a player who
 transfers in after the boss spawned. That was already true with `FireAllClients`.
 
-The boss **windup VFX** in `BossStates.luau:176` deliberately keeps
-`FireAllClients` — it is world-space. See [[design/lobby]] § Broadcast audience.
+The boss **windup telegraph** (`VfxBroadcast.telegraph`) is still sent to every
+client: it is world-space. See [[design/lobby]] § Broadcast audience.
 
 ## Arena ownership (refactor chunk 9, 2026-09-10)
 
@@ -250,8 +250,8 @@ No changes needed in other systems:
 3. `BossController.new(boss, onPhaseChanged)` wires Perception + StateMachine + BossPhaseManager.
 4. `RunService.Heartbeat` drives `controller:tick(dt)` each frame.
 5. `humanoid.HealthChanged` fires `BossHealthChanged` (throttled 0.1 s).
-6. `humanoid.Died` → disconnect Heartbeat, destroy controller, fire defeat events (phaseIndex=0) to the roster and `BossDefeated(arenaId)` to the server, destroy Model after 1 s, schedule a respawn after `typeSpec.respawnDelaySec` (5 s).
-7. The arena's `RoundEnded` → the cycle stops (pending respawn cancelled, defeat sentinel fired, Model destroyed); the next `RoundStarted` begins a fresh one. In a `PvEBoss` arena the round ends on step 6's Bindable within one RoundManager tick, so `RoundEnded` cancels the respawn before it fires — verified 2026-09-19 (`Boss defeated — respawning in 5 s` followed by `Boss cycle stopped`, no second spawn). The 5 s vs 1 s margin is the only thing keeping that ordering; revisit if `respawnDelaySec` ever drops near 1 s.
+6. `humanoid.Died` → disconnect Heartbeat, destroy controller, fire defeat events (phaseIndex=0) to the roster and `BossDefeated(arenaId)` to the server, destroy Model after 2 s (`DEATH_LINGER_SEC`), schedule a respawn after `typeSpec.respawnDelaySec` (5 s).
+7. The arena's `RoundEnded` → the cycle stops (pending respawn cancelled, defeat sentinel fired, Model destroyed); the next `RoundStarted` begins a fresh one. In a `PvEBoss` arena the round ends on step 6's Bindable within one RoundManager tick, so `RoundEnded` cancels the respawn before it fires — verified 2026-09-19 (`Boss defeated — respawning in 5 s` followed by `Boss cycle stopped`, no second spawn). The 5 s vs 2 s margin is the only thing keeping that ordering; revisit if `respawnDelaySec` ever drops near 2 s.
 
 ## Key Tuning (BossConfig.BOSS_TYPES.Brain)
 
@@ -267,7 +267,7 @@ All boss constants are now per-type in `BossConfig.BOSS_TYPES[<name>]`. Brain's 
 | detectionRange | 160 studs | `BOSS_TYPES.Brain.detectionRange` |
 | attackRange | 150 studs (100 until 2026-11-17) | `BOSS_TYPES.Brain.attackRange` |
 | stopRange | 70 studs (new 2026-11-17; absent means "stop at attackRange") | `BOSS_TYPES.Brain.stopRange` |
-| attackWindupSec | 0.5 s | `BOSS_TYPES.Brain.attackWindupSec` |
+| attackWindupSec | 0.5 s (fallback; `attackPrepSec` sets per-attack prep: volley 0.8, lob 0.9, slam 1.0) | `BOSS_TYPES.Brain.attackWindupSec` |
 | continuousFacing | true | `BOSS_TYPES.Brain.continuousFacing` — boss tracks player in all non-moving states; `false`/nil = AttackPrep only |
 | FireballVolley count / speed / damage | 20 / 90 / 5 HP | `BOSS_TYPES.Brain.skills.FireballVolley.deliveryParams` + `.onImpact[1].amount` |
 | FireballVolley spread | 4 degrees sideways, 0.4 of that vertically (tightened from 10 on 2026-11-14: at 10 a volley from the boss's stopping distance mostly missed, see [[design/boss-arena]] § Decisions after the senior review) | `...FireballVolley.deliveryParams.spreadDegrees` |
@@ -326,11 +326,11 @@ and the user asked for the boss to suck letters to it instead.
 |---|---|---|
 | `eatIntervalSec` | 5 | Seconds between pulls, counted from the end of the last tow. 0 or less, or absent, switches hunger off |
 | `eatRadius` | 60 | Studs from the boss, measured **horizontally**. 0 or less, or absent, switches it off |
-| `eatPullSpeed` | 12 | Studs a second the letter travels |
+| `eatMarkSec` / `eatSnapSec` | 1.4 / 0.35 | The letter is marked and held, then yanked in (`eatPullSpeed` is now read only by the simulator) |
 | `eatReach` | 8 | Studs (3D) from the boss's root at which the letter is eaten |
 | `eatHealFraction` | 0.005 (0.01 until 2026-11-17) | Share of maximum health healed per letter eaten. 0 still pulls and eats, heals nothing and sends no heal cue |
 
-A type with an interval and radius but no positive `eatPullSpeed` or `eatReach` is
+A type with an interval and radius but no positive `eatMarkSec`, `eatSnapSec` or `eatReach` is
 treated as a config mistake: it does not eat, and warns.
 
 - `Boss/Scripts/BossHunger.luau` is one small object per boss, ticked by
@@ -340,7 +340,7 @@ treated as a config mistake: it does not eat, and warns.
 - **Popped in flight:** the player gets the letter through the normal pop, the boss
   does not heal, and the interval starts again from zero.
 - **Frozen:** the letter hangs where it is and the interval does not run. No stun
-  status exists in the code, so freeze is the only hold.
+  status holds a tow: the post-slam stun (stage 11c) does not stop it, so freeze is the only hold.
 - **Ending:** a letter in tow is removed when the boss dies, its controller is
   destroyed or the round ends.
 - The boss never touches blocks. It asks the pool, through `BlockPoolRegistry`, to
@@ -350,7 +350,7 @@ treated as a config mistake: it does not eat, and warns.
 - The heal goes through Health's `applyDamage.heal` with cause `BossHunger`.
 - **What a player sees:** a curved tether from the letter to the boss, tinted with the
   letter's colour, for as long as it is in tow (`client/Vfx/LetterTowTether`), and the
-  `impact_heal` cue on the boss when a letter eaten actually healed. No new audio.
+  `boss_eat` cue (heal look, its own sound) on the boss when a letter eaten actually healed.
 
 Verified 2026-11-14: thirteen `hunger_*` tests in a 37/37 Arena run; the full run
 before one last fix was 101/102 with only `hunger_tow_poppable` failing (a popped
@@ -388,6 +388,8 @@ in a 101/103 run. Not yet watched in a real fight.
 Decided from the automated playtest ([[design/ai-playtest]] § Decisions): the
 simulated novice could not win until popping a spore hurt the boss. It is the
 "minion destroyed by letter gathering".
+
+*Superseded for the Brain by § Scramble puzzle (commit 045a575); the spore code and tests remain.*
 
 Every second attack that would have been a FireballVolley is a **spore lob**. The
 Brain throws three letter blocks that land within 12 studs of its target 1.5 s later.
@@ -508,7 +510,7 @@ are in [[design/scramble-bomb]] § As committed.
 
 ## Future Work
 
-- **BossBrain visual iteration** — the body is now built from disk (`BrainBody`) and animated by the client; attack tells, vulnerability windows and the death sequence are stages 11b–11d of [[design/boss-movement]].
+- **BossBrain visual iteration** — the body is now built from disk (`BrainBody`) and animated by the client; attack tells, vulnerability windows and the death sequence (stages 11b–11d of [[design/boss-movement]]) were built with commit 045a575.
 - **hipHeight hover** — `hipHeight=6` in BossConfig is the intent but Roblox's Humanoid continuously recalculates HipHeight from R15 leg geometry (settles at ~2). To achieve a higher hover: resize the hidden Patroller legs in the BossBrain template, or replace the skeleton with a minimal custom joint structure.
 - **Destructible parts** — `destroyedParts` blackboard field is the scaffold; no health pools yet.
 - **Multi-phase behavior** — add entries to `BossConfig.BOSS_TYPES[<name>].phases`; BossPhaseManager and BossController handle the rest without code changes.

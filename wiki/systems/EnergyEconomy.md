@@ -1,7 +1,7 @@
 ---
 type: system
-description: Pure-Luau formula module — converts a Memorized word into per-color mana. Scrabble letter values × length multiplier; mixed-color words split value-weighted with floor-reconciled rounding so per-color totals always sum exactly to whole-word energy.
-updated: 2026-11-17
+description: Pure-Luau formula module — converts a Memorized word into per-color mana. Scrabble letter values × length multiplier; mixed-color words split value-weighted with floor-reconciled rounding so per-color totals sum to whole-word energy unless the word floor lifts the largest colour.
+updated: 2026-12-24
 ---
 
 # EnergyEconomy System
@@ -58,7 +58,7 @@ Each tile contributes `letter_value × length_multiplier` to its OWN color. Leng
 
 **Rounding reconciliation.** With `1.5×` words, a 50/50 split between two colors would lose 1 point of energy to `floor()` on each side. To avoid that drift, the algorithm walks colors in canonical RGB order, floors each color's raw share, and assigns the integer shortfall to the LAST present color. So:
 
-- `Σ per-color split == computeWordEnergy(word formed from these tiles)` — exactly, every time.
+- `Σ per-color split == computeWordEnergy(word formed from these tiles)` — exactly, except when the word floor (`MIN_WORD_ENERGY` = 5) lifts the largest colour.
 - Colors with zero tiles are omitted from the result (not present as `key=0`).
 
 **Wild tiles.** A tile with `color = "wild"` (see [[systems/Wildcard]]) belongs to no reservoir, so its value is divided evenly across all three. One wild tile therefore makes **all three** colors recipients, even ones with no tile of their own — the "omitted when zero" rule above does not apply to a word containing a star.
@@ -106,8 +106,8 @@ Wildcard splits (added 2026-07-27; tiles arrive carrying the letter their star r
 
 | Buffer → word | Split | Total |
 |---|---|---|
-| `D*G` → DOG (D red, ★ wild, G blue) | red=2, green=0, blue=3 | 5 |
-| `***` → CAT (all wild) | red=1, green=1, blue=3 | 5 |
+| `D*G` → DOG (D red, ★ wild, G blue) | red=2, green=0, blue=5 | 7 |
+| `***` → CAT (all wild) | red=1, green=1, blue=5 | 7 |
 | `FL*ME` → FLAME (F-L-M red, ★ wild, E green) | red=12, green=2, blue=1 | 15 |
 
 The lopsided last column is the existing remainder-absorption rule, not a wildcard quirk — the last present color in canonical RGB order always takes the shortfall.
@@ -119,7 +119,7 @@ The lopsided last column is the existing remainder-absorption rule, not a wildca
 require(game.ReplicatedStorage.Shared.EnergyEconomy.__tests)
 ```
 
-The require errors out if any assertion fails; otherwise it returns `{ passed = 17, failed = 0, results = ... }` and prints a `[SUITE PASS]` log line.
+The require errors out if any assertion fails; otherwise it returns `{ passed = 22, failed = 0, results = ... }` and prints a `[SUITE PASS]` log line.
 
 ## Consumers
 

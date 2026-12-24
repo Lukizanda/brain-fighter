@@ -2,7 +2,7 @@
 type: system
 description: Tutorial system — teaches the core Brain Fighter loop (pop blocks → buffer word → memorize → cast spell) through guided in-world steps
 status: planning
-updated: 2026-11-17
+updated: 2026-12-24
 ---
 
 # Tutorial System
@@ -59,10 +59,10 @@ TutorialConstants (shared)      — IDs, DataStore key prefix, magic numbers.
 | System | Interaction | Modification needed? |
 |---|---|---|
 | BlockTapController | None — tutorial just guides where to point. | No |
-| BlockShoot (server) | A server-side `BlockConsumed` BindableEvent already exists (`src/server/BlockShoot/Events/BlockConsumed.model.json`, fired by `BlockShootService` with `(player, letter, color, arenaId)`; `AnalyticsReporter` listens). The tutorial would connect to it rather than add a new `blockConsumed` signal to the shared module. | No (the signal exists; payload is `(player, letter, color, arenaId)`, not `(player, block)`) |
+| BlockShoot (server) | A server-side `BlockConsumed` BindableEvent already exists (`src/server/BlockShoot/Events/BlockConsumed.model.json`, fired by `BlockShootService` with `(player, letter, color, arenaId, wasSpore)`; `AnalyticsReporter` listens). The tutorial would connect to it rather than add a new `blockConsumed` signal to the shared module. | No (the signal exists; payload is `(player, letter, color, arenaId, wasSpore)`, not `(player, block)`) |
 | WordBuffer | Tutorial counts ConsumeBlock events server-side (≥3 → advance from `fill_buffer`); doesn't need WordBuffer state directly since WordBuffer lives on the client. | No |
 | MemorizeAction | Client fires `memorize_success` claim after `tryMemorize` returns `ok=true`. Server trusts the claim (no independent validation in MVP). | No (claim from `GameplayHudGui` call site) |
-| CastAction | Client fires `cast_success` claim after `tapReservoir`/`castSpecific` returns `ok=true`. | No (claim from `SpellMenuGui` call site) |
+| CastAction | Client fires `cast_success` claim after `castSpecific` returns `ok=true`. | No (claim from the `SpellCastController` call site) |
 | SpellExecutor | Untouched — damage happens via existing path. | No |
 | [[systems/Boss]] | TutorialService connects to the boss health-changed signal to detect the first-damage event. | No |
 | HUD (existing builders) | Builders expose their root `gui` Frame, but the `_G.PlayerHud.*` registry this spec assumed was deleted in refactor chunk 3 (see [[systems/HUD]] § The dash bridge) — nothing in `src/` writes it. TutorialController would need a named seam (like `DashApi`) to reach the BufferDisplay / MemorizeButton / SpellMenu frames. | **Yes** — a named seam |
@@ -314,7 +314,7 @@ end)
 Two small touch-ups to existing client HUD scripts:
 
 - `src/client/UI/GameplayHudGui.client.luau` — after `MemorizeAction.tryMemorize` returns `ok=true`, fire `Remotes.TutorialClientEvent:FireServer({ event = "memorize_success" })`.
-- `src/client/UI/SpellMenuGui.client.luau` — after `CastAction.tapReservoir` returns `ok=true`, fire `Remotes.TutorialClientEvent:FireServer({ event = "cast_success" })`.
+- `src/client/SpellCastController/init.client.luau` — after `CastAction.castSpecific` returns `ok=true`, fire `Remotes.TutorialClientEvent:FireServer({ event = "cast_success" })`.
 
 Both fires are unconditional — TutorialService drops claims that don't match the current step, so this works whether or not the tutorial is active for that player.
 
@@ -390,7 +390,7 @@ Ordered for implementation. Tasks within a phase are roughly parallelizable; pha
 - [ ] `src/shared/Tutorial/TutorialConstants.luau` — DataStore name `"BrainFighterTutorial"`, key prefix, idle-timeout seconds, completion-flag value.
 - [ ] `src/shared/Tutorial/TutorialConfig.luau` — STEPS table (6 entries) + `HighlightTarget`/`StepDef` types per spec above.
 - [ ] `src/server/Tutorial/Remotes.model.json` — Folder containing `TutorialStepChanged`, `TutorialClientEvent`, `TutorialSkipRequested` (all `RemoteEvent`).
-- [x] Server-side consume signal already exists as `src/server/BlockShoot/Events/BlockConsumed` (fired by `BlockShootService` with `(player, letter, color, arenaId)`); no shared-module change needed.
+- [x] Server-side consume signal already exists as `src/server/BlockShoot/Events/BlockConsumed` (fired by `BlockShootService` with `(player, letter, color, arenaId, wasSpore)`); no shared-module change needed.
 
 ### Phase B — Overlay UI
 
@@ -411,7 +411,7 @@ Ordered for implementation. Tasks within a phase are roughly parallelizable; pha
 
 - [ ] `src/client/UI/TutorialController.client.luau` — listens to `TutorialStepChanged`, resolves highlight targets (originally via `_G.PlayerHud.*`, which no longer exists, + workspace lookups), drives the overlay. Emits skip + continue claims. `:disable()`/`:destroy()`.
 - [ ] Modify `src/client/UI/GameplayHudGui.client.luau` — on `MemorizeAction.tryMemorize` ok, `FireServer({event="memorize_success"})`.
-- [ ] Modify `src/client/UI/SpellMenuGui.client.luau` — on `CastAction.tapReservoir` ok, `FireServer({event="cast_success"})`.
+- [ ] Modify `src/client/SpellCastController/init.client.luau` — on `CastAction.castSpecific` ok, `FireServer({event="cast_success"})`.
 
 ### Phase E — Validation
 

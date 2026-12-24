@@ -1,7 +1,7 @@
 ---
 type: system
 description: Pure-Luau state container for the three per-color energy bars (red/green/blue). Caps at 60 per color, emits a `changed(color)` signal on every value change.
-updated: 2026-11-14
+updated: 2026-12-24
 ---
 
 # EnergyReservoirs
@@ -73,6 +73,7 @@ No Roblox-instance dependencies beyond the internal `BindableEvent`. No knowledg
 - **MemorizeAction** — deposits via `:add` on every valid word.
 - **CastAction** — drains via `:drain` on every spell cast (and re-`:add`s on the refund path when the executor fails); precomputes affordable tiers via `:canAfford`.
 - **HUD: SpellMenu** — the per-color mana fill subscribes to `.changed` and repaints the affected color. (The standalone `ReservoirBarsBuilder` was deleted in Phase 4.8 R-2 — the SpellMenu panels own the fill; see [[systems/HUD]].)
+- **client/EnergyGrantReceiver** — `:add`s the server-computed scramble-bomb defuse grant (`WordGranted` remote, [[design/scramble-bomb]]).
 - **client/EnergyRoundReset** — calls `:reset()` when the local player's round goes Active, so round 2 does not inherit round 1's mana (the server ledger clears its matching ceiling on `RoundStarted`; see [[systems/SpellCastService]]).
 - **client/DevDebug** — the 1–4 dev keys `:add` / `:drain` directly to fill or set a bar (Studio cheat; the server half is `DevGrantEnergy`).
 - **SpellRegistry** — does not consume; owns the tier-threshold numbers (5 / 10 / 20 / 40) that callers compare against `:get(color)` and `:canAfford(color, threshold)`.
@@ -97,4 +98,4 @@ A failed scenario raises `error([EnergyReservoirs.__tests] <scenario> — <messa
 - [[design/gameplay-loop]] — Spell economy: per-color persistence, cap rationale, value-weighted color split.
 - [[design/build-plan]] — Phase 1 foundation modules.
 - [[systems/SpellRegistry]] — sibling foundation; owns the tier thresholds (5 / 10 / 20 / 40) callers compare against.
-- [[concepts/SingleOwnership]] — in production only `MemorizeAction` writes via `:add` (plus `CastAction`'s refund backstop), only `CastAction` writes via `:drain`, and `EnergyRoundReset` calls `:reset()`; HUD listens but never writes. The `DevDebug` hotkeys are the one dev-only exception.
+- [[concepts/SingleOwnership]] — in production only `MemorizeAction` writes via `:add` (plus `CastAction`'s refund backstop and `EnergyGrantReceiver`'s bomb-word grant), only `CastAction` writes via `:drain`, and `EnergyRoundReset` calls `:reset()`; HUD listens but never writes. The `DevDebug` hotkeys are the one dev-only exception.

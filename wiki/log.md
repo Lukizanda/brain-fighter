@@ -2350,3 +2350,9 @@ The user asked for a way to try versus mode against a bot. A designer, a systems
 ## [2026-12-24] ingest | Bot duel: arena plan, the sight rule, arenas cloned on demand
 
 A senior level designer planned the dedicated arena (`design/bot-duel` § The arena). The user decided that cover blocks instant spells for everyone, with feedback to the caster, and that arenas are cloned on demand so nobody waits. A separate session planned the cloning on `design/arena-instancing` (new dated section); `design/bot-duel` gained the combined order and five corrections from it. `index` and `design/build-plan` brought in line. Nothing is built or run.
+
+## [2026-12-24] lint | Wiki re-linted against the code at d897799
+
+75 pages: 0 orphans, 0 missing from the index, 2 broken relative links fixed (`concepts/RojoJsonValidator`); 3 broken wikilinks sit in old entries of this log and stay as written.
+Drift fixed against committed code on the system pages (mostly scramble-puzzle, audio and balance changes: Boss, Health, Tutorial, EnergyEconomy, VisualEffects, BlockShoot, BlockSpawner and others), test counts now 138,
+stale "not committed" / "not started" status lines corrected (045a575, 0dda034, 1fd8e1e), missing frontmatter `type` added to `systems/AudioSFX`, and 34 index entries cut to summaries. Not audited: the bot-duel and arena-instancing pages (owned by another session).

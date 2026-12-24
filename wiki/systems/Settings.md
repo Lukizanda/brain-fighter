@@ -1,7 +1,7 @@
 ---
 type: system
 description: Client-side player preferences (2026-09-20, BRA.21) — SFX volume, Reduced effects, letter palette. `Settings` (pure module: keys, defaults, normalize, attribute read/write on a holder), `SettingsController` (one SoundGroup every Sound is routed into; palette applied through Colors + LetterBlock repaint), `SettingsGui` + `SettingsBuilder`/`SettingsConfig` (gear button + panel, LobbyOnly). `Colors` owns the palettes; `spawnEffect`/`ScreenImpact` read the reduced flag at draw time. Not persisted until Phase 5.5.
-updated: 2026-09-20
+updated: 2026-12-24
 ---
 
 # Settings
@@ -105,8 +105,9 @@ Surfaces that draw through `tint`, and how each repaints on a switch:
 Deliberately **not** on the palette: `VfxConfig.COLORS` (bursts are felt,
 not read — they stay the brighter VFX set), the reservoir numerals, and
 anything server-side. `LetterBlocks.COLOR_TINTS` survives as an alias of
-the default palette for the two server-side readers (the collect stream's
-colour in `BlockShootService`, the spawn assert) — the server never
+the default palette for the server-side readers (the collect stream's
+colour in `BlockShootService`, the spawn assert, and the boss's bomb, spore and
+ward letters) — the server never
 switches palette.
 
 ## The panel

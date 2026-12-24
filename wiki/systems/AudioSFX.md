@@ -1,7 +1,8 @@
 ---
+type: system
 title: Audio SFX
 description: Sound effect inventory and wiring — since 2026-11-28 every played sound is a synthesized one (VfxConfig.SFX, one entry per uploaded file); loops, timed sounds, preloading, and the list of still-silent events
-updated: 2026-11-28
+updated: 2026-12-24
 ---
 
 # Audio SFX
@@ -12,7 +13,7 @@ Central reference for all in-game sound effects: what exists, where it's wired, 
 
 ## Audio Backend
 
-Every live sound uses the old `Sound` class (`Instance.new("Sound")`): BlockTapController, SpellMenuGui, GameplayHudGui and `Vfx/spawnEffect`. The new `AudioPlayer` + `Wire` + `AudioEmitter` API had two consumers, the firearm and melee replication scripts, and both were deleted with the weapon stack ([[systems/Weapon]]). Its wrappers `playSoundFromSource` / `playRandomSoundFromSource` went with them. Nothing in `src/` uses `AudioPlayer` as of 2026-11-04.
+Every live sound uses the old `Sound` class (`Instance.new("Sound")`): BlockTapController, SpellMenuGui, GameplayHudGui, BombTapController, `Vfx/spawnEffect`, `Vfx/LoopSound` and `Vfx/SfxPreloader`. The new `AudioPlayer` + `Wire` + `AudioEmitter` API had two consumers, the firearm and melee replication scripts, and both were deleted with the weapon stack ([[systems/Weapon]]). Its wrappers `playSoundFromSource` / `playRandomSoundFromSource` went with them. Nothing in `src/` uses `AudioPlayer` as of 2026-11-04.
 
 All `Sound`s that appear under `SoundService` or `workspace` on a client (`SettingsController`'s `DescendantAdded` hook) are routed into one `Sfx` `SoundGroup` under `SoundService`, which is how the SFX volume setting applies ([[systems/Settings]]).
 
@@ -146,8 +147,8 @@ double-playing is the easy mistake here:
 walk (`hitARig`) so a body hit stays on the server's burst while a wall
 still thuds.
 
-**Tuning note**: Brain's `FireballVolley` is `count = 30`, so this plays up
-to 30 times ~0.15 s apart. Kept quiet (`volume = 0.40`)
+**Tuning note**: Brain's `FireballVolley` is `count = 20`, so this plays up
+to 20 times ~0.15 s apart. Kept quiet (`volume = 0.40`)
 deliberately; if a volley reads as a machine-gun patter in playtest, drop
 the volume further or add a rate cap rather than removing the cue.
 

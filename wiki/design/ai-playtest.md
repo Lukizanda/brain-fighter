@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 9 plan (2026-11-17) for an automated, bot-driven playtest of the boss arena, so the level is polished before a human plays it. Six fun pillars, an 18-metric matrix with green/amber/red bands, six bot personas, and two sources scored by one metrics module - a Monte-Carlo fight simulator that casts real rays against the greybox, and a real in-Studio bot with a server recorder. Holds the designer's predicted problems and candidate fixes (range split, damage curve, spore letters, word ward) and the pick-up list. Second pass 2026-11-18: key letters modelled (gates open in most fights, the reward is the weak part), a spore sweep that cannot fit Average and Novice at once, the word ward built.
-updated: 2026-11-18
+updated: 2026-12-24
 ---
 
 # AI Playtest (boss arena)
@@ -23,7 +23,7 @@ by the letter-gathering mechanic.
 | Product owner | the parent session | scope, architecture, this page, the decisions list for the user |
 | Senior game designer | Opus subagent, read-only | pillars, metric matrix, personas, predictions, candidate fixes (below) |
 | Simulation engineer | the parent session | `src/shared/Playtest/` (built) |
-| Bot and recorder engineers | Sonnet subagents, not yet started | `src/client/Playtest/`, `src/server/Playtest/` |
+| Bot and recorder engineers | Sonnet subagents (built 2026-11-17) | `src/client/Playtest/`, `src/server/Playtest/` |
 | Balance analyst | the parent session, after the first numbers | findings and a tuning proposal |
 
 ## Architecture
