@@ -221,7 +221,7 @@ As proposed. Stage 4 is narrowed by § Decisions.
 | 1 | No opponent yet | **Wait in the hub as today.** Not automatic practice, not an offer button. (The planner had recommended going straight into practice.) |
 | 2 | An opponent appears while you are in a bot duel | **Move after a 3-second "Opponent found" notice.** |
 | 3 | Human duel arena | **A copy of the practice arena with the pads on opposite sides** (16 letters), with its own look so it does not read as practice. |
-| 4 | Boss fight | **Stays shared**, joining in progress; revisit if playtests show crowding. |
+| 4 | Boss fight | **Stays shared**, joining in progress; revisit if playtests show crowding. Scaling and a join vote: [[design/boss-scaling]]. |
 | 5 | Server size | **20**, set by the user in the Creator Dashboard. **Not done yet:** the place still says 60. |
 
 The planner's reasons for 20: one boss arena and one hub suit about 20 players;
@@ -229,6 +229,11 @@ a smaller cap makes a part-filled server score better in
 [matchmaking](https://create.roblox.com/docs/matchmaking/scoring), where friends
 outweigh every other signal by default and social slots keep room for them. No
 code changes: the arena grid reads `MaxPlayers` at runtime.
+
+**A later decision cuts against the criterion** (2026-12-24,
+[[design/boss-scaling]]): once the boss is below 90% health, a clear majority of
+fighters can refuse a joiner, who is then **locked out until the round ends**.
+The user accepted this; friends and party members skip the vote.
 
 ### Reconciling answers 1 and 2
 

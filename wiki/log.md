@@ -2371,3 +2371,8 @@ Second gate 180/181, the failure a test fault (Skills then 10/10); 182 files aga
 
 New page `design/no-wait` from a read-only audit at `b5f2ed3`, with the user's five answers; the reconciliation of answers 1 and 2 is marked as awaiting confirmation. Stages 1 and 2 are in progress, not built; the unfightable human duel is read from code, not played.
 Updated build-plan (Phase 12, current focus, the stale "save the place" in 1c), bot-duel (auto-target line) and index.
+
+## [2026-12-24] ingest | Boss scaling, join vote and rewards: plan and decisions
+
+New page `design/boss-scaling` from a read-only plan at `66ff264`, rewritten where the user chose otherwise (health never falls; a refusal lasts the round). Starting values from arithmetic only; nothing built here.
+Updated no-wait (cross-link and the conflict), build-plan (Phase 13, current focus) and index.
