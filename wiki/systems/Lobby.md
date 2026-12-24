@@ -51,8 +51,8 @@ Both shapes go through the same queue (stage 6, decision 3). The earlier
 "refuse while the arena is in PostRound" behaviour is gone: the player queues
 and moves on the next `WaitingForPlayers`.
 
-`Portal_BotDuel` (2026-12-24) is a pool portal with `TargetMode = PvPBotDuel`
-and one scene arena behind it, so a second player queues for it.
+`Portal_BotDuel` (2026-12-24) has `TargetMode = PvPBotDuel`. That mode names an
+arena template, so it is an instanced portal (below): nobody queues for it.
 
 ### Instanced portals (2026-12-24)
 
@@ -63,8 +63,7 @@ player. The portal publishes `Instanced = true`, `Capacity = 0`, and the button
 reads "Start", then "Preparing...". A request that starts nothing is answered
 on `PortalRequest` with a `Lobby.Refusal` key that the panel shows for 3 s:
 `Preparing`, `StillClosing` or `Unavailable`. Templates are checked at boot.
-**No mode has an `arenaTemplate` yet**, so no portal takes this path in the
-game.
+The one mode that does is `PvPBotDuel` (template `BotDuel`, since 2026-12-24).
 
 ## The queue
 

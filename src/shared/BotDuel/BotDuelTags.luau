@@ -25,4 +25,8 @@ BotDuelTags.ACTOR_ID_ATTRIBUTE = "ActorId"
 -- dummy carries.
 BotDuelTags.NAMEPLATE_LABEL_ATTRIBUTE = "NameplateLabel"
 
+-- What the brain is doing (think, pop, memorize, decide, charge, hunt), so a
+-- pause can be told from a stall. `DuelBot` is the sole writer.
+BotDuelTags.STATE_ATTRIBUTE = "BotState"
+
 return BotDuelTags

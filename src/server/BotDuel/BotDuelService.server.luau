@@ -21,11 +21,15 @@
 ----------------------------------------------------------------------
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
+local DamageTypes = require(ReplicatedStorage.Shared.Health.DamageTypes)
+local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
+local PvPDuel = require(ReplicatedStorage.Shared.GameMode.Modes.PvPDuel)
 local BotVocabulary = require(ReplicatedStorage.Shared.Playtest.BotVocabulary)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Combatant = require(ReplicatedStorage.Shared.GameMode.Combatant)
@@ -42,12 +46,15 @@ local ChargeState = require(server.SpellCast.ChargeState)
 local EnergyLedger = require(server.Economy.EnergyLedger)
 local SessionRegistry = require(server.GameMode.Scripts.SessionRegistry)
 
+local BotDuelAnalytics = require(script.Parent.BotDuelAnalytics)
 local BotDuelConstants = require(script.Parent.BotDuelConstants)
+local BotDuelLossTip = require(script.Parent.BotDuelLossTip)
 local BotRig = require(script.Parent.BotRig)
 local DuelBot = require(script.Parent.DuelBot)
 
 local roundStartedEvent = server.GameMode.Events.RoundStarted :: BindableEvent
 local roundEndedEvent = server.GameMode.Events.RoundEnded :: BindableEvent
+local playerEliminatedEvent = server.Health.Events.PlayerEliminated :: BindableEvent
 
 local log = Logger.new("BotDuelService")
 
@@ -60,6 +67,12 @@ type Duel = {
 	body: BotRig.Body?,
 	brain: DuelBot.DuelBot?,
 	respawnPending: boolean,
+	-- For analytics and the loss tip.
+	human: Player?,
+	tier: string,
+	startedAt: number,
+	outcome: string?,
+	killingCause: string?,
 }
 
 local duels: { [string]: Duel } = {}
@@ -69,6 +82,9 @@ local watchdog: thread? = nil
 local destroyed = false
 -- Arenas already reported as having no bot pad.
 local padReported: { [string]: true } = {}
+-- Who has practised against the bot here; true once their first human duel
+-- has been reported.
+local practised: { [Player]: boolean } = {}
 local sinceTick = 0
 
 local function isCurrent(duel: Duel): boolean
@@ -219,6 +235,11 @@ local function endDuel(arenaId: string, reason: string)
 	end
 	duels[arenaId] = nil
 
+	if duel.human then
+		BotDuelAnalytics.ended(duel.human, duel.tier, duel.outcome or BotDuelAnalytics.Outcome.Abandoned,
+			math.floor(os.clock() - duel.startedAt))
+	end
+
 	-- A bot's server-side rows are keyed by an id that is never reused.
 	local id = duel.combatant.UserId
 	if duel.brain then
@@ -255,6 +276,8 @@ local function startDuel(arenaId: string)
 	if not model then
 		log:warn(string.format("[%s] No arena Model — the bot will stand still", arenaId))
 	end
+	local skill = persona()
+	local human = session:getPlayers()[1]
 	local duel: Duel = {
 		arenaId = arenaId,
 		session = session,
@@ -264,13 +287,69 @@ local function startDuel(arenaId: string)
 			arenaId = arenaId,
 			session = session,
 			combatant = combatant,
-			persona = persona(),
+			persona = skill,
 			frame = model:GetPivot(),
 		}),
 		respawnPending = false,
+		human = human,
+		tier = skill.name,
+		startedAt = os.clock(),
 	}
 	duels[arenaId] = duel
+	if human then
+		if practised[human] == nil then
+			practised[human] = false
+		end
+		BotDuelAnalytics.started(human, duel.tier, BotDuelConstants.ANALYTICS_SOURCE)
+	end
 	spawnFirstBody(duel)
+end
+
+-- A human duel starting for someone who has practised against the bot.
+local function noteHumanDuel(arenaId: string)
+	local session = SessionRegistry.forArena(arenaId)
+	if not session or session:getOpponent() or session:getMode().name ~= PvPDuel.name then
+		return
+	end
+	for _, player in session:getPlayers() do
+		if practised[player] == false then
+			practised[player] = true
+			BotDuelAnalytics.pvpAfterBot(player)
+		end
+	end
+end
+
+-- The bot's blow that killed the human: the tip is about the last one.
+local function noteElimination(_source: Player?, target: Humanoid, result: DamageTypes.DamageResult?)
+	if not result then
+		return
+	end
+	for _, duel in duels do
+		local character = duel.human and duel.human.Character
+		local body = duel.body
+		if character and body and target:IsDescendantOf(character) and result.sourceModel == body.model then
+			duel.killingCause = tostring(result.cause)
+		end
+	end
+end
+
+local function finishRound(arenaId: string, winnerId: any, outcome: any)
+	local duel = duels[arenaId]
+	if not duel then
+		return
+	end
+	local human = duel.human
+	if winnerId == duel.combatant.UserId then
+		duel.outcome = BotDuelAnalytics.Outcome.Loss
+		if human then
+			BotDuelLossTip.send(human, duel.killingCause or tostring(DamageTypes.Cause.Unknown))
+		end
+	elseif human and winnerId == human.UserId then
+		duel.outcome = BotDuelAnalytics.Outcome.Win
+	elseif outcome ~= GameModeConstants.RoundOutcome.Abandoned then
+		duel.outcome = BotDuelAnalytics.Outcome.Draw
+	end
+	endDuel(arenaId, "round over")
 end
 
 local function staleReason(duel: Duel): string?
@@ -338,13 +417,20 @@ function BotDuelService.enable()
 
 	table.insert(connections, roundStartedEvent.Event:Connect(function(_roster: { Player }, arenaId: any)
 		if type(arenaId) == "string" then
+			noteHumanDuel(arenaId)
 			startDuel(arenaId)
 		end
 	end))
-	table.insert(connections, roundEndedEvent.Event:Connect(function(_winnerId: any, _winnerName: any, arenaId: any)
+	table.insert(connections, roundEndedEvent.Event:Connect(function(
+		winnerId: any, _winnerName: any, arenaId: any, outcome: any
+	)
 		if type(arenaId) == "string" then
-			endDuel(arenaId, "round over")
+			finishRound(arenaId, winnerId, outcome)
 		end
+	end))
+	table.insert(connections, playerEliminatedEvent.Event:Connect(noteElimination))
+	table.insert(connections, Players.PlayerRemoving:Connect(function(player: Player)
+		practised[player] = nil
 	end))
 	unsubscribeClosing = ArenaLifecycle.onClosing(function(arenaId: string)
 		endDuel(arenaId, "arena closing")

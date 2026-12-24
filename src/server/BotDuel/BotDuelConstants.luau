@@ -85,6 +85,9 @@ BotDuelConstants.DECIDE_WAIT_SEC = 5
 BotDuelConstants.CAST_GAP_SEC = 1
 -- The windup shown for a spell with no hold of its own (tier 1).
 BotDuelConstants.TAP_WINDUP_SEC = 0.8
+-- How long a held charge stays up once full, so its spell's name is read:
+-- the orb takes the next spell's name only on reaching that tier.
+BotDuelConstants.FULL_CHARGE_SHOW_SEC = 0.5
 
 ----------------------------------------------------------------------
 -- Fairness
@@ -95,6 +98,13 @@ BotDuelConstants.FREEZE_INTERVAL_SEC = 12
 BotDuelConstants.COMBO_OPENER = "Stasis"
 BotDuelConstants.COMBO_FINISHER = "Inferno"
 BotDuelConstants.COMBO_LOCK_SEC = 12
+
+----------------------------------------------------------------------
+-- Aim
+----------------------------------------------------------------------
+-- A projectile is loosed at a point up to this far, horizontally, from the
+-- human. Instant spells are not offset.
+BotDuelConstants.AIM_ERROR_STUDS = 3
 
 ----------------------------------------------------------------------
 -- Senses (offsets are from the arena Model's pivot; +X is the bot's side)
@@ -141,5 +151,26 @@ BotDuelConstants.WAYPOINTS = (function()
 	end
 	return points
 end)()
+
+----------------------------------------------------------------------
+-- Hunting: a paid-for shot and no line to the human
+----------------------------------------------------------------------
+BotDuelConstants.HUNT_MAX_SEC = 10
+-- How often it takes a new fix on a human it cannot see. Never live.
+BotDuelConstants.HUNT_RESCOUT_SEC = 3
+-- After a shot it had to go looking for, how long before it goes again.
+BotDuelConstants.HUNT_COOLDOWN_SEC = 12
+-- A respawned human is left alone at least this long.
+BotDuelConstants.HUNT_AFTER_RESPAWN_SEC = 8
+-- A vantage is within this of the fix (inside Fireball's flight).
+BotDuelConstants.HUNT_MAX_RANGE_STUDS = 100
+-- Added to a spot with no sight, so any spot with sight beats it.
+BotDuelConstants.HUNT_NO_SIGHT_PENALTY = 10000
+
+----------------------------------------------------------------------
+-- Analytics
+----------------------------------------------------------------------
+-- How a duel was entered; the hub portal is the only way in today.
+BotDuelConstants.ANALYTICS_SOURCE = "portal"
 
 return BotDuelConstants

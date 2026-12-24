@@ -13,7 +13,7 @@ It exists because a client-side `Humanoid.Health` write does not replicate to th
 ## Files
 
 - `src/server/SpellCastService.server.luau` — the handler: rate limit, refusal log, and the reply to a sight refusal.
-- `src/server/SpellCast/CastPipeline.luau` — the authoritative cast (2026-12-24): spec, caster, ledger, sight, target, `SpellExecutor.cast`, the `SpellCast` signal. The duel bot ([[systems/BotDuel]]) calls it directly, so both are priced and checked alike.
+- `src/server/SpellCast/CastPipeline.luau` — the authoritative cast (2026-12-24): spec, caster, ledger, sight, target, `SpellExecutor.cast`, the `SpellCast` signal. The duel bot ([[systems/BotDuel]]) calls it directly, so both are priced and checked alike. Its last argument, `aimPoint: Vector3?`, sends a projectile to that point instead of at the target (the bot's aim error). Every check and the debit still use the target; it is ignored for other deliveries and whenever `predictedBy` is set, and the remote never carries it (test `castpipeline_aim_point`).
 - `src/server/SpellCast/SpellCastConstants.luau` — trust thresholds.
 - `src/server/SpellCast/SpellCastValidation.luau` — `resolveSpec` / `checkCaster` / `checkTarget` / `checkSight`, split out so the Hardening suite can drive them without a live remote fire.
 - `src/shared/SpellCast/Remotes/SpellCastServer.model.json` — the RemoteEvent.

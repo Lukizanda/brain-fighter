@@ -37,8 +37,10 @@ export type Duel = {
 	botPad: BasePart?,
 	humanPads: { BasePart },
 	parts: { BasePart },
-	-- Set to end the round as a human win on the session's next tick.
+	-- Set to end the round on the session's next tick: a human win, unless
+	-- `winnerId` names another winner.
 	endRound: boolean,
+	winnerId: number?,
 }
 
 local fixture = {}
@@ -76,7 +78,7 @@ function fixture.waitUntil(predicate: () -> boolean, timeoutSec: number): boolea
 	return predicate()
 end
 
-local function testMode(holder: { endRound: boolean }, winnerId: number)
+local function testMode(holder: { endRound: boolean, winnerId: number? }, winnerId: number)
 	local mode = setmetatable({}, { __index = PvPBotDuel }) :: any
 	mode.getConfig = function()
 		local config = PvPBotDuel.getConfig()
@@ -86,7 +88,7 @@ local function testMode(holder: { endRound: boolean }, winnerId: number)
 	end
 	mode.checkWinCondition = function()
 		if holder.endRound then
-			return true, winnerId, GameModeConstants.RoundOutcome.ScoreLimit
+			return true, holder.winnerId or winnerId, GameModeConstants.RoundOutcome.ScoreLimit
 		end
 		return false, nil, nil
 	end

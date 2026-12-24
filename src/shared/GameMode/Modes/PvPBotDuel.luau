@@ -24,6 +24,11 @@ local PvPDuel = require(script.Parent.PvPDuel)
 
 local RoundOutcome = GameModeConstants.RoundOutcome
 
+-- The template each duellist's arena is cloned from, in
+-- ServerStorage.ArenaTemplates (place-file content). Naming one is what makes
+-- the portal instanced.
+local ARENA_TEMPLATE = "BotDuel"
+
 local PvPBotDuel = {}
 
 PvPBotDuel.name = "Bot Duel"
@@ -44,6 +49,7 @@ function PvPBotDuel.getConfig()
 	config.allowsPvP = false
 	config.botOpponent = true
 	config.countsForLeaderstats = false
+	config.arenaTemplate = ARENA_TEMPLATE
 	return config
 end
 

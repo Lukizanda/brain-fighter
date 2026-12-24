@@ -47,19 +47,22 @@ return {
 		end
 
 		local unstamped = template:Clone()
-		(unstamped:FindFirstChild("Letters") :: Instance):SetAttribute(Arena.ID_ATTRIBUTE, nil)
+		local unstampedLetters = unstamped:FindFirstChild("Letters") :: Instance
+		unstampedLetters:SetAttribute(Arena.ID_ATTRIBUTE, nil)
 		if ArenaTemplate.validate(unstamped) then
 			return false, "a tagged part with no ArenaId passed validation"
 		end
 
 		local letterless = template:Clone()
-		(letterless:FindFirstChild("Letters") :: Instance):Destroy()
+		local removedLetters = letterless:FindFirstChild("Letters") :: Instance
+		removedLetters:Destroy()
 		if ArenaTemplate.validate(letterless) then
 			return false, "a template with no block volume passed validation"
 		end
 
 		local padless = template:Clone()
-		(padless:FindFirstChild("Pad") :: Instance):Destroy()
+		local removedPad = padless:FindFirstChild("Pad") :: Instance
+		removedPad:Destroy()
 		if ArenaTemplate.validate(padless) then
 			return false, "a template with no spawn pad passed validation"
 		end

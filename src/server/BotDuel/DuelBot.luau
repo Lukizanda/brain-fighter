@@ -5,6 +5,8 @@
 ----------------------------------------------------------------------
 -- The duel bot's brain: Think -> Pop -> Memorize -> Decide -> Charge (and
 -- cast) -> Think, with movement alongside and Frozen and Dead overriding.
+-- Decide turns into Hunt when a shot is paid for but the human is out of
+-- sight: it walks to where it could see a slightly stale fix of them.
 -- It plays through the same server paths a player does: `BlockConsume`,
 -- the energy ledger and `CastPipeline`, under its combatant's id.
 --
@@ -19,6 +21,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Dictionary = require(ReplicatedStorage.Shared.Dictionary)
 local BlockShoot = require(ReplicatedStorage.Shared.BlockShoot)
+local BotDuelTags = require(ReplicatedStorage.Shared.BotDuel.BotDuelTags)
 local BotVocabulary = require(ReplicatedStorage.Shared.Playtest.BotVocabulary)
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local Combatant = require(ReplicatedStorage.Shared.GameMode.Combatant)
@@ -46,7 +49,7 @@ local COLORS = { "red", "green", "blue" }
 
 export type Body = { model: Model, humanoid: Humanoid, root: BasePart }
 
-export type State = "think" | "pop" | "memorize" | "decide" | "charge"
+export type State = "think" | "pop" | "memorize" | "decide" | "charge" | "hunt"
 
 export type Params = {
 	arenaId: string,
@@ -56,6 +59,8 @@ export type Params = {
 	-- The arena Model's pivot, read at round start.
 	frame: CFrame,
 	rng: Random?,
+	-- Test seam: defaults to `CastPipeline.cast`.
+	cast: any?,
 }
 
 type Charge = { color: string, tier: number, startedAt: number, releaseAt: number, shown: number }
@@ -71,6 +76,7 @@ export type DuelBot = typeof(setmetatable(
 		_persona: PlaytestPersonas.Persona,
 		_frame: CFrame,
 		_rng: Random,
+		_castThrough: any,
 		_movement: BotMovement.BotMovement,
 		_buffer: WordBuffer.WordBuffer,
 		state: State,
@@ -81,6 +87,12 @@ export type DuelBot = typeof(setmetatable(
 		_blindTries: number,
 		-- The last search found no word from where it stands.
 		_roaming: boolean,
+		-- The walk to a vantage, when to take a new fix, whether the shot in
+		-- hand was gone looking for, and when it may look again.
+		_route: { Vector3 }?,
+		_rescoutAt: number,
+		_hunted: boolean,
+		_noHuntUntil: number,
 		_nextDecideAt: number,
 		_charge: Charge?,
 		_lastNow: number?,
@@ -106,6 +118,7 @@ function DuelBot.new(params: Params): DuelBot
 		_persona = params.persona,
 		_frame = params.frame,
 		_rng = rng,
+		_castThrough = params.cast or CastPipeline.cast,
 		_movement = BotMovement.new(params.frame, rng),
 		_buffer = WordBuffer.new(),
 		state = "think" :: State,
@@ -114,6 +127,10 @@ function DuelBot.new(params: Params): DuelBot
 		_nextTapAt = 0,
 		_blindTries = 0,
 		_roaming = false,
+		_route = nil :: { Vector3 }?,
+		_rescoutAt = 0,
+		_hunted = false,
+		_noHuntUntil = -math.huge,
 		_nextDecideAt = 0,
 		_charge = nil :: Charge?,
 		_lastNow = nil :: number?,
@@ -273,6 +290,20 @@ function DuelBot.may(self: DuelBot, spec: any, body: Body, now: number): boolean
 	return self:_reaches(spec, body)
 end
 
+-- Where a shot at `target` is loosed: off by up to the aim error, level.
+-- Nil for anything but a projectile.
+function DuelBot._aimPoint(self: DuelBot, spec: any, target: Model): Vector3?
+	if spec.skill.delivery ~= "projectile" then
+		return nil
+	end
+	local root = target:FindFirstChild("HumanoidRootPart")
+	local centre = if root and root:IsA("BasePart") then root.Position else target:GetPivot().Position
+	local angle = self._rng:NextNumber() * 2 * math.pi
+	-- The root spreads the points evenly over the disc.
+	local radius = math.sqrt(self._rng:NextNumber()) * C.AIM_ERROR_STUDS
+	return centre + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+end
+
 -- Release a spell, without a windup. Refused when `may` says no.
 function DuelBot.cast(self: DuelBot, body: Body, color: string, tier: number, now: number): boolean
 	local spec: any = SpellRegistry.getSpell(color :: any, tier)
@@ -283,7 +314,8 @@ function DuelBot.cast(self: DuelBot, body: Body, color: string, tier: number, no
 	if SpellRegistry.needsEnemyTarget(spec) then
 		target = (self:_human())
 	end
-	local ok, reason = CastPipeline.cast(self._combatant.UserId, body.model, color, tier, target, nil)
+	local aimPoint = if target then self:_aimPoint(spec, target) else nil
+	local ok, reason = self._castThrough(self._combatant.UserId, body.model, color, tier, target, nil, aimPoint)
 	if not ok then
 		log:info(string.format("[%s] cast refused: %s", self._arenaId, tostring(reason)))
 		return false
@@ -293,6 +325,11 @@ function DuelBot.cast(self: DuelBot, body: Body, color: string, tier: number, no
 	end
 	if spec.name == C.COMBO_OPENER then
 		self._lastOpenerAt = now
+	end
+	-- One shot it went looking for buys the human some peace.
+	if self._hunted and target then
+		self._hunted = false
+		self._noHuntUntil = now + C.HUNT_COOLDOWN_SEC
 	end
 	return true
 end
@@ -324,6 +361,8 @@ function DuelBot._think(self: DuelBot)
 	self.state = "think"
 	self._deadline = nil
 	self._roaming = false
+	self._route = nil
+	self._hunted = false
 	table.clear(self._queue)
 end
 
@@ -359,7 +398,7 @@ function DuelBot._tickThink(self: DuelBot, body: Body, now: number)
 	)
 	if not plan then
 		-- Nothing to spell: spend what is banked before searching again.
-		if self:choose(body, now) then
+		if self:choose(body, now, true) then
 			self.state = "decide"
 			self._deadline = nil
 		else
@@ -434,16 +473,82 @@ function DuelBot._tickDecide(self: DuelBot, body: Body, now: number)
 			color = choice.color,
 			tier = choice.tier,
 			startedAt = now,
-			releaseAt = now + (if hold > 0 then hold else C.TAP_WINDUP_SEC),
+			releaseAt = now + (if hold > 0 then hold + C.FULL_CHARGE_SHOW_SEC else C.TAP_WINDUP_SEC),
 			shown = 0,
 		}
 		self.state = "charge"
 		ChargeState.set(body.model, choice.color, 0)
 		return
 	end
+	local wanted = self:choose(body, now, true)
+	if wanted and self:_shouldHunt(wanted, body, now) then
+		self.state = "hunt"
+		self._deadline = now + C.HUNT_MAX_SEC
+		self._route = nil
+		self._rescoutAt = now
+		return
+	end
 	-- Wait only for a shot that is paid for and not yet allowed.
-	if now >= (deadline :: number) or not self:choose(body, now, true) then
+	if now >= (deadline :: number) or not wanted then
 		self:_think()
+	end
+end
+
+-- Paid for, but out of the human's sight, and it has left them long enough.
+function DuelBot._shouldHunt(
+	self: DuelBot,
+	wanted: PlaytestPersonas.CastChoice,
+	body: Body,
+	now: number
+): boolean
+	local _, humanoid = self:_human()
+	if not humanoid or humanoid.Health <= 0 then
+		return false
+	end
+	if now < self._noHuntUntil or now - self._humanRespawnedAt < C.HUNT_AFTER_RESPAWN_SEC then
+		return false
+	end
+	local spec: any = SpellRegistry.getSpell(wanted.color :: any, wanted.tier)
+	return not self:_reaches(spec, body)
+end
+
+-- The walk to a spot that can see `fix`, or failing that the nearest to it.
+function DuelBot._vantageRoute(self: DuelBot, body: Body, character: Model, fix: Vector3): { Vector3 }?
+	local head = body.model:FindFirstChild("Head")
+	local eyeLift = if head and head:IsA("BasePart") then head.Position - body.root.Position else Vector3.zero
+	local ignore: { Instance } = { body.model, character }
+	return self._movement:route(body.root.Position, function(point: Vector3, walked: number): number
+		local distance = (fix - point).Magnitude
+		if distance > C.HUNT_MAX_RANGE_STUDS or not BotSenses.hasLine(point + eyeLift, fix, ignore) then
+			return C.HUNT_NO_SIGHT_PENALTY + distance
+		end
+		return walked + math.max(0, C.BAND_MIN_STUDS - distance)
+	end, ignore)
+end
+
+function DuelBot._tickHunt(self: DuelBot, body: Body, now: number)
+	local character, _, root = self:_human()
+	local wanted = self:choose(body, now, true)
+	if not wanted or not character or not root or now >= (self._deadline or now) then
+		self:_think()
+		return
+	end
+	local spec: any = SpellRegistry.getSpell(wanted.color :: any, wanted.tier)
+	if self:_reaches(spec, body) then
+		self._movement:stop(body)
+		self._hunted = true
+		self.state = "decide"
+		self._deadline = nil
+		return
+	end
+	if now >= self._rescoutAt then
+		self._rescoutAt = now + C.HUNT_RESCOUT_SEC
+		self._route = self:_vantageRoute(body, character, root.Position)
+	end
+	local route = self._route
+	if route and self._movement:follow(body, route, now) == "stuck" then
+		self._route = nil
+		self._rescoutAt = now
 	end
 end
 
@@ -500,7 +605,7 @@ end
 ----------------------------------------------------------------------
 
 -- `body` is nil while there is no rig.
-function DuelBot.tick(self: DuelBot, body: Body?, now: number)
+function DuelBot._advance(self: DuelBot, body: Body?, now: number)
 	local elapsed = now - (self._lastNow or now)
 	self._lastNow = now
 	self:_watchHuman(now)
@@ -546,12 +651,27 @@ function DuelBot.tick(self: DuelBot, body: Body?, now: number)
 		self:_tickDecide(body, now)
 	elseif self.state == "charge" then
 		self:_tickCharge(body, now)
+	elseif self.state == "hunt" then
+		self:_tickHunt(body, now)
 	end
 
 	self:_tickDodge(now)
 	local character, _, humanRoot = self:_human()
-	if humanRoot then
+	if self.state == "hunt" then
+		return
+	elseif self.state == "pop" or (self.state == "charge" and self._hunted) then
+		-- Stay where the letters it wants, or the vantage it walked to, are
+		-- in sight.
+		self._movement:stop(body)
+	elseif humanRoot then
 		self._movement:update(body, humanRoot.Position, { body.model, character :: Model }, now)
+	end
+end
+
+function DuelBot.tick(self: DuelBot, body: Body?, now: number)
+	self:_advance(body, now)
+	if body then
+		body.model:SetAttribute(BotDuelTags.STATE_ATTRIBUTE, self.state)
 	end
 end
 

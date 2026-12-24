@@ -1,6 +1,6 @@
 ---
 type: design
-description: Arena instancing. **Plan of 2026-12-24 (decided by the user; I1-I3 built and suite-tested the same day, I0 half done, I4 open, not live):** the bot duel clones its arena on demand for one known player and destroys it afterwards, so nobody waits. Holds the answer to "what do most Roblox games do", the template and its ArenaId stamp, the grid and cap, the lifecycle from portal to teardown, every arena-scoped system re-verified against the code with file:line, the teardown order, streaming, tests, five stages (about 4 days) and the open decisions. Below it, unchanged, the 2026-09-20 record for human duel pads (decision then: stay with fixed scene-authored pads; that still holds for `Duel1`/`Duel2`).
+description: Arena instancing. **Plan of 2026-12-24 (decided by the user; I1-I4 built the same day, live for the bot duel, checked on localhost with one client; two-client check and real-network timing open):** the bot duel clones its arena on demand for one known player and destroys it afterwards, so nobody waits. Holds the answer to "what do most Roblox games do", the template and its ArenaId stamp, the grid and cap, the lifecycle from portal to teardown, every arena-scoped system re-verified against the code with file:line, the teardown order, streaming, tests, five stages (about 4 days) and the open decisions. Below it, unchanged, the 2026-09-20 record for human duel pads (decision then: stay with fixed scene-authored pads; that still holds for `Duel1`/`Duel2`).
 updated: 2026-12-24
 ---
 
@@ -21,11 +21,11 @@ found it out of date, the new section says so.
 
 ## Bot duel: an arena cloned for each player (plan, 2026-12-24)
 
-**Status (2026-12-24): I1–I3 built and suite-tested; I0 half done (Edit
-measurements in, the client half open); I4 open. The path is not live:**
-`PvPBotDuel` has no `arenaTemplate`. The code as built is on
+**Status (2026-12-24): I1–I4 built; the path is live for the bot duel.** I0's
+client half is closed for localhost only, the two-client check has not been run,
+and the place with the template is saved as version 654, not published (§ Stages). The code as built is on
 [[systems/ArenaInstancer]]; the plan below is as written before the build,
-except § Stages' status table and § I0 measurements.
+except § Stages' status table and note, and § I0 measurements.
 
 The plan was written by a planning session with three read-only subagents (code
 audit, lifecycle audit, Roblox docs research) with no Studio instance
@@ -396,10 +396,20 @@ duel untouched.
 
 | Stage | Status, 2026-12-24 |
 |---|---|
-| I0 | Edit half done; client half open (stream timing) |
+| I0 | Edit half done; client half done on localhost only; real-network timing unmeasured |
 | I1, I2 | Built, suite-tested |
-| I3 | Built, suite-tested; its single-client playtest not run |
-| I4 | Open (`BotDuelService` already listens to `closing`) |
+| I3 | Built, suite-tested; single-client check run on localhost (below) |
+| I4 | Done; the template is saved to Roblox as place version 654 on 2026-12-24 (a save, not a publish); the two-client check is open |
+
+**Stage I4 and the client check (2026-12-24).** `PvPBotDuel.arenaTemplate =
+"BotDuel"`; `Workspace.BotDuelArena` moved to
+`ServerStorage.ArenaTemplates.BotDuel` with `ArenaId = Template:BotDuel` on the
+model and its 30 parts; `Portal_BotDuel` unchanged; test
+`bot_duel_template_is_valid`. The fixed arena `BotDuel1` no longer exists. One
+client on localhost: three joins (`BotDuel-11` to `-13`), about 0.07 s each from
+request to standing in the arena, all 30 parts present, `GameplayPaused` never
+set, 16 letters and a bot in each arena checked; the return pad mid-round had the
+player home in 0.05 s and the arena gone in 0.92 s with nothing left.
 
 Built differently from the plan: the grid starts at (-600, 203, -1600) with 8
 columns, not at the designer's position with 6; `open` and `enter` are separate

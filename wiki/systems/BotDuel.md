@@ -1,6 +1,6 @@
 ---
 type: system
-description: The duel bot — BotDuelService gives a session's bot opponent an R15 body and a DuelBot brain for one round; it pops, memorizes, charges and casts through the same server paths a player does (BlockConsume, EnergyLedger, CastPipeline) under a negative combatant id. Built 2026-12-24 on one fixed scene arena.
+description: The duel bot — BotDuelService gives a session's bot opponent an R15 body and a DuelBot brain for one round; it pops, memorizes, charges and casts through the same server paths a player does (BlockConsume, EnergyLedger, CastPipeline) under a negative combatant id. Built 2026-12-24; each duel runs in an arena cloned for the player. A lost duel shows one tip and each duel is reported to analytics.
 updated: 2026-12-24
 ---
 
@@ -20,7 +20,9 @@ the combatant and the scoring are on [[systems/GameMode]].
 | What the bot sees and may take (reads only) | `BotSenses` | `BotSenses.luau` |
 | Where it walks (sole caller of `MoveTo` on the rig) | `BotMovement` | `BotMovement.luau` |
 | Tunables | `BotDuelConstants` | `BotDuelConstants.luau` |
-| Tag and attribute names the clients read | `BotDuelTags` | `src/shared/BotDuel/BotDuelTags.luau` |
+| Tag and attribute names the clients read; sole writer of `BotState` is `DuelBot` | `BotDuelTags` | `src/shared/BotDuel/BotDuelTags.luau` |
+| The loss tip: what is sent, its words, its panel | `BotDuelLossTip`, `BotDuelTips`, `BotDuelTipGui` | `server/BotDuel/BotDuelLossTip.luau`, `shared/BotDuel/BotDuelTips.luau` (remote in `shared/BotDuel/Remotes/`), `client/UI/BotDuelTipGui.client.luau` |
+| The duel's analytics events | `BotDuelAnalytics` | `BotDuelAnalytics.luau` |
 | The skill persona and word planning | `PlaytestPersonas`, `BotVocabulary` | `src/shared/Playtest/` |
 
 ## Life of a duel
@@ -59,7 +61,9 @@ the duel pad farthest from the human.
 ## The brain
 
 `Think → Pop → Memorize → Decide → Charge (and cast) → Think`, ticked at 10 Hz,
-movement alongside. Dead or outside an active round, the word and charge are
+movement alongside; `Decide` can turn into `Hunt`. The state is published on the
+rig as the `BotState` attribute (`think`, `pop`, `memorize`, `decide`, `charge`,
+`hunt`), so a pause can be told from a stall. Dead or outside an active round, the word and charge are
 dropped and banked energy stays. Frozen, nothing advances and a charge is
 cancelled.
 
@@ -80,14 +84,44 @@ cancelled.
   the human's two home zones, never the block nearest the human; no attack for
   3 s after the human respawns; at most one freeze in 12 s; no Inferno within
   12 s of its Stasis.
-- **Windup:** real hold times for T2 and T3, a 0.8 s windup for T1.
+- **Windup:** real hold times for T2 and T3 plus 0.5 s at full charge
+  (`FULL_CHARGE_SHOW_SEC`, so the right spell name is read), a 0.8 s windup for
+  T1.
+- **Aim:** a projectile is loosed at a point up to `AIM_ERROR_STUDS` (3) from the
+  human, level and spread evenly over the disc, passed to `CastPipeline.cast` as
+  `aimPoint`. Instant spells are not offset.
+- **Hunt:** with a shot paid for, a live human and no way to reach them (sight or
+  range), it walks over the waypoints to a spot that can see them within
+  `HUNT_MAX_RANGE_STUDS` (100), or failing that the nearest. It does not track
+  them live: the position is re-read every 3 s (`HUNT_RESCOUT_SEC`). It gives up
+  after 10 s (`HUNT_MAX_SEC`), waits 12 s after a hunted shot before hunting
+  again, and does not hunt a human respawned less than 8 s ago.
 - **Movement:** a 35–60 stud band with strafe arcs, goals clamped to
   x -20..62, z ±42 and checked for clearance, twelve waypoints round cover and
   when stuck. Every position is an offset from the arena Model's pivot, read at
-  round start.
+  round start. It stands still while popping, and while charging a shot it went
+  hunting for.
 
-Not built: the aim error in [[design/bot-duel]] § Decisions (nothing in
-`server/BotDuel/` offsets a shot), the loss tip and analytics events (stage 7).
+Not built: `bot_duel_rematch` (there is no rematch).
+
+## Loss tip and analytics (stage 7)
+
+**Tip.** `BotDuelService` remembers the spell of the last blow the bot's rig
+killed the human with (`PlayerEliminated`, matched on `result.sourceModel`). If
+the bot wins the round it sends that cause over the `BotDuelLossTip` remote, and
+`BotDuelTipGui` shows one line from `BotDuelTips` under the round-over card for
+8 s. Each damage spell has its own line; anything else gets a general one. The
+wording was written by the build session and **awaits the user's review**.
+
+**Events**, through an `AnalyticsSink` ([[systems/Analytics]]):
+
+| Event | Value | Fields | When |
+|---|---|---|---|
+| `bot_duel_start` | 1 | persona name, `portal` | a duel starts |
+| `bot_duel_end` | length in seconds | persona name, `win` / `loss` / `draw` / `abandoned` | it ends; a closed arena or a departed human is `abandoned` |
+| `pvp_queue_after_bot` | 1 | — | once per player per server: a `PvPDuel` round starts for someone who has duelled the bot there |
+
+Despite its name the third counts a human duel **starting**, not the queue press.
 
 ## What the clients draw
 
@@ -102,5 +136,8 @@ The rig is a combatant to the status VFX already. Four cues needed a change:
 
 ## Tests
 
-`Suites/BotDuel/` (11), plus `bot_duel_*` in Multiplayer ([[systems/Tests]]).
-The bot's charge orb, shield and deflection have not been seen on a client.
+`Suites/BotDuel/` (15), plus `bot_duel_*` in Multiplayer and
+`bot_duel_template_is_valid` in Arena ([[systems/Tests]]). Seen on a client
+(2026-12-24): the charge orb and spell name, a freeze on the player, the loss
+card with the tip, and the shield bubble drawing (shield set by hand). Not seen:
+the bot casting its own shield, and a deflection.

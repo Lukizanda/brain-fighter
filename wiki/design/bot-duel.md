@@ -1,6 +1,6 @@
 ---
 type: design
-description: Phase 11 plan (2026-12-24; decided, and stages 1-6 built and tested the same day; 7, I4 and 8 open): a bot duel mode so one player can try versus mode without waiting for a second human. A new PvPBotDuel mode with one human seat and a scored bot opponent, a server-owned R15 bot that pops, memorizes and casts through the real pipeline, one bot of moderate difficulty from a playtest persona (three tiers were proposed and not chosen), a dedicated arena with its own portal. Holds the team's findings, the architecture, eight stages and the user's decisions.
+description: Phase 11 plan (2026-12-24; decided, and stages 1-7 and I4 built the same day; place saved as version 654; two-client check and stage 8 tuning open): a bot duel mode so one player can try versus mode without waiting for a second human. A new PvPBotDuel mode with one human seat and a scored bot opponent, a server-owned R15 bot that pops, memorizes and casts through the real pipeline, one bot of moderate difficulty from a playtest persona (three tiers were proposed and not chosen), a dedicated arena with its own portal. Holds the team's findings, the architecture, eight stages and the user's decisions.
 updated: 2026-12-24
 ---
 
@@ -9,11 +9,13 @@ updated: 2026-12-24
 Companion to [[systems/GameMode]], [[systems/Lobby]], [[design/lobby]] and
 [[design/ai-playtest]].
 
-**Status (2026-12-24): stages 1, 1b, 2, 3, 4, 5 and 6 built and tested; 7, I4
-and 8 not started** (§ Stages, § Pick up here). The sections up to § Risks are
-the team's proposal; § Decisions says what the user changed. The code as built
-is on [[systems/BotDuel]], [[systems/GameMode]] and [[systems/LineOfSight]].
-The proposal was written from the wiki and the code, before anything ran.
+**Status (2026-12-24): stages 1, 1b, 2–7 and I0–I4 built; stage 8 (tuning) not
+started.** The two-client check has not been run; the place is saved (version 654, not published)
+(§ Stages, § Pick up here). The sections up to § Risks are the team's proposal;
+§ Decisions says what the user changed. The code as built is on
+[[systems/BotDuel]], [[systems/ArenaInstancer]], [[systems/GameMode]] and
+[[systems/LineOfSight]]. The proposal was written from the wiki and the code,
+before anything ran.
 
 ## Why
 
@@ -264,10 +266,10 @@ systems and can be built side by side; the rest go in order.
 | 1, 1b | Built, suite-tested |
 | 2, 3 | Built, suite-tested |
 | 4, 6 | Built, suite-tested, one live round |
-| 5 | Greybox in Studio, wired, not saved |
-| 7 | Not started (leaderstats exclusion came with 2) |
+| 5 | Greybox in Studio, now the clone template (I4), saved in place version 654 |
+| 7 | Built: loss tip and analytics (leaderstats exclusion came with 2); tip wording awaits the user |
 | 8 | Not started |
-| I0–I4 | [[design/arena-instancing]]: I1–I3 built, I0 half, I4 open |
+| I0–I4 | [[design/arena-instancing]]: I1–I4 built; I0 client half on localhost only; two-client check open |
 
 The plan as written:
 
@@ -498,6 +500,11 @@ tagged `ArenaSlot`, `ArenaId = BotDuel1`, `Mode = PvPBotDuel`, pivot
 `Workspace.Lobby.Portal_BotDuel` (pad `TargetMode = PvPBotDuel`). It is place
 content, not on disk, and **the place has not been saved**.
 
+Later the same day (stage I4) the Model moved to
+`ServerStorage.ArenaTemplates.BotDuel` with `ArenaId = Template:BotDuel`; the
+fixed arena `BotDuel1` no longer exists and each portal join clones one
+(`BotDuel-<n>`, [[design/arena-instancing]] § Stages). The template and the hub portal were saved to Roblox as place version 654 on 2026-12-24 (a save, not a publish).
+
 ### Answers (user, 2026-12-24)
 
 | # | Question | Decision |
@@ -630,15 +637,40 @@ and is that plan's first stage.
 standing in the open, and none while the player hid at spawn. `Screen_Bot`
 hides 12 of the 16 letters from the bot's spawn.
 
+**Second gate and client checks** (same day, after I4, the brain changes and
+stage 7):
+
+- **Suites:** 180/181; the one failure was a fault in the new
+  `castpipeline_aim_point` test, and Skills re-ran 10/10 ([[systems/Tests]]).
+- **Cloned arenas on a client** (one client, localhost): three joins, about
+  0.07 s each, all parts present; the return pad mid-round removed the arena
+  cleanly ([[design/arena-instancing]] § Stages).
+- **A full round in a cloned arena**, player standing at spawn throughout: the
+  bot hunted and landed Frost Nip at 88 s, Fireball at 142 s and Frost Nip at
+  170 s (26 damage); a draw at the 180 s limit. It was in `think` in 27 of 36
+  five-second samples.
+- **Seen on a client** (build session): the charge orb and spell name in natural
+  play; a loss reading "Winner: Scribble [BOT]" with the tip (player health set
+  to 4 by hand); a freeze on the player (persona `Rusher`, both in the open);
+  the shield bubble (bot `_shield` set by hand).
+
+**For stage 8 tuning, from the second round:** about 26 damage in 3 minutes
+against a passive player, so **the bot cannot win a round as tuned**; `think`
+dominates (about 13.5 s a word for persona `Average`); the first cast comes
+about 60–90 s in; a 3-stud aim error mostly matters against a moving player, and
+at the full offset may make Firebolt (3-stud hit radius) miss often.
+
 ## Not verified
 
-- The bot's charge orb and spell name on screen; its shield bubble and
-  deflection; a freeze on the human.
-- A full round to a win or a loss.
+- The bot casting its own shield, and a deflection.
+- A player win.
+- The refuge spot.
+- Two clients at once: separate arenas at the same time, no cross-targeting or
+  popping, one leaving destroys only their own arena, effects and sounds do not
+  cross, the portal's count.
+- Real-network entry time.
 - The late-refusal orb fix on a live client.
 - The sight rule against the boss in its real arena; human against human.
-- The cloned-arena path end to end (needs I4); stream timing on a client (the
-  client half of I0).
 - `BindToClose` cleanup.
 - The boss-fight simulator re-run with the sight rule (**required before the
   rule ships**).
@@ -647,7 +679,12 @@ hides 12 of the 16 letters from the bot's spawn.
 
 - The sight cue dims the caster's orb and names it "Blocked"; the target's
   outline is not dimmed.
-- The aim error of § Decisions (3 studs) is not in the bot's code.
+- `bot_duel_rematch` is not sent: there is no rematch. No "played a bot first"
+  field on the human duel start; `pvp_queue_after_bot` is sent instead, when a
+  human duel starts for someone who has duelled the bot in that server.
+- Not in the plan: the bot hunts for sight when it has a paid-for shot, stands
+  still while popping, holds a full charge 0.5 s and publishes `BotState`
+  ([[systems/BotDuel]] § The brain).
 - No forfeit rule, and `allowsPvP = false`, so no third player can hurt the
   duellist.
 
@@ -672,12 +709,10 @@ a forfeit.
 
 As of 2026-12-24, in order:
 
-1. **Save the place** (the greybox is unsaved Studio content).
-2. **Stage 7:** the loss tip and the analytics events.
-3. **Stage I4:** move the scene arena to
-   `ServerStorage.ArenaTemplates.BotDuel`, set `PvPBotDuel.arenaTemplate`, then
-   the two-client check. Until then the portal sends the player to the one
-   fixed arena `BotDuel1`, and a second player waits.
-4. **Stage 8:** tuning with the user.
+1. **The two-client check** (§ Not verified). The place is saved (version 654,
+   not published), so the template survives a Studio restart.
+2. **Stage 8:** tuning with the user; also their review of the loss-tip wording.
+3. **A level-art pass after tuning:** raised by the user, not yet approved as a
+   stage.
 
 Work through § Not verified alongside these.

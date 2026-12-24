@@ -338,7 +338,7 @@ pool, which takes the arena's blocks with it (they are parented to `workspace`,
 not to the Model). The boot scan now reads only volumes under `Workspace`,
 because `GetTagged` also returns a template's parts in `ServerStorage`.
 `BlockPoolRegistry` gained `poolFor`, and `setBootScan` / `runBootScan` for the
-tests. No mode opens a runtime arena yet.
+tests. The bot duel is the one mode that opens runtime arenas.
 
 ## Design decisions
 

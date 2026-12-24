@@ -154,6 +154,93 @@ function BotMovement._moveTo(self: BotMovement, mover: Mover, goal: Vector3, now
 	end
 end
 
+-- A walk over the waypoints to the reachable one `score` likes best, as the
+-- points to pass through. Nil when no waypoint is reachable.
+function BotMovement.route(
+	self: BotMovement,
+	from: Vector3,
+	score: (point: Vector3, walked: number) -> number,
+	ignore: { Instance }
+): { Vector3 }?
+	local height = self._frame:PointToObjectSpace(from).Y
+	local points: { Vector3 } = {}
+	for _, offset in C.WAYPOINTS do
+		table.insert(points, self._frame:PointToWorldSpace(Vector3.new(offset.X, height, offset.Z)))
+	end
+
+	-- Shortest walk to each waypoint (Dijkstra; there are a dozen).
+	local walked: { [number]: number } = {}
+	local previous: { [number]: number } = {}
+	local done: { [number]: boolean } = {}
+	for index, point in points do
+		if BotMovement.isClear(from, point, ignore) then
+			walked[index] = (point - from).Magnitude
+		end
+	end
+	local best: number? = nil
+	local bestScore = math.huge
+	while true do
+		local current: number? = nil
+		for index, length in walked do
+			if not done[index] and (current == nil or length < walked[current :: number]) then
+				current = index
+			end
+		end
+		if not current then
+			break
+		end
+		done[current] = true
+		local value = score(points[current], walked[current])
+		if value < bestScore then
+			best, bestScore = current, value
+		end
+		for index, point in points do
+			local length = walked[current] + (point - points[current]).Magnitude
+			if not done[index] and (walked[index] == nil or length < walked[index])
+				and BotMovement.isClear(points[current], point, ignore) then
+				walked[index] = length
+				previous[index] = current
+			end
+		end
+	end
+
+	if not best then
+		return nil
+	end
+	local route: { Vector3 } = {}
+	local at: number? = best
+	while at do
+		table.insert(route, 1, points[at])
+		at = previous[at]
+	end
+	return route
+end
+
+-- Walk `route`, consuming it. "arrived" once it is empty, "stuck" when the
+-- body stops making progress.
+function BotMovement.follow(self: BotMovement, mover: Mover, route: { Vector3 }, now: number): string
+	local from = mover.root.Position
+	while route[1] and flat(route[1] - from).Magnitude <= C.GOAL_REACHED_STUDS do
+		table.remove(route, 1)
+	end
+	if not route[1] then
+		self:stop(mover)
+		return "arrived"
+	end
+
+	local progressFrom = self._progressFrom
+	if not progressFrom then
+		self._progressFrom, self._progressAt = from, now
+	elseif now - self._progressAt >= C.STUCK_WINDOW_SEC then
+		self._progressFrom, self._progressAt = from, now
+		if flat(from - progressFrom).Magnitude < C.STUCK_PROGRESS_STUDS then
+			return "stuck"
+		end
+	end
+	self:_moveTo(mover, route[1], now)
+	return "moving"
+end
+
 -- Flip the strafe direction now: the dodge.
 function BotMovement.dodge(self: BotMovement, now: number)
 	self._side = -self._side

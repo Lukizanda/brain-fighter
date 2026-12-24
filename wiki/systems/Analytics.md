@@ -44,17 +44,25 @@ interesting signal. Boss attempts and clears, and duel results, fall out
 of `round_played`'s mode and outcome fields — the outcome ids are
 `GameModeConstants.RoundOutcome` ([[systems/GameMode]]).
 
+**Bot duel events** (2026-12-24, Phase 11 stage 7): `bot_duel_start`,
+`bot_duel_end` and `pvp_queue_after_bot`; values and fields in
+[[systems/BotDuel]] § Loss tip and analytics. `BotDuelService` sends them by
+calling `BotDuelAnalytics` directly, not through a BindableEvent and
+`AnalyticsReporter`, and that module makes **its own `AnalyticsSink`**, so it has
+its own token bucket beside the reporter's (see § Rules that matter, Budget).
+
 ## Ownership
 
 | Thing | Owner | Lives in |
 |---|---|---|
 | Step numbers and names, event names, field keys, send budget, attribute names | `AnalyticsConstants` | `src/server/Analytics/AnalyticsConstants.luau` |
 | Once-and-in-order per player | `OnboardingFunnel` (pure over an injected sink) | `src/server/Analytics/OnboardingFunnel.luau` |
-| The only caller of `AnalyticsService`; budget, pcall, counts | `AnalyticsSink` (injectable backend) | `src/server/Analytics/AnalyticsSink.luau` |
+| The only caller of `AnalyticsService`; budget, pcall, counts (one budget per sink instance) | `AnalyticsSink` (injectable backend) | `src/server/Analytics/AnalyticsSink.luau` |
 | Subscribing to the domain events and driving the two above | `AnalyticsReporter` (Script) | `src/server/Analytics/AnalyticsReporter.server.luau` |
 | Saying a pop / word / cast happened | the domain that accepted it | `BlockShoot/Events/BlockConsumed`, `Economy/Events/{WordMemorized,MemorizeFizzled}`, `SpellCast/Events/SpellCast` |
 
-**No gameplay system knows analytics exists.** Each domain fires its own
+**Gameplay domains do not know analytics exists**, the bot duel excepted
+(above). Each domain fires its own
 server-side BindableEvent on the branch where the thing happened —
 `BlockConsumed` after the ledger credit, `WordMemorized` after the verdict
 said yes, `SpellCast` after `SpellExecutor.cast` — so the reporter can
@@ -82,7 +90,8 @@ new events are the first server-side signals their domains have exposed.
   runs a token bucket (`SEND_BURST` 60, `SEND_PER_SEC` 1.5 ≈ 90/min) and
   counts drops rather than queueing — late analytics is worse than none.
   Every send is pcall-wrapped; failures are counted and warned once per
-  30 s per label.
+  30 s per label. The bucket is per sink instance: since 2026-12-24 there are
+  two (reporter and bot duel), so together they could exceed 120/min.
 - **Custom field keys** come from `Enum.AnalyticsCustomFieldKeys` when the
   enum exists, with the documented string names as fallback. Three fields
   per event, string values.

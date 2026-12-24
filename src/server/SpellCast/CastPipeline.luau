@@ -52,6 +52,11 @@ end
 -- here. `predictedBy` is the player whose client already drew the cast;
 -- nil for a server-owned caster, so every client gets the cast cue.
 --
+-- `aimPoint` is where a server-owned caster's projectile flies instead of
+-- at the target (the duel bot's aim error). Every check still runs against
+-- `target`. It is ignored for other deliveries and for a player's cast,
+-- and the remote must never carry it.
+--
 -- Returns (true) once applied. Otherwise (false, reason, quiet): `quiet`
 -- means the refusal is ordinary play, or already logged, and the caller
 -- should not report it.
@@ -61,7 +66,8 @@ function CastPipeline.cast(
 	color: any,
 	tier: any,
 	target: any,
-	predictedBy: Player?
+	predictedBy: Player?,
+	aimPoint: Vector3?
 ): (boolean, string?, boolean?)
 	local spec, specReason = SpellCastValidation.resolveSpec(color, tier)
 	if not spec then
@@ -126,7 +132,12 @@ function CastPipeline.cast(
 		log:info(string.format("%s cast %s on %s (server apply)", casterName, spec.name, checked.Name))
 	end
 
-	SpellExecutor.cast(spec, caster, targetModel, {
+	local deliveryTarget: (Model | Vector3)? = targetModel
+	if aimPoint and targetModel and not predictedBy and spec.skill.delivery == "projectile" then
+		deliveryTarget = aimPoint
+	end
+
+	SpellExecutor.cast(spec, caster, deliveryTarget, {
 		mode = "authoritative",
 		predictedBy = if predictedBy then predictedBy.UserId else nil,
 	})

@@ -1,6 +1,6 @@
 ---
 type: system
-description: Arenas cloned on demand — ArenaInstancer opens a template on a grid cell for one player, gives it a session, streams it in, moves the player and tears it down when its roster empties; ArenaLifecycle tells block pools, NPCs and the bot. Built and suite-tested 2026-12-24; no mode uses it yet.
+description: Arenas cloned on demand — ArenaInstancer opens a template on a grid cell for one player, gives it a session, streams it in, moves the player and tears it down when its roster empties; ArenaLifecycle tells block pools, NPCs and the bot. Built 2026-12-24; live for the bot duel (PvPBotDuel, template BotDuel), checked with one client on localhost.
 updated: 2026-12-24
 ---
 
@@ -10,9 +10,13 @@ updated: 2026-12-24
 § Bot duel.
 
 > [!NOTE]
-> Not live. No registered mode sets `arenaTemplate`, and there is no
-> `ServerStorage.ArenaTemplates` folder yet (stage I4). It has run only in the
-> test suite, against a fixture template and a test mode.
+> Live since 2026-12-24 (stage I4) for the bot duel only:
+> `PvPBotDuel.arenaTemplate = "BotDuel"`. The template
+> `ServerStorage.ArenaTemplates.BotDuel` is place-file content and **the place
+> had not been saved** when this was written. Without it the portal refuses with
+> "No arena available. Try again." and `bot_duel_template_is_valid` passes as
+> SKIPPED. Checked with one client on localhost; two clients and real-network
+> timing are not ([[design/bot-duel]] § Not verified).
 
 ## Files
 
@@ -80,4 +84,10 @@ never reused, so it is harmless.
 ## Tests
 
 The `arena_*`, `instancer_*`, `boot_scan_*`, `pool_*`, `close_*` and
-`sweep_close_rule` tests in `Suites/Arena/` ([[systems/Tests]]).
+`sweep_close_rule` tests in `Suites/Arena/`, plus `bot_duel_template_is_valid`
+for the authored template ([[systems/Tests]]).
+
+On a client (2026-12-24, one client, localhost): three joins opened `BotDuel-11`,
+`-12` and `-13`, each about 0.07 s from request to standing in the arena, with
+all 30 parts present and `GameplayPaused` never set. The return pad mid-round had
+the player home in 0.05 s and the arena gone in 0.92 s with nothing left.

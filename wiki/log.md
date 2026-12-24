@@ -2361,3 +2361,8 @@ stale "not committed" / "not started" status lines corrected (045a575, 0dda034, 
 
 Phase 11 stages 1–6 and arena-instancing I1–I3 are in the code: the `PvPBotDuel` mode with a scored `Combatant`, the bot (`server/BotDuel/`), the seams it shares with players (`BlockConsume`, `CastPipeline`, `ChargeState`, `sourceModel`), line of sight for instant spells in every mode, the arena cloner (not live until I4) and the return-pad fix. New pages `systems/BotDuel`, `systems/ArenaInstancer`, `systems/LineOfSight`; BlockShoot, SpellCastService, ChargeCast, CastAction, SkillPipeline, VisualEffects, Health, GameMode, Lobby, BlockSpawner, NPC, Tests, the three design pages, ai-playtest (moved `BotVocabulary`) and the index updated.
 Gate run 174/175, the one NPC test passing on re-run; one live round in `BotDuel1`. The arena greybox is in Studio and the place is not saved. Open: stage 7, I4, tuning, and the unverified list on `design/bot-duel`.
+
+## [2026-12-24] ingest | Bot duel stage 7 and I4: cloned arenas live, hunt and aim error, loss tip, analytics
+
+`PvPBotDuel` now clones `ServerStorage.ArenaTemplates.BotDuel` per player (`BotDuel1` is gone; place saved as version 654, not published). The bot hunts for sight, stands still while popping, aims up to 3 studs off through a new `CastPipeline` `aimPoint`, publishes `BotState`; loss tip and three analytics events added.
+Second gate 180/181, the failure a test fault (Skills then 10/10); 182 files against 181 results: the gap was an Arena test that had never loaded, fixed, Arena then 86/86. Updated BotDuel, ArenaInstancer, Analytics, SpellCastService, GameMode, Lobby, BlockSpawner, Tests, bot-duel, arena-instancing, build-plan, index. Noted: the bot duel has its own analytics send budget.
