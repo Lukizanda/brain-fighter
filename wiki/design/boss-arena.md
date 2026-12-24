@@ -1180,6 +1180,30 @@ Unseen: the benches, paper planes, exits, pits, landmarks, underside, anything u
 `BossDusk`, a real player camera, a fight, frame rate. The independent designer review
 the rock theme had has not been done.
 
+**Clipping fixed (2026-12-24, after the user's first look).** The user liked it and
+asked for the clipping to be fixed or made to look intended. Rock merged where
+greybox boxes overlap; furniture does not. A checker,
+[`gym/clip_check.luau`](../../src/server/Dev/LevelArt/gym/clip_check.luau), tests
+every visible art part's oriented box against the parts of other objects and found
+481 pairs. The rule now: objects may touch, lean or sit on each other; none may pass
+through another's visible surface, except into concrete or the blind inside of a wall.
+- **Store:** the plinth stacks are built only in the part of each cave rock's box
+  clear of the wall, the store, the shutter and each other (3 stacks, 5 plain boxes,
+  2 rocks left to the wall and store). 280 reachable face samples, none bare.
+- **Wall joints:** 23 timber corner posts, as in the bot arena, with each bay and
+  bench trimmed back to its post. 14 wall fittings near joints were dropped and 3
+  slid, so the walls are plainer than in the first screenshots.
+- **Cover on cover:** a core whose box overlaps a breakable is three plain vinyl
+  blocks; straps and frames that reached into a neighbour are trimmed (74) or
+  removed (5). Gate frames are fitted into the opening between the bays.
+- **Left, on purpose:** 13 body-in-body overlaps (blocks shoved against mats, mats
+  piled on mats) and the court running under cover.
+- **Run order matters now:** cover, set pieces, landmarks, then hall (it trims round
+  the others), then pits and lights; re-run the checker after any of them.
+- Seen by the lead in two screenshots (the store corner, a wall joint): no clipping.
+  The wall behind the store is cut away, leaving a gap to the sky there, and the plain
+  boxes read as blank slabs.
+
 **Known weak points.**
 - The mats render cool white-grey in daylight, not warm canvas; the lamp shades a
   bright pale cyan.

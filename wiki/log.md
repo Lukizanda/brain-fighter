@@ -2380,3 +2380,7 @@ Updated no-wait (cross-link and the conflict), build-plan (Phase 13, current foc
 ## [2026-12-24] ingest | Boss island re-themed as a school gym
 
 The user asked for the boss arena to follow the bot duel arena's look. `design/boss-arena` gains § School-gym re-theme (decisions, what was built, what is unchecked); `design/ArtDirection` names the gym as the level theme; build-plan gets Phase 8 stage 10f. Rulebook and files: `src/server/Dev/LevelArt/gym/`. Built blind by five artist agents; four screenshots seen by the lead; no designer review, no playtest.
+
+## [2026-12-24] ingest | Gym theme: clipping fixed
+
+After the user's first look. `design/boss-arena` § School-gym re-theme gains the clipping record: a box-maths checker (`gym/clip_check.luau`), 481 overlapping pairs down to body-in-body only, corner posts at wall joints, stacks pulled clear of the store, cover trimmed. Run order of the dress passes changed.

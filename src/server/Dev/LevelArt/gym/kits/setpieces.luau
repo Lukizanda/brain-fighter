@@ -76,11 +76,11 @@ end
 local function buildDais(model: Model, o: CFrame)
 	-- The greybox dais stands 1 stud proud of the floor: the skirt closes its side.
 	drum(model, o, "GymPaint", 0, 0, 44, -1, 0, "Skirt")
-	disc(model, o, "GymLine", 44, 0.10, "OuterRing") -- outer edge: radius 22, Ground Slam's reach
-	disc(model, o, "GymPaint", 41.6, 0.12, "Field")
-	disc(model, o, "GymLine", 31, 0.14, "InnerRing")
-	disc(model, o, "GymPaint", 30, 0.16, "Centre")
-	disc(model, o, "GymLine", 6, 0.19, "CentreDot")
+	disc(model, o, "GymLine", 44, 0.06, "OuterRing") -- outer edge: radius 22, Ground Slam's reach
+	disc(model, o, "GymPaint", 41.6, 0.09, "Field")
+	disc(model, o, "GymLine", 31, 0.12, "InnerRing")
+	disc(model, o, "GymPaint", 30, 0.15, "Centre")
+	disc(model, o, "GymLine", 6, 0.18, "CentreDot")
 	for k = 0, 3 do
 		-- A pair of short bars on each diagonal.
 		local d = rad(k * 90 + 45)
@@ -88,7 +88,7 @@ local function buildDais(model: Model, o: CFrame)
 		local side = Vector3.new(-out.Z, 0, out.X)
 		for _, s in { -1, 1 } do
 			local p = out * 9.5 + side * (s * 1.1)
-			bar(model, o, "GymLine", p.X, p.Z, 5, 0.9, -(k * 90 + 45), 0.19, "PairBar")
+			bar(model, o, "GymLine", p.X, p.Z, 5, 0.9, -(k * 90 + 45), 0.18, "PairBar")
 		end
 	end
 end
@@ -146,7 +146,9 @@ end
 ----------------------------------------------------------------------
 -- Keep clear: chamber x +-16, z +-14, y 0..14; mouth x +-8.5; lane x +-10.5 in
 -- front of z = -18 (nothing at all stands proud of the front face there).
-local MOUTH_HALF, LANE_HALF = 8.5, 10.5
+local LANE_HALF = 10.5
+-- The shutter's guide rails stand 0.9 proud of its box: the reveal starts beyond them.
+local REVEAL_IN = 9.45
 
 local function buildCave(model: Model, o: CFrame)
 	local dark = ART.shade("GymPaint", -0.055)
@@ -162,12 +164,12 @@ local function buildCave(model: Model, o: CFrame)
 		local function span(a, b)
 			return math.min(s * a, s * b), math.max(s * a, s * b)
 		end
-		local x0, x1 = span(LANE_HALF, 16.2)
+		local x0, x1 = span(LANE_HALF + 0.03, 16.2) -- 0.03 behind the jamb's face
 		box(model, o, "GymWall", x0, x1, 0, 16.4, -18, -14.2, "WallFront")
-		x0, x1 = span(MOUTH_HALF, 16)
+		x0, x1 = span(REVEAL_IN, 16)
 		box(model, o, "GymPaint", x0, x1, 0, 14, -14.2, -14, "Lining", dark)
 		-- Doorway: dark reveal flush with the face, then a timber jamb outside the lane.
-		x0, x1 = span(MOUTH_HALF, LANE_HALF)
+		x0, x1 = span(REVEAL_IN, LANE_HALF)
 		box(model, o, "GymTimberDark", x0, x1, 0, 14, -18, -14.2, "Reveal")
 		x0, x1 = span(LANE_HALF, 13)
 		box(model, o, "GymTimber", x0, x1, 0, 16.4, -18.8, -17.6, "Jamb")

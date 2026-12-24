@@ -353,7 +353,7 @@ local function cavePlug(body, origin)
 		seam("GateSeam", "Block", V(SEAM_W, 12.05, 4.4), V(x * 7.9, 0.4 + 12.05 / 2, 0))
 	end
 	seam("GateSeam", "Block", V(16.12, SEAM_W, 3.45), V(0, 12.48, 0))
-	seam("GateSeam", "Block", V(SEAM_W, 0.3, 3.45), V(0, 12.17, 0))
+	seam("GateSeam", "Block", V(SEAM_W, 0.24, 3.45), V(0, 12.2, 0))
 	seam("GateSeam", "Block", V(SEAM_W, 1.4, 3.45), V(0, 1, 0))
 end
 

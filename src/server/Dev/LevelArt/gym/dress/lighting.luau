@@ -110,9 +110,15 @@ local audit = ART.dress(PASS, function(folder)
 	assert(source, "run gym/dress/setpieces.luau first")
 
 	-- Floodlights
-	local floods = source:FindFirstChild("Floodlights")
-	assert(floods, SOURCE_PASS .. " has no Floodlights")
-	local masts = floods:GetChildren()
+	-- Each mast is its own Model, named Floodlight_<n>, wherever the set-pieces
+	-- pass keeps it (it regrouped its art into Models on 2026-12-24).
+	local masts: { Instance } = {}
+	for _, d in source:GetDescendants() do
+		if d:IsA("Model") and d.Name:match("^Floodlight_%d+$") then
+			table.insert(masts, d)
+		end
+	end
+	assert(#masts > 0, SOURCE_PASS .. " has no Floodlight_<n> models")
 	table.sort(masts, function(a, b)
 		return a.Name < b.Name
 	end)
@@ -139,8 +145,8 @@ local audit = ART.dress(PASS, function(folder)
 	table.insert(lines, string.format("  centre light reaches radius %.1f at the floor", math.sqrt(CENTRE_RANGE ^ 2 - height ^ 2)))
 
 	-- Roof pendants nearest the hall's centre line (the line the trusses cross, along Z).
-	local roof = source:FindFirstChild("Roof")
-	assert(roof, SOURCE_PASS .. " has no Roof")
+	-- Searched by look across the whole pass: GymLamp is used on roof lamps only.
+	local roof = source
 	local glows: { BasePart } = {}
 	local wanted = ART.PAL.GymLamp
 	for _, d in roof:GetDescendants() do

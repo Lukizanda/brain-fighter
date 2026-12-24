@@ -141,10 +141,10 @@ local function wallBay(model: Model, origin: CFrame, T: number, H: number, L: nu
 	local function layer(r, face, y0, y1, length, name)
 		slab(model, origin, r, 0, T + 2 * face, y0, y1, 0, length, name)
 	end
-	layer(role or "GymWall", WALL_FACE, 0, H - CAP_H, L - 0.2, "Wall")
-	layer("GymTimberDark", SKIRT_FACE, 0, SKIRT_H, L - 0.1, "Skirting")
-	layer("GymWainscot", WAINSCOT_FACE, SKIRT_H, WAINSCOT_TOP, L - 0.15, "Wainscot")
-	layer("GymTimber", RAIL_FACE, WAINSCOT_TOP, WAINSCOT_TOP + RAIL_H, L - 0.1, "Rail")
+	layer(role or "GymWall", WALL_FACE, 0, H - CAP_H, L - 0.24, "Wall")
+	layer("GymTimberDark", SKIRT_FACE, 0, SKIRT_H, L - 0.08, "Skirting")
+	layer("GymWainscot", WAINSCOT_FACE, SKIRT_H, WAINSCOT_TOP, L - 0.16, "Wainscot")
+	layer("GymTimber", RAIL_FACE, WAINSCOT_TOP, WAINSCOT_TOP + RAIL_H, L - 0.08, "Rail")
 	layer("GymTimber", CAP_FACE, H - CAP_H, H, L, "Cap")
 	local first = -L / 2 + RIB_W / 2
 	for i = 1, ribs do
@@ -281,8 +281,8 @@ end
 
 -- the low-wall variant: wainscot and timber cap only
 local function buildLowWall(model: Model, origin: CFrame, T: number, H: number, L: number)
-	slab(model, origin, "GymTimberDark", 0, T + 2 * SKIRT_FACE, 0, SKIRT_H, 0, L - 0.1, "Skirting")
-	slab(model, origin, "GymWainscot", 0, T + 2 * WAINSCOT_FACE, SKIRT_H, H - CAP_H, 0, L - 0.15, "Wainscot")
+	slab(model, origin, "GymTimberDark", 0, T + 2 * SKIRT_FACE, 0, SKIRT_H, 0, L - 0.08, "Skirting")
+	slab(model, origin, "GymWainscot", 0, T + 2 * WAINSCOT_FACE, SKIRT_H, H - CAP_H, 0, L - 0.16, "Wainscot")
 	slab(model, origin, "GymTimber", 0, T + 2 * CAP_FACE, H - CAP_H, H, 0, L, "Cap")
 	for i = -1, 1 do
 		slab(model, origin, "GymTimber", 0, T + 2 * RIB_FACE, 0, H - CAP_H, i * (L - RIB_W) / 2, RIB_W, "Rib_" .. (i + 2))
@@ -329,7 +329,7 @@ local function markerStones(model: Model, origin: CFrame)
 end
 
 local function markerOverhang(model: Model, origin: CFrame)
-	local h, w, lean = 9.4, 6, 20
+	local h, w, lean = 9.4, 4.6, 17 -- narrow enough to stand between two corner posts
 	local rise = math.cos(math.rad(lean)) * h
 	local reach = math.sin(math.rad(lean)) * h / 2
 	for s = -1, 1, 2 do

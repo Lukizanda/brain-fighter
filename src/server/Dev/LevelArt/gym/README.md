@@ -154,9 +154,12 @@ plinth built in, so `ART.seatPoi` (rock footings) is not used.
 
 ## Dress passes (`gym/dress/`)
 
-Run a kit before the pass that draws from it. Order: cover, hall, set pieces, then
-landmarks, pits and lights (they read the hall's underside, the roof and the
-floodlights). `dress/lead.luau` (`Dress_Lead`, hides the working volumes) is shared
+Run a kit before the pass that draws from it. Order: cover, set pieces, landmarks,
+then hall (it trims its walls and benches round the others), then pits and lights
+(they read the hall's underside, the roof and the floodlights). After any re-run,
+run `gym/clip_check.luau`: solid objects may touch, lean or sit on each other, but
+none may pass through another's visible surface, except into concrete or the blind
+inside of a wall. `dress/lead.luau` (`Dress_Lead`, hides the working volumes) is shared
 with the rock theme and stays on.
 
 | File | Pass | Covers |

@@ -39,9 +39,26 @@ local FLOOD_OUT = 1.7 -- box centre this far outside the mass face (head box emb
 local FLOOD_BELOW_TOP = 2 -- box centre under the mass top: the tips end 3 over it
 
 local CLADDING_BASE = 1.2 -- steel base height of a plain (unfittable) cladding box
-local TRIM_STEP, TRIM_MAX = 0.25, 8 -- cutting a cladding box back out of a gameplay volume
-local THREE_TIERS_OVER = 26 -- a tall rock takes two cladding tiers, three above this height
+local THREE_TIERS_OVER = 26 -- a tall stack takes two cladding tiers, three above this height
 local TIER_INSET, TIER_SHIFT = 1, 0.4 -- the middle (or top) block sits in and off centre
+local STACK_CELL = 1 -- grid a rock's box is searched on for its clear part
+local STACK_MIN = 4 -- no stack where less than this is left clear
+local STACK_AIR = 0.3
+local STACK_SUPPORT = 0.5 -- share of a raised stack's underside that must rest on something
+local SHUTTER_CLEAR = 1.5
+-- The store's shell with its trim, in its own floor-centred space.
+local STORE_MIN, STORE_MAX = Vector3.new(-20.7, 0, -18.8), Vector3.new(20.7, 18, 18.7)
+
+-- Clipping. Matches gym/clip_check.luau: a pair deeper than this is a clip.
+local CLIP_DEPTH = 0.25
+local FLOOR_INLAY = 0.3 -- art no taller than this over the floor is paint, not an obstacle
+
+-- Coverage of the rocks' collision faces.
+local REACH_HEIGHT = 11 -- a jumping player touches up to about here
+local COVER_DIST = 1
+local PLAYER_RADIUS = 1.5
+local WALK_AREA = 55 -- half width of the walkable-space search round the store
+local PANEL_THICK = 0.4
 
 -- Roof. Trusses run along world X, at these Z offsets from the island centre.
 local ROOF_LINES = { -110, -66, -22, 22, 66, 110 }
@@ -50,6 +67,9 @@ local TRUSS_TOP = 65.2 -- top of a post shaft, under its cap (the kit's TOP_Y + 
 local POST_MIN_RIDGE = 12 -- a post needs a wall bay under it, not a bench row or low wall
 local HANGER_FOOT = 48.2 -- foot of the bracket that ends a line with no post
 local POST_INSET = 1 -- post centre this far in from the line's end
+local POST_SINK = 0.2 -- a post's foot bites this far into the wall cap under it
+local POST_SHIFTS = { 0, 0.5, 1, 1.5, 2, 2.5, 3, -0.5, -1 } -- along the line, positive inward
+local LAMP_SHIFTS = { 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 8, -8 }
 local END_SNAP = 8 -- a ridge segment this close to the collider ring carries the line end
 local SEGMENT_SLACK = 0.6 -- a post this far past a segment's end still stands on it
 local POST_VOLUME_CLEAR = 4
@@ -64,13 +84,6 @@ local function showcase(name: string): Model
 	local model = folder and folder:FindFirstChild(name)
 	assert(model, "run gym/kits/setpieces.luau first: no " .. name)
 	return model
-end
-
-local function group(parent: Instance, name: string): Folder
-	local f = Instance.new("Folder")
-	f.Name = name
-	f.Parent = parent
-	return f
 end
 
 -- Clone a showcase asset and put its GreyboxRef centre at `cf`.
@@ -111,8 +124,8 @@ local function volumes(): { BasePart }
 	return found
 end
 
--- Whether two boxes intersect (separating axes).
-local function overlaps(acf: CFrame, asize: Vector3, bcf: CFrame, bsize: Vector3): boolean
+-- Penetration depth of two boxes (separating axes), 0 if apart. As clip_check.
+local function depth(acf: CFrame, asize: Vector3, bcf: CFrame, bsize: Vector3): number
 	local a = { acf.XVector, acf.YVector, acf.ZVector }
 	local b = { bcf.XVector, bcf.YVector, bcf.ZVector }
 	local axes = { a[1], a[2], a[3], b[1], b[2], b[3] }
@@ -125,62 +138,179 @@ local function overlaps(acf: CFrame, asize: Vector3, bcf: CFrame, bsize: Vector3
 		end
 	end
 	local d = bcf.Position - acf.Position
+	local least = math.huge
 	for _, n in axes do
 		local ra = (math.abs(a[1]:Dot(n)) * asize.X + math.abs(a[2]:Dot(n)) * asize.Y + math.abs(a[3]:Dot(n)) * asize.Z) / 2
 		local rb = (math.abs(b[1]:Dot(n)) * bsize.X + math.abs(b[2]:Dot(n)) * bsize.Y + math.abs(b[3]:Dot(n)) * bsize.Z) / 2
-		if math.abs(d:Dot(n)) >= ra + rb then
-			return false
+		local o = ra + rb - math.abs(d:Dot(n))
+		if o <= 0 then
+			return 0
 		end
+		least = math.min(least, o)
 	end
-	return true
+	return least
 end
 
--- A box cut back on one side face, as little as possible, until it is clear of
--- every Zone_ / Hold_ / Key_ volume. Returns the cf, size and studs cut.
-local function clearOfVolumes(cf: CFrame, size: Vector3): (CFrame, Vector3, number)
-	local list = volumes()
-	local function clear(c: CFrame, s: Vector3): boolean
-		for _, v in list do
-			if overlaps(c, s, v.CFrame, v.Size) then
-				return false
-			end
-		end
-		return true
-	end
-	if clear(cf, size) then
-		return cf, size, 0
-	end
-	for cut = TRIM_STEP, TRIM_MAX, TRIM_STEP do
-		for _, axis in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
-			local s = size - Vector3.new(math.abs(axis.X), 0, math.abs(axis.Z)) * cut
-			local c = cf * CFrame.new(-axis * cut / 2)
-			if clear(c, s) then
-				return c, s, cut
-			end
+type Box = { cf: CFrame, size: Vector3 }
+
+local function touches(list: { Box }, cf: CFrame, size: Vector3, limit: number): boolean
+	local reach = size.Magnitude / 2
+	for _, b in list do
+		if (b.cf.Position - cf.Position).Magnitude < reach + b.size.Magnitude / 2 and depth(cf, size, b.cf, b.size) > limit then
+			return true
 		end
 	end
-	error("a cave cladding box cannot be cut clear of the gameplay volumes")
+	return false
+end
+
+-- Every visible art part that is not paint on the floor: the other passes' art,
+-- the dressed walls, and whatever this pass has built so far.
+local solid: { Box } = {}
+
+local function addSolid(inst: Instance)
+	local floorY = ART.islandCenter().Y
+	local list = inst:GetDescendants()
+	table.insert(list, inst)
+	for _, d in list do
+		if d:IsA("BasePart") and d.Transparency < 1 and d.Material ~= Enum.Material.Concrete then
+			local cf, h = d.CFrame, d.Size / 2
+			local top = d.Position.Y + math.abs(cf.XVector.Y) * h.X + math.abs(cf.YVector.Y) * h.Y + math.abs(cf.ZVector.Y) * h.Z
+			if top > floorY + FLOOR_INLAY then
+				table.insert(solid, { cf = cf, size = d.Size })
+			end
+		end
+	end
+end
+
+local function collectSolid()
+	table.clear(solid)
+	local root = workspace:FindFirstChild(ART.DRESS_ROOT_NAME)
+	for _, pass in root:GetChildren() do
+		if pass.Name ~= PASS then
+			addSolid(pass)
+		end
+	end
+	for _, wall in ART.island():GetChildren() do
+		local owner = wall:GetAttribute("ArtPass")
+		if wall:IsA("BasePart") and owner and owner ~= PASS and wall.Transparency < 1 and not wall.Name:match("^Floor") and not wall.Name:match("^Pit_Floor") then
+			addSolid(wall)
+		end
+	end
+end
+
+-- Whether any part of a built unit passes into solid art.
+local function clips(parts: { Instance }): boolean
+	for _, d in parts do
+		if d:IsA("BasePart") and d.Transparency < 1 and touches(solid, d.CFrame, d.Size, CLIP_DEPTH) then
+			return true
+		end
+	end
+	return false
+end
+
+local function unitModel(parent: Instance, name: string): Model
+	local m = Instance.new("Model")
+	m.Name = name
+	m.Parent = parent
+	return m
 end
 
 ----------------------------------------------------------------------
 -- Cave
 ----------------------------------------------------------------------
--- One rock: a single cladding block, a pile of two or three up a tall one, or a
--- plain box where the rock is too flat or thin for even one. Returns the number
--- of cladding blocks used.
-local function cladRock(folder: Folder, rock: BasePart): number
-	local cf, size, cut = clearOfVolumes(rock.CFrame, rock.Size)
-	if cut > 0 then
-		table.insert(log, string.format("cladding on a %s rock cut back %.2f to clear a volume", tostring(rock.Size), cut))
+-- The rock's box stood upright on the floor: its frame (at floor level, turned
+-- like the rock) and size.
+local function upright(rock: BasePart): (CFrame, Vector3)
+	local floorY = ART.islandCenter().Y
+	local look = flat(rock.CFrame.LookVector).Unit
+	local at = Vector3.new(rock.Position.X, floorY, rock.Position.Z)
+	local top = rock.Position.Y + rock.Size.Y / 2
+	return CFrame.lookAt(at, at + look), Vector3.new(rock.Size.X, top - floorY, rock.Size.Z)
+end
+
+-- The largest part of the box that stays clear of `hard` (with air) and of
+-- `volume` (without) and rests on the floor or on something. Returns its cf and
+-- size, or nil.
+local function clearPart(frame: CFrame, full: Vector3, hard: { Box }, volume: { Box }): (CFrame?, Vector3?)
+	local nx, ny, nz = math.ceil(full.X / STACK_CELL), math.ceil(full.Y / STACK_CELL), math.ceil(full.Z / STACK_CELL)
+	local cell = Vector3.new(full.X / nx, full.Y / ny, full.Z / nz)
+	-- sum[y][x][z]: occupied cells in layer y up to (x, z).
+	local sum = {}
+	for y = 1, ny do
+		sum[y] = { [0] = table.create(nz, 0) }
+		sum[y][0][0] = 0
+		for x = 1, nx do
+			sum[y][x] = { [0] = 0 }
+			local run = 0
+			for z = 1, nz do
+				local cf = frame * CFrame.new(-full.X / 2 + (x - 0.5) * cell.X, (y - 0.5) * cell.Y, -full.Z / 2 + (z - 0.5) * cell.Z)
+				if touches(hard, cf, cell + Vector3.one * (2 * STACK_AIR), 0) or touches(volume, cf, cell, 0) then
+					run += 1
+				end
+				sum[y][x][z] = sum[y][x - 1][z] + run
+			end
+		end
+		task.wait()
 	end
+
+	local function occupied(y, x0, x1, z0, z1): number
+		local s = sum[y]
+		return s[x1][z1] - s[x0 - 1][z1] - s[x1][z0 - 1] + s[x0 - 1][z0 - 1]
+	end
+
+	local best, bestVolume = nil, 0
+	local minX, minZ, minY = math.ceil(STACK_MIN / cell.X), math.ceil(STACK_MIN / cell.Z), math.ceil(STACK_MIN / cell.Y)
+	for x0 = 1, nx do
+		for x1 = x0 + minX - 1, nx do
+			for z0 = 1, nz do
+				for z1 = z0 + minZ - 1, nz do
+					local area = (x1 - x0 + 1) * (z1 - z0 + 1)
+					local y = 1
+					while y <= ny do
+						if occupied(y, x0, x1, z0, z1) > 0 then
+							y += 1
+							continue
+						end
+						local top = y
+						while top < ny and occupied(top + 1, x0, x1, z0, z1) == 0 do
+							top += 1
+						end
+						local rests = y == 1 or occupied(y - 1, x0, x1, z0, z1) >= area * STACK_SUPPORT
+						local value = area * (top - y + 1)
+						if rests and top - y + 1 >= minY and value > bestVolume then
+							bestVolume = value
+							best = { x0, x1, y, top, z0, z1 }
+						end
+						y = top + 1
+					end
+				end
+			end
+		end
+	end
+	if not best then
+		return nil, nil
+	end
+	local x0, x1, y0, y1, z0, z1 = table.unpack(best)
+	local bottom = (y0 - 1) * cell.Y
+	if y0 > 1 then
+		bottom -= STACK_AIR -- sit on the support, do not hover over it
+	end
+	local size = Vector3.new((x1 - x0 + 1) * cell.X, y1 * cell.Y - bottom, (z1 - z0 + 1) * cell.Z)
+	local centre = Vector3.new(-full.X / 2 + (x0 - 1 + x1) * cell.X / 2, bottom + size.Y / 2, -full.Z / 2 + (z0 - 1 + z1) * cell.Z / 2)
+	return frame * CFrame.new(centre), size
+end
+
+-- One stack filling the box `cf` / `size`: piled cladding blocks, or a plain
+-- block where the box is too small for one. Returns the number of blocks.
+local function stack(model: Model, rock: BasePart, cf: CFrame, size: Vector3): number
 	local unit = showcase("Cave_Cladding").PrimaryPart.Size
 	local tiers = 1
 	if size.Y / unit.Y > ART.FIT_MAX then
 		tiers = if size.Y > THREE_TIERS_OVER then 3 else 2
 	end
 	local block = Vector3.new(size.X, size.Y / tiers, size.Z)
-	local function fits(s: Vector3): boolean
-		local scale = s / unit
+	local function fits(v: Vector3): boolean
+		local scale = v / unit
 		return math.min(scale.X, scale.Y, scale.Z) >= ART.FIT_MIN and math.max(scale.X, scale.Y, scale.Z) <= ART.FIT_MAX
 	end
 
@@ -188,31 +318,253 @@ local function cladRock(folder: Folder, rock: BasePart): number
 		for i = 1, tiers do
 			local inset = if i == 2 and fits(block - Vector3.new(TIER_INSET, 0, TIER_INSET)) then TIER_INSET else 0
 			local shift = if inset > 0 then TIER_SHIFT else 0
-			-- ART.place names the clone after the part; names repeat, which is fine.
 			ART.place(PASS, KIT, "Cave_Cladding", rock, {
 				at = cf * CFrame.new(shift, -size.Y / 2 + (i - 0.5) * block.Y, -shift),
 				size = block - Vector3.new(inset, 0, inset),
 				turn = if i % 2 == 0 then 90 else 0,
-			}).Parent = folder
+			}).Parent = model
 		end
 		return tiers
 	end
 
-	ART.prim(folder, {
+	local base = math.min(CLADDING_BASE, size.Y / 3)
+	ART.prim(model, {
 		role = "GymSteel",
 		name = "PlainBase",
-		size = Vector3.new(size.X, CLADDING_BASE, size.Z),
-		cf = cf * CFrame.new(0, -size.Y / 2 + CLADDING_BASE / 2, 0),
+		size = Vector3.new(size.X, base, size.Z),
+		cf = cf * CFrame.new(0, -size.Y / 2 + base / 2, 0),
 	})
-	ART.prim(folder, {
+	ART.prim(model, {
 		role = "GymVinyl",
 		name = "PlainBlock",
-		size = Vector3.new(size.X, size.Y - CLADDING_BASE, size.Z),
-		cf = cf * CFrame.new(0, CLADDING_BASE / 2, 0),
+		size = Vector3.new(size.X, size.Y - base, size.Z),
+		cf = cf * CFrame.new(0, base / 2, 0),
 		color = ART.shade("GymVinyl", rng:NextNumber(-0.03, 0.03)),
 	})
-	ART.hide(PASS, rock)
 	return 0
+end
+
+local function cladding(folder: Folder, store: Model)
+	-- What no stack may enter: the wall behind, the store, the other art.
+	local hard: { Box } = table.clone(solid)
+	for _, seg in ART.greybox("Ridge_Segment") do
+		table.insert(hard, { cf = seg.CFrame, size = seg.Size })
+	end
+	local ref = store.PrimaryPart
+	local floorFrame = ref.CFrame * CFrame.new(0, -ref.Size.Y / 2, 0)
+	table.insert(hard, { cf = floorFrame * CFrame.new((STORE_MIN + STORE_MAX) / 2), size = STORE_MAX - STORE_MIN })
+	for _, d in store:GetChildren() do
+		if d:IsA("BasePart") and d ~= ref and d.Position.Y > floorFrame.Y + STORE_MAX.Y then
+			table.insert(hard, { cf = d.CFrame, size = d.Size })
+		end
+	end
+	local gate = ART.greybox("Gate_CaveRidge")[1]
+	table.insert(hard, { cf = gate.CFrame, size = gate.Size + Vector3.one * (2 * (SHUTTER_CLEAR - STACK_AIR)) })
+	local volume: { Box } = {}
+	for _, v in volumes() do
+		table.insert(volume, { cf = v.CFrame, size = v.Size })
+	end
+
+	local rocks = ART.greybox("Cave_Ridge_Rock")
+	table.sort(rocks, function(a, b)
+		local va, vb = a.Size.X * a.Size.Y * a.Size.Z, b.Size.X * b.Size.Y * b.Size.Z
+		if va ~= vb then
+			return va > vb
+		end
+		return a.Position.X < b.Position.X
+	end)
+	local used = { [0] = 0, 0, 0, 0 }
+	local covered = 0
+	for i, rock in rocks do
+		local frame, full = upright(rock)
+		local cf, size = clearPart(frame, full, hard, volume)
+		if cf and size then
+			local model = unitModel(folder, "CaveStack_" .. i)
+			used[stack(model, rock, cf, size)] += 1
+			table.insert(hard, { cf = cf, size = size })
+			addSolid(model)
+		else
+			covered += 1
+		end
+		ART.hide(PASS, rock)
+		task.wait()
+	end
+	table.insert(
+		log,
+		string.format(
+			"cave stacks: %d of one block, %d of two, %d of three, %d plain; %d rocks with no clear room (inside the wall or store)",
+			used[1], used[2], used[3], used[0], covered
+		)
+	)
+end
+
+----------------------------------------------------------------------
+-- Rock collision faces a player can touch must have art within COVER_DIST;
+-- bare patches get a flat vinyl panel.
+----------------------------------------------------------------------
+local function inside(part: BasePart, p: Vector3, grow: number): boolean
+	local l = part.CFrame:PointToObjectSpace(p)
+	local h = part.Size / 2
+	return math.abs(l.X) < h.X + grow and math.abs(l.Y) < h.Y + grow and math.abs(l.Z) < h.Z + grow
+end
+
+local function collidable(): { BasePart }
+	local found = {}
+	for _, d in ART.island():GetDescendants() do
+		if d:IsA("BasePart") and d.CanCollide and not d.Name:match("^Floor") then
+			table.insert(found, d)
+		end
+	end
+	return found
+end
+
+-- Ground cells a player can walk to from the court, round the store.
+local function walkable(parts: { BasePart }, around: Vector3): (Vector3) -> boolean
+	local center = ART.islandCenter()
+	local x0, z0 = math.floor(around.X - WALK_AREA), math.floor(around.Z - WALK_AREA)
+	local n = 2 * WALK_AREA
+	local near = {}
+	for _, p in parts do
+		if (flat(p.Position) - flat(around)).Magnitude < WALK_AREA * 1.5 + p.Size.Magnitude / 2 then
+			table.insert(near, { cf = p.CFrame, size = p.Size })
+		end
+	end
+	local cellSize = Vector3.new(2 * PLAYER_RADIUS, 4, 2 * PLAYER_RADIUS)
+	local state = {} -- key -> true reached, false blocked
+	local queue = {}
+	local function visit(i: number, k: number)
+		if i < 0 or k < 0 or i >= n or k >= n then
+			return
+		end
+		local key = i * n + k
+		if state[key] ~= nil then
+			return
+		end
+		local cf = CFrame.new(x0 + i + 0.5, center.Y + 3, z0 + k + 0.5)
+		state[key] = not touches(near, cf, cellSize, 0)
+		if state[key] then
+			table.insert(queue, { i, k })
+		end
+	end
+	-- Start from the point of the area nearest the middle of the court.
+	visit(math.clamp(math.floor(center.X) - x0, 0, n - 1), math.clamp(math.floor(center.Z) - z0, 0, n - 1))
+	assert(#queue > 0, "the walk search starts inside something")
+	local head = 1
+	while head <= #queue do
+		local i, k = queue[head][1], queue[head][2]
+		head += 1
+		visit(i + 1, k)
+		visit(i - 1, k)
+		visit(i, k + 1)
+		visit(i, k - 1)
+	end
+	return function(p: Vector3): boolean
+		local i, k = math.floor(p.X) - x0, math.floor(p.Z) - z0
+		return i >= 0 and k >= 0 and i < n and k < n and state[i * n + k] == true
+	end
+end
+
+local function covered(p: Vector3): boolean
+	for _, b in solid do
+		local l = b.cf:PointToObjectSpace(p)
+		local h = b.size / 2
+		local c = Vector3.new(math.clamp(l.X, -h.X, h.X), math.clamp(l.Y, -h.Y, h.Y), math.clamp(l.Z, -h.Z, h.Z))
+		if (l - c).Magnitude <= COVER_DIST then
+			return true
+		end
+	end
+	return false
+end
+
+local function panels(folder: Folder)
+	local floorY = ART.islandCenter().Y
+	local parts = collidable()
+	local reached = walkable(parts, ART.greybox("Cave_Ridge_Roof")[1].Position)
+	local sampled, bare, built = 0, 0, 0
+	for r, rock in ART.greybox("Cave_Ridge_Rock") do
+		local h = rock.Size / 2
+		for f, axis in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+			local side = axis:Cross(Vector3.yAxis)
+			local width = 2 * math.abs(side:Dot(h))
+			local nu, nv = math.ceil(width), math.ceil(rock.Size.Y)
+			local du, dv = width / nu, rock.Size.Y / nv
+			local function point(u: number, v: number): Vector3
+				return rock.CFrame:PointToWorldSpace(axis * h + side * (-width / 2 + u * du) + Vector3.new(0, -h.Y + v * dv, 0))
+			end
+			local normal = rock.CFrame:VectorToWorldSpace(axis)
+			local open = {} -- open[u][v]
+			local count = 0
+			for u = 1, nu do
+				open[u] = {}
+				for v = 1, nv do
+					local p = point(u - 0.5, v - 0.5)
+					local height = p.Y - floorY
+					if height > 0.5 and height < REACH_HEIGHT and reached(p + flat(normal).Unit * (PLAYER_RADIUS + 0.5)) then
+						local hidden = false
+						for _, other in parts do
+							if other ~= rock and inside(other, p, 0.05) then
+								hidden = true
+								break
+							end
+						end
+						if not hidden then
+							sampled += 1
+							if not covered(p) then
+								open[u][v] = true
+								count += 1
+							end
+						end
+					end
+				end
+			end
+			if count == 0 then
+				continue
+			end
+			bare += count
+			local model = unitModel(folder, string.format("CavePanel_%d_%d", r, f))
+			-- Greedy rectangles over the bare cells.
+			for u = 1, nu do
+				for v = 1, nv do
+					if not open[u][v] then
+						continue
+					end
+					local v1 = v
+					while v1 < nv and open[u][v1 + 1] do
+						v1 += 1
+					end
+					local u1 = u
+					local function column(c: number): boolean
+						for k = v, v1 do
+							if not open[c][k] then
+								return false
+							end
+						end
+						return true
+					end
+					while u1 < nu and column(u1 + 1) do
+						u1 += 1
+					end
+					for c = u, u1 do
+						for k = v, v1 do
+							open[c][k] = nil
+						end
+					end
+					local middle = point((u - 1 + u1) / 2, (v - 1 + v1) / 2) - normal * (PANEL_THICK / 2)
+					local size = Vector3.new((u1 - u + 1) * du, (v1 - v + 1) * dv, PANEL_THICK)
+					ART.prim(model, {
+						role = "GymVinyl",
+						name = "Panel",
+						size = size,
+						cf = CFrame.fromMatrix(middle, rock.CFrame:VectorToWorldSpace(side), rock.CFrame.UpVector),
+					})
+					built += 1
+				end
+			end
+			table.insert(log, string.format("bare face: rock %s face %d, %d of its samples", tostring(rock.Size), f, count))
+		end
+		task.wait()
+	end
+	table.insert(log, string.format("coverage: %d reachable face samples, %d bare, padded with %d panels", sampled, bare, built))
 end
 
 ----------------------------------------------------------------------
@@ -277,7 +629,9 @@ local function scatter(folder: Folder)
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { ART.island() }
 
+	local cones, bags = pieces("Cone"), pieces("Bag")
 	local accepted: { Vector3 } = {}
+	local rejected = 0
 	for _ = 1, SCATTER_TRIES do
 		if #accepted >= SCATTER_CLUSTERS then
 			break
@@ -295,30 +649,37 @@ local function scatter(folder: Folder)
 		for _, b in blockers do
 			ok = ok and not nearPart(p, b, SCATTER_BLOCKER_MARGIN)
 		end
-		if ok then
-			local hit = workspace:Raycast(Vector3.new(p.X, center.Y + 30, p.Z), Vector3.new(0, -60, 0), params)
-			if hit and hit.Instance.Name == "Floor_Wedge" and math.abs(hit.Position.Y - center.Y) <= FLOOR_TOLERANCE then
-				table.insert(accepted, Vector3.new(p.X, hit.Position.Y, p.Z))
-			end
+		if not ok then
+			continue
 		end
-	end
-
-	local cones, bags = pieces("Cone"), pieces("Bag")
-	for i, at in accepted do
+		local hit = workspace:Raycast(Vector3.new(p.X, center.Y + 30, p.Z), Vector3.new(0, -60, 0), params)
+		if not (hit and hit.Instance.Name == "Floor_Wedge" and math.abs(hit.Position.Y - center.Y) <= FLOOR_TOLERANCE) then
+			continue
+		end
+		local at = Vector3.new(p.X, hit.Position.Y, p.Z)
+		local i = #accepted + 1
 		local list = if i % 3 == 0 then bags else cones
 		local count = if i % 3 == 0 then 1 else rng:NextInteger(1, 2)
 		local first = rng:NextInteger(1, #list)
+		local cluster = unitModel(folder, "Scatter_" .. i)
 		for n = 1, count do
 			local foot = CFrame.new(at + Vector3.new((n - 1) * 2.4, SCATTER_LIFT, rng:NextNumber(-0.8, 0.8)))
 				* CFrame.Angles(0, rad(rng:NextNumber(0, 360)), 0)
 			for _, entry in list[first] do
 				local part = entry.part:Clone()
 				part.CFrame = foot * entry.rel
-				part.Parent = folder
+				part.Parent = cluster
 			end
 		end
+		if clips(cluster:GetChildren()) then
+			cluster:Destroy()
+			rejected += 1
+		else
+			addSolid(cluster)
+			table.insert(accepted, at)
+		end
 	end
-	table.insert(log, "scatter clusters " .. #accepted)
+	table.insert(log, string.format("scatter clusters %d (%d positions rejected for clipping)", #accepted, rejected))
 end
 
 ----------------------------------------------------------------------
@@ -359,7 +720,32 @@ local function floodlights(folder: Folder)
 				local edge = mass.CFrame * Vector3.new(sign * mass.Size.X / 2, mass.Size.Y / 2, shift)
 				local at = edge + out * FLOOD_OUT - Vector3.new(0, FLOOD_BELOW_TOP, 0)
 				-- The asset's lamps face its -Z: look back across the court.
-				drop(folder, "Floodlight", CFrame.lookAt(at, at - out), "Floodlight_" .. count)
+				local model = drop(folder, "Floodlight", CFrame.lookAt(at, at - out), "Floodlight_" .. count)
+				-- Stand clear of the wall cap, then brace the base back to the wall.
+				local moved = 0
+				while clips(model:GetDescendants()) and moved < 8 do
+					moved += 0.25
+					model:PivotTo(model:GetPivot() + out * 0.25)
+				end
+				local base = model:GetPivot()
+				local struts = {}
+				for _, side in { -1.8, 1.8 } do
+					local from = CFrame.new((base * CFrame.new(side, 0, -2.2)).Position.X, at.Y - 4.55, (base * CFrame.new(side, 0, -2.2)).Position.Z)
+					local length = 0
+					while length < 10 and not touches(solid, CFrame.new(from.Position - out * (length + 0.2)), Vector3.one * 0.4, 0.05) do
+						length += 0.1
+					end
+					if length > 0.1 and length < 10 then
+						table.insert(struts, ART.prim(model, {
+							role = "GymSteel",
+							name = "WallStrut",
+							size = Vector3.new(0.5, 0.5, length + 0.2),
+							cf = CFrame.lookAt(from.Position - out * ((length + 0.2) / 2), from.Position - out * 10),
+						}))
+					end
+				end
+				table.insert(log, string.format("floodlight %d moved out %.2f, %d struts", count, moved, #struts))
+				addSolid(model)
 				placed += 1
 			end
 		end
@@ -480,7 +866,30 @@ local function span(folder: Folder, cf: CFrame, length: number)
 	end
 end
 
-local function post(folder: Folder, x: number, z: number, foot: number, floor: number)
+-- Highest solid art under a post's footprint: the wall cap it stands on.
+local function artTop(x: number, z: number, floor: number): number?
+	local best
+	for _, b in solid do
+		local h = b.size / 2
+		local cf = b.cf
+		local top = cf.Y + math.abs(cf.XVector.Y) * h.X + math.abs(cf.YVector.Y) * h.Y + math.abs(cf.ZVector.Y) * h.Z
+		if top < floor + 30 and top > (best or floor + POST_MIN_RIDGE - 4) then
+			-- A thin slab just under the top, over the post's footprint.
+			if depth(cf, b.size, CFrame.new(x, top - 0.05, z), Vector3.new(2.6, 0.1, 2.6)) > 0 then
+				best = top
+			end
+		end
+	end
+	return best
+end
+
+-- A post and cap at (x, z), or nil where it would pass through the wall art.
+local function post(folder: Folder, x: number, z: number, floor: number): (BasePart?, number?)
+	local top = artTop(x, z, floor)
+	if not top then
+		return nil, nil
+	end
+	local foot = top - POST_SINK
 	local source = showcase("Roof_Truss")
 	local shaft = (source:FindFirstChild("Post_L") :: BasePart):Clone()
 	local cap = (source:FindFirstChild("Post_L_Cap") :: BasePart):Clone()
@@ -490,8 +899,42 @@ local function post(folder: Folder, x: number, z: number, foot: number, floor: n
 	shaft.Name = "Post"
 	cap.CFrame = CFrame.new(x, head + cap.Size.Y / 2, z)
 	cap.Name = "Post_Cap"
+	if clips({ shaft, cap }) then
+		shaft:Destroy()
+		cap:Destroy()
+		return nil, nil
+	end
 	shaft.Parent = folder
 	cap.Parent = folder
+	return shaft, foot
+end
+
+-- Slides each pendant lamp of a line along its chord until it is clear.
+local function clearLamps(line: Instance)
+	local lamps: { [number]: { BasePart } } = {}
+	for _, d in line:GetChildren() do
+		if d:IsA("BasePart") and d.Name:match("^Lamp") then
+			local key = math.floor(d.Position.X + 0.5)
+			lamps[key] = lamps[key] or {}
+			table.insert(lamps[key], d)
+		end
+	end
+	for x, list in lamps do
+		if not clips(list) then
+			continue
+		end
+		local at = 0
+		for _, shift in LAMP_SHIFTS do
+			for _, d in list do
+				d.CFrame += Vector3.new(shift - at, 0, 0)
+			end
+			at = shift
+			if not clips(list) then
+				break
+			end
+		end
+		table.insert(log, string.format("lamp at x %d slid %+d along its chord%s", x, at, if clips(list) then " (STILL CLIPS)" else ""))
+	end
 end
 
 -- Ends a truss line that has no post: a short timber drop over the chord ends.
@@ -541,13 +984,14 @@ local function roof(folder: Folder)
 		end
 		assert(count >= 1 and last >= ART.FIT_MIN and last <= ART.FIT_MAX, "roof line " .. offset .. " cannot be tiled")
 
-		local line = group(folder, "Truss_" .. i)
+		local line = unitModel(folder, "Truss_" .. i)
 		local x = west
 		for n = 1, count do
 			local len = SPAN * (if n == count then last else 1)
 			span(line, CFrame.new(x + len / 2, center.Y, z), len)
 			x += len
 		end
+		clearLamps(line)
 		local notes = {}
 		for _, e in { { "west", west + POST_INSET }, { "east", east - POST_INSET } } do
 			local top = ridgeTop(e[2], z)
@@ -559,15 +1003,31 @@ local function roof(folder: Folder)
 			else
 				why = postBlocked(e[2], z, top, center.Y + TRUSS_TOP)
 			end
-			if why then
-				hanger(line, e[2], z, center.Y)
-				table.insert(notes, e[1] .. " hanger: " .. why)
-			else
-				post(line, e[2], z, top :: number, center.Y)
+			local stood, footY, moved = nil, nil, 0
+			if not why then
+				local inward = if e[1] == "west" then 1 else -1
+				for _, shift in POST_SHIFTS do
+					local x = e[2] + inward * shift
+					if not postBlocked(x, z, top :: number, center.Y + TRUSS_TOP) then
+						stood, footY = post(line, x, z, center.Y)
+						if stood then
+							moved = shift
+							break
+						end
+					end
+				end
+				if not stood then
+					why = "no spot within reach clear of the wall fittings"
+				end
+			end
+			if stood then
 				table.insert(
 					notes,
-					string.format("%s post at x %+.1f z %+.1f, foot +%.1f", e[1], e[2] - center.X, offset, (top :: number) - center.Y)
+					string.format("%s post at x %+.1f z %+.1f, foot +%.1f, shifted %.1f", e[1], stood.Position.X - center.X, offset, (footY :: number) - center.Y, moved)
 				)
+			else
+				hanger(line, e[2], z, center.Y)
+				table.insert(notes, e[1] .. " hanger: " .. (why :: string))
 			end
 		end
 		table.insert(
@@ -596,9 +1056,12 @@ local result = ART.dress(PASS, function(folder)
 	ART.hide(PASS, ART.greybox("ArrivalPoint")[1])
 	task.wait()
 
+	collectSolid()
+	addSolid(ART.dressFolder(PASS))
+
 	-- Equipment store over the roof's box, the rest of the shell hidden.
 	local caveRoof = ART.greybox("Cave_Ridge_Roof")[1]
-	ART.place(PASS, KIT, "Cave_Outcrop", caveRoof, {
+	local store = ART.place(PASS, KIT, "Cave_Outcrop", caveRoof, {
 		at = caveRoof.CFrame * CFrame.new(0, -7, 0), -- roof is 14..18 of an 18 high box
 		size = Vector3.new(40, 18, 36),
 	})
@@ -607,12 +1070,11 @@ local result = ART.dress(PASS, function(folder)
 			ART.hide(PASS, p)
 		end
 	end
-	local rocks = group(folder, "CaveCladding")
-	local used = { [0] = 0, 0, 0, 0 } -- rocks by number of blocks; 0 = plain box
-	for _, rock in ART.greybox("Cave_Ridge_Rock") do
-		used[cladRock(rocks, rock)] += 1
-	end
-	table.insert(log, string.format("cave rocks: %d with one block, %d with two, %d with three, %d plain boxes", used[1], used[2], used[3], used[0]))
+	-- Floodlights before the stacks, so the stacks make room for them.
+	addSolid(store)
+	floodlights(folder)
+	cladding(folder, store)
+	panels(folder)
 	task.wait()
 
 	-- Ready room.
@@ -635,20 +1097,16 @@ local result = ART.dress(PASS, function(folder)
 	end
 	task.wait()
 
-	scatter(group(folder, "FloorScatter"))
+	scatter(folder)
 	task.wait()
 
-	local planes = group(folder, "PaperPlanes")
 	for i, p in PLANES do
 		local a = rad(p[2])
 		local pos = center + Vector3.new(math.cos(a) * p[3], p[4], math.sin(a) * p[3])
-		drop(planes, p[1], CFrame.new(pos) * CFrame.Angles(0, rad(p[5]), 0) * CFrame.Angles(0, 0, rad(p[6])), p[1] .. "_" .. i)
+		drop(folder, p[1], CFrame.new(pos) * CFrame.Angles(0, rad(p[5]), 0) * CFrame.Angles(0, 0, rad(p[6])), p[1] .. "_" .. i)
 	end
 
-	floodlights(group(folder, "Floodlights"))
-	task.wait()
-
-	roof(group(folder, "Roof"))
+	roof(folder)
 end)
 
 local total, roofParts = 0, 0
@@ -656,7 +1114,11 @@ local folder = ART.dressFolder(PASS)
 for _, d in folder:GetDescendants() do
 	if d:IsA("BasePart") and d.Name ~= "GreyboxRef" then
 		total += 1
-		if d:IsDescendantOf(folder:FindFirstChild("Roof")) then
+		local unit: Instance = d
+		while unit.Parent ~= folder do
+			unit = unit.Parent :: Instance
+		end
+		if unit.Name:match("^Truss_") then
 			roofParts += 1
 		end
 	end

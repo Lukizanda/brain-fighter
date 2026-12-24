@@ -625,7 +625,8 @@ local report = ART.dress(PASS, function(folder)
 	local hall = root and root:FindFirstChild(HALL_PASS)
 	assert(hall, "run gym/dress/hall.luau first: the piers meet its underside")
 	local tiers: { BasePart } = {}
-	for _, d in hall:GetChildren() do
+	-- Descendants: the hall pass wraps its underside in a Model (2026-12-24).
+	for _, d in hall:GetDescendants() do
 		if d:IsA("BasePart") and d.Name:match("^Under_%d+_%d+$") then
 			table.insert(tiers, d)
 		end
