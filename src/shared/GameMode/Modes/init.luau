@@ -20,6 +20,9 @@ local Modes = {
 	-- Never the arena default — bound to the scene's `ArenaSlot` pads by
 	-- their `Mode` attribute (Phase 6 stage 6).
 	PvPDuel = require(script.PvPDuel),
+	-- One human against the session's bot opponent. Like PvPDuel, only ever
+	-- bound to a scene `ArenaSlot` by its `Mode` attribute.
+	PvPBotDuel = require(script.PvPBotDuel),
 	-- Idle arena: a round that never ends and nothing scores. Selectable
 	-- through "ActiveGameMode" and used by the Multiplayer suite's
 	-- throwaway sessions.

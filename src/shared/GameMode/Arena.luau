@@ -76,6 +76,7 @@ Arena.SpawnTags = {
 	Lobby = "LobbySpawn",
 	PvEArena = "PvEArenaSpawn",
 	PvPArena = "PvPArenaSpawn",
+	BotDuel = "BotDuelSpawn", -- the bot's pad; read by BotDuelService
 }
 
 -- Which arena slot an authored part belongs to.

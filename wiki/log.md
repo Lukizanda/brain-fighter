@@ -2356,3 +2356,8 @@ A senior level designer planned the dedicated arena (`design/bot-duel` § The ar
 75 pages: 0 orphans, 0 missing from the index, 2 broken relative links fixed (`concepts/RojoJsonValidator`); 3 broken wikilinks sit in old entries of this log and stay as written.
 Drift fixed against committed code on the system pages (mostly scramble-puzzle, audio and balance changes: Boss, Health, Tutorial, EnergyEconomy, VisualEffects, BlockShoot, BlockSpawner and others), test counts now 138,
 stale "not committed" / "not started" status lines corrected (045a575, 0dda034, 1fd8e1e), missing frontmatter `type` added to `systems/AudioSFX`, and 34 index entries cut to summaries. Not audited: the bot-duel and arena-instancing pages (owned by another session).
+
+## [2026-12-24] ingest | Bot duel built to stage 6; sight rule; arena cloner
+
+Phase 11 stages 1–6 and arena-instancing I1–I3 are in the code: the `PvPBotDuel` mode with a scored `Combatant`, the bot (`server/BotDuel/`), the seams it shares with players (`BlockConsume`, `CastPipeline`, `ChargeState`, `sourceModel`), line of sight for instant spells in every mode, the arena cloner (not live until I4) and the return-pad fix. New pages `systems/BotDuel`, `systems/ArenaInstancer`, `systems/LineOfSight`; BlockShoot, SpellCastService, ChargeCast, CastAction, SkillPipeline, VisualEffects, Health, GameMode, Lobby, BlockSpawner, NPC, Tests, the three design pages, ai-playtest (moved `BotVocabulary`) and the index updated.
+Gate run 174/175, the one NPC test passing on re-run; one live round in `BotDuel1`. The arena greybox is in Studio and the place is not saved. Open: stage 7, I4, tuning, and the unverified list on `design/bot-duel`.

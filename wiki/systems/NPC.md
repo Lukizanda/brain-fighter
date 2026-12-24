@@ -24,6 +24,8 @@ Action (server/AI/Scripts/Actions.luau)
 
 `NPCController` owns one Blackboard + one Decision instance per NPC. `NPCService` keeps one NPC set per arena session — spawned on that arena's `RoundStarted`, torn down on its `RoundEnded` — and ticks them all.
 
+Since 2026-12-24 a set is also dropped on `ArenaLifecycle.onClosing`, because a cloned arena closed mid-round fires no `RoundEnded` ([[systems/ArenaInstancer]]). The duel bot carries the `NPC` tag but is not one of these: `NPCService` drives only what it spawns from markers ([[systems/BotDuel]]).
+
 ## Arena ownership (refactor chunk 9, 2026-09-10)
 
 NPCs used to be spawned once at boot from every `NPCSpawn` marker in the place and hunted whoever was closest on the server. Now:

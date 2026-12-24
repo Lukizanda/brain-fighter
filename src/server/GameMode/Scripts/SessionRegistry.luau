@@ -13,7 +13,8 @@
 -- (`ArenaId`, `PlayerState`) that publish where a player is.
 --
 -- Consumers:
---   GameModeService   — boot wiring, join/leave, kill routing
+--   GameModeService   — boot wiring, join/leave, kill routing (including
+--                       `opponentForCharacter` for a bot victim)
 --   LobbyService      — transferPlayer / setQueued from the portals
 --   HealthService     — allowsPvPFor(victim)
 --   BroadcastAudience — resolver registered here at initialize()
@@ -23,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local BroadcastAudience = require(ReplicatedStorage.Shared.GameMode.BroadcastAudience)
+local Combatant = require(ReplicatedStorage.Shared.GameMode.Combatant)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 
 -- Sibling ModuleScripts under the GameModeService Script. Required from here
@@ -240,6 +242,26 @@ function SessionRegistry.rosterOf(arenaId: string): { Player }?
 	return session and session:getPlayers()
 end
 
+-- `rosterOf` plus the session's bot opponent, if it has one: who a spawn
+-- pick should treat as a threat. Nil when no session exists for the arena.
+function SessionRegistry.combatantsOf(arenaId: string): { Player | Combatant.Combatant }?
+	local session = sessions[arenaId]
+	return session and session:getCombatants()
+end
+
+-- The session whose bot opponent is embodied by `character`, and that
+-- opponent. Nil for any other Model. The only way from a damaged Humanoid
+-- back to a non-Player combatant.
+function SessionRegistry.opponentForCharacter(character: Model): (Session?, Combatant.Combatant?)
+	for _, session in sessions do
+		local opponent = session:getOpponent()
+		if opponent and opponent.Character == character then
+			return session, opponent
+		end
+	end
+	return nil, nil
+end
+
 ----------------------------------------------------------------------
 -- Per-player answers
 ----------------------------------------------------------------------
@@ -369,7 +391,7 @@ function SessionRegistry.transferPlayer(player: Player, targetArenaId: string): 
 	-- After the roster move, so the spawn scoring sees the player as
 	-- belonging to the arena it is picking a pad in, and scores threats
 	-- from that arena's roster alone.
-	local spawnCFrame = SpawnManager.getBestSpawn(player, targetArenaId, target:getPlayers())
+	local spawnCFrame = SpawnManager.getBestSpawn(player, targetArenaId, target:getCombatants())
 
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")

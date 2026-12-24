@@ -3,8 +3,8 @@
 ----------------------------------------------------------------------
 -- ShieldVfxController
 ----------------------------------------------------------------------
--- Raises and drops the ShieldVfx bubble on every player character in
--- sight, driven purely by the `_shield` character attribute.
+-- Raises and drops the ShieldVfx bubble on every player character and
+-- tagged rig in sight, driven purely by the `_shield` attribute.
 --
 -- Attribute-driven rather than called from SkillEffects.shield because
 -- the *grant* and the *drain* live in different systems: SkillBuffs adds
@@ -14,14 +14,12 @@
 -- watching it gets appear/thin-out/pop for free. The binding itself is
 -- CharacterAttributeWatcher's — see its header.
 --
--- **Players only, no tagged rigs** (refactor chunk 10's open question).
--- The absorb pool is granted by selfTarget spells, so only a player can
--- hold one; and the two places that test a shot against the shell —
--- SkillDelivery on the server, CosmeticProjectile on the client — both
--- scan players alone. A bubble on a boss would be a bubble nothing
--- deflects against, which is worse than no bubble. If boss shields ever
--- land, all three change together: flip `includeTaggedRigs` here, widen
--- `Hittables`-based shell collection there.
+-- **Players and tagged rigs.** The pool is granted by selfTarget spells, so
+-- the only rig that can hold one is the duel bot, which casts them. The two
+-- places that test a shot against the shell must cover the same holders:
+-- SkillDelivery on the server scans `Hittables` (rigs included), and
+-- WorldVfxController's `shieldedRoots` scans players and the duel bot. A
+-- boss that gained a shield would have to be added to the latter.
 --
 -- This controller also owns the one gameplay number the drawing needs —
 -- the shell diameter. ShieldVfx no longer reads SkillBuffs itself, so the
@@ -53,7 +51,7 @@ end
 local watcher = CharacterAttributeWatcher.new({
 	label              = "ShieldVfxController",
 	attributes         = { SHIELD_ATTRIBUTE },
-	includeTaggedRigs  = false,
+	includeTaggedRigs  = true,
 	includeLocalPlayer = true,
 
 	handlers = {

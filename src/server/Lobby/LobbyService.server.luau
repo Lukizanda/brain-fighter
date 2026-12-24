@@ -17,8 +17,13 @@
 --   - `TargetArenaId` names one session   -> the boss arena.
 --   - `TargetMode` names a mode key       -> every session running it:
 --                                            the pool of duel pads.
--- Both go through the same queue. Pressing Join puts you in the portal's
--- queue and the queue is flushed at once and then once a second: a
+--
+-- A `TargetMode` whose mode config names an `arenaTemplate` is instanced:
+-- there is no queue and no scene pad. Join asks ArenaInstancer for an arena
+-- of the player's own, and the portal publishes `Instanced` for the button.
+--
+-- Both queued shapes go through the same queue. Pressing Join puts you in
+-- the portal's queue and the queue is flushed at once and then once a second: a
 -- session takes players when it has free seats (`RoundManager.freeSeats`)
 -- and the queue can bring it up to its minimum. So the boss arena takes
 -- anyone the moment it is not between rounds, and a duel pad takes two
@@ -31,6 +36,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local ArenaInstancer = require(ServerScriptService.Server.Arena.ArenaInstancer)
+local QueueRules = require(ServerScriptService.Server.Lobby.QueueRules)
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local GameModes = require(ReplicatedStorage.Shared.GameMode.Modes)
 local Lobby = require(ReplicatedStorage.Shared.Lobby)
@@ -99,28 +106,32 @@ local function syncQueuedFlag(player: Player)
 	end
 end
 
+local function stringAttribute(portal: BasePart, name: string): string
+	local value = portal:GetAttribute(name)
+	return if type(value) == "string" then value else ""
+end
+
 -- Drop players who left, or who are no longer in the lobby to wait in it.
+-- A return pad's user is in a round and stays (QueueRules).
 local function pruneQueue(portal: BasePart)
-	local queue = queueFor(portal)
-	for i = #queue, 1, -1 do
-		local player = queue[i]
+	QueueRules.prune(queueFor(portal), portal, function(player: Player): boolean?
 		local home = SessionRegistry.forPlayer(player)
-		local stillWaiting = player.Parent ~= nil
-			and home ~= nil
-			and not SessionRegistry.runsRounds(home:getMode())
-		if not stillWaiting then
-			table.remove(queue, i)
+		if player.Parent == nil or home == nil then
+			return nil
 		end
-	end
+		return SessionRegistry.runsRounds(home:getMode())
+	end)
 end
 
 ----------------------------------------------------------------------
 -- Destinations
 ----------------------------------------------------------------------
 
-local function stringAttribute(portal: BasePart, name: string): string
-	local value = portal:GetAttribute(name)
-	return if type(value) == "string" then value else ""
+-- The mode behind an instanced portal, or nil.
+local function instancedModeOf(portal: BasePart): any?
+	return QueueRules.instancedMode(portal, function(key: string): any
+		return (GameModes.find(key))
+	end)
 end
 
 -- The sessions a portal can send you to. Sorted fullest-first so a pad
@@ -232,9 +243,13 @@ local function publishCounts(portal: BasePart)
 		end
 	end
 
-	portal:SetAttribute(ATTR.Occupancy, occupancy)
-	portal:SetAttribute(ATTR.Capacity, if allCapped then capacity else 0)
-	portal:SetAttribute(ATTR.Waiting, #queueFor(portal))
+	QueueRules.publish(
+		portal,
+		instancedModeOf(portal) ~= nil,
+		occupancy,
+		if allCapped then capacity else nil,
+		#queueFor(portal)
+	)
 end
 
 local function livePortals(): { BasePart }
@@ -305,7 +320,38 @@ end
 -- Requests
 ----------------------------------------------------------------------
 
+local function joinInstanced(player: Player, portal: BasePart, mode: any)
+	local refusal = QueueRules.requestArena({
+		heldState = function(): string?
+			local held = ArenaInstancer.arenaOf(player)
+			return if held then ArenaInstancer.stateOf(held) else nil
+		end,
+		open = function(): string?
+			return (ArenaInstancer.open(mode, player))
+		end,
+		-- Asking for an arena ends any wait elsewhere.
+		leaveQueues = function()
+			for queuedAt in queues do
+				removeFromQueue(queuedAt, player)
+			end
+			syncQueuedFlag(player)
+		end,
+		enter = function(arenaId: string)
+			task.spawn(ArenaInstancer.enter, arenaId)
+		end,
+	})
+	if refusal then
+		refuse(player, portal, refusal)
+		portalRequestRemote:FireClient(player, portal, refusal)
+	end
+end
+
 local function onJoin(player: Player, portal: BasePart)
+	local instancedMode = instancedModeOf(portal)
+	if instancedMode then
+		joinInstanced(player, portal, instancedMode)
+		return
+	end
 	if positionInQueue(portal, player) then
 		return -- already waiting; pressing Join again is not a second place
 	end
@@ -375,7 +421,9 @@ end)
 task.spawn(function()
 	while true do
 		task.wait(Lobby.QUEUE_FLUSH_SEC)
+		QueueRules.dropDeadPortals(queues, syncQueuedFlag)
 		for portal in queues do
+			-- A flush can yield, so a portal may leave during this pass.
 			if portal:IsDescendantOf(workspace) then
 				flushPortal(portal)
 			end
@@ -396,6 +444,15 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	publishAll()
 end)
 
+-- A bad template is reported now rather than at the first request.
+for _, portal in livePortals() do
+	local mode = instancedModeOf(portal)
+	if mode then
+		ArenaInstancer.checkTemplate(mode)
+	end
+end
+
+ArenaInstancer.start()
 publishAll()
 
 log:info(string.format("ready — %d portal(s), range %d studs, queue flush every %ds",

@@ -21,6 +21,10 @@
 -- only on the session the kill happened in. Payload shapes are unchanged —
 -- `ScoreboardGui` and `KillFeedGui` are untouched.
 --
+-- A score key is a Player or a session's bot `Combatant` (a plain table).
+-- Only a Player is an Instance: remotes and the leaderstats mirror are
+-- guarded on `typeof(key) == "Instance"`.
+--
 -- Usage:
 --   ScoreTracker.initialize({ scoreUpdateRemote = ..., killFeedRemote = ..., playerDamagedEvent = ... })
 --   local tracker = ScoreTracker.new({}, "Default")
@@ -30,6 +34,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Combatant = require(ReplicatedStorage.Shared.GameMode.Combatant)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 
 local log = Logger.new("ScoreTracker")
@@ -38,7 +43,8 @@ local log = Logger.new("ScoreTracker")
 local ASSIST_TIME_WINDOW = 10
 
 export type PlayerScore = { kills: number, deaths: number, assists: number }
-export type Scores = { [Player]: PlayerScore }
+export type ScoreKey = Player | Combatant.Combatant
+export type Scores = { [any]: PlayerScore }
 
 type Refs = {
 	scoreUpdateRemote: RemoteEvent?,
@@ -133,7 +139,7 @@ end
 -- Everyone other than the killer who damaged this Humanoid inside the
 -- window and is still on the server. Clears the history: the kill is the
 -- end of it.
-local function takeAssistants(killer: Player?, targetHumanoid: Humanoid): { Player }
+local function takeAssistants(killer: any, targetHumanoid: Humanoid): { Player }
 	local assistants = {}
 	local entries = recentDamage[targetHumanoid]
 	if not entries then
@@ -233,6 +239,7 @@ export type ScoreTracker = typeof(setmetatable(
 	{} :: {
 		_label: string,
 		_scores: Scores,
+		_countsForLeaderstats: boolean,
 		_enabled: boolean,
 		_destroyed: boolean,
 	},
@@ -240,11 +247,13 @@ export type ScoreTracker = typeof(setmetatable(
 ))
 
 -- `roster` seeds the members; `label` is the owning session's arena id,
--- used only in logs.
-function ScoreTracker.new(roster: { Player }, label: string?): ScoreTracker
+-- used only in logs. `countsForLeaderstats = false` keeps this session's
+-- scores off the leaderstats mirror; absent means they are mirrored.
+function ScoreTracker.new(roster: { Player }, label: string?, countsForLeaderstats: boolean?): ScoreTracker
 	local self = setmetatable({
 		_label = label or "?",
 		_scores = {},
+		_countsForLeaderstats = countsForLeaderstats ~= false,
 		_enabled = true,
 		_destroyed = false,
 	}, ScoreTracker)
@@ -260,23 +269,29 @@ end
 -- Membership
 ----------------------------------------------------------------------
 
-function ScoreTracker:addPlayer(player: Player)
+function ScoreTracker:_mirror(key: any, score: PlayerScore)
+	if self._countsForLeaderstats and typeof(key) == "Instance" then
+		updateLeaderstats(key :: Player, score)
+	end
+end
+
+function ScoreTracker:addPlayer(player: ScoreKey)
 	if self._destroyed or self._scores[player] then
 		return
 	end
 	self._scores[player] = { kills = 0, deaths = 0, assists = 0 }
 end
 
-function ScoreTracker:removePlayer(player: Player)
+function ScoreTracker:removePlayer(player: ScoreKey)
 	self._scores[player] = nil
 end
 
-function ScoreTracker:hasPlayer(player: Player): boolean
+function ScoreTracker:hasPlayer(player: ScoreKey): boolean
 	return self._scores[player] ~= nil
 end
 
-function ScoreTracker:getMembers(): { Player }
-	local members: { Player } = {}
+function ScoreTracker:getMembers(): { ScoreKey }
+	local members: { ScoreKey } = {}
 	for player in self._scores do
 		table.insert(members, player)
 	end
@@ -287,7 +302,7 @@ end
 -- Reads
 ----------------------------------------------------------------------
 
-function ScoreTracker:getScore(player: Player): PlayerScore?
+function ScoreTracker:getScore(player: ScoreKey): PlayerScore?
 	return self._scores[player]
 end
 
@@ -295,8 +310,8 @@ function ScoreTracker:getAllScores(): Scores
 	return self._scores
 end
 
-function ScoreTracker:getWinner(): Player?
-	local bestPlayer: Player? = nil
+function ScoreTracker:getWinner(): ScoreKey?
+	local bestPlayer: ScoreKey? = nil
 	local bestKills = -1
 	for player, score in self._scores do
 		if score.kills > bestKills then
@@ -313,7 +328,7 @@ end
 
 function ScoreTracker:_fireMembers(remote: RemoteEvent, payload: any)
 	for player in self._scores do
-		if player.Parent then
+		if typeof(player) == "Instance" and player.Parent then
 			remote:FireClient(player, payload)
 		end
 	end
@@ -340,7 +355,7 @@ function ScoreTracker:_broadcastScores()
 	self:_fireMembers(scoreUpdateRemote, serialized)
 end
 
-function ScoreTracker:_broadcastKillFeed(killer: Player?, victim: Player, cause: string)
+function ScoreTracker:_broadcastKillFeed(killer: ScoreKey?, victim: ScoreKey, cause: string)
 	local killFeedRemote = refs.killFeedRemote
 	if not killFeedRemote then
 		return
@@ -363,7 +378,7 @@ end
 -- is not a member earns nothing here — they are in some other session's
 -- fight, and cross-session damage is PvP-gated anyway. Returns the
 -- assistants credited.
-function ScoreTracker:recordKill(killer: Player?, victim: Player, cause: string): { Player }
+function ScoreTracker:recordKill(killer: ScoreKey?, victim: ScoreKey, cause: string): { Player }
 	if not self._enabled then
 		return {}
 	end
@@ -371,7 +386,7 @@ function ScoreTracker:recordKill(killer: Player?, victim: Player, cause: string)
 	local victimScore = self._scores[victim]
 	if victimScore then
 		victimScore.deaths += 1
-		updateLeaderstats(victim, victimScore)
+		self:_mirror(victim, victimScore)
 	else
 		log:warn(string.format("[%s] Kill recorded for a non-member victim: %s", self._label, victim.Name))
 	end
@@ -379,7 +394,7 @@ function ScoreTracker:recordKill(killer: Player?, victim: Player, cause: string)
 	local killerScore = killer and self._scores[killer]
 	if killer and killerScore then
 		killerScore.kills += 1
-		updateLeaderstats(killer, killerScore)
+		self:_mirror(killer, killerScore)
 	end
 
 	local victimCharacter = victim.Character
@@ -391,7 +406,7 @@ function ScoreTracker:recordKill(killer: Player?, victim: Player, cause: string)
 		local assistantScore = self._scores[assistant]
 		if assistantScore then
 			assistantScore.assists += 1
-			updateLeaderstats(assistant, assistantScore)
+			self:_mirror(assistant, assistantScore)
 			table.insert(credited, assistant)
 		end
 	end
@@ -423,7 +438,7 @@ function ScoreTracker:reset()
 		score.kills = 0
 		score.deaths = 0
 		score.assists = 0
-		updateLeaderstats(player, score)
+		self:_mirror(player, score)
 
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")

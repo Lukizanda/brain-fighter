@@ -1,0 +1,145 @@
+--!strict
+
+----------------------------------------------------------------------
+-- BotDuelConstants
+----------------------------------------------------------------------
+-- Tunables of the duel bot (wiki/design/bot-duel.md): body, brain, senses
+-- and movement. Numbers of play that belong to a player of its skill are the
+-- persona's (PlaytestPersonas), not here.
+----------------------------------------------------------------------
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
+local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
+
+local BotDuelConstants = {}
+
+----------------------------------------------------------------------
+-- Body
+----------------------------------------------------------------------
+BotDuelConstants.MAX_HEALTH = HealthConstants.DEFAULT_MAX_HEALTH
+BotDuelConstants.WALK_SPEED = 16
+-- Invulnerability a replacement rig arrives with.
+BotDuelConstants.RESPAWN_PROTECTION_SEC = GameModeConstants.SPAWN_PROTECTION_DURATION
+-- Gap between the pad's top face and the rig's feet on spawn.
+BotDuelConstants.SPAWN_CLEARANCE_STUDS = 0.5
+
+-- Roblox's default R15 clips, the ones the Patroller uses.
+BotDuelConstants.IDLE_ANIMATION_ID = "rbxassetid://507766666"
+BotDuelConstants.WALK_ANIMATION_ID = "rbxassetid://507777826"
+-- Horizontal speed above which the walk clip replaces the idle one.
+BotDuelConstants.WALK_ANIMATION_MIN_SPEED = 0.5
+BotDuelConstants.ANIMATION_FADE_SEC = 0.2
+
+----------------------------------------------------------------------
+-- Look (placeholder robot: steel body, glowing visor and antenna)
+----------------------------------------------------------------------
+BotDuelConstants.BODY_COLOR = Color3.fromRGB(150, 160, 175)
+BotDuelConstants.LIMB_COLOR = Color3.fromRGB(95, 105, 125)
+BotDuelConstants.GLOW_COLOR = Color3.fromRGB(60, 230, 255)
+-- What the glowing parts turn to when the bot is destroyed.
+BotDuelConstants.POWERED_DOWN_COLOR = Color3.fromRGB(35, 35, 40)
+-- Visor size as a fraction of the head's width and height, and its depth.
+BotDuelConstants.VISOR_WIDTH_SCALE = 0.85
+BotDuelConstants.VISOR_HEIGHT_SCALE = 0.25
+BotDuelConstants.VISOR_DEPTH_STUDS = 0.2
+BotDuelConstants.ANTENNA_STEM_SIZE = Vector3.new(0.12, 0.6, 0.12)
+BotDuelConstants.ANTENNA_BULB_DIAMETER_STUDS = 0.35
+
+----------------------------------------------------------------------
+-- Cleanup
+----------------------------------------------------------------------
+-- How often the service checks for a duel that ended without an event
+-- (session disabled or destroyed, roster emptied) or a rig that vanished.
+BotDuelConstants.WATCHDOG_INTERVAL_SEC = 1
+-- A failing rig build is retried every watchdog tick; this spaces its log.
+BotDuelConstants.BUILD_WARN_INTERVAL_SEC = 30
+
+----------------------------------------------------------------------
+-- Handicap and persona
+----------------------------------------------------------------------
+-- The declared handicap: what every hit on the bot is multiplied by.
+-- A tuning value (wiki/design/bot-duel.md § Stages row 8).
+BotDuelConstants.DAMAGE_TAKEN_MULTIPLIER = 1.5
+-- Longer than any duel: the window carrying the handicap never expires.
+BotDuelConstants.HANDICAP_WINDOW_SEC = 1e9
+-- The one bot's PlaytestPersonas row, and the Studio-only workspace
+-- attribute that swaps it for a balance run.
+BotDuelConstants.PERSONA_NAME = "Average"
+BotDuelConstants.PERSONA_ATTRIBUTE = "BotDuelPersona"
+
+----------------------------------------------------------------------
+-- Brain
+----------------------------------------------------------------------
+BotDuelConstants.BRAIN_TICK_SEC = 0.1
+-- Word lengths tried per search (BotVocabulary.plan).
+BotDuelConstants.PLAN_LENGTH_TRIES = 3
+-- Wait before searching again when nothing in sight spells a word.
+BotDuelConstants.REPLAN_SEC = 2
+-- Ticks a wanted block may stay out of sight before the word is dropped.
+BotDuelConstants.MAX_BLIND_TRIES = 20
+BotDuelConstants.MEMORIZE_SEC = 0.6
+-- How long it holds affordable mana for a shot it may not take yet.
+BotDuelConstants.DECIDE_WAIT_SEC = 5
+BotDuelConstants.CAST_GAP_SEC = 1
+-- The windup shown for a spell with no hold of its own (tier 1).
+BotDuelConstants.TAP_WINDUP_SEC = 0.8
+
+----------------------------------------------------------------------
+-- Fairness
+----------------------------------------------------------------------
+BotDuelConstants.RESPAWN_MERCY_SEC = 3
+BotDuelConstants.FREEZE_INTERVAL_SEC = 12
+-- The pair it never chains.
+BotDuelConstants.COMBO_OPENER = "Stasis"
+BotDuelConstants.COMBO_FINISHER = "Inferno"
+BotDuelConstants.COMBO_LOCK_SEC = 12
+
+----------------------------------------------------------------------
+-- Senses (offsets are from the arena Model's pivot; +X is the bot's side)
+----------------------------------------------------------------------
+-- The human's two home letter zones, which the bot never takes from.
+BotDuelConstants.HUMAN_HOME_ZONES = { Vector3.new(-36, 0, 31), Vector3.new(-36, 0, -31) }
+BotDuelConstants.HUMAN_HOME_HALF_SIZE = Vector3.new(7, 0, 12)
+
+----------------------------------------------------------------------
+-- Movement
+----------------------------------------------------------------------
+BotDuelConstants.GOAL_INTERVAL_SEC = 0.25
+-- Humanoid:MoveTo gives up after 8 s.
+BotDuelConstants.MOVE_REISSUE_SEC = 6
+BotDuelConstants.GOAL_CHANGE_STUDS = 1
+BotDuelConstants.GOAL_REACHED_STUDS = 3
+-- How far ahead each goal is set.
+BotDuelConstants.GOAL_STEP_STUDS = 8
+BotDuelConstants.BAND_MIN_STUDS = 35
+BotDuelConstants.BAND_MAX_STUDS = 60
+-- Share of the strafe kept while closing or opening the distance.
+BotDuelConstants.BAND_STRAFE_SHARE = 0.5
+BotDuelConstants.STRAFE_FLIP_MIN_SEC = 1
+BotDuelConstants.STRAFE_FLIP_MAX_SEC = 3
+BotDuelConstants.GOAL_MIN_X = -20
+BotDuelConstants.GOAL_MAX_X = 62
+BotDuelConstants.GOAL_MAX_Z = 42
+BotDuelConstants.BODY_RADIUS_STUDS = 2.5
+BotDuelConstants.STUCK_WINDOW_SEC = 1
+BotDuelConstants.STUCK_PROGRESS_STUDS = 2
+-- A waypoint closer than this is underfoot, not a way round.
+BotDuelConstants.WAYPOINT_MIN_STUDS = 8
+-- A detour to a waypoint is given up after this long.
+BotDuelConstants.DETOUR_MAX_SEC = 3
+BotDuelConstants.WAYPOINTS = (function()
+	local points: { Vector3 } = {}
+	for _, x in { -24, 0, 24 } do
+		for _, z in { -32, 0, 32 } do
+			table.insert(points, Vector3.new(x, 0, z))
+		end
+	end
+	for _, z in { 0, 32, -32 } do
+		table.insert(points, Vector3.new(50, 0, z))
+	end
+	return points
+end)()
+
+return BotDuelConstants

@@ -35,6 +35,9 @@ Lobby.Attributes = {
 	Occupancy = "Occupancy",
 	Capacity = "Capacity",
 	Waiting = "Waiting",
+	-- Published by LobbyService on a portal that gives each player an arena of
+	-- their own (no queue); read by the panel's button.
+	Instanced = "Instanced",
 	-- Optional per-portal override for the floating sign's height, in
 	-- studs above the pad centre. Authored on portals whose geometry is
 	-- taller than the default clears -- the lobby arches, whose lintels
@@ -69,6 +72,20 @@ Lobby.QUEUE_FLUSH_SEC = 1
 -- not carry a `SignHeight` of its own. Tuned for a bare pad ringed by
 -- waist-to-shoulder geometry, which is what the return pads are.
 Lobby.SIGN_HEIGHT_STUDS = 16
+
+-- Why an instanced portal did not start an arena. LobbyService sends the key
+-- back on PortalRequest; the panel shows the text for REFUSAL_SHOW_SEC.
+Lobby.Refusal = {
+	Preparing = "Preparing",
+	StillClosing = "StillClosing",
+	Unavailable = "Unavailable",
+}
+Lobby.RefusalText = {
+	[Lobby.Refusal.Preparing] = "Preparing your arena...",
+	[Lobby.Refusal.StillClosing] = "Last arena still closing. Try again.",
+	[Lobby.Refusal.Unavailable] = "No arena available. Try again.",
+}
+Lobby.REFUSAL_SHOW_SEC = 3
 
 export type Action = "join" | "cancel"
 

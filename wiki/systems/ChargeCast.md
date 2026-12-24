@@ -1,7 +1,7 @@
 ---
 type: system
 description: Phase 5.8 — hold-to-charge tier selection. Press a colour panel and the charge climbs through the tiers you can afford; release fires what you reached. Mana is reserved, never drained, until release, so cancelling is free. The panels are circles that fill from the centre with concentric tier rings, and a character orb makes the windup a PvP tell.
-updated: 2026-11-14
+updated: 2026-12-24
 ---
 
 # ChargeCast
@@ -58,9 +58,10 @@ This does **not** pop the block behind the HUD. [[systems/BlockShoot]]'s `BlockT
 | `src/client/UI/SpellMenuGui.client.luau` | the local orb, the `ChargeState` relay, the fired flash / fizzle sound; forwards `castRequested` to `SpellCastController` |
 | `src/client/SpellCastController/init.client.luau` | target resolution at release, `CastAction.castSpecific`, the `SpellCastServer` relay (via the `RequestCast` BindableFunction) |
 | `src/shared/Vfx/StatusVisuals/ChargeOrbVfx.luau` | the orb + mote layers ([[systems/VisualEffects]]) |
-| `src/client/Vfx/ChargeOrbController.client.luau` | draws *other* players' orbs from the replicated attributes |
+| `src/client/Vfx/ChargeOrbController.client.luau` | draws *other* players' and tagged rigs' orbs from the replicated attributes |
 | `src/shared/SpellCast/Remotes/ChargeState.model.json` | C→S `(phase, color, tier)` |
-| `src/server/SpellCast/ChargeStateService.server.luau` | validates and writes the two character attributes |
+| `src/server/SpellCast/ChargeStateService.server.luau` | validates a client's charge payload |
+| `src/server/SpellCast/ChargeState.luau` | the writer of the two attributes, on any Model: `set`, `finish` (2026-12-24) |
 | `src/shared/Skills/SkillConstants.luau` | `CHARGE_COLOR_ATTR` / `CHARGE_TIER_ATTR` |
 
 ## Builder signals
@@ -144,9 +145,11 @@ client (charging) ──ChargeState remote──► ChargeStateService ──Set
 
 **Wire cost:** discrete events only. One write on start, one per tier crossing, one on end — at most ~6 attribute writes per charge, never per frame.
 
-**Attribute write order on `end` is load-bearing.** `ChargeStateService` writes the final tier *first*, then clears the colour. `ChargeOrbController` reads the tier on the frame the colour clears to choose between the release flash (tier > 0, the spell went out) and a quiet collapse (tier 0, a cancel). Clearing the colour first would make every cast look like a cancel. A residual `_chargeTier` number stays on the character after a charge ends; it is meaningless while `_chargeColor` is nil and the next `start` overwrites it.
+**Attribute write order on `end` is load-bearing.** `ChargeState.finish` writes the final tier *first*, then clears the colour. `ChargeOrbController` reads the tier on the frame the colour clears to choose between the release flash (tier > 0, the spell went out) and a quiet collapse (tier 0, a cancel). Clearing the colour first would make every cast look like a cancel. A residual `_chargeTier` number stays on the character after a charge ends; it is meaningless while `_chargeColor` is nil and the next `start` overwrites it.
 
-`ChargeOrbController` watches **player characters only** since refactor chunk 10 (2026-09-11). It used to bind every `SkillConstants.DAMAGEABLE_TAGS` rig on the theory that a boss windup could reuse this lane; the boss windup now has its own (`SkillVisuals.spawnTelegraph`, a `telegraph` payload on `WorldVfxEvent`), and nothing writes the charge attributes on a rig, so the extra connections could never light up.
+`ChargeOrbController` watches other players **and tagged rigs** since 2026-12-24, because the duel bot charges through the same attributes ([[systems/BotDuel]]). From refactor chunk 10 until then it watched players only, when nothing wrote them on a rig. The boss windup still uses its own lane (`SkillVisuals.spawnTelegraph`, a `telegraph` payload on `WorldVfxEvent`).
+
+**Out of sight (2026-12-24).** While an instant spell charges with no visible target, the orb dims and its label reads "Blocked"; a refused release breaks the orb ([[systems/LineOfSight]]).
 
 ## The name label
 

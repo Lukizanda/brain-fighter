@@ -14,7 +14,8 @@ Shared library and server handler for the letter-block consume pipeline. The inp
 - `src/shared/BlockShoot/BlockTapConfig.luau` — `COOLDOWN` (0.25 s), read on both VMs.
 - `src/shared/BlockShoot/Remotes/ConsumeBlock.model.json` — RemoteEvent for client→server block destruction.
 - `src/client/BlockTapController.client.luau` — client input: always mounted, no Tool required.
-- `src/server/BlockShoot/BlockShootService.server.luau` — server handler: validates the payload, destroys the block (triggers BlockSpawner auto-refill).
+- `src/server/BlockShoot/BlockConsume.luau` — the one way a block is popped (2026-12-24): rate, block, arena and range checks, destroy (triggers BlockSpawner auto-refill), ledger credit, pop cues, `BlockConsumed`. Returns a reason instead of replying.
+- `src/server/BlockShoot/BlockShootService.server.luau` — the `ConsumeBlock` handler: calls `BlockConsume` and replies and logs on a refusal.
 - `src/server/BlockShoot/BlockShootConstants.luau` — trust thresholds, each derived from a client-side number rather than picked.
 - `src/server/BlockShoot/BlockShootValidation.luau` — `checkBlock` / `checkArena` / `checkRange` predicates, split out so the Hardening suite can drive them without a live remote fire.
 - `src/server/Utility/RateLimiter.luau` — shared per-key token bucket (also used by [[systems/SpellCastService]]).
@@ -25,6 +26,8 @@ Shared library and server handler for the letter-block consume pipeline. The inp
 ## Flow
 
 Steps 1–3 live in `BlockTapController`; 4–8 are this module.
+
+The duel bot ([[systems/BotDuel]]) calls `BlockConsume.consume` directly with its negative combatant id as the actor, so it obeys the same checks. Its pop excludes nobody from the burst, streams into its rig and does not fire `BlockConsumed`, whose listeners take a `Player`. The rate limit is keyed by actor id.
 
 1. Player clicks or taps (`UserInputService.InputBegan`, `MouseButton1` or `Touch`). **Input over GUI is dropped via `gameProcessedEvent`** — see below.
 2. A living-character check.
@@ -221,7 +224,7 @@ These are instance-level checks. They bound *what* a client may destroy and *how
 
 `src/server/BlockShoot/Events/BlockConsumed` (BindableEvent) fires
 `(player, letter, color, arenaId, wasSpore)` at the end of the accept branch in
-`BlockShootService` — after the ledger credit and the pop broadcast, so a
+`BlockConsume`, for a player's pop only, — after the ledger credit and the pop broadcast, so a
 listener can never hear about a consume the server refused. First
 consumer: [[systems/Analytics]] (the `first_pop` funnel step and the
 per-session pop count). The domain's first server-side signal; the same

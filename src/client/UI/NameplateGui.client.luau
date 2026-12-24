@@ -5,7 +5,7 @@
 ----------------------------------------------------------------------
 -- Puts a nameplate — name, health bar, damage numbers — over every
 -- combatant the local player can look at: every *other* player, and
--- every rig tagged `TrainingDummy`.
+-- every rig tagged `TrainingDummy` or `DuelBot` (the bot duel's opponent).
 --
 -- Both go through the same builder on purpose. The hub dummy is the only
 -- safe place to learn what an attack spell is worth, so it has to teach
@@ -43,6 +43,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BotDuelTags = require(ReplicatedStorage.Shared.BotDuel.BotDuelTags)
 local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local NameplateBuilder = require(ReplicatedStorage.Shared.Hud.NameplateBuilder)
@@ -56,7 +57,9 @@ local localPlayer = Players.LocalPlayer
 local PART_WAIT_SEC = 10
 -- Player-facing name for a non-player rig. Without one the plate would
 -- read "TargetDummy", which is an instance name, not a label.
-local LABEL_ATTRIBUTE = "NameplateLabel"
+local LABEL_ATTRIBUTE = BotDuelTags.NAMEPLATE_LABEL_ATTRIBUTE
+-- Every tag that marks a non-player rig as one to put a plate over.
+local RIG_TAGS = { HealthConstants.TRAINING_DUMMY_TAG, BotDuelTags.RIG_TAG }
 
 type Entry = {
 	plate: NameplateBuilder.Nameplate,
@@ -167,13 +170,12 @@ end
 Players.PlayerAdded:Connect(watchPlayer)
 
 ----------------------------------------------------------------------
--- Training dummies
+-- Non-player rigs: training dummies and the duel bot
 ----------------------------------------------------------------------
 
-local function onDummyTagged(instance: Instance)
+local function onRigTagged(instance: Instance)
 	if not instance:IsA("Model") then
-		log:warn(string.format("%s tag on non-Model: %s (%s)",
-			HealthConstants.TRAINING_DUMMY_TAG, instance.Name, instance.ClassName))
+		log:warn(string.format("Nameplate tag on non-Model: %s (%s)", instance.Name, instance.ClassName))
 		return
 	end
 	local label = instance:GetAttribute(LABEL_ATTRIBUTE)
@@ -182,17 +184,19 @@ local function onDummyTagged(instance: Instance)
 	task.spawn(attach, instance, name)
 end
 
-local function onDummyUntagged(instance: Instance)
+local function onRigUntagged(instance: Instance)
 	if instance:IsA("Model") then
 		detach(instance)
 	end
 end
 
-CollectionService:GetInstanceAddedSignal(HealthConstants.TRAINING_DUMMY_TAG):Connect(onDummyTagged)
-CollectionService:GetInstanceRemovedSignal(HealthConstants.TRAINING_DUMMY_TAG):Connect(onDummyUntagged)
+for _, tag in RIG_TAGS do
+	CollectionService:GetInstanceAddedSignal(tag):Connect(onRigTagged)
+	CollectionService:GetInstanceRemovedSignal(tag):Connect(onRigUntagged)
 
-for _, instance in CollectionService:GetTagged(HealthConstants.TRAINING_DUMMY_TAG) do
-	onDummyTagged(instance)
+	for _, instance in CollectionService:GetTagged(tag) do
+		onRigTagged(instance)
+	end
 end
 
 log:info("Initialized")

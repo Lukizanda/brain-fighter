@@ -4,7 +4,10 @@
 -- BlockSpawnerService
 ----------------------------------------------------------------------
 -- Reads the authored spawn volumes out of the workspace and starts one
--- BlockSpawner pool per arena.
+-- BlockSpawner pool per arena. Arenas that open at runtime
+-- (ArenaInstancer) get their pool from ArenaLifecycle and lose it when they
+-- close; the boot scan reads only the Workspace. BlockVolumes does the
+-- reading for both.
 --
 -- Tag any Part in Workspace with "BlockSpawnVolume" to define a spawn
 -- region, and give it an "ArenaId" attribute to say which arena it belongs
@@ -35,89 +38,25 @@
 --   KitGate (string)  re-roll the kit when a BreakableWall whose GateId is
 --                     this string re-seals
 -- WordKitWatcher (a sibling module) is what notices re-seals and new rounds
--- and asks the pools to re-roll; it only starts when some pool has a kit.
+-- and asks the pools to re-roll; it only starts when some pool has a kit at
+-- boot, so an arena template should hold no kits (and no fossil walls).
 ----------------------------------------------------------------------
 
-local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local GameConfig = require(ReplicatedStorage.Shared.Core.GameConfig)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local BlockSpawner = require(ReplicatedStorage.Shared.BlockSpawner)
 local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
+local ArenaLifecycle = require(ServerScriptService.Server.Arena.ArenaLifecycle)
 local BlockPoolRegistry = require(script.Parent.BlockPoolRegistry)
+local BlockVolumes = require(script.Parent.BlockVolumes)
 local FossilWatcher = require(script.Parent.FossilWatcher)
 local WordKitWatcher = require(script.Parent.WordKitWatcher)
 
 local log = Logger.new("BlockSpawnerService")
-
-local SPAWN_VOLUME_TAG = "BlockSpawnVolume"
-
--- Boxes grouped by the arena that owns them, keyed by arena id.
-type ArenaBoxes = { [string]: { BlockSpawner.BoxDef } }
-
--- Reads one optional attribute, requiring it to be `expected` type. A wrong
--- type is a mistake in the authored part, so it warns naming the part and
--- is ignored rather than being coerced into something surprising.
-local function readAttribute(part: BasePart, attribute: string, expected: string): any?
-	local value = part:GetAttribute(attribute)
-	if value == nil then
-		return nil
-	end
-	if typeof(value) ~= expected then
-		log:warn(string.format(
-			"%s: attribute %s must be a %s, got %s — ignoring it",
-			part:GetFullName(), attribute, expected, typeof(value)
-		))
-		return nil
-	end
-	return value
-end
-
-local function collectVolumesByArena(): ArenaBoxes
-	local byArena: ArenaBoxes = {}
-
-	for _, inst in ipairs(CollectionService:GetTagged(SPAWN_VOLUME_TAG)) do
-		if inst:IsA("BasePart") then
-			local part = inst :: BasePart
-			local arenaId = Arena.idOf(part)
-			local pos = part.Position
-			local half = part.Size * 0.5
-
-			log:info(string.format(
-				"[%s] BlockSpawnVolume at (%.1f, %.1f, %.1f), size (%.1f, %.1f, %.1f)",
-				arenaId, pos.X, pos.Y, pos.Z,
-				part.Size.X, part.Size.Y, part.Size.Z
-			))
-
-			local boxes = byArena[arenaId]
-			if not boxes then
-				boxes = {}
-				byArena[arenaId] = boxes
-			end
-			table.insert(boxes, {
-					boxMin = pos - half,
-					boxMax = pos + half,
-					letterTable = readAttribute(part, BlockSpawner.LETTER_TABLE_ATTRIBUTE, "string"),
-					colorOnly = readAttribute(part, BlockSpawner.COLOR_ONLY_ATTRIBUTE, "string"),
-					quota = readAttribute(part, BlockSpawner.BLOCK_QUOTA_ATTRIBUTE, "number"),
-					wordKit = readAttribute(part, BlockSpawner.WORD_KIT_ATTRIBUTE, "number"),
-					kitGate = readAttribute(part, BlockSpawner.KIT_GATE_ATTRIBUTE, "string"),
-					kitOpensGate = readAttribute(part, BlockSpawner.KIT_OPENS_GATE_ATTRIBUTE, "boolean"),
-					popReach = readAttribute(part, BlockSpawner.POP_REACH_ATTRIBUTE, "number"),
-					-- A kit is laid out along the part's own X axis, the one
-					-- case where rotation counts; ordinary boxes stay the
-					-- axis-aligned min/max above.
-					cframe = part.CFrame,
-					size = part.Size,
-					label = part:GetFullName(),
-				})
-		end
-	end
-
-	return byArena
-end
 
 -- Derived from the prefab's real geometry rather than configured in
 -- studs, so it can never fall out of step with GameConfig.BLOCK_SCALE
@@ -131,30 +70,18 @@ local function resolveMinSpacing(): number
 	return minSpacing
 end
 
-local function hideVolumeParts()
-	for _, inst in ipairs(CollectionService:GetTagged(SPAWN_VOLUME_TAG)) do
-		if inst:IsA("BasePart") then
-			local part = inst :: BasePart
-			part.Transparency = 1
-			part.CanQuery = false
-		end
-	end
-end
-
 ----------------------------------------------------------------------
--- Boot
+-- Pools
 ----------------------------------------------------------------------
-
-hideVolumeParts()
 
 local minSpacing = resolveMinSpacing()
-local byArena = collectVolumesByArena()
 
--- Pools by arena id. Held so a later stage can disable or destroy one
--- arena's blocks without touching another's; nothing tears them down yet.
+-- Pools by arena id. The watchers below hold this table by reference.
 local pools: { [string]: BlockSpawner.BlockSpawner } = {}
 
-for arenaId, boxes in byArena do
+-- Builds, starts and registers one arena's pool. nil `boxes` is BlockSpawner's
+-- own fallback box.
+local function openPool(arenaId: string, boxes: { BlockSpawner.BoxDef }?)
 	local pool = BlockSpawner.new({
 		arenaId = arenaId,
 		boxes = boxes,
@@ -162,25 +89,65 @@ for arenaId, boxes in byArena do
 		minSpacing = minSpacing,
 		respawnDelay = GameConfig.BLOCK_RESPAWN_DELAY,
 	})
-	pool:start()
+	-- Recorded before it starts: a start() that fails partway has already
+	-- spawned blocks and connected, and closing the arena must still find it.
 	pools[arenaId] = pool
 	BlockPoolRegistry.register(arenaId, pool)
+	pool:start()
+end
+
+----------------------------------------------------------------------
+-- Arenas opened at runtime
+----------------------------------------------------------------------
+
+ArenaLifecycle.onOpened(function(arenaId: string, model: Model)
+	local volumes = BlockVolumes.within(model)
+	BlockVolumes.hide(volumes)
+	for volumeArenaId, boxes in BlockVolumes.byArena(volumes) do
+		if volumeArenaId ~= arenaId then
+			log:warn(string.format("[%s] %d volume(s) carry ArenaId %s - no pool for them",
+				arenaId, #boxes, volumeArenaId))
+		elseif pools[arenaId] then
+			log:warn(string.format("[%s] already has a block pool", arenaId))
+		else
+			openPool(arenaId, boxes)
+		end
+	end
+end)
+
+ArenaLifecycle.onClosing(function(arenaId: string)
+	local pool = pools[arenaId]
+	if pool == nil then
+		return
+	end
+	pools[arenaId] = nil
+	BlockPoolRegistry.unregister(arenaId, pool)
+	pool:destroy()
+end)
+
+----------------------------------------------------------------------
+-- Boot
+----------------------------------------------------------------------
+
+-- What the boot builds pools from. Registered so a test can run the very
+-- function used here.
+local function scanBootVolumes(): BlockVolumes.ArenaBoxes
+	return BlockVolumes.byArena(BlockVolumes.inWorkspace())
+end
+BlockPoolRegistry.setBootScan(scanBootVolumes)
+
+BlockVolumes.hide(BlockVolumes.inWorkspace())
+
+for arenaId, boxes in scanBootVolumes() do
+	openPool(arenaId, boxes)
 end
 
 if next(pools) == nil then
 	-- No tagged volumes at all. One default pool on BlockSpawner's own
 	-- fallback box keeps a bare test place populated rather than silently
 	-- empty, which is what the singleton did too.
-	log:warn(string.format("No parts tagged '%s' found — using default spawn box", SPAWN_VOLUME_TAG))
-	local pool = BlockSpawner.new({
-		arenaId = Arena.DEFAULT_ID,
-		density = GameConfig.BLOCK_SPAWN_DENSITY,
-		minSpacing = minSpacing,
-		respawnDelay = GameConfig.BLOCK_RESPAWN_DELAY,
-	})
-	pool:start()
-	pools[Arena.DEFAULT_ID] = pool
-	BlockPoolRegistry.register(Arena.DEFAULT_ID, pool)
+	log:warn(string.format("No parts tagged '%s' found — using default spawn box", BlockVolumes.TAG))
+	openPool(Arena.DEFAULT_ID, nil)
 end
 
 -- Word kits are replaced whole when their gate re-seals or a round starts;

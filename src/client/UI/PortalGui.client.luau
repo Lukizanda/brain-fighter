@@ -145,6 +145,22 @@ local nearestPortal: BasePart? = nil
 -- proximity poll re-shows the panel a tenth of a second after dismissal
 -- and the button reads as broken.
 local dismissedPortal: BasePart? = nil
+-- The instanced portal whose Start was last pressed. `Queued` alone does not
+-- say the arena is being prepared: the player may be in a duel queue.
+local startedPortal: BasePart? = nil
+-- The server's last refusal, shown in place of the counts until it expires.
+local refusal: { portal: BasePart, text: string, expiresAt: number }? = nil
+
+local function statusFor(portal: BasePart): string
+	if refusal and refusal.portal == portal and os.clock() < refusal.expiresAt then
+		return refusal.text
+	end
+	return countsTextFor(portal)
+end
+
+local function isInstanced(portal: BasePart): boolean
+	return portal:GetAttribute(ATTR.Instanced) == true
+end
 
 local function isQueuedHere(): boolean
 	-- The client cannot see the queue table, only its own state. That is
@@ -163,9 +179,12 @@ local function refreshPanel()
 	targetArenaId = type(targetArenaId) == "string" and targetArenaId or ""
 
 	panel:setTitle(labelOf(portal))
-	panel:setStatus(countsTextFor(portal))
+	panel:setStatus(statusFor(portal))
 
-	if targetArenaId == "" then
+	if isInstanced(portal) then
+		local preparing = startedPortal == portal and isQueuedHere()
+		panel:setPrimaryText(preparing and "Preparing..." or "Start")
+	elseif targetArenaId == "" then
 		panel:setPrimaryText(isQueuedHere() and "Leave queue" or "Join queue")
 	elseif targetArenaId == Arena.LOBBY_ID then
 		panel:setPrimaryText("Return to lobby")
@@ -224,11 +243,12 @@ local function updateProximity()
 	end
 
 	if best ~= nearestPortal then
+		startedPortal = nil
 		nearestPortal = best
 		refreshPanel()
 	elseif best then
 		-- Same portal, but its counts may have moved.
-		panel:setStatus(countsTextFor(best))
+		panel:setStatus(statusFor(best))
 	end
 end
 
@@ -238,7 +258,25 @@ panel.confirmed:Connect(function()
 		return
 	end
 	local action = isQueuedHere() and "cancel" or "join"
+	if isInstanced(portal) then
+		-- There is no queue to leave; the server refuses a second request.
+		startedPortal = portal
+		action = "join"
+	end
 	portalRequestRemote:FireServer(portal, action)
+end)
+
+portalRequestRemote.OnClientEvent:Connect(function(portal: any, key: any)
+	local text = Lobby.RefusalText[key]
+	if typeof(portal) ~= "Instance" or not portal:IsA("BasePart") or not text then
+		return
+	end
+	refusal = { portal = portal, text = text, expiresAt = os.clock() + Lobby.REFUSAL_SHOW_SEC }
+	-- Nothing is being prepared for this press, so the button must not say so.
+	if key ~= Lobby.Refusal.Preparing then
+		startedPortal = nil
+	end
+	refreshPanel()
 end)
 
 panel.cancelled:Connect(function()

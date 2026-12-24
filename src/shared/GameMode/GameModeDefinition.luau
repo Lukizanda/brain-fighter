@@ -22,6 +22,9 @@
 ----------------------------------------------------------------------
 
 export type PlayerScore = { kills: number, deaths: number, assists: number }
+-- Keyed by Player. In a mode with `botOpponent`, one key is the session's
+-- `Combatant` instead: guard anything that needs an Instance with
+-- `typeof(key) == "Instance"`, and ask `Combatant.isBot(key)` for which it is.
 export type Scores = { [Player]: PlayerScore }
 
 export type ModeConfig = {
@@ -69,6 +72,21 @@ export type ModeConfig = {
 	-- reports free seats only while WaitingForPlayers, so nobody lands in
 	-- a duel in progress (Phase 6 stage 6).
 	maxPlayers: number?,
+
+	-- Whether each session running this mode has a scored bot opponent
+	-- (`Combatant`). The bot has a score row but is never on the roster, so
+	-- it does not count towards `minPlayers` / `maxPlayers`. Absent means
+	-- false.
+	botOpponent: boolean?,
+
+	-- Whether this mode's kills, deaths and assists reach the leaderstats
+	-- mirror. Absent means true.
+	countsForLeaderstats: boolean?,
+
+	-- Name of a template under ServerStorage.ArenaTemplates; when set,
+	-- sessions of this mode are created on demand by ArenaInstancer instead
+	-- of from a scene slot.
+	arenaTemplate: string?,
 }
 
 export type GameModeDefinition = {

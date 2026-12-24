@@ -48,7 +48,7 @@ local SpellRegistry = require(Shared.SpellRegistry)
 
 local clientRoot = script.Parent.Parent
 local BotConstants = require(script.Parent.BotConstants)
-local BotVocabulary = require(script.Parent.BotVocabulary)
+local BotVocabulary = require(Shared.Playtest.BotVocabulary)
 local EconomyReport = require(clientRoot.EconomyReport)
 local PlayerSession = require(clientRoot.PlayerSession)
 
@@ -452,7 +452,13 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 	end
 
 	local function planWord(char: Model, root: BasePart, arenaId: string, now: number)
-		local plan = BotVocabulary.plan(persona, visibleBlocks(char, root, arenaId), readMana(), rng)
+		local plan = BotVocabulary.plan(
+			persona,
+			visibleBlocks(char, root, arenaId),
+			readMana(),
+			rng,
+			BotConstants.PLAN_LENGTH_TRIES
+		)
 		if not plan then
 			log:infoThrottled("no_plan", C.REPLAN_SEC, "no word spellable from what is in sight")
 			setMode("think", now + C.REPLAN_SEC)

@@ -33,6 +33,17 @@ local GameModeConstants = {
 	SECONDS_PER_MINUTE = 60,
 
 	----------------------------------------------------------------------
+	-- Bot duel (Modes/PvPBotDuel)
+	----------------------------------------------------------------------
+	-- One human seat; the other side is the session's bot opponent.
+	BOT_DUEL_PLAYERS = 1,
+	-- The first bot's UserId; each later `Combatant` counts down from it.
+	-- Large and negative so it cannot collide with a real UserId or with
+	-- Studio's test players (-1, -2, ...).
+	BOT_OPPONENT_FIRST_USER_ID = -1000001,
+	BOT_OPPONENT_NAME = "Scribble [BOT]",
+
+	----------------------------------------------------------------------
 	-- Respawn
 	----------------------------------------------------------------------
 	-- Player auto-respawn delay (Step 5 tuning: was 5; 3-4s is arena-feel, 5

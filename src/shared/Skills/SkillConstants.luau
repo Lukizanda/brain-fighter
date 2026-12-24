@@ -167,7 +167,27 @@ local DEFAULT_AOE_COMPLETE_SEC = 1.0
 local DEFAULT_FREEZE_DURATION_SEC = 1.0
 local DEFAULT_KNOCKUP_FORCE = 50
 
+----------------------------------------------------------------------
+-- Line of sight (LineOfSight)
+----------------------------------------------------------------------
+
+-- The refusal reason of an instant spell cast at a target out of sight,
+-- carried from the server to the casting client.
+local SIGHT_REFUSAL_REASON = "no_line_of_sight"
+-- Ray origin above the root for a caster rig with no Head.
+local SIGHT_EYE_OFFSET_STUDS = 1.5
+-- How far out from the centre of the target's body the outer sample points
+-- sit, as a share of its half size. Below 1 so a ray aims at body, not air.
+local SIGHT_BODY_INSET = 0.8
+-- Characters, letter blocks and invisible parts one ray may pass before it
+-- counts as blocked.
+local SIGHT_MAX_PASS_THROUGH = 32
+
 return {
+	SIGHT_REFUSAL_REASON   = SIGHT_REFUSAL_REASON,
+	SIGHT_EYE_OFFSET_STUDS = SIGHT_EYE_OFFSET_STUDS,
+	SIGHT_BODY_INSET       = SIGHT_BODY_INSET,
+	SIGHT_MAX_PASS_THROUGH = SIGHT_MAX_PASS_THROUGH,
 	FROZEN_ATTRIBUTE   = FROZEN_ATTRIBUTE,
 	BURNING_ATTRIBUTE  = BURNING_ATTRIBUTE,
 	BASE_WALK_SPEED_ATTRIBUTE = BASE_WALK_SPEED_ATTRIBUTE,

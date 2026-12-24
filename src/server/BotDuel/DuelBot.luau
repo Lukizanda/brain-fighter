@@ -1,0 +1,564 @@
+--!strict
+
+----------------------------------------------------------------------
+-- DuelBot
+----------------------------------------------------------------------
+-- The duel bot's brain: Think -> Pop -> Memorize -> Decide -> Charge (and
+-- cast) -> Think, with movement alongside and Frozen and Dead overriding.
+-- It plays through the same server paths a player does: `BlockConsume`,
+-- the energy ledger and `CastPipeline`, under its combatant's id.
+--
+-- One per duel, so what it remembers (fairness timers) outlives a rig.
+-- `tick` never yields and reads no clock of its own: every wait is a
+-- deadline against the `now` it is given, so there is nothing to cancel
+-- when it is destroyed.
+----------------------------------------------------------------------
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Dictionary = require(ReplicatedStorage.Shared.Dictionary)
+local BlockShoot = require(ReplicatedStorage.Shared.BlockShoot)
+local BotVocabulary = require(ReplicatedStorage.Shared.Playtest.BotVocabulary)
+local Colors = require(ReplicatedStorage.Shared.Core.Colors)
+local Combatant = require(ReplicatedStorage.Shared.GameMode.Combatant)
+local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
+local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local PlaytestPersonas = require(ReplicatedStorage.Shared.Playtest.PlaytestPersonas)
+local SkillBuffs = require(ReplicatedStorage.Shared.Skills.SkillBuffs)
+local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
+local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
+local WordBuffer = require(ReplicatedStorage.Shared.WordBuffer)
+
+local server = ServerScriptService.Server
+local BlockConsume = require(server.BlockShoot.BlockConsume)
+local CastPipeline = require(server.SpellCast.CastPipeline)
+local ChargeState = require(server.SpellCast.ChargeState)
+local EnergyLedger = require(server.Economy.EnergyLedger)
+
+local C = require(script.Parent.BotDuelConstants)
+local BotMovement = require(script.Parent.BotMovement)
+local BotSenses = require(script.Parent.BotSenses)
+
+local log = Logger.new("DuelBot")
+
+local COLORS = { "red", "green", "blue" }
+
+export type Body = { model: Model, humanoid: Humanoid, root: BasePart }
+
+export type State = "think" | "pop" | "memorize" | "decide" | "charge"
+
+export type Params = {
+	arenaId: string,
+	session: any,
+	combatant: Combatant.Combatant,
+	persona: PlaytestPersonas.Persona,
+	-- The arena Model's pivot, read at round start.
+	frame: CFrame,
+	rng: Random?,
+}
+
+type Charge = { color: string, tier: number, startedAt: number, releaseAt: number, shown: number }
+
+local DuelBot = {}
+DuelBot.__index = DuelBot
+
+export type DuelBot = typeof(setmetatable(
+	{} :: {
+		_arenaId: string,
+		_session: any,
+		_combatant: Combatant.Combatant,
+		_persona: PlaytestPersonas.Persona,
+		_frame: CFrame,
+		_rng: Random,
+		_movement: BotMovement.BotMovement,
+		_buffer: WordBuffer.WordBuffer,
+		state: State,
+		-- When the current wait ends; nil before a think has been timed.
+		_deadline: number?,
+		_queue: { BotVocabulary.Pick },
+		_nextTapAt: number,
+		_blindTries: number,
+		-- The last search found no word from where it stands.
+		_roaming: boolean,
+		_nextDecideAt: number,
+		_charge: Charge?,
+		_lastNow: number?,
+		-- Fairness memory.
+		_humanHumanoid: Humanoid?,
+		_humanDead: boolean,
+		_humanRespawnedAt: number,
+		_lastFreezeAt: number,
+		_lastOpenerAt: number,
+		-- The dodge: when to flip, once the human has been seen charging.
+		_humanCharging: boolean,
+		_dodgeAt: number?,
+	},
+	DuelBot
+))
+
+function DuelBot.new(params: Params): DuelBot
+	local rng = params.rng or Random.new()
+	return setmetatable({
+		_arenaId = params.arenaId,
+		_session = params.session,
+		_combatant = params.combatant,
+		_persona = params.persona,
+		_frame = params.frame,
+		_rng = rng,
+		_movement = BotMovement.new(params.frame, rng),
+		_buffer = WordBuffer.new(),
+		state = "think" :: State,
+		_deadline = nil :: number?,
+		_queue = {},
+		_nextTapAt = 0,
+		_blindTries = 0,
+		_roaming = false,
+		_nextDecideAt = 0,
+		_charge = nil :: Charge?,
+		_lastNow = nil :: number?,
+		_humanHumanoid = nil :: Humanoid?,
+		_humanDead = false,
+		_humanRespawnedAt = -math.huge,
+		_lastFreezeAt = -math.huge,
+		_lastOpenerAt = -math.huge,
+		_humanCharging = false,
+		_dodgeAt = nil :: number?,
+	}, DuelBot)
+end
+
+----------------------------------------------------------------------
+-- The human
+----------------------------------------------------------------------
+
+function DuelBot._human(self: DuelBot): (Model?, Humanoid?, BasePart?)
+	local player = self._session:getPlayers()[1]
+	local character: Model? = player and player.Character
+	if not character then
+		return nil, nil, nil
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local root = character:FindFirstChild("HumanoidRootPart")
+	return character, humanoid, if root and root:IsA("BasePart") then root else nil
+end
+
+-- A new or revived humanoid is a respawn.
+function DuelBot._watchHuman(self: DuelBot, now: number)
+	local _, humanoid = self:_human()
+	if not humanoid then
+		return
+	end
+	local alive = humanoid.Health > 0
+	if alive and (self._humanDead or (self._humanHumanoid ~= nil and self._humanHumanoid ~= humanoid)) then
+		self._humanRespawnedAt = now
+	end
+	self._humanHumanoid = humanoid
+	self._humanDead = not alive
+end
+
+----------------------------------------------------------------------
+-- Verbs
+----------------------------------------------------------------------
+
+-- Take `block` through the consume path and keep its letter.
+function DuelBot.pop(self: DuelBot, body: Body, block: Model): boolean
+	if self._buffer:isFull() then
+		return false
+	end
+	-- Read before the block stops existing.
+	local letter, color = BlockShoot.readBlock(block)
+	local ok, reason = BlockConsume.consume({
+		id = self._combatant.UserId,
+		arenaId = self._arenaId,
+		character = body.model,
+	}, block)
+	if not ok then
+		log:infoThrottled("pop", C.REPLAN_SEC, string.format("[%s] pop refused: %s", self._arenaId, tostring(reason)))
+		return false
+	end
+	if letter and color then
+		self._buffer:append(letter:upper(), color :: any)
+	end
+	return true
+end
+
+-- Swap neighbouring tiles until they spell nothing, so the ledger really
+-- fizzles the memorize.
+function DuelBot._spoil(self: DuelBot)
+	local buffer = self._buffer
+	for i = 1, buffer:size() - 1 do
+		buffer:reorder(i, i + 1)
+		if not Dictionary.isSpellable(buffer:asWord()) then
+			return
+		end
+		buffer:reorder(i + 1, i)
+	end
+end
+
+-- Bank what is buffered. Returns true when the ledger accepted the word.
+function DuelBot.memorize(self: DuelBot, spoiled: boolean): boolean
+	if self._buffer:size() == 0 then
+		return false
+	end
+	if spoiled then
+		self:_spoil()
+	end
+	local verdict = EnergyLedger.reportMemorize(self._combatant.UserId, self._buffer:tiles(), false)
+	self._buffer:clear()
+	log:info(string.format("[%s] memorized %s", self._arenaId,
+		if verdict.ok then tostring(verdict.word) else "nothing: " .. tostring(verdict.reason)))
+	return verdict.ok
+end
+
+function DuelBot.mana(self: DuelBot): { [string]: number }
+	local ceiling = EnergyLedger.snapshot(self._combatant.UserId).ceiling
+	local mana: { [string]: number } = {}
+	for _, color in COLORS do
+		mana[color] = ceiling[color] or 0
+	end
+	return mana
+end
+
+local function isFreeze(spec: any): boolean
+	for _, effect in spec.skill.onImpact do
+		if effect.kind == "freeze" then
+			return true
+		end
+	end
+	return false
+end
+
+-- Can the spell reach the human from here: range, and nothing solid between.
+function DuelBot._reaches(self: DuelBot, spec: any, body: Body): boolean
+	if not SpellRegistry.needsEnemyTarget(spec) then
+		return true
+	end
+	local character, humanoid, root = self:_human()
+	if not character or not humanoid or not root or humanoid.Health <= 0 then
+		return false
+	end
+	local distance = (root.Position - body.root.Position).Magnitude
+	if distance > SpellRegistry.AUTO_TARGET_RANGE_STUDS then
+		return false
+	end
+	-- The server's own sight rule, so an instant spell is never released
+	-- just to be refused.
+	if LineOfSight.requiresSight(spec) then
+		return LineOfSight.canSee(body.model, character)
+	end
+	-- A shot flies straight: no point loosing it into cover or short.
+	if spec.skill.delivery == "projectile" then
+		local params = spec.skill.deliveryParams
+		if distance > params.speed * params.lifetimeSec then
+			return false
+		end
+	end
+	return BotSenses.hasLine(body.root.Position, root.Position, { body.model, character })
+end
+
+-- May the bot cast this now: reach, sight and the fairness rules. Says
+-- nothing about the price.
+function DuelBot.may(self: DuelBot, spec: any, body: Body, now: number): boolean
+	if SpellRegistry.needsEnemyTarget(spec) then
+		if now - self._humanRespawnedAt < C.RESPAWN_MERCY_SEC then
+			return false
+		end
+		if isFreeze(spec) and now - self._lastFreezeAt < C.FREEZE_INTERVAL_SEC then
+			return false
+		end
+		if spec.name == C.COMBO_FINISHER and now - self._lastOpenerAt < C.COMBO_LOCK_SEC then
+			return false
+		end
+	end
+	return self:_reaches(spec, body)
+end
+
+-- Release a spell, without a windup. Refused when `may` says no.
+function DuelBot.cast(self: DuelBot, body: Body, color: string, tier: number, now: number): boolean
+	local spec: any = SpellRegistry.getSpell(color :: any, tier)
+	if not self:may(spec, body, now) then
+		return false
+	end
+	local target: Model? = nil
+	if SpellRegistry.needsEnemyTarget(spec) then
+		target = (self:_human())
+	end
+	local ok, reason = CastPipeline.cast(self._combatant.UserId, body.model, color, tier, target, nil)
+	if not ok then
+		log:info(string.format("[%s] cast refused: %s", self._arenaId, tostring(reason)))
+		return false
+	end
+	if isFreeze(spec) and target then
+		self._lastFreezeAt = now
+	end
+	if spec.name == C.COMBO_OPENER then
+		self._lastOpenerAt = now
+	end
+	return true
+end
+
+-- The persona's choice. `ignoreRules` asks what it would cast if nothing
+-- but the price stood in the way.
+function DuelBot.choose(self: DuelBot, body: Body, now: number, ignoreRules: boolean?): PlaytestPersonas.CastChoice?
+	local mana = self:mana()
+	local _, humanHumanoid = self:_human()
+	-- chooseCast was written against the boss: its boss is the human here.
+	return self._persona.chooseCast({
+		mana = mana,
+		hp = body.humanoid.Health,
+		shield = SkillBuffs.getShield(body.humanoid),
+		bossAmped = humanHumanoid ~= nil and SkillBuffs.hasBuff(humanHumanoid, "damageAmp"),
+		bossHp = if humanHumanoid then humanHumanoid.Health / math.max(humanHumanoid.MaxHealth, 1) else 1,
+		can = function(color: string, tier: number): boolean
+			local spec: any = SpellRegistry.getSpell(color :: any, tier)
+			return mana[color] >= spec.cost and (ignoreRules == true or self:may(spec, body, now))
+		end,
+	})
+end
+
+----------------------------------------------------------------------
+-- States
+----------------------------------------------------------------------
+
+function DuelBot._think(self: DuelBot)
+	self.state = "think"
+	self._deadline = nil
+	self._roaming = false
+	table.clear(self._queue)
+end
+
+-- Drop a charge the way a released-early press does: a quiet collapse.
+function DuelBot._cancelCharge(self: DuelBot, body: Body)
+	if self._charge then
+		self._charge = nil
+		ChargeState.finish(body.model, 0)
+		self.state = "decide"
+		self._deadline = nil
+	end
+end
+
+function DuelBot._tickThink(self: DuelBot, body: Body, now: number)
+	local persona = self._persona
+	local deadline = self._deadline
+	if not deadline then
+		self._deadline = now + persona.searchBaseSec + persona.searchPerLetterSec * persona.typicalLen
+		return
+	end
+	if now < deadline then
+		return
+	end
+	local head = body.model:FindFirstChild("Head")
+	local eye = if head and head:IsA("BasePart") then head.Position else body.root.Position
+	local _, _, humanRoot = self:_human()
+	local plan = BotVocabulary.plan(
+		persona,
+		BotSenses.visibleBlocks(body.model, eye, self._arenaId, self._frame, humanRoot and humanRoot.Position),
+		self:mana(),
+		self._rng,
+		C.PLAN_LENGTH_TRIES
+	)
+	if not plan then
+		-- Nothing to spell: spend what is banked before searching again.
+		if self:choose(body, now) then
+			self.state = "decide"
+			self._deadline = nil
+		else
+			-- Cover may be hiding the letters: walk on and look again.
+			self._deadline = now + C.REPLAN_SEC
+			self._roaming = true
+		end
+		return
+	end
+	self._buffer:clear()
+	self._queue = plan.picks
+	self._blindTries = 0
+	self._nextTapAt = now
+	self._roaming = false
+	self.state = "pop"
+	log:info(string.format("[%s] going for '%s'", self._arenaId, plan.word))
+end
+
+function DuelBot._dropPlan(self: DuelBot, why: string)
+	log:info(string.format("[%s] word dropped: %s", self._arenaId, why))
+	self._buffer:clear()
+	self:_think()
+end
+
+function DuelBot._tickPop(self: DuelBot, body: Body, now: number)
+	if now < self._nextTapAt then
+		return
+	end
+	local pick = self._queue[1]
+	if not pick then
+		self.state = "memorize"
+		self._deadline = now + C.MEMORIZE_SEC
+		return
+	end
+	if not pick.model:IsDescendantOf(workspace) then
+		self:_dropPlan("a block was taken")
+		return
+	end
+	local _, _, humanRoot = self:_human()
+	local humans = BotSenses.nearestBlock(self._arenaId, humanRoot and humanRoot.Position)
+	if not BotSenses.mayTake(self._frame, pick.model, humans) then
+		self:_dropPlan("the human wants that block")
+		return
+	end
+	local head = body.model:FindFirstChild("Head")
+	local eye = if head and head:IsA("BasePart") then head.Position else body.root.Position
+	if BotSenses.canSeeBlock(eye, body.model, pick.model) and self:pop(body, pick.model) then
+		table.remove(self._queue, 1)
+		self._blindTries = 0
+		self._nextTapAt = now + 1 / self._persona.tapsPerSec
+		return
+	end
+	self._blindTries += 1
+	if self._blindTries >= C.MAX_BLIND_TRIES then
+		self:_dropPlan("cannot get at a block")
+	end
+end
+
+function DuelBot._tickDecide(self: DuelBot, body: Body, now: number)
+	if now < self._nextDecideAt then
+		return
+	end
+	local deadline = self._deadline
+	if not deadline then
+		deadline = now + C.DECIDE_WAIT_SEC
+		self._deadline = deadline
+	end
+	local choice = self:choose(body, now)
+	if choice then
+		local hold = SpellRegistry.chargeTimeFor(choice.tier)
+		self._charge = {
+			color = choice.color,
+			tier = choice.tier,
+			startedAt = now,
+			releaseAt = now + (if hold > 0 then hold else C.TAP_WINDUP_SEC),
+			shown = 0,
+		}
+		self.state = "charge"
+		ChargeState.set(body.model, choice.color, 0)
+		return
+	end
+	-- Wait only for a shot that is paid for and not yet allowed.
+	if now >= (deadline :: number) or not self:choose(body, now, true) then
+		self:_think()
+	end
+end
+
+function DuelBot._tickCharge(self: DuelBot, body: Body, now: number)
+	local charge = self._charge
+	if not charge then
+		self.state = "decide"
+		return
+	end
+	-- The orb climbs tier by tier, as a player's does.
+	local reached = charge.shown
+	while reached < charge.tier and now - charge.startedAt >= SpellRegistry.chargeTimeFor(reached + 1) do
+		reached += 1
+	end
+	if reached ~= charge.shown then
+		charge.shown = reached
+		ChargeState.set(body.model, charge.color, reached)
+	end
+	if now < charge.releaseAt then
+		return
+	end
+
+	local spec: any = SpellRegistry.getSpell(charge.color :: any, charge.tier)
+	-- An instant spell is never loosed at a human out of sight: the charge
+	-- collapses instead. The same holds for every other rule.
+	if not self:may(spec, body, now) then
+		self:_cancelCharge(body)
+	else
+		self._charge = nil
+		ChargeState.finish(body.model, charge.tier)
+		self:cast(body, charge.color, charge.tier, now)
+		self.state = "decide"
+		self._deadline = nil
+	end
+	self._nextDecideAt = now + C.CAST_GAP_SEC
+end
+
+-- The persona's reaction to seeing the human wind up.
+function DuelBot._tickDodge(self: DuelBot, now: number)
+	local character = self:_human()
+	local charging = character ~= nil and character:GetAttribute(SkillConstants.CHARGE_COLOR_ATTR) ~= nil
+	if charging and not self._humanCharging and self._rng:NextNumber() < self._persona.reactChance then
+		self._dodgeAt = now + self._persona.reactDelaySec
+	end
+	self._humanCharging = charging
+	if self._dodgeAt and now >= self._dodgeAt then
+		self._dodgeAt = nil
+		self._movement:dodge(now)
+	end
+end
+
+----------------------------------------------------------------------
+-- Tick
+----------------------------------------------------------------------
+
+-- `body` is nil while there is no rig.
+function DuelBot.tick(self: DuelBot, body: Body?, now: number)
+	local elapsed = now - (self._lastNow or now)
+	self._lastNow = now
+	self:_watchHuman(now)
+
+	-- Dead, or no round: the word and the charge go; banked energy stays.
+	if not body or body.humanoid.Health <= 0 or not self._session:isActive() then
+		if body then
+			self:_cancelCharge(body)
+		end
+		self._charge = nil
+		self._buffer:clear()
+		self:_think()
+		return
+	end
+
+	-- Frozen: nothing advances.
+	if body.model:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) == true then
+		self:_cancelCharge(body)
+		self._movement:stop(body)
+		if self._deadline then
+			self._deadline += elapsed
+		end
+		self._nextTapAt += elapsed
+		return
+	end
+
+	if self.state == "think" then
+		self:_tickThink(body, now)
+		-- It stands still while it thinks: the human's opening.
+		if self.state == "think" and not self._roaming then
+			self._movement:stop(body)
+			return
+		end
+	elseif self.state == "pop" then
+		self:_tickPop(body, now)
+	elseif self.state == "memorize" then
+		if now >= (self._deadline or now) then
+			self:memorize(self._rng:NextNumber() < self._persona.invalidRate)
+			self.state = "decide"
+			self._deadline = nil
+		end
+	elseif self.state == "decide" then
+		self:_tickDecide(body, now)
+	elseif self.state == "charge" then
+		self:_tickCharge(body, now)
+	end
+
+	self:_tickDodge(now)
+	local character, _, humanRoot = self:_human()
+	if humanRoot then
+		self._movement:update(body, humanRoot.Position, { body.model, character :: Model }, now)
+	end
+end
+
+function DuelBot.destroy(self: DuelBot)
+	self._charge = nil
+	table.clear(self._queue)
+	self._buffer:destroy()
+end
+
+return DuelBot

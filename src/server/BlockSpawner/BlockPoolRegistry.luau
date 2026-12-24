@@ -27,6 +27,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BlockSpawner = require(ReplicatedStorage.Shared.BlockSpawner)
 
 local pools: { [string]: BlockSpawner.BlockSpawner } = {}
+local bootScan: (() -> { [string]: { BlockSpawner.BoxDef } })? = nil
 
 local BlockPoolRegistry = {}
 
@@ -44,6 +45,21 @@ function BlockPoolRegistry.unregister(arenaId: string, pool: BlockSpawner.BlockS
 	if pools[arenaId] == pool then
 		pools[arenaId] = nil
 	end
+end
+
+-- The function BlockSpawnerService builds its boot pools from.
+function BlockPoolRegistry.setBootScan(scan: () -> { [string]: { BlockSpawner.BoxDef } })
+	bootScan = scan
+end
+
+-- Runs it again (reads only; builds nothing). nil before the service booted.
+function BlockPoolRegistry.runBootScan(): { [string]: { BlockSpawner.BoxDef } }?
+	return if bootScan then bootScan() else nil
+end
+
+-- The pool registered for `arenaId`, if any.
+function BlockPoolRegistry.poolFor(arenaId: string): BlockSpawner.BlockSpawner?
+	return pools[arenaId]
 end
 
 -- Start towing the nearest eligible block within `radius` (horizontal) of

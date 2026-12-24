@@ -40,6 +40,9 @@ export type DamageRequest = {
 	-- without inspecting the attacker's equipped Tool.
 	cause: string?,
 	metadata: { [string]: any }?,
+	-- The Model that dealt it (a character or a rig), when the source is
+	-- one. Identifies an attacker that is not a Player.
+	sourceModel: Model?,
 }
 
 export type DamageResult = {
@@ -49,6 +52,7 @@ export type DamageResult = {
 	hitZone: string?,
 	modifiersApplied: { string },
 	cause: string?,
+	sourceModel: Model?,
 }
 
 export type HealRequest = {

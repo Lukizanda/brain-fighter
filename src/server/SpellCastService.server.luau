@@ -16,6 +16,9 @@
 -- the server-owned boss. Those arrive with target = nil and resolve
 -- against the caster's own character.
 --
+-- The cast itself runs in SpellCast/CastPipeline, which a server-owned
+-- caster also calls; only the rate limit and the refusal log live here.
+--
 -- Phase 5.4 hardening. The remote now enforces:
 --   1. the spell is one SpellRegistry actually defines, resolved from
 --      type-guarded arguments rather than a bare pcall;
@@ -46,21 +49,12 @@ local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Logger        = require(ReplicatedStorage.Shared.Core.Logger)
-local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
-local SpellExecutor = require(ReplicatedStorage.Shared.SpellExecutor)
-
-local SpellCastConstants  = require(script.Parent.SpellCast.SpellCastConstants)
-local SpellCastValidation = require(script.Parent.SpellCast.SpellCastValidation)
-local EconomyConstants    = require(script.Parent.Economy.EconomyConstants)
-local EnergyLedger        = require(script.Parent.Economy.EnergyLedger)
-local RateLimiter         = require(script.Parent.Utility.RateLimiter)
+local SkillConstants     = require(ReplicatedStorage.Shared.Skills.SkillConstants)
+local SpellCastConstants = require(script.Parent.SpellCast.SpellCastConstants)
+local CastPipeline       = require(script.Parent.SpellCast.CastPipeline)
+local RateLimiter        = require(script.Parent.Utility.RateLimiter)
 
 local log = Logger.new("SpellCastService")
-
--- Domain signal for every cast the server applied: (player, spellName,
--- color, tier, cost, targetName?). Lives with the SpellCast domain's
--- other server files rather than beside this top-level Script.
-local spellCastEvent = script.Parent.SpellCast.Events.SpellCast :: BindableEvent
 
 local spellCastRemote = ReplicatedStorage.Shared.SpellCast.Remotes.SpellCastServer :: RemoteEvent
 
@@ -82,104 +76,32 @@ local function reject(player: Player, reason: string)
 	end
 end
 
--- Affordability failures log in both modes. Under ENFORCE (the shipped
--- setting) the line records a refused cast; in shadow mode it is the
--- only product of the check, since nothing is refused there.
-local function noteUnaffordable(player: Player, reason: string)
-	local key = string.format("%d:afford:%s", player.UserId, reason)
-	if not rejectionLogBudget:consume(key) then
-		return
-	end
-	local verb = if EconomyConstants.ENFORCE then "rejected" else "would reject"
-	log:warn(string.format("%s SpellCast from %s — %s", verb, player.Name, reason))
-end
-
 spellCastRemote.OnServerEvent:Connect(function(player: Player, color: any, tier: any, target: any)
 	if not castLimiter:consume(player) then
 		reject(player, "rate limit")
 		return
 	end
 
-	local spec, specReason = SpellCastValidation.resolveSpec(color, tier)
-	if not spec then
-		reject(player, specReason or "invalid spell")
-		return
-	end
-
-	local character, casterReason = SpellCastValidation.checkCaster(player.Character)
-	if not character then
-		-- A cast arriving during the respawn gap is ordinary, so this
-		-- stays quiet unless the payload itself was malformed.
-		if casterReason ~= "caster is dead" then
-			reject(player, casterReason or "invalid caster")
-		end
-		return
-	end
-
-	-- Affordability — the check this handler has been missing since 5.4.
-	-- The ledger prices a cast from blocks the server watched this player
-	-- take and words it validated them spelling, so a client casting
-	-- energy it never earned fails here rather than being waved through
-	-- by a rate limit standing in for a price check.
-	--
-	-- Debited on the accepting branch and BEFORE the remaining target
-	-- checks, because the client's predicted run has already drained its
-	-- reservoir by the time this relay arrives. A server that only
-	-- charged for casts which fully landed would drift permanently
-	-- richer than the client it is trying to price.
-	local affordable, ledgerReason = EnergyLedger.checkCast(player.UserId, spec.color, spec.cost)
-	if not affordable then
-		noteUnaffordable(player, ledgerReason or "unaffordable")
-		if EconomyConstants.ENFORCE then
-			return
-		end
-	end
-	EnergyLedger.debitCast(player.UserId, spec.color, spec.cost)
-
-	-- Self-buffs and placement spells legitimately arrive with no target.
-	-- Anything else must name a living Model, or it's a malformed fire.
-	if target == nil then
-		if SpellRegistry.needsEnemyTarget(spec) then
-			reject(player, string.format("%s sent with no target", spec.name))
-			return
-		end
-		log:info(string.format("%s cast %s on self (server apply)", player.Name, spec.name))
-		SpellExecutor.cast(spec, character, nil, {
-			mode = "authoritative",
-			predictedBy = player.UserId,
-		})
-		spellCastEvent:Fire(player, spec.name, spec.color, spec.tier, spec.cost, nil)
-		return
-	end
-
-	local targetModel, targetReason = SpellCastValidation.checkTarget(target, character)
-	if not targetModel then
-		reject(player, targetReason or "invalid target")
-		return
-	end
-
-	-- Liveness last, and silent: a target dying between the client's
-	-- lock and this handler is ordinary play, not an exploit.
-	local humanoid = targetModel:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then
-		return
-	end
-
-	log:info(string.format("%s cast %s on %s (server apply)", player.Name, spec.name, targetModel.Name))
 	-- predictedBy is known here rather than guessed: this handler only runs
 	-- because `player`'s client fired the relay, and SpellMenuGui only
 	-- relays a cast its own predicted run already accepted. So that client
 	-- has drawn this cast's cosmetics and must be skipped by the broadcast.
-	SpellExecutor.cast(spec, character, targetModel, {
-		mode = "authoritative",
-		predictedBy = player.UserId,
-	})
-	spellCastEvent:Fire(player, spec.name, spec.color, spec.tier, spec.cost, targetModel.Name)
+	local ok, reason, quiet = CastPipeline.cast(player.UserId, player.Character, color, tier, target, player)
+	if not ok and not quiet then
+		reject(player, reason or "refused")
+		-- The one refusal an honest client can meet (it saw the target, the
+		-- server a moment later did not). It has drained its reservoir, so
+		-- it is told: it refunds and shows why.
+		if reason == SkillConstants.SIGHT_REFUSAL_REASON then
+			spellCastRemote:FireClient(player, color, tier, reason)
+		end
+	end
 end)
 
 Players.PlayerRemoving:Connect(function(player: Player)
 	castLimiter:forget(player)
 	rejectionLogBudget:forgetPrefix(string.format("%d:", player.UserId))
+	CastPipeline.forget(player.UserId)
 end)
 
 log:info("SpellCastService ready — spell, caster, target and rate validation active")

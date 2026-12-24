@@ -161,10 +161,10 @@ The controllers (four in the table; `ArrivalProtectionVfxController`, reading `_
 |---|---|---|---|---|
 | `FreezeVfxController` | `_frozen` | **yes** | yes | Freeze is aimed at the boss more often than at anything else. |
 | `InfernoVfxController` | `_burning` | **yes** | yes | Same; plus the edge-triggered screen punch on ignition. |
-| `ShieldVfxController` | `_shield` | no | yes | The absorb pool comes from selfTarget spells, so only a player can hold one — and both shell tests (`SkillDelivery` server-side, `WorldVfxController`'s `shellContactFor` client-side) scan players alone. A bubble on a boss would be a bubble nothing deflects against. |
-| `ChargeOrbController` | `_chargeColor`, `_chargeTier` | no | **no** | The caster's own orb is drawn by `SpellMenuGui` on the press frame; a second writer would fight it with round-trip-late values. Tagged rigs were dropped in chunk 10: nothing writes the charge attributes on a rig, and a boss winding up now has its own lane (`SkillVisuals.spawnTelegraph`). |
+| `ShieldVfxController` | `_shield` | **yes** | yes | The pool comes from selfTarget spells, and the duel bot casts them. The bubble and both shell tests must cover the same holders: `SkillDelivery` scans `Hittables` server-side, `WorldVfxController`'s `shieldedRoots` scans players and `DuelBot` rigs. |
+| `ChargeOrbController` | `_chargeColor`, `_chargeTier` | **yes** | **no** | The caster's own orb is drawn by `SpellMenuGui` on the press frame; a second writer would fight it with round-trip-late values. Tagged rigs are watched for the duel bot (2026-12-24); a boss winding up has its own lane (`SkillVisuals.spawnTelegraph`). |
 
-If boss shields ever land, three places change together: `includeTaggedRigs` here, the client shell scan, and `SkillDelivery`'s.
+If boss shields ever land, the boss has to be added to the client shell scan (`shieldedRoots`). The block-pop collect stream also resolves a duel bot: an id with no Player goes to the `DuelBot` rig carrying that `ActorId`.
 
 Measured: freezing the boss draws **15** shards on the client — one set, where the old path gave 30 — and **0** on the server. Expiry through `purgeFreeze` clears the flag, the shards, and restores WalkSpeed.
 

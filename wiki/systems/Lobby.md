@@ -1,7 +1,7 @@
 ---
 type: system
-description: The hub and the portals — LobbyService owns who may use a portal, the per-portal queue that fills sessions (one session by TargetArenaId, or every session running a TargetMode), and the Occupancy/Capacity/Waiting counts the signs read; PortalGui draws the signs and the confirm panel client-side and decides nothing. Player state (InLobby/Queued/InArena) is published by SessionRegistry; HUD suppression is HudGate. Written 2026-09-20 as Phase 6 stage 7.
-updated: 2026-11-14
+description: The hub and the portals — LobbyService owns who may use a portal, the per-portal queue that fills sessions (one session by TargetArenaId, or every session running a TargetMode), and the Occupancy/Capacity/Waiting counts the signs read; instanced portals (an arena of your own, no queue) and their refusal messages since 2026-12-24; PortalGui draws the signs and the confirm panel client-side and decides nothing. Player state (InLobby/Queued/InArena) is published by SessionRegistry; HUD suppression is HudGate. Written 2026-09-20 as Phase 6 stage 7.
+updated: 2026-12-24
 ---
 
 # Lobby System
@@ -18,6 +18,7 @@ and the signs and panel a player sees. Design and the decision record are in
 |---|---|---|
 | Portal vocabulary — tag, attribute names, ranges, cadences | `Lobby` (shared module) | `src/shared/Lobby/init.luau` |
 | Who may use a portal, the queues, the published counts | `LobbyService` (Script) | `src/server/Lobby/LobbyService.server.luau` |
+| The portal and queue decisions, stateless so a test can reach them | `QueueRules` (module) | `src/server/Lobby/QueueRules.luau` |
 | Moving a player between sessions; the `ArenaId` / `PlayerState` attributes | `SessionRegistry` — the only writer | `src/server/GameMode/Scripts/SessionRegistry.luau` |
 | Whether a session has room (`freeSeats`, `minPlayers`) | `RoundManager`, from its mode config | `Scripts/GameModeService/RoundManager.luau` |
 | Signs over portals, the confirm panel, proximity | `PortalGui` (LocalScript) | `src/client/UI/PortalGui.client.luau` |
@@ -50,6 +51,21 @@ Both shapes go through the same queue (stage 6, decision 3). The earlier
 "refuse while the arena is in PostRound" behaviour is gone: the player queues
 and moves on the next `WaitingForPlayers`.
 
+`Portal_BotDuel` (2026-12-24) is a pool portal with `TargetMode = PvPBotDuel`
+and one scene arena behind it, so a second player queues for it.
+
+### Instanced portals (2026-12-24)
+
+A `TargetMode` portal whose mode config names an `arenaTemplate` has no queue
+and no scene pad. Join asks [[systems/ArenaInstancer]] for an arena of the
+player's own; opening one leaves every other queue, and `enter` then moves the
+player. The portal publishes `Instanced = true`, `Capacity = 0`, and the button
+reads "Start", then "Preparing...". A request that starts nothing is answered
+on `PortalRequest` with a `Lobby.Refusal` key that the panel shows for 3 s:
+`Preparing`, `StillClosing` or `Unavailable`. Templates are checked at boot.
+**No mode has an `arenaTemplate` yet**, so no portal takes this path in the
+game.
+
 ## The queue
 
 Queues are keyed by the **portal part**, not by an arena id — a pool portal
@@ -65,7 +81,7 @@ flowchart TD
     J["Join on portal P"] --> Q["append to queue[P]<br/>setQueued(player, true)"]
     Q --> F["flushPortal(P)"]
     H["heartbeat, every QUEUE_FLUSH_SEC"] --> F
-    F --> PR["pruneQueue: drop players who left<br/>or are no longer in a non-round session"]
+    F --> PR["pruneQueue: drop players who left,<br/>or are in a round (except at a return pad)"]
     PR --> C["candidateSessions(P)<br/>one session, or every session of TargetMode<br/>sorted fullest-first, then by arena id"]
     C --> I{"for each session:<br/>intake = freeSeats,<br/>but 0 unless queue ≥ seats still needed for minPlayers"}
     I -- "take N" --> T["transferPlayer × N, in queue order"]
@@ -92,7 +108,14 @@ in a duel already under way.
 `Cancel` removes the player from that portal's queue and re-derives the
 `Queued` flag from membership in any queue. Leaving the server removes the
 player from every queue. A player who is transferred into an arena is pruned
-from any queue on the next flush.
+from any queue on the next flush. Queues of portals that have left the
+workspace (a closed arena's return pad) are dropped by the heartbeat.
+
+**Return pads (fixed 2026-12-24).** The prune used to drop anyone in a
+round-running session before acting on their request, so return pads did
+nothing in duels and the boss arena. `QueueRules.keepsWaiting` now keeps a
+player queued on a portal to the lobby. One consequence: using the return pad
+during a human duel ends it as a forfeit.
 
 ## Validation
 
@@ -109,7 +132,7 @@ reply, when:
 | Portal has no candidate session (`TargetArenaId` unknown, `TargetMode` not registered) | Logged as a scene error; the player is not queued |
 | Unknown `action` | Only `"join"` / `"cancel"` exist (`Lobby.Action`) |
 
-Refusals are server-log only. The client already declines to *offer* every
+Apart from an instanced portal's replies (§ Instanced portals), refusals are server-log only. The client already declines to *offer* every
 one of these cases (range, arena check, dead player), so a refusal reaching
 the server is a bug or a forgery, not a UX moment.
 
@@ -212,9 +235,10 @@ after a place-file revert is the first thing to check.
 ```
 src/shared/Lobby/
   init.luau                        — vocabulary + ranges (above)
-  Remotes/PortalRequest.model.json — the one RemoteEvent (client → server)
+  Remotes/PortalRequest.model.json — the one RemoteEvent (request up; refusal key down)
 src/server/Lobby/
   LobbyService.server.luau         — queues, validation, flush heartbeat, published counts
+  QueueRules.luau                  — prune, instanced-portal detection, arena request, publish, dead-portal drop
 src/client/UI/
   PortalGui.client.luau            — signs + panel + proximity
 src/shared/Hud/
@@ -235,10 +259,10 @@ src/shared/Hud/
 
 ## Tests
 
-The queue itself has no suite: it is Script-local state in `LobbyService`,
-and the only observable surface is the portal attributes plus transfers,
-which need a second real client to mean anything. What the Multiplayer suite
-does pin ([[systems/Tests]]):
+The queue tables are Script-local in `LobbyService`. The rules around them
+moved to `QueueRules` on 2026-12-24, covered in the Arena suite by
+`lobby_portal_rules` and `return_pad_keeps_its_user`. What the Multiplayer suite
+pins ([[systems/Tests]]):
 
 - `duel_waits_for_two` — the seat rule the queue relies on (`freeSeats`,
   `minPlayers`, a one-player duel stays waiting).
@@ -247,10 +271,8 @@ does pin ([[systems/Tests]]):
 - `transfer_moves_roster_and_attributes`, `registry_views_agree` — the
   transfer the flush performs.
 
-If the queue grows rules (priorities, party grouping), extract
-`candidateSessions` / `intake` / `flushPortal` into a `LobbyQueue` module so
-they can be driven with fake sessions the way `duel_win_condition` drives
-`PvPDuel`.
+`candidateSessions`, `intake` and `flushPortal` are still in the Script; a
+queue that grows rules (priorities, party grouping) should move them out too.
 
 ## Cross-references
 

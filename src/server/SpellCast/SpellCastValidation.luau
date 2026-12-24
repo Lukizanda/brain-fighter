@@ -19,6 +19,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
+local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
 local SpellCastConstants = require(script.Parent.SpellCastConstants)
 
 local TypeValidation = script.Parent.Parent.Utility.TypeValidation
@@ -120,6 +121,22 @@ function SpellCastValidation.checkTarget(target: any, caster: Model): (Model?, s
 	end
 
 	return model, nil
+end
+
+-- May `spec` be released at `target` as far as sight goes? False only
+-- for an instant spell at a living, otherwise valid target that the caster
+-- cannot see. Every other payload passes here and is judged by the checks
+-- above, so their order and replies do not change.
+function SpellCastValidation.checkSight(spec: SpellRegistry.Spec, caster: Model, target: any): boolean
+	if target == nil or not LineOfSight.requiresSight(spec) then
+		return true
+	end
+	local model = SpellCastValidation.checkTarget(target, caster)
+	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
+	if not model or not humanoid or humanoid.Health <= 0 then
+		return true
+	end
+	return LineOfSight.canSee(caster, model)
 end
 
 return SpellCastValidation

@@ -12,9 +12,10 @@ It exists because a client-side `Humanoid.Health` write does not replicate to th
 
 ## Files
 
-- `src/server/SpellCastService.server.luau` — the handler.
+- `src/server/SpellCastService.server.luau` — the handler: rate limit, refusal log, and the reply to a sight refusal.
+- `src/server/SpellCast/CastPipeline.luau` — the authoritative cast (2026-12-24): spec, caster, ledger, sight, target, `SpellExecutor.cast`, the `SpellCast` signal. The duel bot ([[systems/BotDuel]]) calls it directly, so both are priced and checked alike.
 - `src/server/SpellCast/SpellCastConstants.luau` — trust thresholds.
-- `src/server/SpellCast/SpellCastValidation.luau` — `resolveSpec` / `checkCaster` / `checkTarget`, split out so the Hardening suite can drive them without a live remote fire.
+- `src/server/SpellCast/SpellCastValidation.luau` — `resolveSpec` / `checkCaster` / `checkTarget` / `checkSight`, split out so the Hardening suite can drive them without a live remote fire.
 - `src/shared/SpellCast/Remotes/SpellCastServer.model.json` — the RemoteEvent.
 - `src/server/Utility/RateLimiter.luau` — shared per-key token bucket (also used by [[systems/BlockShoot]]).
 
@@ -26,18 +27,20 @@ It exists because a client-side `Humanoid.Health` write does not replicate to th
 
 ## Trust model
 
-Hardened in Phase 5.4. Checks run cheapest-first; every failure drops the request and logs, and nothing throws, so a malformed payload can never take the handler down for other players.
+Hardened in Phase 5.4. Checks run cheapest-first; every failure drops the request and logs, and nothing throws, so a malformed payload can never take the handler down for other players. Since 2026-12-24 check 1 is in the handler and checks 2 onwards are in `CastPipeline`.
 
 | # | Check | Rejects |
 |---|---|---|
 | 1 | `RateLimiter:consume(player)` | Cast loops (flood guard — **not** a price check, see below) |
 | 2 | `resolveSpec(color, tier)` | Non-string colours, non-number / NaN / fractional / out-of-range tiers, and roster gaps |
 | 3 | `checkCaster(player.Character)` | Casters that aren't a living Model in the workspace |
-| 3b | `EnergyLedger.checkCast` + `debitCast` (see § Server-side affordability) | Casts the player has not earned the energy for; enforced (`EconomyConstants.ENFORCE = true`) and debited **before** the target checks, so a later-dropped cast is still charged |
+| 3b | `EnergyLedger.checkCast` (see § Server-side affordability) | Casts the player has not earned the energy for; enforced (`EconomyConstants.ENFORCE = true`) |
+| 3c | `checkSight(spec, caster, target)` ([[systems/LineOfSight]]) | An instant spell at a valid, living target out of sight. **Costs nothing**; the caster's client is told (`SpellCastServer` fires back `color, tier, "no_line_of_sight"`) and refunds |
+| 3d | `EnergyLedger.debitCast` | — debited **before** the target checks, so a later-dropped cast is still charged |
 | 4 | `checkTarget(target, caster)` | Non-Model targets, targets outside the world, targets beyond `MAX_TARGET_DISTANCE_STUDS` |
 | 5 | Target liveness | Dropped **silently** — a target dying mid-flight is ordinary play, not an exploit |
 
-(A target-less cast of a spell that needs an enemy is rejected as `<name> sent with no target` between 3b and 4. The table was written before the ledger check landed; 3b is the order in `SpellCastService.server.luau` today.)
+(A target-less cast of a spell that needs an enemy is rejected as `<name> sent with no target` between 3d and 4. This is the order in `CastPipeline.cast`.)
 
 Check 2 closes a latent crash as well as an exploit. `SpellRegistry.getSpell` accepted any tier in 1–4 while only red defined a T4, so `green/4` returned `nil` and the old handler then errored indexing it — killing that invocation. `resolveSpec` nil-checks the lookup rather than trusting the tier range. Since **T4 was parked on 2026-09-23** the registry's range is 1–3 and `red/4` *errors* rather than returning nil, so the same check now rejects it through the pcall branch as `unknown spell red/4` — verified live. Both branches still matter: the nil branch is what catches a school shorter than the ladder, which is a shape the roster is allowed to have again at any time.
 
@@ -59,7 +62,7 @@ The `ChargeState` remote itself lives in `server/SpellCast/ChargeStateService.se
 
 ### Server-side affordability
 
-> **Resolved 2026-09-08 (refactor chunk 6). The server-side affordability check exists and is ENFORCED.** `EnergyLedger.checkCast` prices every cast in `SpellCastService.server.luau` from blocks the server watched that player take and words it validated them spelling (plus the word grant for a defused scramble bomb, `EnergyLedger.creditWordGrant`), and `EconomyConstants.ENFORCE = true` makes an unaffordable cast return rather than merely log. What follows is the record of how it got there; it is written in the present tense of 2026-08-10, when the server genuinely could not price a cast.
+> **Resolved 2026-09-08 (refactor chunk 6). The server-side affordability check exists and is ENFORCED.** `EnergyLedger.checkCast` prices every cast (in `CastPipeline` since 2026-12-24) from blocks the server watched that player take and words it validated them spelling (plus the word grant for a defused scramble bomb, `EnergyLedger.creditWordGrant`), and `EconomyConstants.ENFORCE = true` makes an unaffordable cast return rather than merely log. What follows is the record of how it got there; it is written in the present tense of 2026-08-10, when the server genuinely could not price a cast.
 
 **The server still takes the client's word that the caster could afford the spell.** This is the one item of the 5.4 brief that was not delivered, and it is an architecture decision rather than an oversight.
 

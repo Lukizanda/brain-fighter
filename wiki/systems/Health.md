@@ -15,6 +15,7 @@ Refactor chunk 4 ([[design/refactor-plan-2026-09]]; audit findings F1, F2, F34) 
 - **`DamageTypes.DamageSink`** — `{ process(DamageRequest) → DamageResult?, heal(HealRequest) → HealResult? }`. `applyDamage` implements it. `HealthService/init.server.luau` hands it to `SkillEffects.setDamageSink(applyDamage)` at server start. There is no client implementation, deliberately: the client's predicted run has nowhere to put damage, so the `damage`/`heal` handlers refuse (`ok=false, "no damage sink on this VM"`) instead of writing. The old upward `pcall(require)` from ReplicatedStorage into ServerScriptService is gone, and so is `EffectSpec.useApplyDamage` — every spec takes the same path.
 - **`applyDamage.heal`** — the heal half. Skips the modifier chain (a shield must not "absorb" a heal), fires no damage events, sends no feedback. It exists only so that Health has exactly one writer.
 - **`cause: string?`** on `DamageRequest`, carried onto `DamageResult`. What dealt the damage: the skill name (`SkillDelivery.applyImpactEffects` passes `skill.name` through `SkillEffects.apply(spec, target, source, cause)`), a `DamageTypes.Cause` id (`death_zone`), or a weapon name. `GameModeService.onPlayerEliminated` credits `result.cause` to the kill feed. This replaced reading the attacker's equipped Tool, which was why every entry said "Unknown" — the Spelling Staff cast every spell.
+- **`sourceModel: Model?`** (2026-12-24) on `DamageRequest` and `DamageResult`: the rig or character that dealt it. It identifies an attacker with no Player: `GameModeService` credits a duel bot's kill by it ([[systems/GameMode]] § Kill routing), and `applyDamage` points the victim's damage indicator at it.
 - **`sourcePlayer`** is resolved in `SkillEffects` from the delivery `source` (a player character Model → its Player; a boss or NPC → nil). That is what drives the PvP gate, the attacker's hitmarker (`DamageConfirm`) and kill credit.
 - **Shield drains once.** Damage that reaches the body drains the `_shield` pool in `DamageModifierRegistry.shieldModifier` only. `SkillBuffs.consumeShield` is the shell-deflection charge — a projectile destroyed at the bubble never reaches an effect handler, so it can never also be charged here. Pinned by `Skills/__tests` scenario 8 (25 into a 40 pool through `SkillEffects.apply` → Health untouched, pool 15).
 
@@ -24,6 +25,7 @@ Refactor chunk 4 ([[design/refactor-plan-2026-09]]; audit findings F1, F2, F34) 
 |---|---|---|
 | Player spells (`SpellCastService` → `SpellExecutor` → `SkillDelivery` → `SkillEffects`) | the caster | skill name (`Firebolt`, `Inferno`, …) |
 | Boss skills (`BossStates` → `SkillDelivery` → `SkillEffects`) | nil | skill name (`GroundSlam`, `FireballVolley`) |
+| Duel bot (`DuelBot` → `CastPipeline` → `SkillEffects`) | nil, with `sourceModel` | skill name |
 | `DeathZoneService` | nil | `death_zone` (`HealthConstants.INSTANT_KILL_DAMAGE`, so it kills through any shield or armor) |
 | NPC melee | — | **removed** in chunk 11; `Actions.MeleeAttack` and the `MeleeHitDetector` modules are deleted, and no archetype ever called them. NPC shots carry `cause = <Archetype>` (chunk 9) |
 
@@ -78,12 +80,13 @@ Whether player A may damage player B is a property of **the mode B is playing un
 
 Every combatant the local player can look at carries a **nameplate** — a name
 line, a health bar showing a fraction, and a damage number that pops every time
-the health moves. Two kinds of combatant get one:
+the health moves. These get one:
 
 | Combatant | Found by | Name shown |
 |---|---|---|
 | Another player | `Players` + `CharacterAdded` | `player.Name` |
 | A training dummy | the `TrainingDummy` tag (`HealthConstants.TRAINING_DUMMY_TAG`) | the `NameplateLabel` attribute, else the model name |
+| The duel bot | the `DuelBot` tag (`BotDuelTags.RIG_TAG`, 2026-12-24) | `NameplateLabel`: "Scribble [BOT]" |
 
 The local player gets none — they have the HUD health bar.
 

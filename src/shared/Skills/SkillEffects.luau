@@ -44,14 +44,19 @@ local log = Logger.new("SkillEffects")
 -- start; nil on the client and before injection. See DamageTypes.DamageSink.
 local _sink: DamageTypes.DamageSink? = nil
 
+-- The Model behind a caster: the source itself, or the Model holding it.
+local function sourceModelFrom(source: any): Model?
+	if typeof(source) ~= "Instance" then return nil end
+	local inst = source :: Instance
+	return (if inst:IsA("Model") then inst else inst:FindFirstAncestorOfClass("Model")) :: Model?
+end
+
 -- The Player behind a caster, when there is one. `source` is the caster
 -- Model (or its Humanoid): a player character, a boss, an NPC. Only a
 -- player character resolves to a Player, and that is what the sink uses
 -- for the PvP gate, the hitmarker and kill credit.
 local function sourcePlayerFrom(source: any): Player?
-	if typeof(source) ~= "Instance" then return nil end
-	local inst = source :: Instance
-	local model = (if inst:IsA("Model") then inst else inst:FindFirstAncestorOfClass("Model")) :: Model?
+	local model = sourceModelFrom(source)
 	return if model then Players:GetPlayerFromCharacter(model) else nil
 end
 
@@ -214,6 +219,7 @@ SkillEffects.handlers = {
 			hitZone        = spec.hitZone or DamageTypes.HitZone.Torso,
 			timestamp      = os.clock(),
 			cause          = cause,
+			sourceModel    = sourceModelFrom(source),
 		})
 		return { ok = true }
 	end,

@@ -12,8 +12,8 @@
 --     arena — and starts the one whose mode runs rounds,
 --   * owns the player lifecycle: join → lobby session, leave → unassign,
 --     and every character a player ever gets (chunk 5: one respawn owner),
---   * routes a player kill to the victim's session, whose ScoreTracker
---     credits it.
+--   * routes a kill to the victim's session, whose ScoreTracker credits it.
+--     The victim is a player or a session's bot opponent; so is the killer.
 --
 -- Hooks into the Health system via BindableEvents. Does NOT modify the
 -- damage pipeline — listens to events only.
@@ -162,7 +162,7 @@ local function onPlayerAdded(player: Player)
 			end
 
 			local arenaId = SessionRegistry.arenaIdFor(player)
-			local spawnCFrame = SpawnManager.getBestSpawn(player, arenaId, SessionRegistry.rosterOf(arenaId))
+			local spawnCFrame = SpawnManager.getBestSpawn(player, arenaId, SessionRegistry.combatantsOf(arenaId))
 			player:LoadCharacter()
 
 			-- PivotTo after character loads
@@ -207,18 +207,34 @@ local function onPlayerEliminated(sourcePlayer: Player?, targetHumanoid: Humanoi
 		return
 	end
 
-	local victim = Players:GetPlayerFromCharacter(targetCharacter)
-	if not victim then
-		return -- NPC/dummy kill, not tracked by game mode
-	end
-
 	-- The kill belongs to the *victim's* session: the victim is by
 	-- definition in the arena the kill happened in, whereas a killer could
 	-- in principle be reaching in from outside it.
-	local session = SessionRegistry.forPlayer(victim)
-	if not session then
-		log:warn("Kill on a player with no session:", victim.Name)
-		return
+	local victim: any = Players:GetPlayerFromCharacter(targetCharacter)
+	local session
+	if victim then
+		session = SessionRegistry.forPlayer(victim)
+		if not session then
+			log:warn("Kill on a player with no session:", victim.Name)
+			return
+		end
+	else
+		session, victim = SessionRegistry.opponentForCharacter(targetCharacter)
+		if not session then
+			return -- NPC/dummy kill, not tracked by game mode
+		end
+	end
+
+	-- A bot has no Player to be `sourcePlayer`, so it is recognised by the
+	-- rig that dealt the damage. No source at all (a fall, the environment)
+	-- credits nobody.
+	local killer: any = sourcePlayer
+	local sourceModel = result and (result :: any).sourceModel
+	if not killer and sourceModel then
+		local opponent = session:getOpponent()
+		if opponent and opponent ~= victim and opponent.Character == sourceModel then
+			killer = opponent
+		end
 	end
 
 	-- What the kill feed credits. The cause is stamped by whoever built
@@ -228,8 +244,8 @@ local function onPlayerEliminated(sourcePlayer: Player?, targetHumanoid: Humanoi
 
 	-- Let the mode process the kill (e.g. a Gun Game weapon switch), then
 	-- the session's own tracker records and broadcasts it to its roster.
-	session:getMode().onPlayerKill(sourcePlayer, victim, cause)
-	session:recordKill(sourcePlayer, victim, cause)
+	session:getMode().onPlayerKill(killer, victim, cause)
+	session:recordKill(killer, victim, cause)
 end
 
 ----------------------------------------------------------------------

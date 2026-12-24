@@ -1,0 +1,119 @@
+--!strict
+
+----------------------------------------------------------------------
+-- bot_is_hittable_and_freezable — a player's spells land on the bot
+----------------------------------------------------------------------
+-- Through `CastPipeline`, the path a cast remote takes: a projectile damage
+-- spell (which has to find the rig through `Hittables`) and a freeze. Energy
+-- is set through the ledger's dev seam.
+----------------------------------------------------------------------
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
+local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
+local fixture = require(ReplicatedStorage.Shared.Tests.Helpers.botDuelFixture)
+
+local ARENA = "BotDuelTestHit"
+local TIMEOUT_SEC = 5
+local ENERGY = 100
+-- Lets the pivoted human and the fresh rig settle before the shot.
+local SETTLE_SEC = 1
+local COLORS = { "red", "green", "blue" }
+
+type Ctx = {
+	player: Player?,
+	duel: fixture.Duel?,
+	problems: { string },
+}
+
+-- The first spell with an effect of `kind` and that delivery.
+local function findSpell(kind: string, delivery: string): any
+	for _, color in COLORS do
+		for tier = 1, SpellRegistry.tierCount(color :: any) do
+			local spec = SpellRegistry.getSpell(color :: any, tier) :: any
+			if spec.skill.delivery ~= delivery then
+				continue
+			end
+			for _, effect in spec.skill.onImpact do
+				if effect.kind == kind then
+					return spec
+				end
+			end
+		end
+	end
+	return nil
+end
+
+return {
+	name = "bot_is_hittable_and_freezable",
+
+	setup = function(ctx: Ctx)
+		ctx.problems = {}
+	end,
+
+	run = function(ctx: Ctx)
+		local player = ctx.player
+		if not player then
+			return
+		end
+		local CastPipeline = require(ServerScriptService.Server.SpellCast.CastPipeline) :: any
+		local EnergyLedger = require(ServerScriptService.Server.Economy.EnergyLedger) :: any
+
+		local duel = fixture.open(ARENA, player)
+		ctx.duel = duel
+		local rig: Model = duel.combatant.Character
+		if not rig then
+			table.insert(ctx.problems, "no rig")
+			return
+		end
+		local humanoid = rig:FindFirstChildOfClass("Humanoid") :: Humanoid
+		task.wait(SETTLE_SEC)
+
+		local function cast(spec: any): boolean
+			EnergyLedger.devSetCeiling(player.UserId, spec.color, ENERGY)
+			local ok, reason = CastPipeline.cast(player.UserId, player.Character, spec.color, spec.tier, rig, player)
+			if not ok then
+				table.insert(ctx.problems, string.format("%s refused: %s", spec.name, tostring(reason)))
+			end
+			return ok
+		end
+
+		local shot = findSpell("damage", "projectile")
+		local healthBefore = humanoid.Health
+		if cast(shot) then
+			local hit = fixture.waitUntil(function()
+				return humanoid.Health < healthBefore
+			end, TIMEOUT_SEC)
+			if not hit then
+				table.insert(ctx.problems, shot.name .. " did no damage")
+			end
+		end
+
+		local freeze = findSpell("freeze", "instant")
+		if cast(freeze) then
+			if rig:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) ~= true or humanoid.WalkSpeed ~= 0 then
+				table.insert(ctx.problems, freeze.name .. " did not freeze the rig")
+			end
+		end
+	end,
+
+	teardown = function(ctx: Ctx)
+		if ctx.player then
+			local EnergyLedger = require(ServerScriptService.Server.Economy.EnergyLedger) :: any
+			EnergyLedger.forget(ctx.player.UserId)
+		end
+		fixture.close(ctx.duel)
+	end,
+
+	verify = function(ctx: Ctx): (boolean, string?)
+		if not ctx.player then
+			return false, "no player on the server"
+		end
+		if #ctx.problems > 0 then
+			return false, table.concat(ctx.problems, "; ")
+		end
+		return true, nil
+	end,
+}

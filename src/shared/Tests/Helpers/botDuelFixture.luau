@@ -1,0 +1,167 @@
+--!strict
+
+----------------------------------------------------------------------
+-- botDuelFixture
+----------------------------------------------------------------------
+-- A bot duel arena built in code, far from the scene, and a real
+-- `PvPBotDuel` session running in it, so `BotDuelService` is driven by the
+-- round events it listens to. The test mode only shortens the countdown and
+-- the respawn, and can be told to end the round.
+----------------------------------------------------------------------
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
+local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
+local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
+local PvPBotDuel = require(ReplicatedStorage.Shared.GameMode.Modes.PvPBotDuel)
+
+local ORIGIN = Vector3.new(0, 600, 3000)
+local FLOOR_SIZE = Vector3.new(120, 2, 80)
+local PAD_SIZE = Vector3.new(6, 1, 6)
+local BOT_PAD_OFFSET = Vector3.new(25, 1.5, 0)
+-- The second is the farther one from a human standing on the first.
+local HUMAN_PAD_OFFSETS = { Vector3.new(-25, 1.5, 12), Vector3.new(-25, 1.5, -12) }
+
+local RESPAWN_SEC = 2
+local SPAWN_TIMEOUT_SEC = 10
+local POLL_SEC = 0.1
+
+export type Duel = {
+	arenaId: string,
+	session: any,
+	combatant: any,
+	human: Player,
+	botPad: BasePart?,
+	humanPads: { BasePart },
+	parts: { BasePart },
+	-- Set to end the round as a human win on the session's next tick.
+	endRound: boolean,
+}
+
+local fixture = {}
+
+fixture.RESPAWN_SEC = RESPAWN_SEC
+-- The arena's centre: the pivot a brain measures from.
+fixture.ORIGIN = ORIGIN
+
+local function registry(): any
+	return require(ServerScriptService.Server.GameMode.Scripts.SessionRegistry)
+end
+
+local function part(name: string, size: Vector3, offset: Vector3, arenaId: string, tag: string?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Anchored = true
+	p.Size = size
+	p.Position = ORIGIN + offset
+	p:SetAttribute(Arena.ID_ATTRIBUTE, arenaId)
+	if tag then
+		CollectionService:AddTag(p, tag)
+	end
+	p.Parent = workspace
+	return p
+end
+
+function fixture.waitUntil(predicate: () -> boolean, timeoutSec: number): boolean
+	local deadline = os.clock() + timeoutSec
+	while os.clock() < deadline do
+		if predicate() then
+			return true
+		end
+		task.wait(POLL_SEC)
+	end
+	return predicate()
+end
+
+local function testMode(holder: { endRound: boolean }, winnerId: number)
+	local mode = setmetatable({}, { __index = PvPBotDuel }) :: any
+	mode.getConfig = function()
+		local config = PvPBotDuel.getConfig()
+		config.countdownSec = 0
+		config.respawnTime = RESPAWN_SEC
+		return config
+	end
+	mode.checkWinCondition = function()
+		if holder.endRound then
+			return true, winnerId, GameModeConstants.RoundOutcome.ScoreLimit
+		end
+		return false, nil, nil
+	end
+	return mode
+end
+
+-- The arena Model the service gives a bot its brain for.
+local function slotModel(arenaId: string): Model
+	local model = Instance.new("Model")
+	model.Name = "BotDuelTestSlot"
+	model.WorldPivot = CFrame.new(ORIGIN)
+	model:SetAttribute(Arena.ID_ATTRIBUTE, arenaId)
+	CollectionService:AddTag(model, Arena.SLOT_TAG)
+	model.Parent = workspace
+	return model
+end
+
+-- A letter block of this duel's arena, `offset` from its centre.
+function fixture.block(duel: Duel, letter: string, color: string, offset: Vector3): Model
+	local block = LetterBlocks.spawn(letter, color, CFrame.new(ORIGIN + offset), workspace)
+	block:SetAttribute(Arena.ID_ATTRIBUTE, duel.arenaId)
+	table.insert(duel.parts, block :: any)
+	return block
+end
+
+-- A solid wall centred `offset` from the arena's centre.
+function fixture.wall(duel: Duel, size: Vector3, offset: Vector3): Part
+	local wall = part("BotDuelTestWall", size, offset, duel.arenaId, nil)
+	table.insert(duel.parts, wall)
+	return wall
+end
+
+-- Builds the arena, moves `human` into it and starts its round. Returns once
+-- the bot has a body, or after a timeout (`combatant.Character` then nil).
+-- Without `arenaModel` the rig stands still, for a test that drives it.
+function fixture.open(arenaId: string, human: Player, options: { noBotPad: boolean?, arenaModel: boolean? }?): Duel
+	local duel = { arenaId = arenaId, human = human, humanPads = {}, parts = {}, endRound = false } :: any
+
+	table.insert(duel.parts, part("BotDuelTestFloor", FLOOR_SIZE, Vector3.zero, arenaId, nil))
+	for index, offset in HUMAN_PAD_OFFSETS do
+		local pad = part("BotDuelTestPad" .. index, PAD_SIZE, offset, arenaId, Arena.SpawnTags.PvPArena)
+		table.insert(duel.humanPads, pad)
+		table.insert(duel.parts, pad)
+	end
+	if not (options and options.noBotPad) then
+		duel.botPad = part("BotDuelTestBotPad", PAD_SIZE, BOT_PAD_OFFSET, arenaId, Arena.SpawnTags.BotDuel)
+		table.insert(duel.parts, duel.botPad)
+	end
+
+	if options and options.arenaModel then
+		table.insert(duel.parts, slotModel(arenaId) :: any)
+	end
+
+	local SessionRegistry = registry()
+	duel.session = SessionRegistry.create(arenaId, testMode(duel, human.UserId))
+	duel.combatant = duel.session:getOpponent()
+	SessionRegistry.transferPlayer(human, arenaId)
+	duel.session:start()
+
+	fixture.waitUntil(function()
+		return duel.combatant.Character ~= nil
+	end, SPAWN_TIMEOUT_SEC)
+	return duel
+end
+
+function fixture.close(duel: Duel?)
+	if not duel then
+		return
+	end
+	local SessionRegistry = registry()
+	SessionRegistry.transferPlayer(duel.human, Arena.LOBBY_ID)
+	SessionRegistry.destroy(duel.arenaId)
+	for _, p in duel.parts do
+		p:Destroy()
+	end
+end
+
+return fixture

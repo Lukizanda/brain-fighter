@@ -7,7 +7,7 @@
 - Keep reasoning-heavy debugging and design in the main session.
 
 ## Fan-out limits
-- Never run more than **3** concurrent subagents or sessions.
+- Never run more than **5** concurrent subagents or sessions.
 - Do small module builds (under about 150 lines each) one after another. Run them in parallel only when they are large and truly independent.
 - Gather context in the parent session. Never start a session just to read files and pass on a summary.
 

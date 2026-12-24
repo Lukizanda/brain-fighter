@@ -415,6 +415,13 @@ The request carries what `applyDamage` needs to do its whole job: `sourcePlayer`
 
 The 2026-07-27 decision this replaces ("hit zones/damage modifiers are out of scope for spells; unify when 5.4 moves casting server-side") came due with [[design/refactor-plan-2026-09]] chunk 4. Spells now default to `DamageType.Spell` and `HitZone.Torso`, so the headshot modifier is neutral for them and boss numbers are unchanged (`BossConfig` amounts land as-is).
 
+## Sight for instant spells (2026-12-24)
+
+The `instant` delivery applies its effect with no geometry check of its own.
+The check sits before it, in the cast validation and the client's prediction:
+[[systems/LineOfSight]]. Damage effects also carry `sourceModel`, the caster's
+Model ([[systems/Health]]).
+
 ## World-impact events (Phase 8, 2026-11-13)
 
 `SkillDelivery` fires two server-side BindableEvents from `shared/Skills/SkillEvents`,

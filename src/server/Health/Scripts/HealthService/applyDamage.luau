@@ -88,6 +88,7 @@ function applyDamage.process(request: DamageRequest): DamageResult?
 		hitZone = request.hitZone,
 		modifiersApplied = modifiersApplied,
 		cause = request.cause,
+		sourceModel = request.sourceModel,
 	}
 
 	local targetCharacter = targetHumanoid:FindFirstAncestorOfClass("Model")
@@ -113,8 +114,10 @@ function applyDamage.process(request: DamageRequest): DamageResult?
 	local targetPlayer = targetCharacter and Players:GetPlayerFromCharacter(targetCharacter)
 	if targetPlayer then
 		local attackerPosition = nil
-		if request.sourcePlayer and request.sourcePlayer.Character then
-			local hrp = request.sourcePlayer.Character:FindFirstChild("HumanoidRootPart")
+		-- A non-player attacker (the duel bot) has no sourcePlayer; its rig is sourceModel.
+		local attackerModel = (request.sourcePlayer and request.sourcePlayer.Character) or request.sourceModel
+		if attackerModel then
+			local hrp = attackerModel:FindFirstChild("HumanoidRootPart")
 			if hrp then
 				attackerPosition = hrp.Position
 			end

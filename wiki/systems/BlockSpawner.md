@@ -17,7 +17,8 @@ Server-side populator that keeps a target count of [[systems/LetterBlock|LetterB
 - `src/shared/BlockSpawner/WordKits.luau` — the curated 5- and 6-letter word lists and the kit shuffle. See § Word kits.
 - `src/server/BlockSpawner/WordKitWatcher.luau` — tells the pools when a kit must be replaced: its gate wall re-sealed, or a round started.
 - `src/shared/BlockSpawner/FossilConstants.luau`, `src/server/BlockSpawner/FossilWatcher.luau` — fossil letters: the attribute names and tuning, and the watcher that rolls a wall's letter and frees it on a break. See § Fossil letters.
-- `src/server/BlockSpawner/BlockSpawnerService.server.luau` — server bootstrap that groups `BlockSpawnVolume`-tagged parts by arena and starts one pool per group, threading the `GameConfig` tunables.
+- `src/server/BlockSpawner/BlockSpawnerService.server.luau` — server bootstrap that starts one pool per arena, threading the `GameConfig` tunables; also opens and destroys the pools of arenas cloned at runtime.
+- `src/server/BlockSpawner/BlockVolumes.luau` — reads `BlockSpawnVolume` parts into box lists, for the boot scan and for a runtime arena alike.
 - `src/shared/GameMode/Arena.luau` — the shared `ArenaId` / `Default` vocabulary, also used by [[systems/GameMode]].
 - `src/shared/Tests/Suites/Phase3/blockspawner_respawn_delay.luau` — asserts the arena stays short mid-cooldown and returns to *exactly* target after, catching a refill-to-target regression.
 
@@ -327,6 +328,17 @@ pool and every quota, never refilled, never towed, and taken by the round-start 
 - `getWardLetters` leaves out a block that has left the world. The signal that
   forgets a popped letter is deferred, and the first test run caught the list still
   holding one in the frame of its pop (the lag `isTowed` and `clearSpores` had).
+
+## Runtime pools (2026-12-24)
+
+`BlockSpawnerService` subscribes to `ArenaLifecycle`
+([[systems/ArenaInstancer]]). On opened it reads the volumes inside the arena's
+Model, hides them and starts a pool; on closing it unregisters and destroys the
+pool, which takes the arena's blocks with it (they are parented to `workspace`,
+not to the Model). The boot scan now reads only volumes under `Workspace`,
+because `GetTagged` also returns a template's parts in `ServerStorage`.
+`BlockPoolRegistry` gained `poolFor`, and `setBootScan` / `runBootScan` for the
+tests. No mode opens a runtime arena yet.
 
 ## Design decisions
 

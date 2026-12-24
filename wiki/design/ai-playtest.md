@@ -284,8 +284,9 @@ every 3 s and walks at 9.
 
 ## Tier 2: the real bot (built and run once, 2026-11-17)
 
-`src/client/Playtest/` holds the bot (`PlaytestBot`, `BotVocabulary`,
-`BotConstants`) and `src/server/Playtest/` the recorder (`PlaytestRecorder`,
+`src/client/Playtest/` holds the bot (`PlaytestBot`, `BotConstants`;
+`BotVocabulary` moved to `src/shared/Playtest/` on 2026-12-24, where the duel
+bot shares it, [[systems/BotDuel]]) and `src/server/Playtest/` the recorder (`PlaytestRecorder`,
 `RecorderConstants`). `BlockTapController` gained a Studio-only `RequestPop`
 bindable so the bot pops through the same checks as a tap; a human tap is unchanged.
 

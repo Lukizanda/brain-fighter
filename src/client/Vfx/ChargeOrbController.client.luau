@@ -17,15 +17,10 @@
 -- one orb, and the replicated one arrives a round trip late and stepped
 -- rather than smooth.
 --
--- **Players only, no tagged rigs** (refactor chunk 10's open question).
--- The previous version watched every damageable rig on the theory that a
--- boss windup could reuse this lane. It now has its own —
--- `SkillVisuals.spawnTelegraph`, which this chunk added — and nothing
--- writes the charge attributes on a boss or an NPC (ChargeStateService
--- writes them for players, SpellMenuGui locally for the caster). Watching
--- rigs was binding connections to rigs that could never light up, and if a
--- boss ever does charge a spell the telegraph is the lane that should show
--- it, because its duration is known server-side.
+-- **Players and tagged rigs.** The duel bot charges through the same
+-- attributes a player does (ChargeState), so rigs are watched too. A boss
+-- windup is not this lane: it has `SkillVisuals.spawnTelegraph`, and nothing
+-- writes the charge attributes on a boss or an NPC.
 --
 -- The gameplay facts the orb needs — the roster's top tier and this
 -- colour's spell names — are read here and passed in. ChargeOrbVfx no
@@ -94,7 +89,8 @@ end
 local watcher = CharacterAttributeWatcher.new({
 	label              = "ChargeOrbController",
 	attributes         = { COLOR_ATTR, TIER_ATTR },
-	includeTaggedRigs  = false,
+	-- The duel bot charges through the same attributes a player does.
+	includeTaggedRigs  = true,
 	includeLocalPlayer = false,
 
 	handlers = {

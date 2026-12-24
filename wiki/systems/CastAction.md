@@ -96,6 +96,8 @@ The `reason` is carried in the resulting `CastResult` so the HUD can surface why
 
 Neither the refusal nor the refund touches the reservoir if the affordability check at step 2 fails — `drain` was never called.
 
+**Sight (2026-12-24).** An instant spell at a hidden target never reaches `castSpecific`: `SpellCastController` refuses it first, so nothing drains. If only the server saw the target hidden, the client has already drained, and `CastAction.refund(color, tier, reservoirs)` hands the cost back ([[systems/LineOfSight]]).
+
 ## Errors
 
 - Invalid `color` / `tier` to `castSpecific`: SpellRegistry raises; CastAction catches via `pcall` and returns `{ ok = false, reason = "invalid color/tier: ..." }`. The wrap is deliberate — callers benefit from a uniform `CastResult` failure shape rather than having to wrap every `castSpecific` call in their own pcall.
@@ -115,7 +117,7 @@ No throttling — casts are rare-per-frame.
 
 ## Consumers
 
-- **HUD: SpellMenu** (shipped — [[systems/HUD]], [[systems/ChargeCast]]) — `SpellMenuBuilder` owns the press-hold-release gesture and hands `SpellMenuGui` a `castRequested(color, tier)`, which `SpellMenuGui` forwards to `SpellCastController`'s `RequestCast` BindableFunction; the controller resolves the enemy lock **at release** (a 3 s T3 charge is long enough for the world to move), calls `castSpecific`, and relays every accepted cast (reading `CastResult.cast`) to [[systems/SpellCastService]]; the GUI flashes the panel from the result. Placement-target hand-off for `targetingMode == "placement"` still pending (the controller passes `target = nil`).
+- **HUD: SpellMenu** (shipped — [[systems/HUD]], [[systems/ChargeCast]]) — `SpellMenuBuilder` owns the press-hold-release gesture and hands `SpellMenuGui` a `castRequested(color, tier)`, which `SpellMenuGui` forwards to `SpellCastController`'s `RequestCast` BindableFunction; the controller resolves the enemy lock **at release** (a 3 s T3 charge is long enough for the world to move; for a spell that needs sight, the nearest *visible* enemy), calls `castSpecific`, and relays every accepted cast (reading `CastResult.cast`) to [[systems/SpellCastService]]; the GUI flashes the panel from the result. Placement-target hand-off for `targetingMode == "placement"` still pending (the controller passes `target = nil`).
 - **VFX: VfxController** — listens on `Remotes/SpellResolved` and draws the caster's **cast cue only** (see [Signal](#signal)). Impact cues and the copy other players see come from the authoritative run over `VfxBroadcast`; the client-originated relay was deleted 2026-09-08 ([[design/client-server-boundary]]).
 - **Tutorial / scripted first cast** — may call either entry point directly to drive a scripted cast in an intro level.
 

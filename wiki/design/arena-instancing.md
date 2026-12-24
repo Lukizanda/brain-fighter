@@ -1,6 +1,6 @@
 ---
 type: design
-description: Arena instancing. **Plan of 2026-12-24 (decided by the user, nothing built):** the bot duel clones its arena on demand for one known player and destroys it afterwards, so nobody waits. Holds the answer to "what do most Roblox games do", the template and its ArenaId stamp, the grid and cap, the lifecycle from portal to teardown, every arena-scoped system re-verified against the code with file:line, the teardown order, streaming, tests, five stages (about 4 days) and the open decisions. Below it, unchanged, the 2026-09-20 record for human duel pads (decision then: stay with fixed scene-authored pads; that still holds for `Duel1`/`Duel2`).
+description: Arena instancing. **Plan of 2026-12-24 (decided by the user; I1-I3 built and suite-tested the same day, I0 half done, I4 open, not live):** the bot duel clones its arena on demand for one known player and destroys it afterwards, so nobody waits. Holds the answer to "what do most Roblox games do", the template and its ArenaId stamp, the grid and cap, the lifecycle from portal to teardown, every arena-scoped system re-verified against the code with file:line, the teardown order, streaming, tests, five stages (about 4 days) and the open decisions. Below it, unchanged, the 2026-09-20 record for human duel pads (decision then: stay with fixed scene-authored pads; that still holds for `Duel1`/`Duel2`).
 updated: 2026-12-24
 ---
 
@@ -21,12 +21,16 @@ found it out of date, the new section says so.
 
 ## Bot duel: an arena cloned for each player (plan, 2026-12-24)
 
-**Status: planned, nothing built, nothing run.** Written by a planning session
-with three read-only subagents (code audit, lifecycle audit, Roblox docs
-research). No Studio instance was connected, so every statement about the
-place file (streaming settings, max players, where geometry sits) is unverified
-and is a stage I0 task. Code references were read on 2026-12-24; paths are
-under `src/`.
+**Status (2026-12-24): I1–I3 built and suite-tested; I0 half done (Edit
+measurements in, the client half open); I4 open. The path is not live:**
+`PvPBotDuel` has no `arenaTemplate`. The code as built is on
+[[systems/ArenaInstancer]]; the plan below is as written before the build,
+except § Stages' status table and § I0 measurements.
+
+The plan was written by a planning session with three read-only subagents (code
+audit, lifecycle audit, Roblox docs research) with no Studio instance
+connected, so its statements about the place file were unverified then. Code
+references were read before the build; paths are under `src/`.
 
 ### What most Roblox games do
 
@@ -390,6 +394,18 @@ duel untouched.
 | I3 | Portal path: `arenaTemplate` on the mode config, the `LobbyService` branch, the stream wait and revalidation, the sweep, `Instanced` and the button copy | `sweep_close_rule` passes; the single-client playtest above | about 150 lines + 60 of tests, 1 day, 1 playtest |
 | I4 | **Convert**, after bot-duel stage 5: move the authored arena to `ServerStorage.ArenaTemplates.BotDuel` with the sentinel id, save the place; `BotDuelService` subscribes to `closing` | `bot_duel_template_is_valid` passes; the two-client check | ½ day plus the user's check |
 
+| Stage | Status, 2026-12-24 |
+|---|---|
+| I0 | Edit half done; client half open (stream timing) |
+| I1, I2 | Built, suite-tested |
+| I3 | Built, suite-tested; its single-client playtest not run |
+| I4 | Open (`BotDuelService` already listens to `closing`) |
+
+Built differently from the plan: the grid starts at (-600, 203, -1600) with 8
+columns, not at the designer's position with 6; `open` and `enter` are separate
+calls; an arena that opens with no letters is torn down; the return-pad defect
+(§ Found outside this scope, 1) is fixed.
+
 **About 4 focused days, about 600 lines of code and 300 of tests.** The
 September estimate for human pads was 4–5 days; the queue work is gone, the
 streaming work and the bot's teardown hook are new. The risk sits in I3
@@ -409,6 +425,22 @@ streaming work and the bot's teardown hook are new. The risk sits in I3
   offsets from the centre; the code must keep them that way.
 - Stage 4's `BotDuelService` must clean up on `ArenaLifecycle.closing` as well
   as on round end.
+
+### I0 measurements (2026-12-24, Edit mode half)
+
+Read from the open place by the director session. The client half (stream
+timing from 600 studs, the return pad) waits for a playtest.
+
+| Fact | Value | Consequence |
+|---|---|---|
+| `Players.MaxPlayers` | **60** | the cap is 64 cells; at stride 500 that is an 8 x 8 grid, 4,000 studs a side |
+| `StreamingEnabled` | true; min radius 64, target radius **1024**, `PauseOutsideLoadedArea`, `Opportunistic` stream-out | neighbouring cells at 500 studs do stream in, as the stride decision expected; the pause mode is why the stream wait is needed |
+| `CollectionService:GetTagged` on an instance in `ServerStorage` | **returns it** | the `Workspace` filter in `BlockSpawnerService` and the boot scans is required, not optional |
+| Clone, stamp `ArenaId`, `PivotTo`, parent, destroy, 60 tagged parts | **1.75 ms** | no warm pool needed |
+| `Duel1` / `Duel2` | centres (-1000, 152, -150) and (-1000, 152, 200), bounds 240 x 147 x 240 | from the planned arena centre (-600, 203, -600) the nearest pad edge is about 350 studs away |
+| Hub | X -778..-530, Z -42..98 | about 510 studs from the planned arena |
+| Other geometry | boss plaza and islands X -141..1144, Z 9..755; art showcase to Z 1704 | everything built lies at Z > -270; the grid should grow into negative Z, away from all of it |
+| `ServerStorage` | no `ArenaTemplates` folder yet | created at I4 |
 
 ### Found outside this scope (not changed, for the parent session)
 

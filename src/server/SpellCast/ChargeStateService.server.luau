@@ -6,8 +6,8 @@
 -- Publishes "this player is winding up a spell" to everyone else.
 --
 -- The client that is charging tells the server which colour it is holding
--- and which tier it has reached; this service validates that and writes it
--- as two attributes on the player's character Model. Because the
+-- and which tier it has reached; this service validates that and, through
+-- ChargeState, writes it as two attributes on the character Model. Because the
 -- character is server-owned, those writes replicate to every client for
 -- free, and `client/Vfx/ChargeOrbController` on each of them draws the
 -- orb. No fan-out RemoteEvent, no per-frame traffic — see
@@ -42,13 +42,13 @@ local SpellRegistry    = require(ReplicatedStorage.Shared.SpellRegistry)
 
 local SpellCastConstants = require(script.Parent.SpellCastConstants)
 local RateLimiter        = require(script.Parent.Parent.Utility.RateLimiter)
+local ChargeState        = require(script.Parent.ChargeState)
 
 local log = Logger.new("ChargeStateService")
 
 local chargeRemote = ReplicatedStorage.Shared.SpellCast.Remotes.ChargeState :: RemoteEvent
 
 local COLOR_ATTR = SkillConstants.CHARGE_COLOR_ATTR
-local TIER_ATTR  = SkillConstants.CHARGE_TIER_ATTR
 
 local VALID_PHASES: { [string]: true } = { start = true, tier = true, ["end"] = true }
 
@@ -79,11 +79,6 @@ local function validTier(color: string, tier: any): number?
 	return n
 end
 
-local function clear(character: Model)
-	character:SetAttribute(TIER_ATTR, nil)
-	character:SetAttribute(COLOR_ATTR, nil)
-end
-
 chargeRemote.OnServerEvent:Connect(function(player: Player, phase: any, color: any, tier: any)
 	if not chargeLimiter:consume(player) then
 		reject(player, "rate limit")
@@ -103,14 +98,8 @@ chargeRemote.OnServerEvent:Connect(function(player: Player, phase: any, color: a
 	end
 
 	if phase == "end" then
-		-- Tier first, colour second, and the order is load-bearing:
-		-- ChargeOrbController reads the tier on the frame the colour clears
-		-- to decide between the release flash and a quiet collapse. Clearing
-		-- the colour first would leave it reading a tier that is already
-		-- gone, and every cast would look like a cancel.
 		local finalTier = if typeof(tier) == "number" then math.max(math.floor(tier :: number), 0) else 0
-		character:SetAttribute(TIER_ATTR, finalTier)
-		character:SetAttribute(COLOR_ATTR, nil)
+		ChargeState.finish(character, finalTier)
 		return
 	end
 
@@ -127,8 +116,7 @@ chargeRemote.OnServerEvent:Connect(function(player: Player, phase: any, color: a
 	end
 
 	if phase == "start" then
-		character:SetAttribute(COLOR_ATTR, validatedColor)
-		character:SetAttribute(TIER_ATTR, validatedTier)
+		ChargeState.set(character, validatedColor, validatedTier)
 		return
 	end
 
@@ -139,7 +127,7 @@ chargeRemote.OnServerEvent:Connect(function(player: Player, phase: any, color: a
 		reject(player, "tier update without an open charge")
 		return
 	end
-	character:SetAttribute(TIER_ATTR, validatedTier)
+	ChargeState.set(character, validatedColor, validatedTier)
 end)
 
 -- A dead or despawning player must never leave an orb behind. The
@@ -150,14 +138,16 @@ local function bindCharacter(character: Model)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	if humanoid then
 		humanoid.Died:Connect(function()
-			clear(character)
+			ChargeState.finish(character)
 		end)
 	end
 end
 
 local function bindPlayer(player: Player)
 	player.CharacterAdded:Connect(bindCharacter)
-	player.CharacterRemoving:Connect(clear)
+	player.CharacterRemoving:Connect(function(character: Model)
+		ChargeState.finish(character)
+	end)
 	if player.Character then
 		bindCharacter(player.Character)
 	end
@@ -171,7 +161,7 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	chargeLimiter:forget(player)
 	rejectionLogBudget:forgetPrefix(string.format("%d:", player.UserId))
 	if player.Character then
-		clear(player.Character)
+		ChargeState.finish(player.Character)
 	end
 end)
 

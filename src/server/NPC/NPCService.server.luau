@@ -27,6 +27,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
+local ArenaLifecycle = require(ServerScriptService.Server.Arena.ArenaLifecycle)
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local NPCConstants = require(ReplicatedStorage.Shared.NPC.NPCConstants)
@@ -71,6 +72,7 @@ local sets: { [string]: ArenaSet } = {}
 local spawnCounter = 0
 local heartbeatConn: RBXScriptConnection? = nil
 local eventConns: { RBXScriptConnection } = {}
+local unsubscribeClosing: (() -> ())? = nil
 
 -- ============================================================
 -- Spawn helpers
@@ -288,6 +290,10 @@ function NPCService.destroy()
 		conn:Disconnect()
 	end
 	table.clear(eventConns)
+	if unsubscribeClosing then
+		unsubscribeClosing()
+		unsubscribeClosing = nil
+	end
 
 	local arenaIds: { string } = {}
 	for arenaId in sets do
@@ -314,6 +320,8 @@ local function initialize()
 	-- caught by the event, one that started before it by the reconcile.
 	table.insert(eventConns, roundStartedEvent.Event:Connect(onRoundStarted))
 	table.insert(eventConns, roundEndedEvent.Event:Connect(onRoundEnded))
+	-- An instanced arena closed mid-round fires no RoundEnded.
+	unsubscribeClosing = ArenaLifecycle.onClosing(teardownArena)
 	reconcile()
 
 	NPCService.enable()

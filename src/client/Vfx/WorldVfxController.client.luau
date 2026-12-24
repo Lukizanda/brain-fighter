@@ -25,10 +25,12 @@
 -- flight and a landing marker each, drawn even with Reduced effects on.
 ----------------------------------------------------------------------
 
+local CollectionService = game:GetService("CollectionService")
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Arena           = require(ReplicatedStorage.Shared.GameMode.Arena)
+local BotDuelTags     = require(ReplicatedStorage.Shared.BotDuel.BotDuelTags)
 local CosmeticLob      = require(ReplicatedStorage.Shared.Vfx.CosmeticLob)
 local CosmeticProjectile = require(ReplicatedStorage.Shared.Vfx.CosmeticProjectile)
 local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
@@ -81,16 +83,18 @@ end
 -- is the same question the server asks about the authoritative shot, asked
 -- against the same modules, so the picture and the damage agree.
 
--- Every player currently carrying a live absorb pool. Players only,
--- deliberately: shields come from selfTarget spells, so no NPC or boss can
--- hold one today. If that changes, this, ShieldVfxController's
--- `includeTaggedRigs` and SkillDelivery's shell scan change together, or
--- the visual stops matching the block.
+-- Every player and duel bot currently carrying a live absorb pool: shields
+-- come from selfTarget spells, so no boss or NPC can hold one today. If that
+-- changes, this and SkillDelivery's shell scan change together, or the visual
+-- stops matching the block.
 local function shieldedRoots(source: Instance?): { BasePart }
 	local roots: { BasePart } = {}
+	local holders: { Instance } = CollectionService:GetTagged(BotDuelTags.RIG_TAG)
 	for _, player in Players:GetPlayers() do
-		local character = player.Character
-		if not character or character == source then continue end
+		table.insert(holders, player.Character)
+	end
+	for _, character in holders do
+		if character == source then continue end
 		local pool = character:GetAttribute(HealthConstants.SHIELD_ATTRIBUTE)
 		if typeof(pool) ~= "number" or (pool :: number) <= 0 then continue end
 		local hrp = character:FindFirstChild("HumanoidRootPart")

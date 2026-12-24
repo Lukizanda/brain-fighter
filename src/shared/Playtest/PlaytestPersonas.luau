@@ -10,7 +10,7 @@
 -- Read by the fight simulator (Sim/FightSim) and, later, by the real
 -- in-Studio bot, so both play the same people.
 --
--- Dev tooling: no game system requires this module.
+-- Also the duel bot's skill: `server/BotDuel` plays the Average row.
 ----------------------------------------------------------------------
 
 local PlaytestPersonas = {}

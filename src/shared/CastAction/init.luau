@@ -255,4 +255,14 @@ function CastAction.castSpecific(
 	return drainAndCast(spec, reservoirs, caster, target)
 end
 
+-- Hand back the cost of a cast this client predicted and the server then
+-- refused without debiting (no line of sight). Invalid color/tier is
+-- ignored.
+function CastAction.refund(color: Color, tier: number, reservoirs: EnergyReservoirs.EnergyReservoirs)
+	local ok, spec = pcall(SpellRegistry.getSpell, color, tier)
+	if ok and spec then
+		reservoirs:add((spec :: SpellRegistry.Spec).color, (spec :: SpellRegistry.Spec).cost)
+	end
+end
+
 return CastAction

@@ -3,12 +3,13 @@
 ----------------------------------------------------------------------
 -- BotVocabulary
 ----------------------------------------------------------------------
--- What word the playtest bot reaches for. A port of FightSim's
+-- What word a bot reaches for. A port of FightSim's
 -- `vocabularyFor` and `planWord`, working on the blocks the bot can really
 -- see instead of simulated ones: the persona's vocabulary is drawn from the
 -- packed dictionary the same way, and a word is chosen the same way.
 --
--- Dev tooling: no game system requires this module.
+-- Shared so the client playtest bot and a server-side bot plan alike; the
+-- caller passes in its own tunables.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,8 +18,6 @@ local Shared = ReplicatedStorage.Shared
 local EnergyEconomy = require(Shared.EnergyEconomy)
 local PlaytestPersonas = require(Shared.Playtest.PlaytestPersonas)
 local Wildcard = require(Shared.Wildcard)
-
-local BotConstants = require(script.Parent.BotConstants)
 
 local WILD = Wildcard.CHAR
 
@@ -125,12 +124,14 @@ end
 
 -- Choose a word spellable from `visible` and the blocks to pop for it, or
 -- nil when nothing fits. `mana` is the banked energy by colour, read by the
--- persona's colour preference.
+-- persona's colour preference; `lengthTries` is how many word lengths are
+-- tried before giving up.
 function BotVocabulary.plan(
 	persona: PlaytestPersonas.Persona,
 	visible: { Visible },
 	mana: { [string]: number },
-	rng: Random
+	rng: Random,
+	lengthTries: number
 ): Plan?
 	local byLetter: { [string]: { Visible } } = {}
 	for _, entry in visible do
@@ -152,7 +153,7 @@ function BotVocabulary.plan(
 	local vocab = vocabularyFor(persona)
 	local best: Plan? = nil
 	local bestScore = -math.huge
-	for _ = 1, BotConstants.PLAN_LENGTH_TRIES do
+	for _ = 1, lengthTries do
 		local len = weightedPick(rng, persona.lengthWeights) :: number
 		local bucket = vocab[len]
 		if bucket and #bucket > 0 then

@@ -18,6 +18,10 @@
 -- Mode-agnostic: the game mode definition provides win conditions and
 -- callbacks.
 --
+-- A mode with `botOpponent` also gets one `Combatant` per session: it has a
+-- score row and can win, but is not on the roster, so it neither fills a
+-- seat nor receives remotes.
+--
 -- Usage:
 --   local session = RoundManager.new({ arenaId = "Default", ... })
 --   session:addPlayer(player)  -- roster drives broadcasts, scores + the min-player gate
@@ -28,6 +32,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Combatant = require(ReplicatedStorage.Shared.GameMode.Combatant)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
 
@@ -62,6 +67,7 @@ export type RoundManager = typeof(setmetatable(
 		_refs: Dependencies,
 		_roster: { [Player]: true },
 		_scoreTracker: ScoreTracker.ScoreTracker,
+		_opponent: Combatant.Combatant?,
 		_currentState: string,
 		_timeRemaining: number,
 		_running: boolean,
@@ -77,11 +83,13 @@ export type RoundManager = typeof(setmetatable(
 ))
 
 function RoundManager.new(dependencies: Dependencies): RoundManager
+	local config = dependencies.modeDefinition.getConfig()
 	local self = setmetatable({
 		arenaId = dependencies.arenaId,
 		_refs = dependencies,
 		_roster = {},
-		_scoreTracker = ScoreTracker.new({}, dependencies.arenaId),
+		_scoreTracker = ScoreTracker.new({}, dependencies.arenaId, config.countsForLeaderstats),
+		_opponent = if config.botOpponent then Combatant.new() else nil,
 		_currentState = RoundState.WaitingForPlayers,
 		_timeRemaining = 0,
 		_running = false,
@@ -89,6 +97,10 @@ function RoundManager.new(dependencies: Dependencies): RoundManager
 		_generation = 0,
 		_thread = nil,
 	}, RoundManager)
+
+	if self._opponent then
+		self._scoreTracker:addPlayer(self._opponent)
+	end
 
 	log:info(string.format("[%s] Session created with mode: %s",
 		self.arenaId, tostring(dependencies.modeDefinition.name)))
@@ -138,6 +150,20 @@ function RoundManager:getPlayerCount(): number
 	return count
 end
 
+-- The session's bot opponent; nil unless the mode config says `botOpponent`.
+function RoundManager:getOpponent(): Combatant.Combatant?
+	return self._opponent
+end
+
+-- Everyone who can fight in this session: the roster plus the opponent.
+function RoundManager:getCombatants(): { ScoreTracker.ScoreKey }
+	local combatants: { ScoreTracker.ScoreKey } = self:getPlayers() :: any
+	if self._opponent then
+		table.insert(combatants, self._opponent)
+	end
+	return combatants
+end
+
 ----------------------------------------------------------------------
 -- Scores
 ----------------------------------------------------------------------
@@ -146,8 +172,9 @@ function RoundManager:getScoreTracker(): ScoreTracker.ScoreTracker
 	return self._scoreTracker
 end
 
--- A kill whose victim is on this roster. Returns the assistants credited.
-function RoundManager:recordKill(killer: Player?, victim: Player, cause: string): { Player }
+-- A kill whose victim is on this roster, or is this session's opponent.
+-- Returns the assistants credited.
+function RoundManager:recordKill(killer: ScoreTracker.ScoreKey?, victim: ScoreTracker.ScoreKey, cause: string): { Player }
 	return self._scoreTracker:recordKill(killer, victim, cause)
 end
 
@@ -366,13 +393,13 @@ function RoundManager:_roundLoop(generation: number)
 		local winnerId, outcome = self:_activeRound(generation)
 		if not self:_isLive(generation) then break end
 
-		-- Resolve the winner's display name. Scans the roster: a winner of
-		-- this round is by definition in it.
+		-- Resolve the winner's display name. Scans the roster and the
+		-- opponent: a winner of this round is by definition one of them.
 		local winnerName: string? = nil
 		if winnerId then
-			for player in self._roster do
-				if player.UserId == winnerId then
-					winnerName = player.Name
+			for _, combatant in self:getCombatants() do
+				if combatant.UserId == winnerId then
+					winnerName = combatant.Name
 					break
 				end
 			end
@@ -507,6 +534,7 @@ function RoundManager:destroy()
 	self:disable()
 	self._destroyed = true
 	table.clear(self._roster)
+	self._opponent = nil
 	self._scoreTracker:destroy()
 
 	log:info(string.format("[%s] Destroyed", self.arenaId))

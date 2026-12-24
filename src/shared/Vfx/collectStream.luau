@@ -22,11 +22,13 @@
 -- whole thing would be anchored to a Part nobody else can see yet.
 ----------------------------------------------------------------------
 
+local CollectionService = game:GetService("CollectionService")
 local Debris            = game:GetService("Debris")
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService        = game:GetService("RunService")
 
+local BotDuelTags = require(ReplicatedStorage.Shared.BotDuel.BotDuelTags)
 local Logger    = require(ReplicatedStorage.Shared.Core.Logger)
 local MotePath  = require(ReplicatedStorage.Shared.Vfx.MotePath)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
@@ -199,8 +201,16 @@ end
 -- disconnect mid-flight ends the stream instead of erroring.
 local function resolveCollector(userId: number): BasePart?
 	local player = Players:GetPlayerByUserId(userId)
-	if not player then return nil end
-	local character = player.Character
+	local character: Instance? = player and player.Character
+	if not player then
+		-- The duel bot collects too: its rig carries its id.
+		for _, rig in CollectionService:GetTagged(BotDuelTags.RIG_TAG) do
+			if rig:GetAttribute(BotDuelTags.ACTOR_ID_ATTRIBUTE) == userId then
+				character = rig
+				break
+			end
+		end
+	end
 	if not character then return nil end
 	local root = character:FindFirstChild("HumanoidRootPart")
 	return if root and root:IsA("BasePart") then root :: BasePart else nil

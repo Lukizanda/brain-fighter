@@ -1,12 +1,12 @@
 ---
 type: system
-description: Game mode framework — SessionRegistry (the session tables, as a module) over per-session RoundManager instances that each own a ScoreTracker; per-arena SpawnManager scored against the session roster; mode config carries allowsPvP / timeLimit / countdownSec instead of global flags; BroadcastAudience scopes the remaining screen-space remotes. Registered modes are PvEBoss (default), PvPDuel, NoOp and Lobby. Rewritten 2026-09-09 (refactor chunk 8, the Phase 6 stage-7 rewrite).
-updated: 2026-11-14
+description: Game mode framework — SessionRegistry (the session tables, as a module) over per-session RoundManager instances that each own a ScoreTracker; per-arena SpawnManager scored against the session roster; mode config carries allowsPvP / timeLimit / countdownSec instead of global flags; BroadcastAudience scopes the remaining screen-space remotes. Registered modes are PvEBoss (default), PvPDuel, PvPBotDuel (one human against a scored bot, 2026-12-24), NoOp and Lobby. Rewritten 2026-09-09 (refactor chunk 8, the Phase 6 stage-7 rewrite).
+updated: 2026-12-24
 ---
 
 # GameMode System
 
-The server runs **sessions**. A session is one mode definition bound to one arena slot, with its own roster, its own round state machine and its own scores. The code creates two at boot — the hub (`Lobby`, running `LobbyMode`, never starts a round) and the arena (`Default`, running the mode named by `workspace.ActiveGameMode`; unset or unknown means `PvEBoss`), then one more per `ArenaSlot`-tagged scene instance (the two duel pads, § Modes) — and players move between them by transfer. See [[design/lobby]] § Session model for why this shape.
+The server runs **sessions**. A session is one mode definition bound to one arena slot, with its own roster, its own round state machine and its own scores. The code creates two at boot — the hub (`Lobby`, running `LobbyMode`, never starts a round) and the arena (`Default`, running the mode named by `workspace.ActiveGameMode`; unset or unknown means `PvEBoss`), then one more per `ArenaSlot`-tagged scene instance (the two duel pads and the bot-duel arena, § Modes) — and players move between them by transfer. See [[design/lobby]] § Session model for why this shape.
 
 > The competitive template modes (`FFADeathmatch`, `TeamDeathmatch`, `TeamService`) were deleted in `6610291` (2026-06-22). Refactor chunk 8 (2026-09-09) removed the last of the team plumbing that survived them — `TEAMS_ENABLED`, the friendly-fire branch, nametag team colour, `winnerTeamName`, `getTeamConfig`, `GameModeTypes` — and the three global round flags. Nothing about teams is left to flip.
 
@@ -37,6 +37,8 @@ SessionRegistry.forPlayer(player)   -- Session?
 SessionRegistry.forArena(arenaId)   -- Session?
 SessionRegistry.rosterOf(arenaId)   -- { Player }? — nil means "no such session", distinct from an empty roster
 SessionRegistry.all()
+SessionRegistry.combatantsOf(arenaId)          -- roster plus the session's bot opponent; what spawn picks score against
+SessionRegistry.opponentForCharacter(model)    -- the session and Combatant embodied by this rig, or nil
 
 SessionRegistry.assign(player)      -- join → the Lobby session, always
 SessionRegistry.unassign(player)
@@ -67,11 +69,27 @@ Consumers: `GameModeService` (wiring), `LobbyService` (`transferPlayer` / `setQu
 - **`onIntermissionEnd(roster)`** (stage 5) is an optional dependency fired once the PostRound wait runs its course while the session is still live, before the loop re-enters `WaitingForPlayers`. RoundManager still knows nothing about lobbies; `SessionRegistry` supplies the callback.
 - `disable()` is a flag, not `task.cancel` — every await point is a `task.wait` inside an `_isLive(generation)` check, and the `_generation` counter covers the stop-then-start overlap cancel used to guard. `destroy()` disables, clears the roster and destroys the tracker.
 
+## The bot opponent: `Combatant` (2026-12-24)
+
+A mode with `botOpponent` gets one `Combatant` per session
+(`shared/GameMode/Combatant.luau`): `UserId`, `Name` ("Scribble [BOT]"),
+`Character?`, `isBot`. It is made by the `RoundManager`, has a score row and can
+win, and is **not on the roster**, so it fills no seat and receives no remote.
+`session:getOpponent()` reads it; `getCombatants()` is roster plus opponent.
+
+- `UserId` counts down from `BOT_OPPONENT_FIRST_USER_ID` (-1000001), unique per
+  session and never reused, because it keys server-wide state (pop rate limit,
+  energy ledger, collect stream).
+- The table is the score key. Guard anything needing an Instance with
+  `typeof(key) == "Instance"`, ask `Combatant.isBot(key)`, and do not send it
+  through a BindableEvent.
+- `Character` has one writer, `BotDuelService` ([[systems/BotDuel]]).
+
 ## ScoreTracker — one per session (2026-09-09)
 
 Audit F12: the tracker was one server-wide table, so any session's round start zeroed every player on the server and a win check in one arena read the other arena's kills. Now:
 
-- **Instance state** is `scores[Player]` for the session's members. `recordKill` credits the victim's death, the killer's kill and any assistants *that are members*; a killer in another session earns nothing here (cross-session damage is PvP-gated anyway). `reset()` zeroes members and forgets the assist history on their own characters only.
+- **Instance state** is `scores[key]` for the session's members (Players, and the bot's `Combatant` where the mode has one; `countsForLeaderstats = false` keeps a session off the leaderstats mirror). `recordKill` credits the victim's death, the killer's kill and any assistants *that are members*; a killer in another session earns nothing here (cross-session damage is PvP-gated anyway). `reset()` zeroes members and forgets the assist history on their own characters only.
 - **Broadcasts go to members.** `ScoreUpdate` is serialized from the instance's members alone, so the scoreboard a player sees lists exactly their session's roster; `KillFeed` lands only on the session the kill happened in. `ScoreTracker` no longer needs `BroadcastAudience`. Payload shapes are unchanged — `ScoreboardGui` and `KillFeedGui` are untouched.
 - **Module-level, deliberately:** the leaderstats mirror (`ensureLeaderstats` / `forgetPlayer`, one folder per Player for the life of their connection — a transfer must not rebuild it) and the assist history (`PlayerDamaged` carries no session, and a victim's Humanoid is the same object whichever tracker later asks). The mirror follows whichever session the player is currently scored in: observed Deaths going 1 → 0 on a transfer out of the lobby into a fresh Default round.
 - `recordBotKill` is deleted. `victimTeamColor` is therefore never sent; `KillFeedGui` still tolerates its absence.
@@ -80,7 +98,7 @@ Audit F12: the tracker was one server-wide table, so any session's round start z
 
 `registerArena(arenaId, spawnTag)` binds a slot to the tag its mode authors pads with; a candidate is a `BasePart` carrying that tag whose `Arena.idOf` matches. Nothing tagged → any `SpawnLocation` in the workspace, deliberately unfiltered by arena (the misconfigured-scene path's job is to put the player *somewhere*).
 
-`getBestSpawn(player, arenaId, roster)` scores each candidate by distance to the nearest living enemy **on the roster it is handed** — audit F13: it used to iterate `Players:GetPlayers()`, so a hub player near the arena boundary counted as a threat. Callers pass `session:getPlayers()` / `SessionRegistry.rosterOf(arenaId)`. The team filter (`filterSpawnsForPlayer`, `teamFilter`) is deleted.
+`getBestSpawn(player, arenaId, roster)` scores each candidate by distance to the nearest living enemy **on the roster it is handed** — audit F13: it used to iterate `Players:GetPlayers()`, so a hub player near the arena boundary counted as a threat. Callers pass `session:getCombatants()` / `SessionRegistry.combatantsOf(arenaId)` (since 2026-12-24, so the bot counts as a threat). The team filter (`filterSpawnsForPlayer`, `teamFilter`) is deleted.
 
 `Arena.SpawnTags` now has a `Default` key for the shipped arena's pad. The tag *name* is still `FFASpawn` — that is what `Workspace.Arena.SpawnZone.SpawnLocation` carries (with `ArenaId = Default`), and retagging the pad is a Studio change, not a code change. The old wiki claim that nothing carried `FFASpawn` was stale: the Default arena registers with 1 spawn point.
 
@@ -100,6 +118,8 @@ Audit F12: the tracker was one server-wide table, so any session's round start z
 | `minPlayers?` | roster the round waits for before its countdown; absent = `MIN_PLAYERS` (1) | absent | absent | absent | 2 (`DUEL_PLAYERS`) |
 | `maxPlayers?` | roster cap; absent = unbounded (drop-in co-op). **A capped round fills before it starts** — `freeSeats()` is 0 once the countdown begins | absent | absent | absent | 2 |
 
+Three fields were added 2026-12-24: `botOpponent?` (absent = false), `countsForLeaderstats?` (absent = true) and `arenaTemplate?` (a `ServerStorage.ArenaTemplates` name; sessions of the mode are then made on demand by [[systems/ArenaInstancer]]). `PvPBotDuel` is `PvPDuel`'s config with `minPlayers = maxPlayers = 1`, `allowsPvP = false`, `botOpponent = true`, `countsForLeaderstats = false` and no `arenaTemplate` yet.
+
 **Callbacks carry the arena id** (stage 5): `onRoundStart(arenaId)`, `onRoundEnd(arenaId)`, `checkWinCondition(scores, arenaId)`, `getRoundLeader(scores, arenaId)`. One mode table serves every session running that mode, so per-round state has to be keyed; Lobby and NoOp ignore the argument.
 
 **Rounds say why they ended** (stage 6): `checkWinCondition` returns `(shouldEnd, winnerUserId, outcome)` and `getRoundLeader` returns `(leaderUserId, outcome)`, where `outcome` is a `GameModeConstants.RoundOutcome` id — `BossDefeated`, `BossSurvived`, `ScoreLimit`, `Forfeit`, `TimeUp`, `Draw`, `Abandoned`. `RoundManager` substitutes `TimeUp` for a nil time-out outcome, fires `RoundEnded(winnerId, winnerName, arenaId, outcome)` and puts `outcome` on the PostRound payload; the client turns it into copy in `Hud/RoundOutcomeCopy` ([[systems/HUD]]).
@@ -116,6 +136,7 @@ Audit F12: the tracker was one server-wide table, so any session's round start z
 | PvEBoss | **Live (Default arena, registry default)** — Phase 6 stage 5, 2026-09-19 | Co-op boss fight. `countdownSec = 5`, `timeLimit = 300` (the fail state; players keep respawning), `scoreLimit = math.huge`. `checkWinCondition(scores, arenaId)` ends the round when `defeated[arenaId]` is set by the Boss domain's `BossDefeated` Bindable, or when the score table is empty (roster left — the stage-4a trap, closed here). No winner is ever credited (`getRoundLeader` → nil). `spawnTag` is `Default`'s pad tag because the PvE arena *is* the shipped slot. |
 | NoOp | Live (selectable) | `scoreLimit = math.huge`, no timer, no countdown: the session enters Active once and stays there. Selectable through `ActiveGameMode`; the Multiplayer suite's throwaway sessions run it. |
 | PvPDuel | **Live (two scene-authored duel pads)** — Phase 6 stage 6, 2026-09-19 | 1v1. `minPlayers = maxPlayers = 2`, `allowsPvP = true`, kill limit and clock from the `DuelKillLimit` / `DuelTimeLimitMin` Workspace attributes (fallback 3 / 3 min). Ends on the kill limit (`ScoreLimit`), on a roster below two (`Forfeit` — the survivor is credited; a disconnect and the return pad are the same event), on an empty roster (`Abandoned`), or on the clock (`TimeUp` to the kill leader, `Draw` on level kills). Never the arena default — bound to `Duel1`/`Duel2` by their `Mode` attribute. |
+| PvPBotDuel ("Bot Duel") | **Live (one scene arena, `BotDuel1`)** — 2026-12-24 | One human against the bot. `PvPDuel`'s kill limit, clock, countdown and respawn. No forfeit rule, since a roster of one is normal: no human in the score table ends it as `Abandoned`. Bound by the slot's `Mode` attribute ([[design/bot-duel]]). |
 | FFA Deathmatch / Team Deathmatch | **Deleted** `6610291` | Not recoverable by a flag flip; the modules and now the team plumbing are gone. |
 
 Mode resolution: `workspace:GetAttribute("ActiveGameMode")` looked up in `Modes/init.luau`; unset or unknown falls back to `DEFAULT_MODE = "PvEBoss"` (was `NoOp` until stage 5). The `.rbxl` said `TeamDeathmatch` from `6610291` until 2026-09-19 — every boot in between fell back silently — and now says `PvEBoss`. `LobbyMode` is required directly by `GameModeService` — whether there is a hub is not a configurable question.
@@ -136,7 +157,7 @@ Mode resolution: `workspace:GetAttribute("ActiveGameMode")` looked up in `Modes/
 
 - `Players.CharacterAutoLoads = false` is the first statement of `initialize()`.
 - `onPlayerAdded` connects `setupCharacter` to `CharacterAdded` **before** the bare `LoadCharacter()` that gives a joiner their first body (the engine's SpawnLocation pick lands in the lobby, which has no threat scoring to do). Adopts an already-loaded character for a player who was in the server before the Script initialized.
-- Every later character comes from the `humanoid.Died` handler: wait `SessionRegistry.modeFor(player).getConfig().respawnTime`, then `SpawnManager.getBestSpawn(player, arenaId, SessionRegistry.rosterOf(arenaId))`, `LoadCharacter`, `PivotTo`. Gated on "has a session", not "round active", so a player who falls off the hub comes back.
+- Every later character comes from the `humanoid.Died` handler: wait `SessionRegistry.modeFor(player).getConfig().respawnTime`, then `SpawnManager.getBestSpawn(player, arenaId, SessionRegistry.combatantsOf(arenaId))`, `LoadCharacter`, `PivotTo`. Gated on "has a session", not "round active", so a player who falls off the hub comes back.
 - Spawn protection (`ForceField` for `SPAWN_PROTECTION_DURATION`) uses `SessionRegistry.isRoundActiveFor(player)` — the player's own session, not a global round state.
 
 Measured (chunk 5): one `CharacterAdded` per death, in the hub and in the arena.
@@ -145,16 +166,20 @@ Measured (chunk 5): one `CharacterAdded` per death, in the hub and in the arena.
 
 `PlayerEliminated` → `GameModeService.onPlayerEliminated` → `SessionRegistry.forPlayer(victim)` → `session:getMode().onPlayerKill(killer, victim, cause)` then `session:recordKill(killer, victim, cause)`. The **victim's** session, because the victim is by definition in the arena the kill happened in. `cause` is `DamageResult.cause` (a skill name, a `DamageTypes.Cause`), which is what the kill feed prints. NPC/dummy victims are not tracked.
 
+The duel bot is the exception (2026-12-24): a victim with no Player is looked up with `opponentForCharacter`, and a kill with no `sourcePlayer` is credited to the session's opponent when the damage's `sourceModel` is its rig. No source (a fall, the environment) credits nobody. The server's damage log still names a bot's or NPC's source "Environment".
+
 ## Files
 
 ```
 src/shared/GameMode/
-  Arena.luau                        — arena slot vocabulary: ArenaId attribute, Default/Lobby ids, SpawnTags (Default, Lobby, PvEArena, PvPArena), idOf(); SLOT_TAG + MODE_ATTRIBUTE for scene-authored slots (stage 6)
+  Arena.luau                        — arena slot vocabulary: ArenaId attribute, Default/Lobby ids, SpawnTags (Default, Lobby, PvEArena, PvPArena, BotDuel), idOf(); SLOT_TAG + MODE_ATTRIBUTE for scene-authored slots (stage 6)
   GameModeConstants.luau            — MIN_PLAYERS, COUNTDOWN_DURATION, INTERMISSION_DURATION, PVE_*, DUEL_* (players, tunable attribute names + fallbacks, countdown), RESPAWN_TIME, spawn offsets, RoundState + RoundOutcome enums
   GameModeDefinition.luau           — the interface each mode implements; exports ModeConfig, PlayerScore, Scores
   Modes/init.luau                   — mode registry (PvEBoss + PvPDuel + NoOp + Lobby; DEFAULT_MODE = "PvEBoss"; get() lenient, find() strict)
   Modes/PvEBoss.luau                — the shipped arena's mode: co-op boss fight, clock, BossDefeated objective (Phase 6 stage 5)
   Modes/PvPDuel.luau                — 1v1 on a duel pad: exactly two, kill limit + clock from Workspace attributes, forfeit rule (Phase 6 stage 6)
+  Modes/PvPBotDuel.luau             — one human against the bot; delegates to PvPDuel
+  Combatant.luau                    — the non-Player fighter (bot opponent)
   Modes/NoOpMode.luau               — idle arena mode, selectable via ActiveGameMode; used by the suite's throwaway sessions
   Modes/LobbyMode.luau              — the hub; runsRounds = false
   BroadcastAudience.luau            — who receives a screen-space remote (resolver registered by SessionRegistry)

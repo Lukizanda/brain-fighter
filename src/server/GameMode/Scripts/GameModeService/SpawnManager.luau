@@ -14,20 +14,22 @@
 --
 -- Threat scoring reads the roster it is handed, not `Players:GetPlayers()`:
 -- a hub player standing near the arena boundary is not a threat to someone
--- spawning inside it (refactor chunk 8, F13).
+-- spawning inside it (refactor chunk 8, F13). The roster may include a
+-- session's bot `Combatant`, whose `Character` is nil while it has no rig.
 --
 -- Falls back to any SpawnLocation if no tagged spawns exist for the arena.
 --
 -- Usage:
 --   SpawnManager.initialize()
 --   SpawnManager.registerArena("Default", Arena.SpawnTags.Default)
---   local cf = SpawnManager.getBestSpawn(player, "Default", session:getPlayers())
+--   local cf = SpawnManager.getBestSpawn(player, "Default", session:getCombatants())
 ----------------------------------------------------------------------
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
+local Combatant = require(ReplicatedStorage.Shared.GameMode.Combatant)
 local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 
@@ -47,7 +49,10 @@ local initialized = false
 
 -- Positions of everyone on the roster, other than the spawning player,
 -- who currently has a living character.
-local function getLivingEnemyPositions(excludePlayer: Player, roster: { Player }): { Vector3 }
+local function getLivingEnemyPositions(
+	excludePlayer: Player,
+	roster: { Player | Combatant.Combatant }
+): { Vector3 }
 	local positions = {}
 	for _, player in roster do
 		if player == excludePlayer then
@@ -155,9 +160,13 @@ end
 
 -- Returns the best CFrame to spawn at, avoiding nearby enemies.
 -- arenaId: which arena's pads to draw from; defaults to the default arena.
--- roster: the players whose living characters count as threats — the
--- session's roster. Absent means "no known threats".
-function SpawnManager.getBestSpawn(player: Player, arenaId: string?, roster: { Player }?): CFrame
+-- roster: whoever's living characters count as threats — the session's
+-- combatants. Absent means "no known threats".
+function SpawnManager.getBestSpawn(
+	player: Player,
+	arenaId: string?,
+	roster: { Player | Combatant.Combatant }?
+): CFrame
 	local resolvedArenaId = arenaId or Arena.DEFAULT_ID
 	local spawns = getSpawnPoints(resolvedArenaId)
 

@@ -219,6 +219,23 @@ local LABEL_POP_TWEEN = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDi
 local LABEL_DISSIPATE_TIME = 0.3
 local LABEL_DISSIPATE_RISE_STUDS = 1.2
 
+----------------------------------------------------------------------
+-- Blocked (no line of sight)
+----------------------------------------------------------------------
+
+local BLOCKED_TEXT = "Blocked"
+local BLOCKED_TEXT_COLOR = Color3.fromRGB(255, 110, 100)
+local BLOCKED_ORB_COLOR = Color3.fromRGB(110, 110, 120)
+local BLOCKED_ORB_TRANSPARENCY = 0.6
+
+-- The break on a refused release: shards thrown out from where the orb was.
+local SHARD_COUNT = 8
+local SHARD_SIZE_STUDS = 0.5
+local SHARD_THROW_STUDS = 3
+local SHARD_TIME = 0.3
+-- The "Blocked" label stays this long, then fades as it rises.
+local BLOCKED_HOLD_SEC = 0.7
+
 local _liveMoteParts = 0
 local _liveMoteEmitters = 0
 
@@ -250,6 +267,8 @@ type Entry = {
 	motes: { Mote },
 	connection: RBXScriptConnection?,
 	released: boolean,
+	-- The target of this instant spell is out of sight (set by the caster).
+	blocked: boolean,
 	-- Name label. Built lazily on the first tier that names a spell, so a
 	-- press that never reaches T1 raises an orb and no text.
 	labelGui: BillboardGui?,
@@ -657,6 +676,7 @@ function ChargeOrbVfx.start(character: Model, color: string, inputs: ChargeInput
 		motes        = {},
 		connection   = nil,
 		released     = false,
+		blocked      = false,
 		labelGui     = nil,
 		labelText    = nil,
 		labelScale   = nil,
@@ -707,11 +727,17 @@ function ChargeOrbVfx.setTier(character: Model, tier: number, alpha: number?, at
 	-- a live charge back below T1.
 	if not entry.released then
 		local name = spellNameFor(entry, entry.tier)
+		if name and entry.blocked then
+			name = BLOCKED_TEXT
+		end
 		if name then
 			buildLabel(entry, character)
 			if name ~= entry.labelName then
 				entry.labelName = name
 				popLabel(entry, name)
+				if entry.labelText then
+					entry.labelText.TextColor3 = if entry.blocked then BLOCKED_TEXT_COLOR else LABEL_TEXT_COLOR
+				end
 			end
 		elseif entry.labelGui then
 			dissipateLabel(entry, false)
@@ -726,6 +752,100 @@ function ChargeOrbVfx.setTier(character: Model, tier: number, alpha: number?, at
 		end
 		halo.Rate = if tier >= 1 then rate else 0
 	end
+end
+
+-- The colour and tier of the live charge on `character`, or nil.
+function ChargeOrbVfx.current(character: Model): (string?, number)
+	local entry = _active[character]
+	if not entry or entry.released then return nil, 0 end
+	return entry.color, entry.tier
+end
+
+-- Dim the orb and swap its name for "Blocked" while the spell it would fire
+-- has no line of sight, so the player learns before releasing.
+function ChargeOrbVfx.setBlocked(character: Model, blocked: boolean)
+	local entry = _active[character]
+	if not entry or entry.released or entry.blocked == blocked then return end
+	entry.blocked = blocked
+
+	entry.orb.Color = if blocked then BLOCKED_ORB_COLOR else entry.tint
+	entry.orb.Transparency = if blocked then BLOCKED_ORB_TRANSPARENCY else ORB_TRANSPARENCY
+	if entry.halo then
+		entry.halo.Enabled = not blocked
+	end
+	-- Re-resolves the label through the one path that writes it.
+	ChargeOrbVfx.setTier(character, entry.tier, entry.alpha, entry.atCeiling)
+end
+
+local function spawnShard(at: Vector3, color: Color3)
+	local shard = Instance.new("Part")
+	shard.Name = "ChargeShard"
+	shard.Size = Vector3.one * SHARD_SIZE_STUDS
+	shard.Anchored = true
+	shard.CanCollide = false
+	shard.CanQuery = false
+	shard.CanTouch = false
+	shard.CastShadow = false
+	shard.Material = Enum.Material.Neon
+	shard.Color = color
+	shard.CFrame = CFrame.new(at)
+	shard.Parent = workspace
+	TweenService:Create(shard, TweenInfo.new(SHARD_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		CFrame = CFrame.new(at + Random.new():NextUnitVector() * SHARD_THROW_STUDS),
+		Size = Vector3.zero,
+		Transparency = 1,
+	}):Play()
+	Debris:AddItem(shard, SHARD_TIME)
+end
+
+-- A release refused for sight: the orb breaks apart under a "Blocked"
+-- label. Works with a live orb (refused on this client) and after the orb
+-- has gone. `keepLiveOrb` draws only the shards and label: a server refusal
+-- arrives a round trip late, when a live orb is a later charge's.
+function ChargeOrbVfx.showBlocked(character: Model, keepLiveOrb: boolean?)
+	if RunService:IsServer() then return end
+	local head = resolveHead(character)
+	if not head then return end
+
+	local at = head.Position + Vector3.new(0, ORB_HEIGHT_STUDS, 0)
+	local entry = _active[character]
+	if entry and not entry.released and not keepLiveOrb then
+		dissipateLabel(entry, false)
+		-- Marked released so `stop` removes the orb at once, not by collapse.
+		entry.released = true
+		ChargeOrbVfx.stop(character)
+	end
+	for _ = 1, SHARD_COUNT do
+		spawnShard(at, BLOCKED_ORB_COLOR)
+	end
+
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "SpellChargeBlocked"
+	gui.Size = UDim2.fromScale(LABEL_WIDTH_STUDS, LABEL_HEIGHT_STUDS)
+	gui.MaxDistance = LABEL_MAX_DISTANCE_STUDS
+	gui.LightInfluence = 0
+	gui.StudsOffsetWorldSpace = Vector3.new(0, ORB_HEIGHT_STUDS + LABEL_GAP_STUDS, 0)
+	gui.Parent = head
+
+	local text = Instance.new("TextLabel")
+	text.Size = UDim2.fromScale(1, 1)
+	text.BackgroundTransparency = 1
+	text.Font = LABEL_FONT
+	text.TextScaled = true
+	text.Text = BLOCKED_TEXT
+	text.TextColor3 = BLOCKED_TEXT_COLOR
+	text.TextStrokeColor3 = LABEL_STROKE_COLOR
+	text.TextStrokeTransparency = LABEL_STROKE_TRANSPARENCY
+	text.Parent = gui
+
+	task.delay(BLOCKED_HOLD_SEC, function()
+		local info = TweenInfo.new(LABEL_DISSIPATE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		TweenService:Create(text, info, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+		TweenService:Create(gui, info, {
+			StudsOffsetWorldSpace = gui.StudsOffsetWorldSpace + Vector3.new(0, LABEL_DISSIPATE_RISE_STUDS, 0),
+		}):Play()
+	end)
+	Debris:AddItem(gui, BLOCKED_HOLD_SEC + LABEL_DISSIPATE_TIME)
 end
 
 -- The charge firing, as opposed to being cancelled.
