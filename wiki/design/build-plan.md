@@ -20,14 +20,47 @@ The plan is a living doc — update it as systems land or discover new dependenc
 
 ## Current focus (set 2026-11-04)
 
+### Pick up here (end of 2026-12-24)
+
+1. **The user's two-client checks.**
+   - Human duel, seven steps: each spell both ways in the open; cover blocks the
+     instant ones; no targeting in the hub or between boss teammates; targeting
+     returns after a respawn; then swap roles ([[design/no-wait]]).
+   - Two bot duels at once: separate arenas, no cross-targeting or popping, one
+     leaving closes only their own ([[design/bot-duel]]).
+   - A second player joining a boss fight: bar, "×2", time, ward
+     ([[design/boss-scaling]]).
+2. **The user's own playtest** of the tuned bot (feel, Frost Nip freeze
+   frequency, a novice's experience, loss-tip wording and its 5 s) and of the dressed arena.
+3. **Open decisions:** whether a duel queue place follows a player into a bot
+   duel they start ([[design/no-wait]]); the four boss-scaling defaults
+   ([[design/boss-scaling]]); the blocklist review.
+4. **User actions:** set Maximum Visitor Count to 20 in the Creator Dashboard
+   (it showed 50); create the five badges.
+5. **Next build stages:** no-wait stage 3 (cloned human duel arenas; needs a
+   `Duel` template authored from the practice arena with pads on opposite
+   sides); boss-scaling stage 4 (join vote; shares `LobbyService` with no-wait 3,
+   so they take turns); then boss-scaling 3, 5, 6; the second art pass once the
+   layout settles.
+6. **Known weaknesses:** the intermittent NPC test; `TestAutoRunner` hides a
+   test file that fails to load; a novice cannot score against the bot; the
+   boss-fight simulator has not been re-run with the sight rule or the damage
+   base; no group fight has ever been played.
+
+**Built late in the day:** bot-duel kill limit 1 (no live round has ended at one
+defeat yet) and the word blocklist ([[systems/Dictionary]]). Final gate 197/197.
+The place is saved (version 688), not published.
+
+The soft-launch order below still stands.
+
 **Goal: ship the Phase 5.4 soft launch.** The user picked this over more gameplay features or doing persistence first. Order:
 
 1. **Re-baseline.** Run all 8 suites after the six-week pause, and do the open client checks: the stage 6 two-client duel ([[design/lobby]]), the chunk 9 two-arena check, the charge-tier hold check Q4(a), and the nameplate check. *Suites done 2026-11-04: `RunTests=all` passed 43/43 with a clean boot, after the Studio MCP reconnected. The only new console noise was `ContentId rbxassetid://203785492 … Asset type does not match` ×3 on the client. That id is not in `src/` or the Edit DataModel, so something creates it at runtime. Traced 2026-11-18: it is the Rojo Studio plugin preloading its notification sound as an image, harmless and not part of the game ([[reference/rojo]] § Console noise from the Rojo plugin). The client checks are still open.*
 1a. **Boss arena layout (Phase 8), before the publish.** Added 2026-11-13: the user chose to land the new arena ahead of the unlisted publish, so the friends playtest sees it. All code stages (1, 2, 5–9) are in as of 2026-11-13; what remains is the user's walk-through, the swap and the tuning playtest (stages 3–4). See [[design/boss-arena]] § Pick up here.
 1b. **AI playtest of the boss arena (Phase 9), before a human playtest.** Added 2026-11-17 at the user's request: bots and a fight simulator score the arena against a fun-metric matrix, so the human playtest starts from a polished level. The simulator and its first results are in; the four design decisions were made 2026-11-17, and the tuning fixes, spores the word ward and key letters (2026-11-18) are built, and the bot has won a real fight on the new build. Next: a person taps a key letter on a client, then the human playtest. See [[design/ai-playtest]] § Pick up here.
-1c. **Bot duel (Phase 11), built; tuning open.** Added 2026-12-24: the user chose to build a practice duel against a bot ahead of the unlisted publish. Stages 1–7 and arena cloning (I0–I4) were built the same day. The place is saved (version 654, not published). Open: the two-client check, stage 8 (tuning), and the boss-fight simulator re-run with the new sight rule before it ships. See [[design/bot-duel]] § Pick up here.
-1d. **No waiting (Phase 12).** Added 2026-12-24: the user set the criterion "people should be able to start playing the game without waiting". Stages 1 (human duels cannot be fought, from the code) and 2 (dead time) are in progress. See [[design/no-wait]].
-1e. **Boss scaling, join vote and rewards (Phase 13).** Added 2026-12-24. Stage 1 (measure boss damage against a fixed base) starts now; stage 2 (scaling) follows the round-flow work. See [[design/boss-scaling]].
+1c. **Bot duel (Phase 11), built; tuning open.** Added 2026-12-24: the user chose to build a practice duel against a bot ahead of the unlisted publish. Stages 1–7 and arena cloning (I0–I4) were built the same day. The place is saved (version 654, not published). Open: the two-client check, the user's playtest of the tuned bot, and the boss-fight simulator re-run with the new sight rule before it ships. See [[design/bot-duel]] § Pick up here.
+1d. **No waiting (Phase 12).** Added 2026-12-24: the user set the criterion "people should be able to start playing the game without waiting". Stages 1 (human duels fightable) and 2 (dead time) are built; no two-client play yet. See [[design/no-wait]].
+1e. **Boss scaling, join vote and rewards (Phase 13).** Added 2026-12-24. Stages 1 (damage base) and 2 (growth on join) are built; the vote is next. See [[design/boss-scaling]].
 2. **Unlisted publish, early.** This is the only way to check analytics delivery to the dashboard. It also gives the friends playtest a build, and that playtest feeds the tuning pass.
 3. **Tutorial (5.3), on a minimal `PlayerData`.** The user chose to pull the ProfileStore-backed `PlayerData` module forward from 5.5, with a schema holding only the tutorial-seen flag. 5.5 then extends that module instead of starting from nothing. The tutorial needs a design pass first: [[systems/Tutorial]] still assumes a raw DataStore flag.
 4. **Audio (5.2): decision deferred.** The stand-in SFX stay for the unlisted friends test. Buying a pack versus using free sources is decided before the public listing, because the milestone requires no placeholder audio.
@@ -409,14 +442,14 @@ Plan, findings, architecture, stages and the open decisions: [[design/bot-duel]]
 
 **Status 2026-12-24:** stages 1, 1b, 2–7 and I0–I4 built; each duel runs in a cloned arena, checked with one client on localhost. The place is saved as version 654 (not published). The two-client check and stage 8 (tuning) are open. A level-art pass after tuning has been raised by the user and not approved. The sight rule (1b) changes every mode.
 
-## Phase 12 — No waiting (decided 2026-12-24; stages 1 and 2 in progress)
+## Phase 12 — No waiting (decided 2026-12-24; stages 1 and 2 built)
 
 The user's criterion: "people should be able to start playing the game without waiting". Audit, plan and decisions: [[design/no-wait]]. A follow-on to Phase 11.
 
 | Stage | Work | Status |
 |---|---|---|
-| 1 | Human duels fightable: auto-target picks the opponent (read from code, not played) | In progress |
-| 2 | Dead time: no empty-room intermission, intermission 10 s → 5 s, boss bar for late joiners | In progress |
+| 1 | Human duels fightable: auto-target picks the opponent (read from code, not played) | Built; two-client check open |
+| 2 | Dead time: no empty-room intermission, intermission 10 s → 5 s, boss bar for late joiners | Built |
 | 3 | A cloned arena per human pair, from a copy of the practice arena with pads on opposite sides | Not started; after 1 |
 | 4 | Keep the duel queue place through a bot duel the player chose, then a 3 s "Opponent found" notice (interpretation awaiting the user) | Not started; after 3 |
 | 5 | Play again on the result card | Not started; after 2 and 4 |
@@ -425,15 +458,15 @@ The user's criterion: "people should be able to start playing the game without w
 
 Not in the stages: the user is to set the server size to 20 in the Creator Dashboard.
 
-## Phase 13 — Boss scaling, join vote and rewards (decided 2026-12-24; stage 1 starting)
+## Phase 13 — Boss scaling, join vote and rewards (decided 2026-12-24; stages 1 and 2 built)
 
 Boss health and time grow as players join, a vote admits late joiners once the boss is below 90%, and bigger winning teams earn badges. Plan, rules and decisions: [[design/boss-scaling]]. Starting values are from arithmetic; no group fight has been played or simulated.
 
 | Stage | Work | Status |
 |---|---|---|
 | 0 | Commit the no-wait work; re-run the solo simulator baseline | Open |
-| 1 | Boss damage measured against a fixed base of 1,500 | Starting |
-| 2 | Health (never falls) and time scale with fighters | After the round-flow work is committed |
+| 1 | Boss damage measured against a fixed base of 1,500 | Built |
+| 2 | Health (never falls) and time scale with fighters | Built; two-client check open |
 | 3 | Refill, attack rate, ward letters, target rotation | After 2 |
 | 4 | Join vote; a refusal lasts the round | After 2 |
 | 5 | Team-size card and titles | After 2 |
@@ -442,6 +475,7 @@ Boss health and time grow as players join, a vote admits late joiners once the b
 
 ## Plan changelog
 
+- **2026-12-24** (end of day): **No-wait stages 1–2 and boss-scaling stages 1–2 built; bot duel tuned once and its arena shell dressed.** Kill limit 1 and a word blocklist followed; final gate 197/197. See § Pick up here.
 - **2026-12-24** (level art): **Phase 8 stage 10f added** — the boss island is re-themed as a school sports hall. The user liked the bot duel arena's look and asked for the boss arena to follow it, as a complete overhaul of the level objects by an art team. The layout and every greybox part stay; the rock art is replaced. Rules and translation table: [`gym/README.md`](../../src/server/Dev/LevelArt/gym/README.md); record: [[design/boss-arena]] § School-gym re-theme.
 
 - **2026-12-24** (boss scaling): **Phase 13 added** — the user asked for the boss to scale with joiners, a join vote and rewards. Decided: health never falls, vote only below 90% with friends and party skipping, a refusal locks out until the round ends, credit by players who helped, five badges, stage 1 now ([[design/boss-scaling]]).

@@ -82,7 +82,7 @@ A new mode, `PvPBotDuel`, with `PvPDuel`'s clock (3 min), countdown (5 s) and
 respawn (4 s). Differences:
 
 - One human seat (`minPlayers = maxPlayers = 1`).
-- Kill limit by tier: 1 on the easiest, 3 on the others (decision 4).
+- Kill limit by tier: 1 on the easiest, 3 on the others (decision 4). *(As built 2026-12-24: the one bot duel ends at 1; no tiers.)*
 - The human leaving ends the round as `Abandoned`; no loss is shown.
 - A bot win needs round-over copy that reads correctly ("Winner: Scribble
   [BOT]"); the existing `ScoreLimit` outcome carries it.
@@ -123,6 +123,8 @@ new and are the designer's guesses.
 | Aim error* | 6 studs | 3 | 1 |
 | Damage taken* | x6 | x1.5 | x1 |
 | Kill limit* | 1 | 3 | 3 |
+
+*(Kill limit as built 2026-12-24: 1 for the only bot duel, [[systems/BotDuel]].)*
 
 Target win rates for the child (goals, not predictions):
 
@@ -268,8 +270,8 @@ systems and can be built side by side; the rest go in order.
 | 4, 6 | Built, suite-tested, one live round |
 | 5 | Greybox in Studio, now the clone template (I4), saved in place version 654 |
 | 7 | Built: loss tip and analytics (leaderstats exclusion came with 2); tip wording awaits the user |
-| 8 | Not started |
-| 9 (level art) | Added 2026-12-24 at the user's request. Shell pass started the same day: floor, walls, doorway, alcove, lighting and signage only, in a `Dressing` folder inside the template, with its own lighter "practice room" look. Cover, pads and letter zones stay greybox until tuning fixes the layout; a second pass follows tuning |
+| 8 | First pass done 2026-12-24 (§ Tuning results); kill limit 1 built, not yet seen to end a live round; the user's playtest open |
+| 9 (level art) | Added 2026-12-24 at the user's request. Shell pass **done** the same day: floor, walls, doorway, alcove, lighting and signage only, in a `Dressing` folder inside the template, with its own lighter "practice room" look. Cover, pads and letter zones stay greybox until tuning fixes the layout; a second pass follows tuning |
 | I0–I4 | [[design/arena-instancing]]: I1–I4 built; I0 client half on localhost only; two-client check open |
 
 The plan as written:
@@ -324,7 +326,7 @@ changes:
 - **§ Difficulty:** one persona, starting from the **Average** column
   ("Regular"): 1.6 taps a second, 3–6 letter words, search 6 s + 1.5 s a
   letter, 10% invalid words, T2 at 10 mana and T3 if 20 is banked, Mend at
-  ≤40, dodge 60% / 0.7 s, aim error 3 studs. Kill limit 3. The tier table and
+  ≤40, dodge 60% / 0.7 s, aim error 3 studs. Kill limit 3 *(1 since 2026-12-24)*. The tier table and
   the win-rate targets by tier are not built; the single target is that an
   Average child wins about 65% and a Novice can score at least one kill.
 - **§ Pads and entry:** one dedicated arena, not a pool of pads. The portal
@@ -357,6 +359,7 @@ gaps and waypoints. Nothing has been played.
 3. **Side finding, outside this plan:** the client's `findAutoTarget` scans
    `NPC`- and `Damageable`-tagged rigs and the boss, never players. Human
    duels may have no auto-target at all. To check with the two-client duel.
+   *(Confirmed and fixed 2026-12-24: [[systems/AutoTarget]].)*
 
 ### Level pillars
 
@@ -693,7 +696,7 @@ at the full offset may make Firebolt (3-stud hit radius) miss often.
 
 Open, none fixed:
 
-- Human duels may have no auto-target (now [[design/no-wait]] § Stage 1, in progress): the client scans `NPC`- and
+- Human duels may have no auto-target (now [[design/no-wait]] § Stage 1, **built 2026-12-24**; the findings below describe the code before it): the client scans `NPC`- and
   `Damageable`-tagged rigs and the boss, never players. Not tried in play.
 - The respawn `ForceField` does not stop spells ([[systems/Health]]
   § Protection).
@@ -706,15 +709,45 @@ Fixed in this work: a return pad inside a round-running arena did nothing
 ([[systems/Lobby]] § The queue). Using it in a human duel now ends the duel as
 a forfeit.
 
+## Tuning results (stage 8, 2026-12-24)
+
+**Constants changed** ([[systems/BotDuel]]): `SEARCH_TIME_SCALE` 0.45 (new),
+`PLAN_LENGTH_TRIES` 3 → 12, `REPLAN_SEC` 2 → 1, `CLEAR_AFTER_MISSES` 3 (new),
+`SPARE_SHOT` Frost Nip (new), `DAMAGE_TAKEN_MULTIPLIER` 1.5 → 5. Two structural
+fixes: it pops a letter after three failed searches, and casts Frost Nip as soon
+as it can pay 5 instead of saving 10 blue.
+
+**Against the scripted player (small samples):** Average wins 4 of 7 (target
+about 65%), all 1–0 on the timer; the bot's first cast at a median 26 s (was
+60); bot damage a minute 14.4 against Average and 21.1 against Novice; thinking
+about 54% of the time (was about 80%); Novice 0 of 3 and never scores a defeat;
+no round ended by score. The offline model was too generous to the player.
+
+**Built after:** kill limit 1 for bot duels ([[systems/BotDuel]]).
+
+**Scene (stage 9 shell pass).** A `Dressing` folder in
+`ServerStorage.ArenaTemplates.BotDuel`: 122 instances, none collidable or
+queryable, sight raycasts identical before and after, clone cost 0.94 → 3.83 ms;
+182/182 suites with it in place. Also removed:
+`Workspace.TEMP_IslandWalkthrough.TempIslandPad` (10 x 0.6 x 10 neon teal, at
+(-715, 203.3, 28)); `TempReviewPad`, the only portal to the island boss arena,
+and `TempIslandArrival` stay. Saved as place version 688 (TeamCreate save, **not published**;
+publishing is the user's call), with the dressing and the pad removal.
+
 ## Pick up here
 
-As of 2026-12-24, in order:
+The full list is [[design/build-plan]] § Pick up here. For this page:
 
-1. **The two-client check** (§ Not verified). The place is saved (version 654,
-   not published), so the template survives a Studio restart.
-2. **Stage 8:** tuning with the user; also their review of the loss-tip wording.
-3. **Level art (stage 9):** approved by the user on 2026-12-24. The shell pass
-   is under way; the pass on cover, pads and letter zones waits for tuning.
+1. **Two bot duels at once** with two clients: separate arenas, no
+   cross-targeting or popping, one leaving closes only their own. The place is saved (version
+   688, not published).
+2. **The user's playtest** of the tuned bot (feel, Frost Nip freeze frequency,
+   a novice's experience, loss-tip wording and whether 5 s is long enough) and of the dressed arena.
+3. **Blocklist review** (`nimbalyst-local/blocklist-review.md`). The blocklist
+   was approved because the bot spelled "SEX"; **built**, the list awaits review
+   ([[systems/Dictionary]] § Blocked words).
+4. **Second art pass** (cover, pads, letter zones) after the layout settles.
    Dressing must not block sight, stand on the floor or carry tags (§ Stages).
 
-Work through § Not verified alongside these.
+**Known weak:** a novice cannot score against the bot. Work through § Not
+verified alongside these.

@@ -55,6 +55,7 @@
 ----------------------------------------------------------------------
 
 local CollectionService   = game:GetService("CollectionService")
+local Players             = game:GetService("Players")
 local ReplicatedStorage   = game:GetService("ReplicatedStorage")
 local RunService          = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -67,6 +68,8 @@ local BroadcastAudience = require(ReplicatedStorage.Shared.GameMode.BroadcastAud
 local Logger            = require(ReplicatedStorage.Shared.Core.Logger)
 local VfxBroadcast      = require(ReplicatedStorage.Shared.Vfx.VfxBroadcast)
 
+local BossFights     = require(script.Parent.Scripts.BossFights)
+local BossHudSync    = require(script.Parent.Scripts.BossHudSync)
 local BossSpawner    = require(script.Parent.Scripts.BossSpawner)
 local BossController = require(script.Parent.Scripts.BossController)
 
@@ -81,6 +84,8 @@ local ArenaEntryService = require(ServerScriptService.Server.Arena.ArenaEntrySer
 local bossEvents        = ReplicatedStorage.Shared.Boss.BossEvents
 local BossHealthChanged = bossEvents.BossHealthChanged :: RemoteEvent
 local BossPhaseChanged  = bossEvents.BossPhaseChanged  :: RemoteEvent
+-- The fight just grew: (fighters, addedHealth). Draws the bar's pulse.
+local BossGrew          = bossEvents.BossGrew          :: RemoteEvent
 -- Server-side fact for the game mode: this arena's boss died. PvEBoss
 -- ends its round on it (Phase 6 stage 5). Fired after the client
 -- sentinels so the HUD and the mode see the same event order.
@@ -170,6 +175,12 @@ local function resolveBossType(bossPoint: BasePart): (string, BossTypeSpec)
 	return typeName, typeSpec
 end
 
+-- The arena's fight scale for the bar's "×N"; 1 with no fight.
+local function scaleOf(arenaId: string): number
+	local fight = BossFights.get(arenaId)
+	return if fight then fight.fighters else 1
+end
+
 -- ---------------------------------------------------------------
 -- startBossCycle
 -- Spawns a boss and wires up its lifetime. Called again on respawn
@@ -217,8 +228,25 @@ local function startBossCycle(cycle: Cycle)
 		return
 	end
 
+	-- The roster's share of health goes on before the controller reads max
+	-- health (the ward's line). Later joiners arrive through the callback.
+	local controller: BossControllerInstance? = nil
+	BossFights.start(arenaId, humanoid, function(report)
+		local live = controller
+		if not live then
+			return
+		end
+		live:onMaxHealthChanged()
+		-- Sent here, not left to HealthChanged: its throttle can drop this one.
+		BroadcastAudience.fire(BossHealthChanged, bossAudience(),
+			humanoid.Health, humanoid.MaxHealth, live:getPhaseIndex(), report.fighters)
+		if report.addedHealth > 0 then
+			BroadcastAudience.fire(BossGrew, bossAudience(), report.fighters, report.addedHealth)
+		end
+	end)
+
 	-- Controller: phase-change callback fires the RemoteEvent
-	local controller = BossController.new(boss, typeSpec, function(phaseIndex: number, _phaseSpec: any)
+	controller = BossController.new(boss, typeSpec, function(phaseIndex: number, _phaseSpec: any)
 		BroadcastAudience.fire(BossPhaseChanged, bossAudience(), phaseIndex)
 		log:info("Boss entered phase", phaseIndex)
 	end)
@@ -230,26 +258,30 @@ local function startBossCycle(cycle: Cycle)
 		return
 	end
 	cycle.controller = controller
+	local live = controller :: BossControllerInstance
 
 	-- Announce spawn to the arena
 	local spawnAudience = bossAudience()
 	BroadcastAudience.fire(BossPhaseChanged, spawnAudience, 1)
-	BroadcastAudience.fire(BossHealthChanged, spawnAudience, humanoid.MaxHealth, humanoid.MaxHealth, 1)
+	BroadcastAudience.fire(BossHealthChanged, spawnAudience, humanoid.MaxHealth, humanoid.MaxHealth, 1, scaleOf(arenaId))
 
 	-- Throttled HP forwarding
 	local lastHealthSendTime = 0
 
-	humanoid.HealthChanged:Connect(function(health: number)
+	-- Health is read off the Humanoid, not the event: a rescale raises max
+	-- health first, which fires this with the old value, and the throttle
+	-- would then drop the right one.
+	humanoid.HealthChanged:Connect(function()
 		local now = os.clock()
 		if now - lastHealthSendTime < HEALTH_THROTTLE_SEC then return end
 		lastHealthSendTime = now
 		BroadcastAudience.fire(BossHealthChanged, bossAudience(),
-			health, humanoid.MaxHealth, controller:getPhaseIndex())
+			humanoid.Health, humanoid.MaxHealth, live:getPhaseIndex(), scaleOf(arenaId))
 	end)
 
 	-- Main tick loop
 	local heartbeatConn = RunService.Heartbeat:Connect(function(dt: number)
-		controller:tick(dt)
+		live:tick(dt)
 	end)
 	cycle.heartbeatConn = heartbeatConn
 
@@ -260,7 +292,7 @@ local function startBossCycle(cycle: Cycle)
 		end
 		heartbeatConn:Disconnect()
 		cycle.heartbeatConn = nil
-		controller:destroy()
+		live:destroy()
 		cycle.controller = nil
 
 		-- Signal defeat (phaseIndex 0 = no boss)
@@ -472,6 +504,7 @@ local function stopArena(arenaId: string)
 		return
 	end
 	cycles[arenaId] = nil
+	BossFights.stop(arenaId)
 	cycle.stopped = true
 	cycle.awaitingArrival = false
 	-- A countdown tell still up (round ended mid-entrance) comes off with it.
@@ -546,6 +579,35 @@ local function reconcile()
 end
 
 -- ---------------------------------------------------------------
+-- Late joiners
+-- ---------------------------------------------------------------
+-- The fight's broadcasts reach whoever was on the roster when they fired,
+-- so a player who joins mid-fight is sent the current state once.
+local function liveBossState(arenaId: string): BossHudSync.State?
+	local cycle = cycles[arenaId]
+	local boss = cycle and cycle.boss
+	local controller = cycle and cycle.controller
+	local humanoid = boss and boss:FindFirstChildOfClass("Humanoid")
+	if not controller or not humanoid or humanoid.Health <= 0 then
+		return nil
+	end
+	return {
+		health = humanoid.Health,
+		maxHealth = humanoid.MaxHealth,
+		phaseIndex = controller:getPhaseIndex(),
+		fighters = scaleOf(arenaId),
+	}
+end
+
+local function sendBossState(player: Player, state: BossHudSync.State)
+	BroadcastAudience.fire(BossPhaseChanged, { player }, state.phaseIndex)
+	BroadcastAudience.fire(BossHealthChanged, { player }, state.health, state.maxHealth, state.phaseIndex,
+		state.fighters)
+end
+
+local hudSync: BossHudSync.Watcher? = nil
+
+-- ---------------------------------------------------------------
 -- Lifecycle
 -- ---------------------------------------------------------------
 local BossService = {}
@@ -581,6 +643,10 @@ function BossService.destroy()
 		conn:Disconnect()
 	end
 	table.clear(eventConns)
+	if hudSync then
+		hudSync:destroy()
+		hudSync = nil
+	end
 
 	local arenaIds: { string } = {}
 	for arenaId in cycles do
@@ -601,6 +667,20 @@ table.insert(eventConns, roundStartedEvent.Event:Connect(onRoundStarted))
 table.insert(eventConns, roundEndedEvent.Event:Connect(onRoundEnded))
 table.insert(eventConns, playerEnteredEvent.Event:Connect(onPlayerEntered))
 reconcile()
+hudSync = BossHudSync.new(liveBossState, sendBossState)
+for _, player in Players:GetPlayers() do
+	hudSync:watch(player)
+end
+table.insert(eventConns, Players.PlayerAdded:Connect(function(player: Player)
+	if hudSync then
+		hudSync:watch(player)
+	end
+end))
+table.insert(eventConns, Players.PlayerRemoving:Connect(function(player: Player)
+	if hudSync then
+		hudSync:forget(player)
+	end
+end))
 game:BindToClose(BossService.destroy)
 
 log:info("BossService ready")

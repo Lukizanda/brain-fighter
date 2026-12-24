@@ -96,8 +96,11 @@ return {
 
 		bossDefeatedEvent:Fire(TEST_ARENA)
 
+		-- Wait for the announcement too: the loop sets PostRound and then
+		-- fires RoundEnded, and a deferred event can still be queued when
+		-- this thread first sees the state.
 		waitFor(function()
-			return session:getState() == RoundState.PostRound
+			return session:getState() == RoundState.PostRound and #ctx.s5Ended > 0
 		end, ROUND_END_TIMEOUT_SEC)
 		ctx.s5StateAfter = session:getState()
 	end,

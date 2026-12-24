@@ -4,7 +4,9 @@ local GameModeConstants = {
 	----------------------------------------------------------------------
 	MIN_PLAYERS = 1, -- minimum players to start (1 for solo testing, raise for production)
 	COUNTDOWN_DURATION = 10, -- pre-round countdown seconds
-	INTERMISSION_DURATION = 10, -- seconds between rounds
+	-- Seconds the result card stays up before the roster goes home. Cut
+	-- short when the roster is empty (RoundManager).
+	INTERMISSION_DURATION = 5,
 
 	----------------------------------------------------------------------
 	-- PvE boss round (Modes/PvEBoss, Phase 6 stage 5)
@@ -37,6 +39,8 @@ local GameModeConstants = {
 	----------------------------------------------------------------------
 	-- One human seat; the other side is the session's bot opponent.
 	BOT_DUEL_PLAYERS = 1,
+	-- The first defeat ends it. Its own number, not the duel's tunable.
+	BOT_DUEL_KILL_LIMIT = 1,
 	-- The first bot's UserId; each later `Combatant` counts down from it.
 	-- Large and negative so it cannot collide with a real UserId or with
 	-- Studio's test players (-1, -2, ...).

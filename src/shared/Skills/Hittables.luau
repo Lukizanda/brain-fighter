@@ -110,7 +110,10 @@ function Hittables.collect(players: { Player }, arenaId: string?): { Hittable }
 	local seen: { [Humanoid]: true } = {}
 
 	local function tryAdd(model: Instance?, player: Player?)
-		if not model or not model:IsA("Model") then
+		-- Only what is in the world. A tag scan also returns the template
+		-- copies DeathHandler keeps in ServerStorage, which sit at the same
+		-- position as the rig they were cloned from.
+		if not model or not model:IsA("Model") or not model:IsDescendantOf(workspace) then
 			return
 		end
 		local hum = model:FindFirstChildOfClass("Humanoid")

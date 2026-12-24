@@ -3,10 +3,15 @@
 ----------------------------------------------------------------------
 -- PvPBotDuel
 ----------------------------------------------------------------------
--- One human against the session's bot opponent. PvPDuel's kill limit,
--- clock, countdown, respawn and spawn tag, with these differences — see
+-- One human against the session's bot opponent. PvPDuel's clock,
+-- countdown, respawn and spawn tag, with these differences — see
 -- `wiki/design/bot-duel.md`:
 --
+--   - The first defeat ends it: `BOT_DUEL_KILL_LIMIT`, which the duel's
+--     Workspace attribute does not touch.
+--   - A trade has no winner. The win check runs once a second, so both
+--     sides can have reached the limit by the time it looks, and the score
+--     table does not say who fell first.
 --   - `minPlayers = maxPlayers = BOT_DUEL_PLAYERS` (1). The bot is not on
 --     the roster; `botOpponent` gives it a score row.
 --   - No forfeit rule: a roster of one is this mode's normal state. A score
@@ -44,6 +49,7 @@ end
 
 function PvPBotDuel.getConfig()
 	local config: any = PvPDuel.getConfig()
+	config.scoreLimit = GameModeConstants.BOT_DUEL_KILL_LIMIT
 	config.minPlayers = GameModeConstants.BOT_DUEL_PLAYERS
 	config.maxPlayers = GameModeConstants.BOT_DUEL_PLAYERS
 	config.allowsPvP = false
@@ -61,17 +67,22 @@ function PvPBotDuel.onPlayerKill(_killer: any, _victim: any, _cause: string): nu
 	return 1
 end
 
-function PvPBotDuel.checkWinCondition(scores: { [any]: any }, arenaId: string): (boolean, number?, string?)
+function PvPBotDuel.checkWinCondition(scores: { [any]: any }, _arenaId: string): (boolean, number?, string?)
 	if not hasHuman(scores) then
 		return true, nil, RoundOutcome.Abandoned
 	end
-	-- Only the kill-limit half of the duel rule applies here; its forfeit
-	-- and empty-table answers are dropped.
-	local ended, winnerId, outcome = PvPDuel.checkWinCondition(scores :: any, arenaId)
-	if outcome == RoundOutcome.ScoreLimit then
-		return ended, winnerId, outcome
+	local reached = 0
+	local winnerId: number? = nil
+	for combatant, score in scores do
+		if score.kills >= GameModeConstants.BOT_DUEL_KILL_LIMIT then
+			reached += 1
+			winnerId = combatant.UserId
+		end
 	end
-	return false, nil, nil
+	if reached == 0 then
+		return false, nil, nil
+	end
+	return true, if reached == 1 then winnerId else nil, RoundOutcome.ScoreLimit
 end
 
 function PvPBotDuel.getRoundLeader(scores: { [any]: any }, arenaId: string): (number?, string?)
@@ -81,14 +92,10 @@ function PvPBotDuel.getRoundLeader(scores: { [any]: any }, arenaId: string): (nu
 	return PvPDuel.getRoundLeader(scores :: any, arenaId)
 end
 
--- PvPDuel snapshots the kill limit per arena id, and an arena runs only one
--- of the two modes, so sharing its table is safe.
-function PvPBotDuel.onRoundStart(arenaId: string)
-	PvPDuel.onRoundStart(arenaId)
+function PvPBotDuel.onRoundStart(_arenaId: string)
 end
 
-function PvPBotDuel.onRoundEnd(arenaId: string)
-	PvPDuel.onRoundEnd(arenaId)
+function PvPBotDuel.onRoundEnd(_arenaId: string)
 end
 
 return PvPBotDuel

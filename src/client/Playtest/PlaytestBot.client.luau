@@ -11,7 +11,9 @@
 -- EconomyReport and casts through SpellCastController's `RequestCast`.
 --
 -- Off unless RunService:IsStudio() and workspace attribute `PlaytestBot`
--- names a persona (PlaytestPersonas). `PlaytestArena` names the arena.
+-- names a persona (PlaytestPersonas). `PlaytestArena` names the arena, or
+-- is the mode key "PvPBotDuel" to play the bot duel (DuelSteering): duel after
+-- duel, each in the arena cloned for it.
 -- The server half is src/server/Playtest/PlaytestRecorder.
 --
 -- Spores and ward letters are popped on sight (popSpore). The boss's scramble
@@ -40,7 +42,9 @@ local BombConstants = require(Shared.Boss.BombConstants)
 local BombRules = require(Shared.Boss.BombRules)
 local WardConstants = require(Shared.BlockSpawner.WardConstants)
 local Dictionary = require(Shared.Dictionary)
+local HealthProtection = require(Shared.Health.Protection)
 local LetterBlocks = require(Shared.LetterBlocks)
+local LineOfSight = require(Shared.Skills.LineOfSight)
 local Lobby = require(Shared.Lobby)
 local Logger = require(Shared.Core.Logger)
 local PlaytestPersonas = require(Shared.Playtest.PlaytestPersonas)
@@ -49,6 +53,7 @@ local SpellRegistry = require(Shared.SpellRegistry)
 local clientRoot = script.Parent.Parent
 local BotConstants = require(script.Parent.BotConstants)
 local BotVocabulary = require(Shared.Playtest.BotVocabulary)
+local DuelSteering = require(script.Parent.DuelSteering)
 local EconomyReport = require(clientRoot.EconomyReport)
 local PlayerSession = require(clientRoot.PlayerSession)
 
@@ -104,13 +109,13 @@ local function findPad(arenaId: string, from: Vector3): BasePart?
 end
 
 -- A portal does not carry the arena it sits in but the one it leads to, so
--- it is matched on TargetArenaId alone.
-local function findPortal(targetArena: string, from: Vector3): BasePart?
+-- it is matched on TargetArenaId alone (`attribute`; TargetMode for a duel).
+local function findPortal(attribute: string, target: string, from: Vector3): BasePart?
 	local best: BasePart? = nil
 	local bestDist = math.huge
 	for _, instance in CollectionService:GetTagged(Lobby.PORTAL_TAG) do
 		if instance:IsA("BasePart") and instance:IsDescendantOf(workspace)
-			and instance:GetAttribute(Lobby.Attributes.TargetArenaId) == targetArena then
+			and instance:GetAttribute(attribute) == target then
 			local d = hdist(instance.Position, from)
 			if d < bestDist then
 				best, bestDist = instance, d
@@ -179,6 +184,7 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 	-- standing at a resting puzzle (so it walks back to its spot afterwards).
 	local seekerTapAt = 0
 	local puzzleWalking = false
+	local duelSteering = DuelSteering.new(persona, rng)
 
 	local function setPhase(to: Phase)
 		if to ~= phase then
@@ -213,12 +219,27 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 		return mana
 	end
 
+	local function isDuel(): boolean
+		return workspace:GetAttribute(C.ARENA_ATTRIBUTE) == C.DUEL_MODE
+	end
+
+	-- In a duel, whichever arena was cloned for this player; "" in the hub.
 	local function currentArena(): string
+		if isDuel() then
+			local here = player:GetAttribute(Arena.ID_ATTRIBUTE)
+			return if type(here) == "string" and here ~= Arena.LOBBY_ID then here else ""
+		end
 		local value = workspace:GetAttribute(C.ARENA_ATTRIBUTE)
 		return if type(value) == "string" and value ~= "" then value else C.DEFAULT_ARENA
 	end
 
+	-- The opponent: the boss, or the duel bot. A duel bot fresh from its
+	-- respawn is left alone, as its protection cue tells a player to.
 	local function bossModel(): Model?
+		if isDuel() then
+			local rig = DuelSteering.opponent(currentArena())
+			return if rig and not HealthProtection.isActive(rig) then rig else nil
+		end
 		local boss = workspace:FindFirstChild(C.BOSS_NAME)
 		local humanoid = boss and boss:FindFirstChildOfClass("Humanoid")
 		if boss and boss:IsA("Model") and humanoid and humanoid.Health > 0 then
@@ -355,6 +376,11 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 		if d > SpellRegistry.AUTO_TARGET_RANGE_STUDS then
 			return false
 		end
+		-- A blocked instant spell is refused; in a duel full of cover the bot
+		-- looks first instead of holding the charge for nothing.
+		if isDuel() and LineOfSight.requiresSight(spec) then
+			return LineOfSight.canSee(char, boss)
+		end
 		if spec.skill.delivery == "projectile" then
 			local params = RaycastParams.new()
 			params.FilterType = Enum.RaycastFilterType.Exclude
@@ -364,6 +390,22 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 			return d <= reach and (hit == nil or (hit.Position - from).Magnitude >= d - C.SIGHT_TOLERANCE)
 		end
 		return true
+	end
+
+	-- Whether the persona could pay for an attack it would make in the open.
+	local function wantsShot(humanoid: Humanoid): boolean
+		local mana = readMana()
+		local choice = persona.chooseCast({
+			mana = mana,
+			hp = humanoid.Health,
+			shield = 0,
+			bossAmped = os.clock() < ampUntil,
+			bossHp = 1,
+			can = function(color: string, tier: number): boolean
+				return mana[color] >= SpellRegistry.getSpell(color :: any, tier).cost
+			end,
+		})
+		return choice ~= nil and SpellRegistry.needsEnemyTarget(SpellRegistry.getSpell(choice.color :: any, choice.tier))
 	end
 
 	-- Ask the persona what to cast and start the hold. True if one started.
@@ -775,7 +817,7 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 		local position = root.Position
 
 		local here = player:GetAttribute(Arena.ID_ATTRIBUTE)
-		if here ~= arenaId then
+		if here ~= arenaId then -- in a duel: the hub, whose arenaId reads ""
 			setPhase("lobby")
 		elseif phase == "lobby" then
 			setPhase("ready")
@@ -784,7 +826,9 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 		end
 
 		if phase == "lobby" then
-			local portal = findPortal(arenaId, position)
+			local portal = if isDuel()
+				then findPortal(Lobby.Attributes.TargetMode, C.DUEL_MODE, position)
+				else findPortal(Lobby.Attributes.TargetArenaId, arenaId, position)
 			if not portal then
 				log:infoThrottled("no_portal", C.JOIN_RETRY_SEC, "no ModePortal leads to " .. arenaId)
 			elseif hdist(portal.Position, position) > C.PORTAL_JOIN_RADIUS then
@@ -793,6 +837,12 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 				nextJoinAt = now + C.JOIN_RETRY_SEC
 				portalRequest:FireServer(portal, C.JOIN_ACTION)
 				log:info("join request sent for " .. arenaId)
+			end
+		elseif phase == "ready" and isDuel() then
+			-- No ready room: the duel is on once the opponent stands there.
+			if DuelSteering.opponent(arenaId) then
+				setPhase("island")
+				startThinking(now)
 			end
 		elseif phase == "ready" then
 			local pad = findPad(arenaId, position)
@@ -817,7 +867,11 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 			-- stands there), then a cast, spores and words run as usual (as in
 			-- FightSim); a cast already being held is let go first.
 			local bombBusy = mode ~= "charge" and solvePuzzles(root, humanoid, arenaId, now)
-			if not bombBusy then
+			if isDuel() then
+				duelSteering:step(arenaId, char, root, wantsShot(humanoid), now, function(target: Vector3)
+					walkTo(humanoid, target, now)
+				end)
+			elseif not bombBusy then
 				steer(humanoid, root, now)
 			end
 			if bombBusy then

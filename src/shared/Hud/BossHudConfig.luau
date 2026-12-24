@@ -9,7 +9,9 @@ local BossHudConfig = {
 	BAR_TWEEN = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 
 	CONTAINER_SIZE = UDim2.new(0.4, 0, 0, 68),
-	CONTAINER_POSITION = UDim2.new(0.5, 0, 0, 8),
+	-- Below the round timer strip (RoundTimerConfig: 8 down, 50 tall), which
+	-- shares this layer.
+	CONTAINER_POSITION = UDim2.new(0.5, 0, 0, 64),
 	CONTAINER_COLOR = Color3.fromRGB(20, 0, 0),
 	CONTAINER_TRANSPARENCY = 0.35,
 	CORNER_RADIUS = UDim.new(0, 6),
@@ -32,6 +34,18 @@ local BossHudConfig = {
 	BAR_BG_COLOR = Color3.fromRGB(60, 10, 10),
 	BAR_CORNER_RADIUS = UDim.new(0, 4),
 	BAR_FILL_COLOR = Color3.fromRGB(210, 30, 30),
+
+	-- "×N" and the health just added, right of the name.
+	SCALE_FORMAT = "×%d",
+	SCALE_POSITION = UDim2.new(0, 64, 0, 0),
+	SCALE_SIZE = UDim2.new(0, 44, 1, 0),
+	GAIN_FORMAT = "+%d HP",
+	GAIN_POSITION = UDim2.new(0, 112, 0, 0),
+	GAIN_SIZE = UDim2.new(0, 100, 1, 0),
+	SCALE_COLOR = Color3.fromRGB(255, 214, 90),
+	-- The bar flashes gold and back, this many times.
+	PULSE_TWEEN = TweenInfo.new(0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 2, true),
+	GAIN_SHOW_SEC = 3,
 
 	-- Debug-only phase label toggle, off by default (see DevDebugHotkeys).
 	PHASE_DEBUG_KEY = Enum.KeyCode.Semicolon,

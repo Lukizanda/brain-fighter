@@ -18,6 +18,8 @@ local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeCons
 local PvEBoss = require(ReplicatedStorage.Shared.GameMode.Modes.PvEBoss)
 local SessionRegistry = require(ServerScriptService.Server.GameMode.Scripts.SessionRegistry)
 
+local roundEndedEvent = ServerScriptService.Server.GameMode.Events.RoundEnded :: BindableEvent
+
 local RoundState = GameModeConstants.RoundState
 
 local TEST_ARENA = "Stage5TestEmpty"
@@ -30,6 +32,7 @@ type Ctx = {
 	s5Session: SessionRegistry.Session?,
 	s5ReachedActive: boolean,
 	s5StateAfter: string?,
+	s5Outcome: string?,
 }
 
 local function waitFor(predicate: () -> boolean, timeoutSec: number): boolean
@@ -72,11 +75,22 @@ return {
 			return
 		end
 
+		-- An empty roster skips the intermission, so PostRound is never
+		-- observable by polling: listen for the round's end instead.
+		local connection = roundEndedEvent.Event:Connect(
+			function(_winnerId: number?, _winnerName: string?, arenaId: string, outcome: string?)
+				if arenaId == TEST_ARENA then
+					ctx.s5Outcome = outcome
+				end
+			end
+		)
+
 		session:removePlayer(player)
 
 		waitFor(function()
-			return session:getState() == RoundState.PostRound
+			return ctx.s5Outcome ~= nil
 		end, ROUND_END_TIMEOUT_SEC)
+		connection:Disconnect()
 		ctx.s5StateAfter = session:getState()
 	end,
 
@@ -92,9 +106,11 @@ return {
 		if not ctx.s5ReachedActive then
 			return false, string.format("the PvE session never reached Active (state=%s)", session:getState())
 		end
-		if ctx.s5StateAfter ~= RoundState.PostRound then
-			return false, string.format("an emptied roster left the round in %s — the stage-4a trap is still open",
-				tostring(ctx.s5StateAfter))
+		if ctx.s5Outcome ~= GameModeConstants.RoundOutcome.Abandoned
+			or ctx.s5StateAfter ~= RoundState.WaitingForPlayers
+		then
+			return false, string.format("an emptied roster: outcome=%s state=%s, expected Abandoned and waiting",
+				tostring(ctx.s5Outcome), tostring(ctx.s5StateAfter))
 		end
 		return true, nil
 	end,

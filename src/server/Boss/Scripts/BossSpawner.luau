@@ -23,6 +23,7 @@ local Logger    = require(ReplicatedStorage.Shared.Core.Logger)
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local BrainBody = require(ReplicatedStorage.Shared.Boss.BrainBody)
+local DamageBasis = require(ReplicatedStorage.Shared.Health.DamageBasis)
 
 type BossTypeSpec = BossTypes.BossTypeSpec
 
@@ -151,6 +152,9 @@ function BossSpawner.spawn(bossPoint: BasePart, typeSpec: BossTypeSpec): Model?
 
 	humanoid.MaxHealth           = typeSpec.maxHealth
 	humanoid.Health              = typeSpec.maxHealth
+	-- Percentage damage stays a share of the unscaled health, however far
+	-- max health is later raised.
+	DamageBasis.set(boss, typeSpec.maxHealth)
 	humanoid.WalkSpeed           = phase1.walkSpeed
 	-- Publish the authored speed so a status effect that pins WalkSpeed has
 	-- something to put back. BossController keeps it current across phases.

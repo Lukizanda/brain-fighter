@@ -149,7 +149,8 @@ Part projectiles in spread. Each is `CanCollide = false` with a `LinearVelocity`
 
 - **Health bar** — red fill, TweenService 0.25 s Quad animation on `BossHealthChanged`
 - **Phase label** — Roman numeral ("Phase I", "Phase II" …) on `BossPhaseChanged`
-- **Late-join** — on load reads `workspace.Boss` humanoid directly; defaults to phase 1 if no `BossPhaseChanged` has fired
+- **Late-join** — on load reads `workspace.Boss` humanoid directly; and since 2026-12-24 `BossHudSync` sends health, phase and scale to a player whose `ArenaId` changes into a live fight
+- **Scale** — "×N" beside the name; on growth (`BossGrew`) the bar flashes gold and "+N HP" shows. The bar sits below the round timer strip (`CONTAINER_POSITION` y = 64)
 
 ## Broadcast audience (Phase 6 stage 3, 2026-08-20)
 
@@ -239,7 +240,7 @@ target rig carries the tag).
 
 No changes needed in other systems:
 
-- **SpellExecutor** — damages any Humanoid; Boss is `workspace.Boss` so `SpellCastController.findAutoTarget` picks it (alongside `NPC`- and `Damageable`-tagged models); server-side the same three sources are `Hittables` (chunk 9), filtered to the caster's arena
+- **SpellExecutor** — damages any Humanoid; Boss is `workspace.Boss` so [[systems/AutoTarget]] picks it (alongside `NPC`- and `Damageable`-tagged models); server-side the same three sources are `Hittables` (chunk 9), filtered to the caster's arena
 - **applyDamage.process()** — `sourcePlayer = nil` bypasses the PvP gate; firearm hits damage the boss normally
 - **DeathHandler** — only handles `DAMAGEABLE_TAG` models; Boss is tagged `"Boss"`, not `DAMAGEABLE_TAG`, so BossService owns the full death/respawn cycle
 
@@ -507,6 +508,39 @@ are in [[design/scramble-bomb]] § As committed.
 - The client draws everything: `client/Vfx/BombVisuals` (on Heartbeat, because
   `RenderStepped` does not fire on the MCP-driven test client) and
   `client/BombTapController`.
+
+## Scaling with fighters (2026-12-24)
+
+[[design/boss-scaling]] stages 1 and 2. Numbers are in `BossScaleConstants` and
+are unsimulated starting values.
+
+| Module (`server/Boss/Scripts/`) | Owns |
+|---|---|
+| `BossScaleRules` | the arithmetic |
+| `BossScaling` | one fight's fighters, peak and added time; clock, presence and round clock are injected |
+| `BossFights` | the live fight per arena and the events feeding it; `get(arenaId)` is read-only |
+| `BossHudSync` | catching up a late joiner |
+
+- The roster at boss spawn counts at once. Anyone else becomes a fighter on a
+  **letter pop or a hit on the boss**; words and casts only keep a fighter
+  active.
+- **Scale = the peak number of counted fighters present and not idle (60 s) at
+  one moment.** Health only rises. A leaver drops out of the count immediately
+  (there is no leave grace), so a replacement raises it only past the peak.
+- Max health = unscaled × (1 + 0.75 per fighter past one), via
+  `applyDamage.rescale`; the bar's fill does not move. Ward floor follows
+  (`BossWard.onMaxHealthChanged`).
+- **Time is per new fighter, once:** `max(15, floor(45 × health fraction))` s,
+  at most 120 a round, never leaving more than 300 on the clock. Below 10%
+  health a joiner adds nothing and does not count.
+- `BossPuppet` flinches on a drop in health **fraction**, so a rescale does not
+  read as a hit; `PlaytestRecorder` reads max health live.
+- Fires `BossScaled` for analytics ([[systems/Analytics]]).
+- **Not built:** refill delay, attack cooldown, ward letter count and target
+  rotation do not scale yet (stage 3); no vote or rewards.
+- **Tests:** `boss_scale_rules`, `boss_scale_fighters`,
+  `boss_scale_mid_round_join`, `boss_scale_moves_ward_line`,
+  `boss_hud_syncs_late_joiner` (Multiplayer).
 
 ## Future Work
 

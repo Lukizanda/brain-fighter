@@ -67,6 +67,7 @@ local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
 local BossTypes = require(ReplicatedStorage.Shared.Boss.BossTypes)
 local LetterTables = require(ReplicatedStorage.Shared.BlockSpawner.LetterTables)
 local SporeConstants = require(ReplicatedStorage.Shared.BlockSpawner.SporeConstants)
+local DamageBasis = require(ReplicatedStorage.Shared.Health.DamageBasis)
 local DamageTypes = require(ReplicatedStorage.Shared.Health.DamageTypes)
 local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
@@ -397,7 +398,7 @@ function BossSpores._onPopped(self: BossSporesInstance, popper: Player)
 	applyDamage.process({
 		sourcePlayer = popper,
 		targetHumanoid = self._humanoid,
-		baseDamage = self._humanoid.MaxHealth * self._popFraction,
+		baseDamage = DamageBasis.of(self._humanoid) * self._popFraction,
 		damageType = DamageTypes.DamageType.Spell,
 		hitZone = DamageTypes.HitZone.Torso,
 		timestamp = os.clock(),

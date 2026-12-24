@@ -100,6 +100,12 @@ function CastPipeline.cast(
 			return false, ledgerReason or "unaffordable", true
 		end
 	end
+	-- Before the debit and before any effect (freeze and the other debuffs
+	-- never reach the damage path's PvP gate): a player the caster may not
+	-- fight is no target at all.
+	if not SpellCastValidation.mayTarget(caster, target) then
+		return false, SpellCastConstants.PLAYER_TARGET_REFUSAL_REASON
+	end
 	-- Before the debit: the caster's client makes the same test and keeps
 	-- its mana, so a refusal here must cost nothing either.
 	if not SpellCastValidation.checkSight(spec, caster, target) then

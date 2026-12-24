@@ -19,9 +19,13 @@ local ReplicatedStorage   = game:GetService("ReplicatedStorage")
 local RunService          = game:GetService("RunService")
 
 local BossConfig = require(ReplicatedStorage.Shared.Boss.BossConfig)
+local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
+
+-- Which session a player has just moved into. Read only.
+local SessionRegistry = require(script.Parent.Parent.GameMode.Scripts.SessionRegistry)
 
 local EconomyConstants = require(script.Parent.EconomyConstants)
 local EnergyLedger     = require(script.Parent.EnergyLedger)
@@ -51,6 +55,9 @@ local wordGrantedEvent = script.Parent.Events.WordGranted :: BindableEvent
 local wordGrantedRemote = ReplicatedStorage.Shared.Economy.Remotes.WordGranted :: RemoteEvent
 -- Fired by the Boss system's BossBombs (read only from here).
 local bombDefusedEvent = script.Parent.Parent.Boss.Events.BombDefused :: BindableEvent
+
+-- server -> client: empty your reservoirs (a mid-round join).
+local energyClearedRemote = ReplicatedStorage.Shared.Economy.Remotes.EnergyCleared :: RemoteEvent
 
 local reportLimiter = RateLimiter.new(
 	EconomyConstants.REPORT_BURST_CAPACITY,
@@ -167,6 +174,36 @@ roundStartedEvent.Event:Connect(function(roster: { Player }?)
 end)
 
 ----------------------------------------------------------------------
+-- Mid-round joins
+----------------------------------------------------------------------
+-- A player who walks into a fight already running gets no RoundStarted, so
+-- hub-banked energy would come with them. `ArenaId` is published after the
+-- roster move, so the session read here is the one just joined. Only a mode
+-- that asks (`clearsEnergyOnLateJoin`) is affected.
+local function onArenaChanged(player: Player)
+	local session = SessionRegistry.forPlayer(player)
+	if not session or not session:isActive() or not session:getMode().getConfig().clearsEnergyOnLateJoin then
+		return
+	end
+	EnergyLedger.clearEnergy(player.UserId)
+	energyClearedRemote:FireClient(player)
+	log:info(string.format("%s joined %s mid-round — energy cleared", player.Name, session:getArenaId()))
+end
+
+local arenaConnections: { [Player]: RBXScriptConnection } = {}
+
+local function watchArena(player: Player)
+	arenaConnections[player] = player:GetAttributeChangedSignal(Arena.ID_ATTRIBUTE):Connect(function()
+		onArenaChanged(player)
+	end)
+end
+
+Players.PlayerAdded:Connect(watchArena)
+for _, player in Players:GetPlayers() do
+	watchArena(player)
+end
+
+----------------------------------------------------------------------
 -- Dev mana cheat
 ----------------------------------------------------------------------
 -- DevDebug's 1-4 keys fill the client's reservoirs. Under ENFORCE those
@@ -244,6 +281,11 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	EnergyLedger.forget(player.UserId)
 	reportLimiter:forget(player)
 	rejectionLogBudget:forgetPrefix(string.format("%d:", player.UserId))
+	local connection = arenaConnections[player]
+	if connection then
+		connection:Disconnect()
+		arenaConnections[player] = nil
+	end
 end)
 
 log:info(string.format(

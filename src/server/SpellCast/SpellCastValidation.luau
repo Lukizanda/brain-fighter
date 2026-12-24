@@ -16,11 +16,13 @@
 -- wiki/systems/SpellCastService.md § Trust model.
 ----------------------------------------------------------------------
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
 local SpellCastConstants = require(script.Parent.SpellCastConstants)
+local SessionRegistry = require(script.Parent.Parent.GameMode.Scripts.SessionRegistry)
 
 local TypeValidation = script.Parent.Parent.Utility.TypeValidation
 local validateInstance = require(TypeValidation.validateInstance)
@@ -28,6 +30,37 @@ local validateNumber = require(TypeValidation.validateNumber)
 local validateVector3 = require(TypeValidation.validateVector3)
 
 local SpellCastValidation = {}
+
+-- How `mayTarget` finds a character's player and a player's session. A
+-- table so a test can stand rigs in for players; nothing else writes it.
+SpellCastValidation.lookups = {
+	playerOf = function(model: Model): any
+		return Players:GetPlayerFromCharacter(model)
+	end,
+	sessionOf = function(player: any): any
+		return SessionRegistry.forPlayer(player)
+	end,
+}
+
+-- One player may target another only when the server has both in the same
+-- session and that session's mode has `allowsPvP`. Read from the session
+-- registry, never from attributes a client could set. True for every other
+-- pairing: a server-owned caster (the bot), an NPC, the boss, oneself.
+function SpellCastValidation.mayTarget(caster: Model, target: any): boolean
+	if typeof(target) ~= "Instance" or not target:IsA("Model") or target == caster then
+		return true
+	end
+	local lookups = SpellCastValidation.lookups
+	local casterPlayer = lookups.playerOf(caster)
+	local targetPlayer = lookups.playerOf(target)
+	if not casterPlayer or not targetPlayer then
+		return true
+	end
+	local session = lookups.sessionOf(casterPlayer)
+	return session ~= nil
+		and session == lookups.sessionOf(targetPlayer)
+		and session:getMode().getConfig().allowsPvP == true
+end
 
 -- Resolve (color, tier) to a registry Spec, or nil + reason.
 --
@@ -103,6 +136,9 @@ function SpellCastValidation.checkTarget(target: any, caster: Model): (Model?, s
 
 	if not model:IsDescendantOf(workspace) then
 		return nil, "target not in workspace"
+	end
+	if not SpellCastValidation.mayTarget(caster, model) then
+		return nil, SpellCastConstants.PLAYER_TARGET_REFUSAL_REASON
 	end
 
 	local casterPos = caster:GetPivot().Position

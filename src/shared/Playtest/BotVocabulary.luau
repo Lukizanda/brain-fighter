@@ -15,6 +15,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage.Shared
+local Dictionary = require(Shared.Dictionary)
 local EnergyEconomy = require(Shared.EnergyEconomy)
 local PlaytestPersonas = require(Shared.Playtest.PlaytestPersonas)
 local Wildcard = require(Shared.Wildcard)
@@ -90,7 +91,9 @@ local function vocabularyFor(persona: PlaytestPersonas.Persona): { [number]: { s
 	for len = persona.minLen, persona.maxLen do
 		local bucket: { string } = {}
 		for _, word in all[len] or {} do
-			if rng:NextNumber() <= keep then
+			-- Asked after the draw, so a blocklist entry removes only
+			-- itself and the rest of the vocabulary stays the same.
+			if rng:NextNumber() <= keep and Dictionary.isWord(word) then
 				table.insert(bucket, word)
 			end
 		end

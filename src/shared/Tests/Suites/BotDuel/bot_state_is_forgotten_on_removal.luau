@@ -15,7 +15,7 @@ local fixture = require(ReplicatedStorage.Shared.Tests.Helpers.botDuelFixture)
 
 local ARENA = "BT_forgotten"
 local ENERGY = 30
--- One think (13.5 s for the Average persona) and a windup, with room.
+-- One think and a windup, with room.
 local ACT_TIMEOUT_SEC = 30
 
 type Ctx = {
@@ -42,6 +42,7 @@ return {
 			end
 		end
 		local ledger = require(ServerScriptService.Server.Economy.EnergyLedger) :: any
+		local C = require(ServerScriptService.Server.BotDuel.BotDuelConstants) :: any
 
 		local duel = fixture.open(ARENA, player, { arenaModel = true })
 		ctx.duel = duel
@@ -51,7 +52,7 @@ return {
 			check(false, "no rig")
 			return
 		end
-		check(rig:GetAttribute(HealthConstants.VULNERABLE_MULTIPLIER_ATTRIBUTE) == 1.5, "no handicap on the rig")
+		check(rig:GetAttribute(HealthConstants.VULNERABLE_MULTIPLIER_ATTRIBUTE) == C.DAMAGE_TAKEN_MULTIPLIER, "no handicap on the rig")
 
 		ledger.devSetCeiling(id, "red", ENERGY)
 		ledger.creditBlock(id, "A", "red")

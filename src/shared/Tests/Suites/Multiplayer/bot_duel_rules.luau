@@ -49,11 +49,13 @@ return {
 		expect("allowsPvP is not false", config.allowsPvP == false)
 		expect("countsForLeaderstats is not false", config.countsForLeaderstats == false)
 		expect("spawn tag is not PvPArena", config.spawnTag == Arena.SpawnTags.PvPArena)
-		expect("kill limit differs from the duel's", limit == duel.scoreLimit)
+		expect("kill limit is not BOT_DUEL_KILL_LIMIT", limit == GameModeConstants.BOT_DUEL_KILL_LIMIT)
 		expect("clock differs from the duel's", config.timeLimit == duel.timeLimit)
 		expect("countdown differs from the duel's", config.countdownSec == duel.countdownSec)
 		expect("respawn differs from the duel's", config.respawnTime == duel.respawnTime)
-		expect("the duel's own config was changed", duel.allowsPvP == true and duel.botOpponent == nil)
+		local after = PvPDuel.getConfig()
+		expect("the duel's own config was changed",
+			after.allowsPvP == true and after.botOpponent == nil and after.scoreLimit == duel.scoreLimit)
 
 		PvPBotDuel.onRoundStart(TEST_ARENA)
 
@@ -72,6 +74,11 @@ return {
 		local botEnded, botWinner, botOutcome = check(limit - 1, limit)
 		expect("the bot reaching the limit did not win",
 			botEnded == true and botWinner == bot.UserId and botOutcome == RoundOutcome.ScoreLimit)
+
+		-- Both fell between two checks: over, with nobody credited.
+		local tradeEnded, tradeWinner, tradeOutcome = check(limit, limit)
+		expect("a trade is not a finished duel without a winner",
+			tradeEnded == true and tradeWinner == nil and tradeOutcome == RoundOutcome.ScoreLimit)
 
 		-- No forfeit: one human row is the normal state, with or without the bot's.
 		ended = PvPBotDuel.checkWinCondition({ [human] = entry(0) }, TEST_ARENA)

@@ -19,7 +19,14 @@ export type RoundTimer = {
 	showWaiting: (self: RoundTimer) -> (),
 	showCountdown: (self: RoundTimer, secondsLeft: number) -> (),
 	showActive: (self: RoundTimer, secondsLeft: number) -> (),
-	showPostRound: (self: RoundTimer, outcome: string?, winnerName: string?, secondsToNext: number) -> (),
+	showTimeAdded: (self: RoundTimer, seconds: number) -> (),
+	showPostRound: (
+		self: RoundTimer,
+		outcome: string?,
+		winnerName: string?,
+		secondsToNext: number,
+		returnsToHub: boolean?
+	) -> (),
 	destroy: (self: RoundTimer) -> (),
 }
 
@@ -76,6 +83,20 @@ function RoundTimerBuilder.build(): RoundTimer
 	subLabel.Font = RoundTimerConfig.SUB_FONT
 	subLabel.Parent = container
 
+	local addedLabel = Instance.new("TextLabel")
+	addedLabel.Name = "AddedLabel"
+	addedLabel.Size = RoundTimerConfig.ADDED_SIZE
+	addedLabel.Position = RoundTimerConfig.ADDED_POSITION
+	addedLabel.BackgroundTransparency = 1
+	addedLabel.TextColor3 = RoundTimerConfig.ADDED_COLOR
+	addedLabel.TextSize = RoundTimerConfig.ADDED_TEXT_SIZE
+	addedLabel.TextXAlignment = Enum.TextXAlignment.Left
+	addedLabel.TextStrokeTransparency = 0.4
+	addedLabel.Font = RoundTimerConfig.TIMER_FONT
+	addedLabel.Visible = false
+	addedLabel.Parent = container
+	local addedToken = 0
+
 	local handle: RoundTimer = {
 		screenGui = screenGui,
 
@@ -107,7 +128,25 @@ function RoundTimerBuilder.build(): RoundTimer
 			end
 		end,
 
-		showPostRound = function(_self, outcome: string?, winnerName: string?, secondsToNext: number)
+		showTimeAdded = function(_self, seconds: number)
+			addedToken += 1
+			local token = addedToken
+			addedLabel.Text = string.format(RoundTimerConfig.ADDED_FORMAT, seconds)
+			addedLabel.Visible = true
+			task.delay(RoundTimerConfig.ADDED_SHOW_SEC, function()
+				if token == addedToken then
+					addedLabel.Visible = false
+				end
+			end)
+		end,
+
+		showPostRound = function(
+			_self,
+			outcome: string?,
+			winnerName: string?,
+			secondsToNext: number,
+			returnsToHub: boolean?
+		)
 			-- The card carries the outcome title; the strip names the
 			-- winner when there is one and otherwise repeats the title.
 			if winnerName then
@@ -116,7 +155,7 @@ function RoundTimerBuilder.build(): RoundTimer
 				timerLabel.Text = RoundOutcomeCopy.titleFor(outcome)
 			end
 			timerLabel.TextColor3 = RoundTimerConfig.POST_ROUND_COLOR
-			subLabel.Text = string.format(RoundTimerConfig.NEXT_ROUND_FORMAT, math.ceil(secondsToNext))
+			subLabel.Text = RoundOutcomeCopy.countdownLineFor(returnsToHub, secondsToNext)
 		end,
 
 		destroy = function(self)

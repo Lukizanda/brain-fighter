@@ -75,6 +75,7 @@ export type BossWardInstance = typeof(setmetatable(
 		_boss: Model,
 		_humanoid: Humanoid,
 		_root: BasePart,
+		_fraction: number,
 		_floor: number,
 		_count: number,
 		_orbitRadius: number,
@@ -149,6 +150,7 @@ function BossWard.new(boss: Model, humanoid: Humanoid, root: BasePart, spec: Bos
 		_boss = boss,
 		_humanoid = humanoid,
 		_root = root,
+		_fraction = spec.wardAtHpFraction :: number,
 		_floor = humanoid.MaxHealth * (spec.wardAtHpFraction :: number),
 		_count = math.max(1, math.floor(spec.wardLetterCount :: number)),
 		_orbitRadius = spec.wardOrbitRadius :: number,
@@ -165,6 +167,15 @@ function BossWard.new(boss: Model, humanoid: Humanoid, root: BasePart, spec: Bos
 	}, BossWard)
 	HealthFloor.set(boss, self._floor)
 	return self
+end
+
+-- The boss's max health changed: the line is a share of it, so it moves too.
+function BossWard.onMaxHealthChanged(self: BossWardInstance)
+	if self._destroyed or self._state == STATE_DOWN then
+		return
+	end
+	self._floor = self._humanoid.MaxHealth * self._fraction
+	HealthFloor.set(self._boss, self._floor)
 end
 
 -- Is the ward holding right now (letters out, the boss unhurtable)?

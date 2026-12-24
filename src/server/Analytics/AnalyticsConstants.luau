@@ -46,6 +46,7 @@ AnalyticsConstants.Event = {
 	RoundPlayed = "round_played", -- value = 1, per roster member at RoundEnded
 	BlocksPopped = "blocks_popped", -- value = pops this server session, on leave
 	SessionLength = "session_length", -- value = seconds, on leave
+	BossScaled = "boss_scaled", -- value = seconds added to the round
 }
 
 -- Roblox allows up to three custom fields per event, keyed by

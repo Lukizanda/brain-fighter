@@ -15,6 +15,8 @@ type DamageRequest = DamageTypes.DamageRequest
 type DamageResult = DamageTypes.DamageResult
 type HealRequest = DamageTypes.HealRequest
 type HealResult = DamageTypes.HealResult
+type RescaleRequest = DamageTypes.RescaleRequest
+type RescaleResult = DamageTypes.RescaleResult
 
 local applyDamage = {}
 
@@ -176,6 +178,46 @@ function applyDamage.heal(request: HealRequest): HealResult?
 	))
 
 	return { healed = healed, cause = request.cause }
+end
+
+-- Change a target's max health and keep its health fraction. Neither a hit
+-- nor a heal: no damage events, no feedback, no kill credit. It does not move
+-- the damage basis or a health floor. Nil when there is no live target or the
+-- new max is not a positive finite number.
+function applyDamage.rescale(request: RescaleRequest): RescaleResult?
+	local targetHumanoid = request.targetHumanoid
+	local maxHealth = request.maxHealth
+
+	if not targetHumanoid or not targetHumanoid.Parent then
+		return nil
+	end
+	if targetHumanoid.Health <= 0 or targetHumanoid.MaxHealth <= 0 then
+		return nil
+	end
+	-- `not (x > 0)` also refuses NaN.
+	if not (maxHealth > 0) or maxHealth == math.huge then
+		return nil
+	end
+
+	local healthBefore = targetHumanoid.Health
+	local maxHealthBefore = targetHumanoid.MaxHealth
+	local fraction = healthBefore / maxHealthBefore
+
+	-- Max first: raising it leaves no instant where Health has dropped.
+	targetHumanoid.MaxHealth = maxHealth
+	targetHumanoid.Health = fraction * targetHumanoid.MaxHealth
+
+	log:info(string.format(
+		"%s rescaled (cause=%s) | HP: %d/%d -> %d/%d",
+		targetHumanoid.Parent.Name,
+		request.cause or "none",
+		healthBefore,
+		maxHealthBefore,
+		targetHumanoid.Health,
+		targetHumanoid.MaxHealth
+	))
+
+	return { health = targetHumanoid.Health, maxHealth = targetHumanoid.MaxHealth }
 end
 
 return applyDamage

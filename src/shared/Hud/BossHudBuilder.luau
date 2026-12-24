@@ -18,6 +18,10 @@ export type BossHud = {
 	setHealthFraction: (self: BossHud, fraction: number) -> (),
 	setPhase: (self: BossHud, phaseIndex: number) -> (),
 	setShown: (self: BossHud, shown: boolean) -> (),
+	-- The fight's scale; hidden at 1.
+	setFighters: (self: BossHud, fighters: number) -> (),
+	-- The fight just grew: the bar flashes gold and the health added shows.
+	pulseGrowth: (self: BossHud, addedHealth: number) -> (),
 	destroy: (self: BossHud) -> (),
 }
 
@@ -75,6 +79,24 @@ function BossHudBuilder.build(): BossHud
 	phaseLabel.Visible = false -- hidden by default; toggled by the coordinator's debug hotkey
 	phaseLabel.Parent = topRow
 
+	local function scaleText(name: string, position: UDim2, size: UDim2): TextLabel
+		local label = Instance.new("TextLabel")
+		label.Name = name
+		label.Position = position
+		label.Size = size
+		label.BackgroundTransparency = 1
+		label.TextColor3 = BossHudConfig.SCALE_COLOR
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		label.TextScaled = true
+		label.Font = BossHudConfig.NAME_FONT
+		label.Visible = false
+		label.Parent = topRow
+		return label
+	end
+	local scaleLabel = scaleText("ScaleLabel", BossHudConfig.SCALE_POSITION, BossHudConfig.SCALE_SIZE)
+	local gainLabel = scaleText("GainLabel", BossHudConfig.GAIN_POSITION, BossHudConfig.GAIN_SIZE)
+	local gainToken = 0
+
 	local barBg = Instance.new("Frame")
 	barBg.Name = "BarBg"
 	barBg.Size = BossHudConfig.BAR_BG_SIZE
@@ -114,6 +136,24 @@ function BossHudBuilder.build(): BossHud
 		end,
 		setShown = function(_self, shown: boolean)
 			container.Visible = shown
+		end,
+		setFighters = function(_self, fighters: number)
+			scaleLabel.Text = string.format(BossHudConfig.SCALE_FORMAT, fighters)
+			scaleLabel.Visible = fighters > 1
+		end,
+		pulseGrowth = function(_self, addedHealth: number)
+			gainToken += 1
+			local token = gainToken
+			gainLabel.Text = string.format(BossHudConfig.GAIN_FORMAT, math.floor(addedHealth))
+			gainLabel.Visible = true
+			TweenService:Create(barFill, BossHudConfig.PULSE_TWEEN, {
+				BackgroundColor3 = BossHudConfig.SCALE_COLOR,
+			}):Play()
+			task.delay(BossHudConfig.GAIN_SHOW_SEC, function()
+				if token == gainToken then
+					gainLabel.Visible = false
+				end
+			end)
 		end,
 		destroy = function(self)
 			self.screenGui:Destroy()

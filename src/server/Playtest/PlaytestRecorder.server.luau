@@ -235,6 +235,13 @@ local function attachBoss(f: Fight, model: Model)
 	f.attackRange = spec.attackRange
 	emit(f, "boss_spawn")
 	table.insert(f.conns, humanoid.HealthChanged:Connect(function(hp: number)
+		-- A rescale moves max health and health together: not damage, not a heal.
+		if humanoid.MaxHealth ~= f.bossMax then
+			f.bossMax = humanoid.MaxHealth
+			-- Not `hp`: the max-health write fires this with the old value.
+			f.bossLastHp = humanoid.Health
+			return
+		end
 		local fraction = (f.bossLastHp - hp) / math.max(f.bossMax, 1)
 		if hp < f.bossLastHp then
 			local drop = f.bossLastHp - hp

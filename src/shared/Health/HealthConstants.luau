@@ -22,6 +22,10 @@ local HealthConstants = {
 	-- Hit points a character cannot be damaged below while set, owned by
 	-- Health (`shared/Health/HealthFloor`). The boss's word ward sets it.
 	HEALTH_FLOOR_ATTRIBUTE = "_healthFloor",
+	-- Hit points that percentage damage is computed from, in place of
+	-- MaxHealth (`shared/Health/DamageBasis`). Absent on everything but
+	-- the boss.
+	DAMAGE_BASIS_ATTRIBUTE = "_damageBasis",
 	-- A time-boxed damage multiplier, owned by Health
 	-- (`shared/Health/Vulnerability`): the GetServerTimeNow() instant the
 	-- window closes, and the multiplier. The boss's exposure sets them.

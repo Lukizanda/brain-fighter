@@ -40,7 +40,14 @@ local RoundTimerConfig = {
 	DANGER_COLOR = Color3.fromRGB(255, 80, 80),
 
 	POST_ROUND_COLOR = Color3.fromRGB(100, 255, 100),
-	NEXT_ROUND_FORMAT = "Next round in %d...",
+
+	-- "+N s" beside the strip when time is added.
+	ADDED_FORMAT = "+%d s",
+	ADDED_POSITION = UDim2.new(1, 8, 0, 0),
+	ADDED_SIZE = UDim2.new(0, 90, 0, 38),
+	ADDED_TEXT_SIZE = 22,
+	ADDED_COLOR = Color3.fromRGB(255, 214, 90),
+	ADDED_SHOW_SEC = 3,
 }
 
 return RoundTimerConfig

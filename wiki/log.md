@@ -2388,3 +2388,12 @@ After the user's first look. `design/boss-arena` § School-gym re-theme gains th
 ## [2026-12-24] ingest | Gym theme: polish round
 
 After the user's second look. `design/boss-arena` § School-gym re-theme gains the polish record (warmer mats, gate seams on three sides, wall fittings built to fit, store wall closed, roof supports, bell and goal, four-wedge pencils, wider pendants) and a rewritten weak-points list. All passes audit clean; five screenshots by the lead; still no dusk, playtest or frame-rate check.
+
+## [2026-12-24] ingest | End of day: no-wait 1–2, boss scaling 1–2, bot tuning, arena shell
+
+New `systems/AutoTarget`. Updated Boss, Health, SkillPipeline, GameMode, SpellCastService, LineOfSight, HUD, EnergyEconomy, Analytics, BotDuel, Tests, the no-wait, boss-scaling, bot-duel and build-plan pages (§ Pick up here) and index. Third gate 194/196.
+In progress and not described: bot-duel kill limit 1, word blocklist. Corrected stale spell damage shares on Health.
+
+## [2026-12-24] ingest | Kill limit 1, word blocklist, final gate
+
+Bot duel ends at one defeat; `Dictionary/Blocklist` drops 688 words (list awaiting review). Final gate 197/197; place saved as version 688, not published. Updated Dictionary, BotDuel, GameMode, Tests, bot-duel, build-plan and index.

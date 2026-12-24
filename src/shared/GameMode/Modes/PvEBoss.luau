@@ -69,6 +69,9 @@ function PvEBoss.getConfig()
 		spawnTag = Arena.SpawnTags.Default,
 		runsRounds = true,
 		allowsPvP = false,
+		-- Joining a fight in progress empties banked energy, as a round
+		-- start does (EconomyService).
+		clearsEnergyOnLateJoin = true,
 	}
 end
 

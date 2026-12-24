@@ -429,6 +429,15 @@ function EnergyLedger.resetRound(userIds: { number }): number
 	return cleared
 end
 
+-- Zero one account's spendable energy and keep its held letters: they are
+-- still in the player's buffer.
+function EnergyLedger.clearEnergy(userId: number)
+	local account = accounts[userId]
+	if account then
+		account.ceiling = {}
+	end
+end
+
 -- Test seam: the ledger is a per-server singleton because there is one
 -- economy per server, so a suite needs a way back to a clean slate.
 function EnergyLedger.reset()

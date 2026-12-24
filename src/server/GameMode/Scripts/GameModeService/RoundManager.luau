@@ -51,8 +51,8 @@ export type Dependencies = {
 	roundEndedEvent: BindableEvent,
 	modeDefinition: any, -- GameModeDefinition table
 	onRoundEnd: ((winnerId: number?, winnerName: string?) -> ())?,
-	-- Fired once the PostRound wait has run its course while the session
-	-- is still live, with the roster as it stands. SessionRegistry uses it
+	-- Fired once the PostRound wait is over (run out, or cut short by an
+	-- empty roster) while the session is still live, with the roster as it stands. SessionRegistry uses it
 	-- to send a finished round's players home (Phase 6 stage 5); this
 	-- file stays ignorant of what "home" is.
 	onIntermissionEnd: ((roster: { Player }) -> ())?,
@@ -193,7 +193,7 @@ end
 -- State broadcast
 ----------------------------------------------------------------------
 
-function RoundManager:_broadcastState(winnerId: number?, winnerName: string?, outcome: string?)
+function RoundManager:_broadcastState(winnerId: number?, winnerName: string?, outcome: string?, timeAdded: number?)
 	if self._destroyed then
 		return
 	end
@@ -219,6 +219,11 @@ function RoundManager:_broadcastState(winnerId: number?, winnerName: string?, ou
 		-- DeathScreenGui reads this instead of keeping its own copy of the
 		-- mode's respawn delay (see chunk 2 — one RESPAWN_TIME).
 		respawnTime = config.respawnTime,
+		-- Whether this roster leaves the arena when the intermission ends.
+		-- The result card says "Back to the hub" or "Next round" off it.
+		returnsToHub = self._refs.onIntermissionEnd ~= nil,
+		-- Seconds just put on the clock (`extendTime`), on that broadcast only.
+		timeAdded = timeAdded,
 	}
 
 	-- Per-roster `FireClient`, not `FireAllClients`: with more than one
@@ -264,7 +269,9 @@ function RoundManager:_countdown(generation: number)
 	self._timeRemaining = countdownSec
 	log:info(string.format("[%s] Countdown: %d seconds", self.arenaId, self._timeRemaining))
 
-	while self:_isLive(generation) and self._timeRemaining > 0 do
+	-- Abandoned as soon as the roster can no longer start the round: the
+	-- loop goes back to waiting and the seats reopen at once.
+	while self:_isLive(generation) and self._timeRemaining > 0 and self:getPlayerCount() >= self:minPlayers() do
 		self:_broadcastState()
 		task.wait(1)
 		self._timeRemaining -= 1
@@ -361,7 +368,9 @@ function RoundManager:_postRound(generation: number, winnerId: number?, winnerNa
 
 	self:_broadcastState(winnerId, winnerName, outcome)
 
-	while self:_isLive(generation) and self._timeRemaining > 0 do
+	-- Nobody left to read the result card means nothing to wait for: the
+	-- next player must not queue behind an empty room.
+	while self:_isLive(generation) and self._timeRemaining > 0 and self:getPlayerCount() > 0 do
 		task.wait(1)
 		self._timeRemaining -= 1
 		self:_broadcastState(winnerId, winnerName, outcome)
@@ -408,7 +417,7 @@ function RoundManager:_roundLoop(generation: number)
 		self:_postRound(generation, winnerId, winnerName, outcome)
 		if not self:_isLive(generation) then break end
 
-		-- The intermission ran out rather than being halted. Whoever owns
+		-- The intermission is over rather than halted. Whoever owns
 		-- the session decides where these players go before the loop
 		-- returns to WaitingForPlayers.
 		if self._refs.onIntermissionEnd then
@@ -441,6 +450,23 @@ end
 
 function RoundManager:getTimeRemaining(): number
 	return self._timeRemaining
+end
+
+-- Put time on a running, timed round, never leaving more than
+-- `maxRemainingSec` on the clock, and tell the roster at once. Returns the
+-- seconds added.
+function RoundManager:extendTime(seconds: number, maxRemainingSec: number): number
+	if not self:isActive() or not self._refs.modeDefinition.getConfig().timeLimit then
+		return 0
+	end
+	local added = math.floor(math.min(seconds, maxRemainingSec - self._timeRemaining))
+	if added <= 0 then
+		return 0
+	end
+	self._timeRemaining += added
+	log:info(string.format("[%s] +%ds on the clock (%ds left)", self.arenaId, added, self._timeRemaining))
+	self:_broadcastState(nil, nil, nil, added)
+	return added
 end
 
 function RoundManager:isActive(): boolean

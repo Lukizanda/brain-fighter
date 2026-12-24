@@ -27,6 +27,8 @@ local RoundOutcomeCopy = {}
 RoundOutcomeCopy.DEFAULT_TITLE = "ROUND OVER"
 RoundOutcomeCopy.DEFAULT_NO_WINNER = "No winner"
 RoundOutcomeCopy.WINNER_PREFIX = "Winner: "
+RoundOutcomeCopy.NEXT_ROUND_FORMAT = "Next round in %d..."
+RoundOutcomeCopy.RETURN_TO_HUB_FORMAT = "Back to the hub in %d..."
 
 local TITLES: { [string]: string } = {
 	[RoundOutcome.BossDefeated] = "BOSS DEFEATED",
@@ -43,6 +45,8 @@ local TITLES: { [string]: string } = {
 local NO_WINNER: { [string]: string } = {
 	[RoundOutcome.BossDefeated] = "The boss is down",
 	[RoundOutcome.BossSurvived] = "The boss survives",
+	-- Both sides reached the limit at once (PvPBotDuel).
+	[RoundOutcome.ScoreLimit] = "Draw",
 	[RoundOutcome.Draw] = "Draw",
 	[RoundOutcome.Abandoned] = "Everyone left",
 }
@@ -52,6 +56,14 @@ RoundOutcomeCopy.NO_WINNER = NO_WINNER
 
 function RoundOutcomeCopy.titleFor(outcome: string?): string
 	return (outcome and TITLES[outcome]) or RoundOutcomeCopy.DEFAULT_TITLE
+end
+
+-- The intermission countdown under the result.
+function RoundOutcomeCopy.countdownLineFor(returnsToHub: boolean?, seconds: number): string
+	local format = if returnsToHub
+		then RoundOutcomeCopy.RETURN_TO_HUB_FORMAT
+		else RoundOutcomeCopy.NEXT_ROUND_FORMAT
+	return string.format(format, math.ceil(seconds))
 end
 
 function RoundOutcomeCopy.winnerLineFor(outcome: string?, winnerName: string?): string

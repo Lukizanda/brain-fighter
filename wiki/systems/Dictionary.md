@@ -1,7 +1,7 @@
 ---
 type: system
 description: Word lookup module that validates the buffered word during Memorize. O(1) hashtable, ~79.9k words from SCOWL size 60 + curated supplements; 26 per-letter sub-modules background-preloaded at game start.
-updated: 2026-07-27
+updated: 2026-12-24
 ---
 
 # Dictionary
@@ -46,6 +46,30 @@ Dictionary.getStats() -> { wordCount: number, byLength: { [number]: number } }
 -- Cached on first call. byLength[n] = number of words of length n.
 -- Forces synchronous load of any letters not yet preloaded.
 ```
+
+## Blocked words (2026-12-24)
+
+`Dictionary/Blocklist.luau` lists words that do not count, for players and bots
+alike: Brain Fighter is for a young audience and a spelled word is on screen.
+`init.luau` skips them as each letter file loads, so lookups stay O(1) and a
+blocked word behaves exactly like a non-word. Matching is whole-word.
+
+- **688 words** blocked from today's corpus (sexual 311, profanity 121, slurs
+  90, drugs 78, violence / self-harm / hate 88), leaving 79,209. The per-letter
+  table below counts the raw files.
+- **113 reserve entries** that `tools/wordlists/offensive.txt` (gitignored)
+  already strips at generation, listed so a regeneration elsewhere cannot bring
+  them back.
+- **The list awaits the user's review** (`nimbalyst-local/blocklist-review.md`,
+  gitignored), including 367 borderline words left allowed. Do not copy blocked
+  words onto wiki pages.
+- **Ask this module for words.** The raw files under `words/` still hold the
+  blocked ones; `BotVocabulary` and `Playtest/Sim/FightSim` read them and now
+  also check `isWord`. The `WordKits` hand lists contain none.
+- **No `TextService` filtering today:** no place shows a player's spelled word
+  to another player (server messages go to the speller, analytics records the
+  length). Revisit if a kill feed or result card ever shows words.
+- Test: `Suites/Unit/dictionary_blocklist`.
 
 ## Architecture
 

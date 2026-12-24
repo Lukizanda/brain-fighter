@@ -28,6 +28,7 @@ local BlockShoot = require(Shared.BlockShoot)
 local BombConstants = require(Shared.Boss.BombConstants)
 local BossConfig = require(Shared.Boss.BossConfig)
 local BreakableWallConstants = require(Shared.Arena.BreakableWallConstants)
+local Dictionary = require(Shared.Dictionary)
 local EnergyEconomy = require(Shared.EnergyEconomy)
 local EnergyReservoirs = require(Shared.EnergyReservoirs)
 local GameConfig = require(Shared.Core.GameConfig)
@@ -298,7 +299,7 @@ local function vocabularyFor(persona: any): { [number]: { string } }
 	for len = persona.minLen, persona.maxLen do
 		local bucket: { string } = {}
 		for _, word in all[len] or {} do
-			if rng:NextNumber() <= keep then
+			if rng:NextNumber() <= keep and Dictionary.isWord(word) then
 				table.insert(bucket, word)
 			end
 		end

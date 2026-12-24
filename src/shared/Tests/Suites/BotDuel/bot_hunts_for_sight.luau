@@ -15,7 +15,7 @@ local fixture = require(ReplicatedStorage.Shared.Tests.Helpers.botDuelFixture)
 local ARENA = "BT_hunts"
 local ENERGY = 30
 local STEP_SEC = 0.1
--- One think (13.5 s for the Average persona), the walk and a windup.
+-- One think, the walk and a windup, with room.
 local TIMEOUT_SEC = 35
 local WALL_SIZE = Vector3.new(2, 14, 36)
 local WALL_OFFSET = Vector3.new(0, 7, 0)

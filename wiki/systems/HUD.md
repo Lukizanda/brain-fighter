@@ -305,6 +305,14 @@ The weapon-cycling card widget (Builder + Config + `WeaponRolodexGui` coordinato
 
 `ReticleBuilder`/`ReticleConfig` (white `+` crosshair, red `X` hitmarker) and `TouchControlBuilder`/`TouchControlConfig` (mobile touch overlay) were dead code — grep found zero requires of any of the four modules anywhere in `src/`, and no coordinator LocalScript ever built or registered them. Deleted rather than kept as unused scaffolding. Aiming feedback is currently `DamageFeedbackGui`'s damage flash only; there is no crosshair or mobile touch overlay in the HUD today.
 
+## Round flow and boss scale (2026-12-24)
+
+`RoundOutcomeCopy.countdownLineFor` words the intermission line for both the
+card and the timer strip ("Back to the hub in…" / "Next round in…").
+`RoundTimerBuilder:showTimeAdded` shows "+N s" beside the strip for 3 s.
+`BossHudBuilder` gained `setFighters` and `pulseGrowth`, and the boss bar moved
+from y = 8 to y = 64, below the strip ([[systems/Boss]] § Client HUD).
+
 ## Cross-references
 
 - Pattern → [[concepts/BuilderConfigLayout]]

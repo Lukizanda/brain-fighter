@@ -67,6 +67,17 @@ export type HealResult = {
 	cause: string?,
 }
 
+export type RescaleRequest = {
+	targetHumanoid: Humanoid?,
+	maxHealth: number,
+	cause: string?,
+}
+
+export type RescaleResult = {
+	health: number,
+	maxHealth: number,
+}
+
 -- The one object allowed to write `Humanoid.Health` outside spawn-init.
 -- `applyDamage` implements it on the server and hands it to
 -- `SkillEffects.setDamageSink`. There is no client implementation, which

@@ -35,6 +35,7 @@ Hardened in Phase 5.4. Checks run cheapest-first; every failure drops the reques
 | 2 | `resolveSpec(color, tier)` | Non-string colours, non-number / NaN / fractional / out-of-range tiers, and roster gaps |
 | 3 | `checkCaster(player.Character)` | Casters that aren't a living Model in the workspace |
 | 3b | `EnergyLedger.checkCast` (see § Server-side affordability) | Casts the player has not earned the energy for; enforced (`EconomyConstants.ENFORCE = true`) |
+| 3b+ | `mayTarget(caster, target)` (2026-12-24) | A player targeting a player, unless `SessionRegistry` has both in one session whose mode has `allowsPvP`. Before sight and debit, so it costs nothing and no freeze or debuff lands; repeated in `checkTarget`. The client is sent nothing ([[systems/AutoTarget]]) |
 | 3c | `checkSight(spec, caster, target)` ([[systems/LineOfSight]]) | An instant spell at a valid, living target out of sight. **Costs nothing**; the caster's client is told (`SpellCastServer` fires back `color, tier, "no_line_of_sight"`) and refunds |
 | 3d | `EnergyLedger.debitCast` | — debited **before** the target checks, so a later-dropped cast is still charged |
 | 4 | `checkTarget(target, caster)` | Non-Model targets, targets outside the world, targets beyond `MAX_TARGET_DISTANCE_STUDS` |
@@ -56,7 +57,7 @@ The `ChargeState` remote itself lives in `server/SpellCast/ChargeStateService.se
 
 ### Tuning
 
-`MAX_TARGET_DISTANCE_STUDS` = `SpellRegistry.AUTO_TARGET_RANGE_STUDS` (150) + `TARGET_DRIFT_ALLOWANCE_STUDS` (50). The 150 is the range the client's auto-targeter (`SpellCastController.findAutoTarget`) will lock within — both sides now read it from [[systems/SpellRegistry]] instead of keeping independent copies. The 50 absorbs drift: both caster and target keep moving during the client→server hop, so a target locked at exactly the client's limit can be measurably further away by the time the server reads it.
+`MAX_TARGET_DISTANCE_STUDS` = `SpellRegistry.AUTO_TARGET_RANGE_STUDS` (150) + `TARGET_DRIFT_ALLOWANCE_STUDS` (50). The 150 is the range the client's auto-targeter (`AutoTarget.find`, [[systems/AutoTarget]]) will lock within — both sides now read it from [[systems/SpellRegistry]] instead of keeping independent copies. The 50 absorbs drift: both caster and target keep moving during the client→server hop, so a target locked at exactly the client's limit can be measurably further away by the time the server reads it.
 >
 > **Resolved 2026-09-08 (refactor chunk 2).** The 150 used to be copied — `client/UI/SpellMenuGui` and `SpellCastConstants` each declared their own — with a comment noting a server Script can't require a LocalScript. Since `SpellRegistry` is a *shared* module, both sides can require it directly; there was never a cross-VM barrier here; only `SpellMenuGui`'s inline copy needed removing.
 

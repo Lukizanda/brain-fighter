@@ -58,8 +58,11 @@ gameStateChangedRemote.OnClientEvent:Connect(function(state)
 		handle:showCountdown(timeLeft)
 	elseif roundState == RoundState.Active then
 		handle:showActive(timeLeft)
+		if state.timeAdded then
+			handle:showTimeAdded(state.timeAdded)
+		end
 	elseif roundState == RoundState.PostRound then
-		handle:showPostRound(state.outcome, state.winnerName, timeLeft)
+		handle:showPostRound(state.outcome, state.winnerName, timeLeft, state.returnsToHub)
 	end
 end)
 

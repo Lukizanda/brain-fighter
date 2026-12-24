@@ -43,6 +43,7 @@ local playerDamagedEvent = server.Health.Events.PlayerDamaged :: BindableEvent
 local roundStartedEvent = server.GameMode.Events.RoundStarted :: BindableEvent
 local roundEndedEvent = server.GameMode.Events.RoundEnded :: BindableEvent
 local bossDefeatedEvent = ReplicatedStorage.Shared.Boss.BossEvents.BossDefeated :: BindableEvent
+local bossScaledEvent = server.Boss.Events.BossScaled :: BindableEvent
 
 local Step = AnalyticsConstants.Funnel
 local Event = AnalyticsConstants.Event
@@ -174,6 +175,14 @@ bossDefeatedEvent.Event:Connect(function(arenaId: string)
 	for _, player in rosterOf(arenaId) do
 		reach(player, Step.BossKill)
 	end
+end)
+
+bossScaledEvent.Event:Connect(function(player: Player, addedSec: number, fighters: number, reason: string, healthBand: string)
+	custom(player, Event.BossScaled, addedSec, {
+		[Field.One] = tostring(fighters),
+		[Field.Two] = reason,
+		[Field.Three] = healthBand,
+	})
 end)
 
 ----------------------------------------------------------------------

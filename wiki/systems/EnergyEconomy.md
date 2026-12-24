@@ -126,6 +126,13 @@ The require errors out if any assertion fails; otherwise it returns `{ passed = 
 - **MemorizeAction** (Phase 2) — calls `computeWordEnergy` + `splitByColor` on a valid Memorize and feeds the result to `EnergyReservoirs:add(color, n)`.
 - **HUD: BufferDisplay / SpellMenu** (Phase 4) — may preview `computeWordEnergy(buffer:asWord())` as the player composes, so the player can see what a commit would yield before pressing the button.
 
+## Mid-round joins (2026-12-24)
+
+In a mode with `clearsEnergyOnLateJoin` (PvEBoss), joining a round already
+Active empties the player's spendable energy: `EnergyLedger.clearEnergy` on the
+server (held letters stay) and the `EnergyCleared` remote for the client's
+reservoirs.
+
 ## Cross-references
 
 - [[design/gameplay-loop]] — canonical "Tuning numbers" and "Worked examples" tables this module mirrors; if either drifts from the code, the code wins per [[WIKI]] (raw sources are authoritative).

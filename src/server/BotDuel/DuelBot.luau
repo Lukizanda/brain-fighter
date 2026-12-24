@@ -85,8 +85,10 @@ export type DuelBot = typeof(setmetatable(
 		_queue: { BotVocabulary.Pick },
 		_nextTapAt: number,
 		_blindTries: number,
-		-- The last search found no word from where it stands.
+		-- The last search found no word from where it stands, and how many
+		-- in a row have.
 		_roaming: boolean,
+		_misses: number,
 		-- The walk to a vantage, when to take a new fix, whether the shot in
 		-- hand was gone looking for, and when it may look again.
 		_route: { Vector3 }?,
@@ -127,6 +129,7 @@ function DuelBot.new(params: Params): DuelBot
 		_nextTapAt = 0,
 		_blindTries = 0,
 		_roaming = false,
+		_misses = 0,
 		_route = nil :: { Vector3 }?,
 		_rescoutAt = 0,
 		_hunted = false,
@@ -339,18 +342,23 @@ end
 function DuelBot.choose(self: DuelBot, body: Body, now: number, ignoreRules: boolean?): PlaytestPersonas.CastChoice?
 	local mana = self:mana()
 	local _, humanHumanoid = self:_human()
+	local function can(color: string, tier: number): boolean
+		local spec: any = SpellRegistry.getSpell(color :: any, tier)
+		return mana[color] >= spec.cost and (ignoreRules == true or self:may(spec, body, now))
+	end
 	-- chooseCast was written against the boss: its boss is the human here.
-	return self._persona.chooseCast({
+	local choice = self._persona.chooseCast({
 		mana = mana,
 		hp = body.humanoid.Health,
 		shield = SkillBuffs.getShield(body.humanoid),
 		bossAmped = humanHumanoid ~= nil and SkillBuffs.hasBuff(humanHumanoid, "damageAmp"),
 		bossHp = if humanHumanoid then humanHumanoid.Health / math.max(humanHumanoid.MaxHealth, 1) else 1,
-		can = function(color: string, tier: number): boolean
-			local spec: any = SpellRegistry.getSpell(color :: any, tier)
-			return mana[color] >= spec.cost and (ignoreRules == true or self:may(spec, body, now))
-		end,
+		can = can,
 	})
+	if not choice and can(C.SPARE_SHOT.color, C.SPARE_SHOT.tier) then
+		return C.SPARE_SHOT
+	end
+	return choice
 end
 
 ----------------------------------------------------------------------
@@ -380,7 +388,8 @@ function DuelBot._tickThink(self: DuelBot, body: Body, now: number)
 	local persona = self._persona
 	local deadline = self._deadline
 	if not deadline then
-		self._deadline = now + persona.searchBaseSec + persona.searchPerLetterSec * persona.typicalLen
+		local search = persona.searchBaseSec + persona.searchPerLetterSec * persona.typicalLen
+		self._deadline = now + search * C.SEARCH_TIME_SCALE
 		return
 	end
 	if now < deadline then
@@ -389,14 +398,20 @@ function DuelBot._tickThink(self: DuelBot, body: Body, now: number)
 	local head = body.model:FindFirstChild("Head")
 	local eye = if head and head:IsA("BasePart") then head.Position else body.root.Position
 	local _, _, humanRoot = self:_human()
+	local visible = BotSenses.visibleBlocks(
+		body.model, eye, self._arenaId, self._frame, humanRoot and humanRoot.Position)
 	local plan = BotVocabulary.plan(
 		persona,
-		BotSenses.visibleBlocks(body.model, eye, self._arenaId, self._frame, humanRoot and humanRoot.Position),
+		visible,
 		self:mana(),
 		self._rng,
 		C.PLAN_LENGTH_TRIES
 	)
 	if not plan then
+		self._misses += 1
+		if self._misses >= C.CLEAR_AFTER_MISSES then
+			self:_clearLetter(body, visible)
+		end
 		-- Nothing to spell: spend what is banked before searching again.
 		if self:choose(body, now, true) then
 			self.state = "decide"
@@ -408,6 +423,7 @@ function DuelBot._tickThink(self: DuelBot, body: Body, now: number)
 		end
 		return
 	end
+	self._misses = 0
 	self._buffer:clear()
 	self._queue = plan.picks
 	self._blindTries = 0
@@ -415,6 +431,18 @@ function DuelBot._tickThink(self: DuelBot, body: Body, now: number)
 	self._roaming = false
 	self.state = "pop"
 	log:info(string.format("[%s] going for '%s'", self._arenaId, plan.word))
+end
+
+-- Pop one letter it cannot use and throw it away, so another takes its
+-- place: with nobody popping them, the letters in sight stay unspellable.
+-- `visible` already leaves out what the human has a right to.
+function DuelBot._clearLetter(self: DuelBot, body: Body, visible: { BotVocabulary.Visible })
+	local entry = visible[self._rng:NextInteger(1, math.max(#visible, 1))]
+	if entry and self:pop(body, entry.model) then
+		self._buffer:clear()
+		self._misses = 0
+		log:info(string.format("[%s] cleared an unusable %s", self._arenaId, entry.letter))
+	end
 end
 
 function DuelBot._dropPlan(self: DuelBot, why: string)

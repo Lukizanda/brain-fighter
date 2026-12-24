@@ -71,6 +71,7 @@ local BombConstants = require(ReplicatedStorage.Shared.Boss.BombConstants)
 local BombRules = require(ReplicatedStorage.Shared.Boss.BombRules)
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
 local BossTypes = require(ReplicatedStorage.Shared.Boss.BossTypes)
+local DamageBasis = require(ReplicatedStorage.Shared.Health.DamageBasis)
 local DamageTypes = require(ReplicatedStorage.Shared.Health.DamageTypes)
 local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
@@ -831,7 +832,7 @@ function BossBombs._complete(self: BossBombsInstance, puzzle: Puzzle)
 		applyDamage.process({
 			sourcePlayer = credited,
 			targetHumanoid = self._humanoid,
-			baseDamage = self._humanoid.MaxHealth * (self._defuseDamageByLetters[puzzle.letterCount] or 0),
+			baseDamage = DamageBasis.of(self._humanoid) * (self._defuseDamageByLetters[puzzle.letterCount] or 0),
 			damageType = DamageTypes.DamageType.Spell,
 			hitZone = DamageTypes.HitZone.Torso,
 			timestamp = os.clock(),

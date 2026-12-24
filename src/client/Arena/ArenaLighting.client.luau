@@ -139,13 +139,8 @@ local function presetFor(arenaId: string): string?
 	if byArena then
 		return byArena
 	end
-	for _, slot in CollectionService:GetTagged(Arena.SLOT_TAG) do
-		if Arena.idOf(slot) == arenaId then
-			local mode = slot:GetAttribute(Arena.MODE_ATTRIBUTE)
-			return if type(mode) == "string" then C.MODE_PRESET[mode] else nil
-		end
-	end
-	return nil
+	local mode = Arena.slotModeOf(arenaId)
+	return if mode then C.MODE_PRESET[mode] else nil
 end
 
 local applied: string? = nil -- "" = the hub look

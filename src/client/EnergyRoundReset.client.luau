@@ -29,6 +29,8 @@ local log = Logger.new("EnergyRoundReset")
 
 local gameStateChangedRemote = ReplicatedStorage.Shared.GameMode.Remotes.GameStateChanged :: RemoteEvent
 
+local energyClearedRemote = ReplicatedStorage.Shared.Economy.Remotes.EnergyCleared :: RemoteEvent
+
 local RoundState = GameModeConstants.RoundState
 
 -- Only the *transition* into Active clears. RoundManager broadcasts
@@ -55,4 +57,10 @@ gameStateChangedRemote.OnClientEvent:Connect(function(state)
 
 	PlayerSession.get().energyReservoirs:reset()
 	log:info(string.format("round went Active (from %s) — reservoirs cleared", tostring(previous)))
+end)
+
+-- Joining a fight already running: the server has emptied its side.
+energyClearedRemote.OnClientEvent:Connect(function()
+	PlayerSession.get().energyReservoirs:reset()
+	log:info("joined mid-round — reservoirs cleared")
 end)

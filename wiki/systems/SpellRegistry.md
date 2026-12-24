@@ -80,7 +80,7 @@ Declared as `TIER_COSTS = { 5, 10, 20, 40 }` in `init.luau`; the fourth rung is 
 
 ## Auto-target range
 
-`SpellRegistry.AUTO_TARGET_RANGE_STUDS = 150` is the single source for how far the client's auto-targeter (`SpellCastController.findAutoTarget` since refactor chunk 7) will lock onto an enemy. Candidates since 2026-09-09: models tagged `NPC`, models tagged `Damageable` (the lobby TargetDummy), and `workspace.Boss`; before that the Damageable dummy was never a candidate, so attack spells fizzled in the lobby. It used to be two independently-declared `150`s — one in `SpellMenuGui` and one as `SpellCastConstants.CLIENT_AUTO_TARGET_RANGE_STUDS` (server-side trust check) — that a future tuning pass could have silently pulled apart. `SpellCastConstants.MAX_TARGET_DISTANCE_STUDS` now reads this value and adds its own drift allowance on top; see [[systems/SpellCastService]] § Tuning.
+`SpellRegistry.AUTO_TARGET_RANGE_STUDS = 150` is the single source for how far the client's auto-targeter (`AutoTarget.find`, [[systems/AutoTarget]], since 2026-12-24) will lock onto an enemy. Candidates since 2026-09-09: models tagged `NPC`, models tagged `Damageable` (the lobby TargetDummy), `workspace.Boss` and, since 2026-12-24, players in the caster's own PvP arena; before that the Damageable dummy was never a candidate, so attack spells fizzled in the lobby. It used to be two independently-declared `150`s — one in `SpellMenuGui` and one as `SpellCastConstants.CLIENT_AUTO_TARGET_RANGE_STUDS` (server-side trust check) — that a future tuning pass could have silently pulled apart. `SpellCastConstants.MAX_TARGET_DISTANCE_STUDS` now reads this value and adds its own drift allowance on top; see [[systems/SpellCastService]] § Tuning.
 
 ## The 9-spell roster
 

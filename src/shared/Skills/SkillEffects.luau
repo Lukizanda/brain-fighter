@@ -27,6 +27,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local DamageBasis    = require(ReplicatedStorage.Shared.Health.DamageBasis)
 local DamageTypes    = require(ReplicatedStorage.Shared.Health.DamageTypes)
 local Logger         = require(ReplicatedStorage.Shared.Core.Logger)
 local SkillBuffs     = require(ReplicatedStorage.Shared.Skills.SkillBuffs)
@@ -207,7 +208,7 @@ SkillEffects.handlers = {
 		-- the spec's shape, so it is folded in before the request is built.
 		local amp = SkillBuffs.damageAmp(h)
 		local base: number = if spec.fractionOfMaxHP
-			then (spec.fractionOfMaxHP :: number) * h.MaxHealth
+			then (spec.fractionOfMaxHP :: number) * DamageBasis.of(h)
 			else (spec.amount or 0)
 		-- The sink decides what happens (PvP gate, modifiers, already dead);
 		-- a nil result is its refusal, not a failed effect.

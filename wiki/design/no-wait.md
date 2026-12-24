@@ -14,8 +14,33 @@ Audit and plan by a read-only planning session ("No-wait audit and plan"),
 the open place file. **Nothing was played.** The user's answers are in
 § Decisions; where they change the plan, that section wins.
 
-**Status (2026-12-24):** stages 1 and 2 were started and are **in progress, not
-built**. Stages 3–7 are not started.
+**Status (2026-12-24, end of day):** stages 1 and 2 are **built and
+suite-tested**; stage 1 has **never been played with two clients**. Stages 3–7
+are not started. The sections below up to § Decisions are the plan as written,
+before stages 1–2.
+
+## Pick up here
+
+The full list is [[design/build-plan]] § Pick up here. For this page:
+
+1. **Two-client human duel check** (seven steps): each spell both ways in the
+   open; cover blocks the instant ones; no targeting in the hub or between boss
+   teammates; targeting returns after a respawn; then swap roles.
+2. **Confirm the reading** of answers 1 and 2 (§ Decisions).
+3. **Set Maximum Visitor Count to 20** (decision 5).
+4. **Build stage 3.** It needs a `Duel` template authored from the practice
+   arena with pads on opposite sides, keeping the `ArenaSlot` tag and `Mode`
+   ([[systems/AutoTarget]]). It shares `LobbyService` with boss-scaling stage 4,
+   so the two take turns.
+
+## Built
+
+- **Stage 1:** [[systems/AutoTarget]] and the server's `mayTarget`
+  ([[systems/SpellCastService]]); stored template copies are no longer hittable.
+  The audit's claim was confirmed from the code.
+- **Stage 2:** 5 s intermission, skipped for an empty roster; a short-handed
+  countdown stops; "Back to the hub in…"; a late joiner gets the boss bar
+  ([[systems/GameMode]], [[systems/Boss]]).
 
 ## Does the game meet it?
 
@@ -84,7 +109,7 @@ made shorter or playable.
 
 As proposed. Stage 4 is narrowed by § Decisions.
 
-### Stage 1: make human duels fightable (S, blocker) — in progress
+### Stage 1: make human duels fightable (S, blocker) — built, unplayed
 
 - **Player experience:** spells lock onto the opponent.
 - **Owner:** `SpellCastController`.
@@ -96,7 +121,7 @@ As proposed. Stage 4 is narrowed by § Decisions.
 - **Risk:** targeting teammates in the boss fight, which the mode check prevents.
 - **Then:** the two-client duel check (user-driven). It gates stage 3.
 
-### Stage 2: remove dead time (S) — in progress
+### Stage 2: remove dead time (S) — built
 
 - **Empty rooms:** `RoundManager` ends the intermission as soon as the roster is
   empty.
@@ -222,7 +247,7 @@ As proposed. Stage 4 is narrowed by § Decisions.
 | 2 | An opponent appears while you are in a bot duel | **Move after a 3-second "Opponent found" notice.** |
 | 3 | Human duel arena | **A copy of the practice arena with the pads on opposite sides** (16 letters), with its own look so it does not read as practice. |
 | 4 | Boss fight | **Stays shared**, joining in progress; revisit if playtests show crowding. Scaling and a join vote: [[design/boss-scaling]]. |
-| 5 | Server size | **20**, set by the user in the Creator Dashboard. **Not done yet:** the place still says 60. |
+| 5 | Server size | **20**, set by the user as **"Maximum Visitor Count"** in the Creator Dashboard. **Not done yet, as far as known:** the dashboard showed 50 (Studio reports 60). |
 
 The planner's reasons for 20: one boss arena and one hub suit about 20 players;
 a smaller cap makes a part-filled server score better in

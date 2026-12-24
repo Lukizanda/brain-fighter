@@ -24,6 +24,10 @@
 -- extra array of string references per word (~1 MB across the corpus)
 -- and keeps the worst case in the low milliseconds.
 --
+-- Blocked words: the entries in ./Blocklist.luau are dropped as each
+-- letter loads, so no lookup below can return one. Anything that wants
+-- words must ask this module; the raw files under `words` still hold them.
+--
 -- API
 --   Dictionary.isWord(s: string) -> boolean
 --     Case-insensitive exact lookup. Wildcards are NOT interpreted —
@@ -45,6 +49,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Wildcard = require(ReplicatedStorage.Shared.Wildcard)
+local Blocklist = require(script.Blocklist)
 
 local log = Logger.new("Dictionary")
 
@@ -92,14 +97,16 @@ local function ensureLoaded(letter: string)
 	local t: { [string]: boolean } = {}
 	local buckets: { [number]: { string } } = {}
 	for w in packed:gmatch("[^\n]+") do
-		t[w] = true
-		local len = #w
-		local bucket = buckets[len]
-		if not bucket then
-			bucket = {}
-			buckets[len] = bucket
+		if not Blocklist.contains(w) then
+			t[w] = true
+			local len = #w
+			local bucket = buckets[len]
+			if not bucket then
+				bucket = {}
+				buckets[len] = bucket
+			end
+			bucket[#bucket + 1] = w
 		end
-		bucket[#bucket + 1] = w
 	end
 	loaded[letter] = t
 	byLength[letter] = buckets

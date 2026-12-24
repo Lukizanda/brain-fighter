@@ -18,9 +18,34 @@ from the code at `66ff264`. The rules below **include the user's decisions**
 a refusal lasts the round. Builds on [[design/no-wait]] (one shared boss arena,
 joining in progress).
 
-**Status (2026-12-24):** nothing built here. Stage 1 starts now. **Every number
+**Status (2026-12-24, end of day):** **stages 1 (damage base) and 2 (growth on
+join) are built and suite-tested**; the code is on [[systems/Boss]] § Scaling
+with fighters and [[systems/Health]]. No vote, rewards or stage 3. **Every number
 is a starting value from arithmetic, not simulation; no group fight has been
 played or simulated.**
+
+## Pick up here
+
+The full list is [[design/build-plan]] § Pick up here. For this page:
+
+1. **Two-client check:** a second player joins a boss fight; watch the bar,
+   "×2", the added time and the ward.
+2. **The four defaults taken, pending the user:** refill, attack rate and ward
+   letters follow current fighters; a replacement does not raise the peak; a
+   refused player can still enter with a friend; build order is damage base,
+   scaling, vote, then the rest.
+3. **Create the five badges** (user).
+4. **Next:** stage 4 (join vote; takes turns with no-wait stage 3 on
+   `LobbyService`), then stages 3, 5 and 6.
+
+## Seen and not seen
+
+One client with a stand-in second fighter: health 750/1500 → 1312/2625, the ward
+floor moved, "×2" and "+1125 HP", "+10 s" (capped at 300), the timer and boss
+bar clear of each other, and the bar's fill correct after a fix (0.8 at
+2100/2625). **One client could not show:** a real second player popping and
+hitting, what each client sees at once, leaving and rejoining, a late joiner's
+screen on a real join, or how the scaled fight plays.
 
 ## The key finding: health alone scales nothing
 
@@ -47,15 +72,13 @@ Constants in `BossScaleConstants`.
 Two numbers come out of this: the **active count** now, and the **scale**, which
 is the peak active count this fight (decision 1).
 
-**What the idle and grace rules are still for.** They no longer lower health.
-They decide who votes, whether anybody is fighting, and whether an arrival
-raises the peak. Reward credit does not use them (§ Rewards has its own three
-conditions). The plan also tied letter refill, attack cooldown and ward letters
-to the fighter count; the decision covers health only, so this page reads those
-three as following the **active** count, and so easing off when someone drops.
-**That reading is not confirmed.** One consequence: a replacement who acts
-inside a leaver's 15 s grace raises the peak, so the grace may be worth dropping
-for the peak count.
+**As built (differs from the plan).** There is no `LEAVE_GRACE_SEC`: a leaver
+drops out of the active count at once, so a replacement raises the scale only
+past the peak. `FIGHTER_IDLE_SEC` keeps an idle fighter out of the count that
+can raise the peak. Neither lowers health, and reward credit will not use them.
+The plan also tied letter refill, attack cooldown and ward letters to the
+fighter count; the default taken is that they follow **current** fighters
+(stage 3, not built; unconfirmed).
 
 ## Scaling
 
@@ -276,12 +299,11 @@ message.
 - **Which arena is live:** `Default` and `IslandReview` both run boss fights.
   State is per arena, so either works, but tune on the one that is published.
 
-## Separate finding: timer and boss bar overlap
+## Timer and boss bar (closed)
 
-`RoundTimerConfig` and `BossHudConfig` both place their container at
-`(0.5, 0, 0, 8)`, and both GUIs use `HudConstants.LAYERS.Overlay`, so they
-probably draw over each other. Not seen on screen. Check before adding "+45 s"
-there.
+The plan suspected they drew over each other: both containers were at
+`(0.5, 0, 0, 8)` on `HudConstants.LAYERS.Overlay`. Stage 2 moved the boss bar to
+y = 64, below the strip, and no overlap was seen on a client.
 
 ## Could not be determined
 

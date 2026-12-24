@@ -20,6 +20,8 @@
 
 export type PlayerState = "InLobby" | "Queued" | "InArena"
 
+local CollectionService = game:GetService("CollectionService")
+
 local Arena = {}
 
 -- Attribute carried by arena-bound scene parts — BlockSpawnVolume today,
@@ -92,6 +94,19 @@ function Arena.idOf(instance: Instance): string
 		return attribute
 	end
 	return Arena.DEFAULT_ID
+end
+
+-- The `Mode` key of the scene slot for `arenaId`, readable on either side.
+-- Nil for an arena with no slot (the hub and the Default arena are created
+-- in code) or a slot with no `Mode` string.
+function Arena.slotModeOf(arenaId: string): string?
+	for _, slot in CollectionService:GetTagged(Arena.SLOT_TAG) do
+		if Arena.idOf(slot) == arenaId then
+			local mode = slot:GetAttribute(Arena.MODE_ATTRIBUTE)
+			return if type(mode) == "string" then mode else nil
+		end
+	end
+	return nil
 end
 
 return Arena

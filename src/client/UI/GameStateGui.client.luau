@@ -16,6 +16,7 @@ local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeCons
 local HudConstants = require(ReplicatedStorage.Shared.Hud.HudConstants)
 local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
 local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
+local RoundOutcomeCopy = require(ReplicatedStorage.Shared.Hud.RoundOutcomeCopy)
 local GameStateBuilder = require(ReplicatedStorage.Shared.Hud.GameStateBuilder)
 
 local log = Logger.new("GameStateGui")
@@ -46,7 +47,7 @@ gameStateChangedRemote.OnClientEvent:Connect(function(state)
 
 	if roundState == RoundState.PostRound then
 		handle:setOutcome(state.outcome, state.winnerName)
-		handle:setNextRoundText("Next round in " .. math.ceil(state.timeRemaining or 0) .. "...")
+		handle:setNextRoundText(RoundOutcomeCopy.countdownLineFor(state.returnsToHub, state.timeRemaining or 0))
 		handle:show()
 
 	elseif roundState == RoundState.Countdown then
@@ -60,7 +61,7 @@ gameStateChangedRemote.OnClientEvent:Connect(function(state)
 
 	-- Update countdown during post-round
 	if roundState == RoundState.PostRound and handle:isShown() then
-		handle:setNextRoundText("Next round in " .. math.ceil(state.timeRemaining or 0) .. "...")
+		handle:setNextRoundText(RoundOutcomeCopy.countdownLineFor(state.returnsToHub, state.timeRemaining or 0))
 	end
 end)
 

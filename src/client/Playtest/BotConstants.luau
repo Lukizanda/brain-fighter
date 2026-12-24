@@ -100,4 +100,26 @@ BotConstants.PUZZLE_STAND_SHARE = 0.8
 -- engages its seekers).
 BotConstants.SEEKER_HURT_WINDOW_SEC = 1
 
+-- The bot duel (DuelSteering). `PlaytestArena` set to the mode key instead of
+-- an arena id sends the bot through the mode's portal, into whatever arena is
+-- cloned for it, against the duel bot instead of a boss.
+BotConstants.DUEL_MODE = "PvPBotDuel"
+BotConstants.DUEL_BODY_RADIUS_STUDS = 2.5
+-- The human's half, as offsets from the arena's pivot: the mirror of the duel
+-- bot's waypoints, plus the refuge behind the home screen.
+BotConstants.DUEL_SPOTS = {
+	Vector3.new(-50, 0, -32), Vector3.new(-44, 0, 0), Vector3.new(-50, 0, 32),
+	Vector3.new(-24, 0, -32), Vector3.new(-24, 0, 0), Vector3.new(-24, 0, 32),
+	Vector3.new(0, 0, -32), Vector3.new(0, 0, 0), Vector3.new(0, 0, 32),
+}
+-- How long it stays at a spot, and how far it wanders to the next.
+BotConstants.DUEL_REST_MIN_SEC = 8
+BotConstants.DUEL_REST_MAX_SEC = 16
+BotConstants.DUEL_ROAM_STUDS = 60
+-- The side-step: its reach, how often it turns back, and how long it goes on
+-- after the opponent's windup ends.
+BotConstants.DUEL_DODGE_STEP_STUDS = 10
+BotConstants.DUEL_DODGE_FLIP_SEC = 1.2
+BotConstants.DUEL_DODGE_AFTER_SEC = 1
+
 return BotConstants

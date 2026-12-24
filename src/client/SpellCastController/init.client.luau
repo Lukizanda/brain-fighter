@@ -26,7 +26,6 @@
 -- coordinator never resolves a target or touches a remote itself.
 ----------------------------------------------------------------------
 
-local CollectionService = game:GetService("CollectionService")
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService        = game:GetService("RunService")
@@ -35,8 +34,8 @@ local SoundService      = game:GetService("SoundService")
 local Logger        = require(ReplicatedStorage.Shared.Core.Logger)
 local CastAction    = require(ReplicatedStorage.Shared.CastAction)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
-local NPCConstants  = require(ReplicatedStorage.Shared.NPC.NPCConstants)
-local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
+local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
+local AutoTarget = require(ReplicatedStorage.Shared.Skills.AutoTarget)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
@@ -49,9 +48,6 @@ local requestCast     = script:WaitForChild("RequestCast") :: BindableFunction
 local log     = Logger.new("SpellCastController")
 local player  = Players.LocalPlayer
 local session = PlayerSession.get()
-
--- The Boss-system boss is named this in workspace and is not tagged NPC.
-local BOSS_MODEL_NAME = "Boss"
 
 -- How often the charging orb re-tests sight to the target.
 local SIGHT_CHECK_INTERVAL_SEC = 0.1
@@ -71,68 +67,16 @@ export type CastRequestResult = {
 	reason: string?,
 }
 
--- The enemy to lock: a living Model within
--- SpellRegistry.AUTO_TARGET_RANGE_STUDS of the character, or nil. With
--- `needsSight`, the nearest one the caster can see; when none is visible,
--- the nearest hidden one with `seen = false`, so the caller can say
--- "Blocked". Otherwise simply the nearest. Candidates: NPC-tagged models,
--- Damageable-tagged models (the lobby's TargetDummy — it was never a
--- candidate before 2026-09-09, so attack spells fizzled in the lobby), and
--- the Boss-system boss, which is neither tagged.
+-- The enemy to lock, chosen by the shared AutoTarget rule from this
+-- client's view of who else is here and which arena each of them is in.
 local function findAutoTarget(character: Model, needsSight: boolean): (Model?, boolean)
-	local hrp = character:FindFirstChild("HumanoidRootPart")
-	if not hrp or not hrp:IsA("BasePart") then
-		return nil, false
-	end
-	local origin = (hrp :: BasePart).Position
-
-	local candidates: { { model: Model, distance: number } } = {}
-	local listed: { [Instance]: true } = {}
-
-	local function consider(model: Instance)
-		if listed[model] or not model:IsA("Model") or model == character then
-			return
-		end
-		listed[model] = true
-		local h = model:FindFirstChildOfClass("Humanoid")
-		if not h or h.Health <= 0 then
-			return
-		end
-		local dist = (model:GetPivot().Position - origin).Magnitude
-		if dist < SpellRegistry.AUTO_TARGET_RANGE_STUDS then
-			table.insert(candidates, { model = model, distance = dist })
+	local others: { AutoTarget.Participant } = {}
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			table.insert(others, { arenaId = Arena.idOf(other), character = other.Character })
 		end
 	end
-
-	for _, npc in CollectionService:GetTagged(NPCConstants.TAG_NPC) do
-		consider(npc)
-	end
-
-	for _, damageable in CollectionService:GetTagged(HealthConstants.DAMAGEABLE_TAG) do
-		consider(damageable)
-	end
-
-	local boss = workspace:FindFirstChild(BOSS_MODEL_NAME)
-	if boss then
-		consider(boss)
-	end
-
-	table.sort(candidates, function(a, b)
-		return a.distance < b.distance
-	end)
-	local nearest = candidates[1]
-	if not nearest then
-		return nil, false
-	end
-	if not needsSight then
-		return nearest.model, true
-	end
-	for _, candidate in candidates do
-		if LineOfSight.canSee(character, candidate.model) then
-			return candidate.model, true
-		end
-	end
-	return nearest.model, false
+	return AutoTarget.find(character, Arena.idOf(player), others, needsSight)
 end
 
 local function castSpell(color: string, tier: number): CastRequestResult

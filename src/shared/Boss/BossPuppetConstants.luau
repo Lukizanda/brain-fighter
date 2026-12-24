@@ -64,6 +64,8 @@ local BossPuppetConstants = {
 	-- Peak wobble at a full kick (1 = the full squash, tilt and flinch below).
 	WOBBLE_KICK = 1,
 	WOBBLE_FULL_DAMAGE = 60,
+	-- A smaller fall in health is rounding from a rescale, not a hit.
+	MIN_HIT_DAMAGE = 0.5,
 	WOBBLE_SQUASH = 0.12,        -- fraction of size at a full kick
 	WOBBLE_LOBE_FLINCH_RADIANS = math.rad(10),
 	WOBBLE_TILT_RADIANS = math.rad(6),

@@ -108,9 +108,9 @@ is that two hits landing inside one replication batch arrive as a single change
 and read as one combined number; for a practice target that is the honest
 total, and a damage-over-time spell still shows its individual ticks.
 
-Damage is a **fraction of the target's max HP** (`fractionOfMaxHP` — Firebolt
-5%, Fireball 20%, Inferno 50%), so the number is only meaningful against the
-target's max. The dummy has no `maxHealth` attribute, which lands it on
+Damage is a **share of the target's damage basis** (`fractionOfMaxHP` — Firebolt
+7%, Fireball 16%, Inferno 32%; the basis is max HP on everything but the boss,
+§ Damage basis and rescale), so the number is only meaningful against it. The dummy has no `maxHealth` attribute, which lands it on
 `DEFAULT_MAX_HEALTH` — the same 100 a player gets — so what you read off the
 dummy is exactly what a player would take.
 
@@ -220,6 +220,21 @@ Consequences worth knowing:
   `GameModeConstants.RESPAWN_TIME` (4), broadcast in `GameStateChanged`.
 - `DeathScreenGui` is display-only: countdown, then "Respawning...". The manual
   respawn button went with the remote.
+
+## Damage basis and rescale (2026-12-24)
+
+Boss scaling stage 1 ([[design/boss-scaling]]).
+
+- `shared/Health/DamageBasis` — what a percentage hit is a percentage **of**: the
+  `_damageBasis` attribute if set, else `MaxHealth`. `set` is its only writer;
+  `BossSpawner` sets it to the unscaled health. `SkillEffects`, spore pops and
+  bomb defuses read it. Heals, phase lines and health floors still follow
+  `MaxHealth`.
+- `applyDamage.rescale{targetHumanoid, maxHealth, cause}` — changes max health
+  and keeps the health fraction. Not a hit or a heal: no events, feedback or
+  kill credit, and it moves neither the basis nor a floor. Nil for a dead target
+  or a bad number.
+- Tests: `damage_uses_damage_basis`, `rescale_keeps_health_fraction`.
 
 ## Cross-references
 

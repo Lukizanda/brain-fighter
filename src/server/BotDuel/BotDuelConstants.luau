@@ -60,8 +60,10 @@ BotDuelConstants.BUILD_WARN_INTERVAL_SEC = 30
 -- Handicap and persona
 ----------------------------------------------------------------------
 -- The declared handicap: what every hit on the bot is multiplied by.
--- A tuning value (wiki/design/bot-duel.md § Stages row 8).
-BotDuelConstants.DAMAGE_TAKEN_MULTIPLIER = 1.5
+-- Set for an Average player to win about 65% (wiki/design/bot-duel.md).
+-- At 5 a Fireball and a Frost Nip destroy the bot; from 6.25 one Fireball
+-- would.
+BotDuelConstants.DAMAGE_TAKEN_MULTIPLIER = 5
 -- Longer than any duel: the window carrying the handicap never expires.
 BotDuelConstants.HANDICAP_WINDOW_SEC = 1e9
 -- The one bot's PlaytestPersonas row, and the Studio-only workspace
@@ -73,13 +75,28 @@ BotDuelConstants.PERSONA_ATTRIBUTE = "BotDuelPersona"
 -- Brain
 ----------------------------------------------------------------------
 BotDuelConstants.BRAIN_TICK_SEC = 0.1
--- Word lengths tried per search (BotVocabulary.plan).
-BotDuelConstants.PLAN_LENGTH_TRIES = 3
+-- Share of the persona's search time the bot thinks for: 6.1 s a word for
+-- Average. At the full 13.5 s it thought for 80% of a round and landed two
+-- or three hits (measured 2026-12-24). It stands still meanwhile, which is
+-- the human's opening, so keep it readable (bot_thinks_before_it_pops).
+BotDuelConstants.SEARCH_TIME_SCALE = 0.45
+-- Word lengths tried per search (BotVocabulary.plan). Each try samples the
+-- persona's `candidates`; cover leaves the bot about ten letters, few enough
+-- that three tries often missed every word they could spell.
+BotDuelConstants.PLAN_LENGTH_TRIES = 12
 -- Wait before searching again when nothing in sight spells a word.
-BotDuelConstants.REPLAN_SEC = 2
+BotDuelConstants.REPLAN_SEC = 1
+-- Searches in a row that find nothing before it pops a letter only to have
+-- it replaced. Letters nobody pops never change.
+BotDuelConstants.CLEAR_AFTER_MISSES = 3
 -- Ticks a wanted block may stay out of sight before the word is dropped.
 BotDuelConstants.MAX_BLIND_TRIES = 20
 BotDuelConstants.MEMORIZE_SEC = 0.6
+-- Cast when the persona would rather save up: Frost Nip at its own price.
+-- The Average persona holds blue to 10 for the boss fight, and waiting for
+-- that put the bot's first shot 45 to 103 s into a duel. FREEZE_INTERVAL_SEC
+-- still spaces the freezes.
+BotDuelConstants.SPARE_SHOT = { color = "blue", tier = 1 }
 -- How long it holds affordable mana for a shot it may not take yet.
 BotDuelConstants.DECIDE_WAIT_SEC = 5
 BotDuelConstants.CAST_GAP_SEC = 1

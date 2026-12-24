@@ -55,7 +55,8 @@ It stands on the pad tagged `BotDuelSpawn`, falling back (with one warning) to
 the duel pad farthest from the human.
 
 **Declared handicap:** every hit on the bot is multiplied by
-`DAMAGE_TAKEN_MULTIPLIER` (1.5), granted through [[systems/Health]]'s
+`DAMAGE_TAKEN_MULTIPLIER` (5, raised from 1.5 on 2026-12-24: a Fireball and a
+Frost Nip now destroy the bot), granted through [[systems/Health]]'s
 `Vulnerability`. A tuning value.
 
 ## The brain
@@ -77,6 +78,12 @@ cancelled.
 - **Persona:** the `Average` row of `PlaytestPersonas` (search time, tap rate,
   word lengths, invalid-word rate, cast choice, dodge). In Studio only, the
   `BotDuelPersona` Workspace attribute swaps it for a balance run.
+- **Think time:** the persona's search time × `SEARCH_TIME_SCALE` (0.45), 6.1 s a
+  word for `Average`. A search tries `PLAN_LENGTH_TRIES` (12) lengths and repeats
+  after `REPLAN_SEC` (1). After `CLEAR_AFTER_MISSES` (3) searches that find
+  nothing it pops one visible letter just to have it replaced.
+- **Spare shot:** when the persona would rather save, it casts Frost Nip as soon
+  as it can pay for it (`SPARE_SHOT`).
 - **Sight:** it plans only from blocks of its arena that its head can see, and
   never releases an instant spell the sight rule would refuse
   ([[systems/LineOfSight]]).
@@ -104,13 +111,26 @@ cancelled.
 
 Not built: `bot_duel_rematch` (there is no rematch).
 
+**Kill limit 1** (`BOT_DUEL_KILL_LIMIT`, 2026-12-24): the first defeat ends the
+round; the `DuelKillLimit` attribute (3 in the place) now applies to human duels
+only. If both sides fall between two once-a-second win checks it is a draw, so a
+player who beats the bot and falls in the same second draws. `bot_duel_rules`
+covers it. **No live round has ended at one defeat yet.** By reasoning from the
+recorded rounds, not play: against a Novice about 93% still run the full 3
+minutes with no defeat; for Average, 4 of 7 would have ended early (0:52–2:45).
+
+**The scripted player can duel.** With `PlaytestBot` naming a persona and
+`PlaytestArena = "PvPBotDuel"`, the client bot plays duel after duel from the
+human side (`client/Playtest/DuelSteering`).
+
 ## Loss tip and analytics (stage 7)
 
 **Tip.** `BotDuelService` remembers the spell of the last blow the bot's rig
 killed the human with (`PlayerEliminated`, matched on `result.sourceModel`). If
 the bot wins the round it sends that cause over the `BotDuelLossTip` remote, and
 `BotDuelTipGui` shows one line from `BotDuelTips` under the round-over card for
-8 s. Each damage spell has its own line; anything else gets a general one. The
+`INTERMISSION_DURATION` (5 s, was 8) and hides early if the player leaves the
+arena. 5 s may be short for a young reader (the user to judge). Each damage spell has its own line; anything else gets a general one. The
 wording was written by the build session and **awaits the user's review**.
 
 **Events**, through an `AnalyticsSink` ([[systems/Analytics]]):
@@ -136,7 +156,7 @@ The rig is a combatant to the status VFX already. Four cues needed a change:
 
 ## Tests
 
-`Suites/BotDuel/` (15), plus `bot_duel_*` in Multiplayer and
+`Suites/BotDuel/` (18), plus `bot_duel_*` in Multiplayer and
 `bot_duel_template_is_valid` in Arena ([[systems/Tests]]). Seen on a client
 (2026-12-24): the charge orb and spell name, a freeze on the player, the loss
 card with the tip, and the shield bubble drawing (shield set by hand). Not seen:

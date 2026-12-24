@@ -51,6 +51,10 @@ calling `BotDuelAnalytics` directly, not through a BindableEvent and
 `AnalyticsReporter`, and that module makes **its own `AnalyticsSink`**, so it has
 its own token bucket beside the reporter's (see § Rules that matter, Budget).
 
+**Boss scaling** (2026-12-24): `boss_scaled` — value = seconds added to the
+round; fields = fighters, reason (`start` / `join`), boss health band. Sent by
+`AnalyticsReporter` from the `BossScaled` BindableEvent.
+
 ## Ownership
 
 | Thing | Owner | Lives in |

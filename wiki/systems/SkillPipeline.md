@@ -422,6 +422,13 @@ The check sits before it, in the cast validation and the client's prediction:
 [[systems/LineOfSight]]. Damage effects also carry `sourceModel`, the caster's
 Model ([[systems/Health]]).
 
+**Damage basis (2026-12-24).** `fractionOfMaxHP` is now a share of
+`DamageBasis.of(target)`, which differs from `MaxHealth` only on a scaled boss
+([[systems/Health]] § Damage basis and rescale). `Hittables.collect` also
+ignores models outside `workspace`: the template copies `DeathHandler` keeps in
+storage carry the tags and stand where the rig stood, so splash and near-hit
+checks could hit them (test `stored_template_is_not_hittable`).
+
 ## World-impact events (Phase 8, 2026-11-13)
 
 `SkillDelivery` fires two server-side BindableEvents from `shared/Skills/SkillEvents`,

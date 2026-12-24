@@ -71,6 +71,7 @@ export type BossControllerInstance = {
 	tick: (self: BossControllerInstance, dt: number) -> (),
 	destroy: (self: BossControllerInstance) -> (),
 	getPhaseIndex: (self: BossControllerInstance) -> number,
+	onMaxHealthChanged: (self: BossControllerInstance) -> (),
 	_blackboard: BB,
 	_decision: StateMachineInstance,
 	_phaseManager: PhaseManagerInstance,
@@ -337,6 +338,14 @@ function BossController:destroy()
 	Actions.cleanup(asNPC(self._blackboard))
 
 	log:info("BossController destroyed")
+end
+
+-- The fight was rescaled: whatever fixed a number off max health moves it.
+function BossController:onMaxHealthChanged()
+	local ward = self._ward
+	if ward then
+		ward:onMaxHealthChanged()
+	end
 end
 
 -- ---------------------------------------------------------------

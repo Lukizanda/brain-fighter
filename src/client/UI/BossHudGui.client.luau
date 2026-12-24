@@ -27,6 +27,7 @@ local BossHudConfig      = require(ReplicatedStorage.Shared.Hud.BossHudConfig)
 local bossEvents        = ReplicatedStorage.Shared.Boss.BossEvents
 local BossHealthChanged = bossEvents.BossHealthChanged :: RemoteEvent
 local BossPhaseChanged  = bossEvents.BossPhaseChanged  :: RemoteEvent
+local BossGrew          = bossEvents.BossGrew          :: RemoteEvent
 
 local log = Logger.new("BossHudGui")
 
@@ -66,10 +67,12 @@ end)
 BossHealthChanged.OnClientEvent:Connect(function(
 	currentHP: number,
 	maxHP: number,
-	phaseIndex: number
+	phaseIndex: number,
+	fighters: number?
 )
 	if phaseIndex == 0 then
 		-- Boss defeated
+		handle:setFighters(1)
 		handle:setShown(false)
 		return
 	end
@@ -78,6 +81,12 @@ BossHealthChanged.OnClientEvent:Connect(function(
 	local fraction = if maxHP > 0 then currentHP / maxHP else 0
 	handle:setHealthFraction(fraction)
 	handle:setPhase(phaseIndex)
+	handle:setFighters(fighters or 1)
+end)
+
+BossGrew.OnClientEvent:Connect(function(fighters: number, addedHealth: number)
+	handle:setFighters(fighters)
+	handle:pulseGrowth(addedHealth)
 end)
 
 BossPhaseChanged.OnClientEvent:Connect(function(phaseIndex: number)

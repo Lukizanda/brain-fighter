@@ -63,10 +63,21 @@ Consumers: `GameModeService` (wiring), `LobbyService` (`transferPlayer` / `setQu
 - **Roster.** `addPlayer` / `removePlayer` / `getPlayers` / `getPlayerCount`. `_waitForPlayers` gates on the roster count, never on `#Players:GetPlayers()`, so another session's players cannot start this one's round.
 - **Scores.** The constructor builds `ScoreTracker.new({}, arenaId)`; roster changes are forwarded to it; `recordKill(killer, victim, cause)` and `getScoreTracker()` expose it. A round start calls `tracker:reset()` on *this* session's members only.
 - **Timer and countdown come from the mode config.** `_countdown` runs only if `getConfig().countdownSec` is a positive number; `_activeRound` counts down only if `getConfig().timeLimit` is a number, and asks the mode for a leader when it hits zero. Absent means no countdown / unlimited.
-- **Broadcast is per roster.** `_broadcastState` does `FireClient` per member with `{ roundState, timeRemaining, timeLimit, winnerId, winnerName, outcome, respawnTime }`. `timeLimit` is the new field: `RoundTimerGui` shows its chrome only when it is present, so an untimed mode never puts "0:00" on screen and two sessions can differ. `winnerTeamName` is gone from the payload and from `GameStateGui`.
+- **Broadcast is per roster.** `_broadcastState` does `FireClient` per member with `{ roundState, timeRemaining, timeLimit, winnerId, winnerName, outcome, respawnTime, returnsToHub, timeAdded }`. `timeLimit` is the new field: `RoundTimerGui` shows its chrome only when it is present, so an untimed mode never puts "0:00" on screen and two sessions can differ. `winnerTeamName` is gone from the payload and from `GameStateGui`.
 - **`RoundStarted` fires with the roster** (chunk 6) — `EconomyService` zeroes each member's energy ledger off it. `RoundEnded` fires `(winnerId, winnerName, arenaId, outcome)`.
-- **Roster bounds** (stage 6). `minPlayers()` is the mode's `minPlayers` or `MIN_PLAYERS`; `_waitForPlayers` gates on it and the loop re-checks it after the countdown (a duellist who leaves during the 5 s sends the pad back to waiting instead of handing the other a win on the first Active tick). `freeSeats()` is the one rule the portal queue asks: `PostRound` → 0; no `maxPlayers` → unbounded; capped and `WaitingForPlayers` → the empty seats; capped and running → 0.
+- **Roster bounds** (stage 6). `minPlayers()` is the mode's `minPlayers` or `MIN_PLAYERS`; `_waitForPlayers` gates on it and the loop re-checks it after the countdown (a duellist who leaves during the 5 s sends the pad back to waiting instead of handing the other a win on the first Active tick). Since 2026-12-24 the countdown also stops as soon as the roster falls under the minimum, so the seats reopen at once. `freeSeats()` is the one rule the portal queue asks: `PostRound` → 0; no `maxPlayers` → unbounded; capped and `WaitingForPlayers` → the empty seats; capped and running → 0.
 - **`onIntermissionEnd(roster)`** (stage 5) is an optional dependency fired once the PostRound wait runs its course while the session is still live, before the loop re-enters `WaitingForPlayers`. RoundManager still knows nothing about lobbies; `SessionRegistry` supplies the callback.
+- **No empty-room waiting (2026-12-24).** The intermission (now 5 s,
+  `INTERMISSION_DURATION`) ends early when the roster is empty. `returnsToHub`
+  (true when the session has `onIntermissionEnd`) makes the card and timer strip
+  say "Back to the hub in…" instead of "Next round in…".
+- **`extendTime(seconds, maxRemainingSec)`** puts time on a running timed round,
+  never past the cap, and broadcasts `timeAdded` once ([[systems/Boss]]
+  § Scaling with fighters).
+- **`clearsEnergyOnLateJoin`** (mode config, set by `PvEBoss`):
+  `EconomyService` empties a mid-round joiner's energy.
+- **`Arena.slotModeOf(arenaId)`** reads a scene slot's `Mode` on either side
+  ([[systems/AutoTarget]]).
 - `disable()` is a flag, not `task.cancel` — every await point is a `task.wait` inside an `_isLive(generation)` check, and the `_generation` counter covers the stop-then-start overlap cancel used to guard. `destroy()` disables, clears the roster and destroys the tracker.
 
 ## The bot opponent: `Combatant` (2026-12-24)
@@ -108,7 +119,7 @@ Audit F12: the tracker was one server-wide table, so any session's round start z
 
 | Field | Meaning | Lobby | NoOp | PvEBoss | PvPDuel |
 |---|---|---|---|---|---|
-| `scoreLimit` | kills that end the round | 0 | `math.huge` | `math.huge` | `workspace.DuelKillLimit`, fallback `DUEL_KILL_LIMIT` (3); snapshotted per arena on round start |
+| `scoreLimit` | kills that end the round | 0 | `math.huge` | `math.huge` | `workspace.DuelKillLimit`, fallback `DUEL_KILL_LIMIT` (3); snapshotted per arena on round start. `PvPBotDuel` uses its own `BOT_DUEL_KILL_LIMIT` (1) |
 | `timeLimit?` | seconds of Active before a time-out; **absent = unlimited** | absent | absent | 300 (`PVE_ROUND_TIME_LIMIT_SEC`) | `workspace.DuelTimeLimitMin` × 60, fallback `DUEL_TIME_LIMIT_MIN` (3) |
 | `countdownSec?` | pre-round countdown; **absent or 0 = skipped** | absent | absent | 5 (`PVE_COUNTDOWN_SEC`) | 5 (`DUEL_COUNTDOWN_SEC`) |
 | `respawnTime` | `GameModeConstants.RESPAWN_TIME` | 4 | 4 | 4 | 4 |
@@ -136,7 +147,7 @@ Three fields were added 2026-12-24: `botOpponent?` (absent = false), `countsForL
 | PvEBoss | **Live (Default arena, registry default)** — Phase 6 stage 5, 2026-09-19 | Co-op boss fight. `countdownSec = 5`, `timeLimit = 300` (the fail state; players keep respawning), `scoreLimit = math.huge`. `checkWinCondition(scores, arenaId)` ends the round when `defeated[arenaId]` is set by the Boss domain's `BossDefeated` Bindable, or when the score table is empty (roster left — the stage-4a trap, closed here). No winner is ever credited (`getRoundLeader` → nil). `spawnTag` is `Default`'s pad tag because the PvE arena *is* the shipped slot. |
 | NoOp | Live (selectable) | `scoreLimit = math.huge`, no timer, no countdown: the session enters Active once and stays there. Selectable through `ActiveGameMode`; the Multiplayer suite's throwaway sessions run it. |
 | PvPDuel | **Live (two scene-authored duel pads)** — Phase 6 stage 6, 2026-09-19 | 1v1. `minPlayers = maxPlayers = 2`, `allowsPvP = true`, kill limit and clock from the `DuelKillLimit` / `DuelTimeLimitMin` Workspace attributes (fallback 3 / 3 min). Ends on the kill limit (`ScoreLimit`), on a roster below two (`Forfeit` — the survivor is credited; a disconnect and the return pad are the same event), on an empty roster (`Abandoned`), or on the clock (`TimeUp` to the kill leader, `Draw` on level kills). Never the arena default — bound to `Duel1`/`Duel2` by their `Mode` attribute. |
-| PvPBotDuel ("Bot Duel") | **Live (an arena cloned per player)** — 2026-12-24 | One human against the bot. `PvPDuel`'s kill limit, clock, countdown and respawn. No forfeit rule, since a roster of one is normal: no human in the score table ends it as `Abandoned`. No scene slot: each portal join clones an arena `BotDuel-<n>` ([[systems/ArenaInstancer]], [[design/bot-duel]]). |
+| PvPBotDuel ("Bot Duel") | **Live (an arena cloned per player)** — 2026-12-24 | One human against the bot. `PvPDuel`'s clock, countdown and respawn; its own kill limit of 1, with a same-check trade a draw. No forfeit rule, since a roster of one is normal: no human in the score table ends it as `Abandoned`. No scene slot: each portal join clones an arena `BotDuel-<n>` ([[systems/ArenaInstancer]], [[design/bot-duel]]). |
 | FFA Deathmatch / Team Deathmatch | **Deleted** `6610291` | Not recoverable by a flag flip; the modules and now the team plumbing are gone. |
 
 Mode resolution: `workspace:GetAttribute("ActiveGameMode")` looked up in `Modes/init.luau`; unset or unknown falls back to `DEFAULT_MODE = "PvEBoss"` (was `NoOp` until stage 5). The `.rbxl` said `TeamDeathmatch` from `6610291` until 2026-09-19 — every boot in between fell back silently — and now says `PvEBoss`. `LobbyMode` is required directly by `GameModeService` — whether there is a hub is not a configurable question.

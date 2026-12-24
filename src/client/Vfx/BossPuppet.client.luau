@@ -73,7 +73,7 @@ type Puppet = {
 	roll: number,
 	wobble: number,
 	wobbleVelocity: number,
-	lastHealth: number,
+	lastHealthFraction: number,
 	eyeLook: { [string]: CFrame },
 	connections: { RBXScriptConnection },
 }
@@ -114,10 +114,18 @@ local function hasAllJoints(joints: { [string]: Motor6D }, neurons: { Motor6D })
 	return #neurons == BrainBody.NEURON_COUNT
 end
 
-local function onHealthChanged(puppet: Puppet, health: number)
-	local lost = puppet.lastHealth - health
-	puppet.lastHealth = health
-	if lost <= 0 then
+local function healthFraction(humanoid: Humanoid): number
+	return humanoid.Health / math.max(humanoid.MaxHealth, 1)
+end
+
+-- A hit is a fall in the health fraction, not in hit points: a rescale of the
+-- boss moves Health and MaxHealth together and must not flinch. Called
+-- deferred, so both of its writes have landed.
+local function onHealthChanged(puppet: Puppet)
+	local fraction = healthFraction(puppet.humanoid)
+	local lost = (puppet.lastHealthFraction - fraction) * puppet.humanoid.MaxHealth
+	puppet.lastHealthFraction = fraction
+	if lost < C.MIN_HIT_DAMAGE then
 		return
 	end
 	local strength = math.min(lost / C.WOBBLE_FULL_DAMAGE, 1)
@@ -221,12 +229,12 @@ local function track(model: Model)
 		roll = 0,
 		wobble = 0,
 		wobbleVelocity = 0,
-		lastHealth = humanoid.Health,
+		lastHealthFraction = healthFraction(humanoid),
 		eyeLook = {},
 		connections = {},
 	}
-	table.insert(puppet.connections, humanoid.HealthChanged:Connect(function(health)
-		onHealthChanged(puppet, health)
+	table.insert(puppet.connections, humanoid.HealthChanged:Connect(function()
+		task.defer(onHealthChanged, puppet)
 	end))
 	table.insert(puppet.connections, model.AncestryChanged:Connect(function(_, parent)
 		if not parent then
