@@ -174,6 +174,23 @@ with the rock theme and stays on.
 To go back to the rock look: `ART.undress` every `Gym_*` pass, then run the old
 `dress/` files in the order `../README.md` gives.
 
+## Sky
+
+The place has one sky, so the hub, the duel pads and the island share it. It lives in
+the place file (`Lighting.Sky`), not in a script.
+
+- **Look:** a painted gradient by height only: cream at the horizon, the wainscot's
+  grey-green above it, slate blue overhead, slate haze below. No stars.
+- **Textures:** painted by [`tools/sky/make_gym_sky.py`](../../../../../tools/sky/make_gym_sky.py)
+  (colour stops at the top of the file). Uploaded 2026-12-24: side
+  `rbxassetid://114822238745244` (all four side faces), up
+  `rbxassetid://124941206443815`, down `rbxassetid://126008630460945`.
+- **Clouds:** `Workspace.Terrain.Clouds`, cover 0.5, density 0.2, colour (250, 240, 224).
+- **Way back:** the old sky is `ServerStorage.Sky_Default`. Move it into `Lighting`
+  in place of `Sky` and delete the `Clouds`.
+- The skybox also tints everything it lights, so changing a colour stop changes how
+  the mats and walls render.
+
 ## Not built yet
 
 The ready room as a changing room (it has gym pads and a plank floor only), and a

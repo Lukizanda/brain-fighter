@@ -2397,3 +2397,7 @@ In progress and not described: bot-duel kill limit 1, word blocklist. Corrected 
 ## [2026-12-24] ingest | Kill limit 1, word blocklist, final gate
 
 Bot duel ends at one defeat; `Dictionary/Blocklist` drops 688 words (list awaiting review). Final gate 197/197; place saved as version 688, not published. Updated Dictionary, BotDuel, GameMode, Tests, bot-duel, build-plan and index.
+
+## [2026-12-24] ingest | Gym theme: painted sky for the whole place
+
+The user asked for a sky that fits the gym theme and chose to change it place-wide. `design/boss-arena` § School-gym re-theme gains the sky record; the gym rulebook gains § Sky (asset ids, generator `tools/sky/make_gym_sky.py`, way back). Three textures uploaded with the user's approval. Seen in Edit in daylight and with the dusk numbers; no playtest.

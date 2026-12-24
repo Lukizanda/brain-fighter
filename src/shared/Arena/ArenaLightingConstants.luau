@@ -54,8 +54,9 @@ ArenaLightingConstants.Preset = {
 	-- (-0.88, 0.25, -0.40)): beyond the Spit side of the island as seen from
 	-- the arrival overlook, so the first view of the arena looks into the
 	-- sunset and the Spit's ring-out edge is a dark ledge against peach
-	-- haze. The place's skybox stays a daytime blue overhead (it is the
-	-- hub's too), so the mood reads as late afternoon with a sunset horizon.
+	-- haze. The place's skybox is the hub's too: a painted gradient, slate
+	-- blue overhead and cream at the horizon (boss-arena.md § School-gym
+	-- re-theme), so the mood reads as late afternoon with a sunset horizon.
 	-- The haze thins the other islands to faint shapes at 400-600 studs but
 	-- does not remove them: the swap removes them (boss-arena.md § Lighting).
 	BossDusk = {

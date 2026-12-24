@@ -1235,6 +1235,19 @@ first two rounds got one fix.
 - **Still not checked:** `BossDusk`, a real player camera, a fight, frame rate, an
   independent designer review.
 
+**Sky (2026-12-24, at the user's request).** The default photo sky was a saturated
+blue that fought the cream and slate palette. The place's sky is now a painted
+gradient (cream horizon, grey-green above, slate blue overhead, slate haze below, no
+stars) with soft built-in clouds. The user chose to change it for the whole place
+(hub and duel pads too), not the island alone, and approved the three texture
+uploads. Ids, generator and the way back: the gym rulebook's § Sky. It lives in the
+place file; `ArenaLighting` and its presets are unchanged.
+- **Seen by the lead (Edit):** the court and an overview in hub daylight, and the
+  court with the `BossDusk` numbers put on by hand then restored: teal overhead, a
+  peach horizon, no seams between faces. The mats now render warm.
+- **Not checked:** a playtest (so the real `BossDusk` fade, bloom and grade), the hub
+  and duel pads up close, letters against the new sky.
+
 **Known weak points.**
 - The gates' centre joint does not read; a shut gate looks like one panel.
 - Posts crowd together where the rim has runs of short segments (left of the Spit
