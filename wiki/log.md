@@ -2342,3 +2342,11 @@ On the user's go-ahead to build with the director's recommendations, the colour 
 ## [2026-12-17] ingest | Colour-coded casts and hits are in the game
 
 Twelve sounds were uploaded through the Studio MCP at the user's choice and their ids swapped into `VfxConfig.SFX`. `design/audio-sfx-synthesis` records the upload route and the check; `systems/AudioSFX`, `design/build-plan` and `docs/agents/audio-sfx.md` were brought in line. Checked that each plays and loads on a client; not yet judged by ear.
+
+## [2026-12-24] ingest | Bot duel mode proposed (Phase 11)
+
+The user asked for a way to try versus mode against a bot. A designer, a systems architect and a bot engineer (agents, read-only) reported, and the merged plan is the new page `design/bot-duel`: a `PvPBotDuel` mode with a scored bot opponent, one seam per system into the real pipeline, three tiers, dedicated pads. `design/build-plan` gained Phase 11 and a changelog line; `index` lists the page. The user decided the same day (start now, one moderate bot, a dedicated arena, its own portal), recorded in the page's § Decisions. Nothing is built or run.
+
+## [2026-12-24] ingest | Bot duel: arena plan, the sight rule, arenas cloned on demand
+
+A senior level designer planned the dedicated arena (`design/bot-duel` § The arena). The user decided that cover blocks instant spells for everyone, with feedback to the caster, and that arenas are cloned on demand so nobody waits. A separate session planned the cloning on `design/arena-instancing` (new dated section); `design/bot-duel` gained the combined order and five corrections from it. `index` and `design/build-plan` brought in line. Nothing is built or run.
