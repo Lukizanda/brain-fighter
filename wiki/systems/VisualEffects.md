@@ -2,7 +2,7 @@
 type: system
 description: Visual effects — particle effects for spell casts/impacts (the caster's client predicts the cast cue off SpellResolved; the authoritative run broadcasts cast + impact cues over the one VfxBroadcast → WorldVfxEvent lane), projectile bodies and trails, persistent status visuals (shield / freeze / burn / charge orb) bound by one shared CharacterAttributeWatcher, boss windup telegraphs, UI feedback animations, and per-color theming. Core, PERF guardrails and the block-pop collect stream are all shipped.
 status: implemented
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Visual Effects
@@ -159,14 +159,25 @@ The controllers (four in the table; `ArrivalProtectionVfxController`, reading `_
 
 | Controller | Attribute(s) | Tagged rigs? | Local player? | Why |
 |---|---|---|---|---|
-| `FreezeVfxController` | `_frozen` | **yes** | yes | Freeze is aimed at the boss more often than at anything else. |
+| `FreezeVfxController` | `_frozen`, `_chilled`, `_meltedAt` | **yes** | yes | Freeze is aimed at the boss more often than at anything else. |
 | `InfernoVfxController` | `_burning` | **yes** | yes | Same; plus the edge-triggered screen punch on ignition. |
 | `ShieldVfxController` | `_shield` | **yes** | yes | The pool comes from selfTarget spells, and the duel bot casts them. The bubble and both shell tests must cover the same holders: `SkillDelivery` scans `Hittables` server-side, `WorldVfxController`'s `shieldedRoots` scans players and `DuelBot` rigs. |
 | `ChargeOrbController` | `_chargeColor`, `_chargeTier` | **yes** | **no** | The caster's own orb is drawn by `SpellMenuGui` on the press frame; a second writer would fight it with round-trip-late values. Tagged rigs are watched for the duel bot (2026-12-24); a boss winding up has its own lane (`SkillVisuals.spawnTelegraph`). |
 
 If boss shields ever land, the boss has to be added to the client shell scan (`shieldedRoots`). The block-pop collect stream also resolves a duel bot: an id with no Player goes to the `DuelBot` rig carrying that `ActorId`.
 
-Measured: freezing the boss draws **15** shards on the client — one set, where the old path gave 30 — and **0** on the server. Expiry through `purgeFreeze` clears the flag, the shards, and restores WalkSpeed.
+Measured: freezing the boss draws **15** shards on the client — one set, where the old path gave 30 — and **0** on the server. Expiry (then `purgeFreeze`, now `release`) clears the flag, the shards, and restores WalkSpeed.
+
+### Chilled and melted looks (2026-12-25)
+
+`FreezeVfx` has two looks: **frozen** encases every limb; **chilled** is thin
+frost on the legs plus a cold tint (an occluded `Highlight`, so cover still
+hides the player). A freeze is drawn over a slow. When `_meltedAt` changes the
+ice slides off as drips and `status_melt` plays chips and steam; a stamp already
+present when a rig is first seen is not replayed. `impact_chill` is
+`impact_freeze`, so Frost Nip lands as before. The "both VMs write the flag"
+paragraph above dates from before predicted runs stopped writing gameplay state.
+Chilled against frozen at duel distance has not been judged.
 
 ## The Vfx layer does not depend on the Skills layer
 
@@ -178,7 +189,7 @@ Three modules used to break it, and each was fixed by taking the gameplay fact a
 - `ChargeOrbVfx` queried `SpellRegistry` for the top tier and the spell names. Both arrive as `ChargeInputs` at `start`.
 - `CosmeticProjectile` required `SkillBuffs`, `Hittables` and `SkillVisuals`. Its `LaunchParams` gained three injected functions — `drawAt` (play an effect at a point), `shellContactFor` (where a step meets a shield shell) and `rigWithin` (the server's proximity rule) — all wired by `WorldVfxController`, which is a client script and may require whatever it likes. The ray-sphere maths stayed in `SkillBuffs.shellEntry`, shared with the authoritative block: duplicating it would be a desync waiting to happen.
 
-Measured: freezing the boss draws **15** shards on the client — one set, where the old path gave 30 — and **0** on the server. Expiry through `purgeFreeze` clears the flag, the shards, and restores WalkSpeed.
+Measured: freezing the boss draws **15** shards on the client — one set, where the old path gave 30 — and **0** on the server. Expiry (then `purgeFreeze`, now `release`) clears the flag, the shards, and restores WalkSpeed.
 
 ## Scope
 

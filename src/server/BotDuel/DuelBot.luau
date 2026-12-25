@@ -102,7 +102,9 @@ export type DuelBot = typeof(setmetatable(
 		_humanHumanoid: Humanoid?,
 		_humanDead: boolean,
 		_humanRespawnedAt: number,
+		-- Its last slow or freeze, and its last Frost Nip.
 		_lastFreezeAt: number,
+		_lastFrostNipAt: number,
 		_lastOpenerAt: number,
 		-- The dodge: when to flip, once the human has been seen charging.
 		_humanCharging: boolean,
@@ -141,6 +143,7 @@ function DuelBot.new(params: Params): DuelBot
 		_humanDead = false,
 		_humanRespawnedAt = -math.huge,
 		_lastFreezeAt = -math.huge,
+		_lastFrostNipAt = -math.huge,
 		_lastOpenerAt = -math.huge,
 		_humanCharging = false,
 		_dodgeAt = nil :: number?,
@@ -239,13 +242,23 @@ function DuelBot.mana(self: DuelBot): { [string]: number }
 	return mana
 end
 
-local function isFreeze(spec: any): boolean
+local function hasEffect(spec: any, kind: string): boolean
 	for _, effect in spec.skill.onImpact do
-		if effect.kind == "freeze" then
+		if effect.kind == kind then
 			return true
 		end
 	end
 	return false
+end
+
+-- Seconds until the fairness gaps let it cast this again; 0 or less is now.
+function DuelBot._iceWait(self: DuelBot, spec: any, now: number): number
+	local chills = hasEffect(spec, "chill")
+	if not chills and not hasEffect(spec, "freeze") then
+		return 0
+	end
+	local wait = self._lastFreezeAt + C.FREEZE_INTERVAL_SEC - now
+	return if chills then math.max(wait, self._lastFrostNipAt + C.FROST_NIP_INTERVAL_SEC - now) else wait
 end
 
 -- Can the spell reach the human from here: range, and nothing solid between.
@@ -283,7 +296,7 @@ function DuelBot.may(self: DuelBot, spec: any, body: Body, now: number): boolean
 		if now - self._humanRespawnedAt < C.RESPAWN_MERCY_SEC then
 			return false
 		end
-		if isFreeze(spec) and now - self._lastFreezeAt < C.FREEZE_INTERVAL_SEC then
+		if self:_iceWait(spec, now) > 0 then
 			return false
 		end
 		if spec.name == C.COMBO_FINISHER and now - self._lastOpenerAt < C.COMBO_LOCK_SEC then
@@ -323,7 +336,10 @@ function DuelBot.cast(self: DuelBot, body: Body, color: string, tier: number, no
 		log:info(string.format("[%s] cast refused: %s", self._arenaId, tostring(reason)))
 		return false
 	end
-	if isFreeze(spec) and target then
+	if target and hasEffect(spec, "chill") then
+		self._lastFreezeAt = now
+		self._lastFrostNipAt = now
+	elseif target and hasEffect(spec, "freeze") then
 		self._lastFreezeAt = now
 	end
 	if spec.name == C.COMBO_OPENER then
@@ -338,13 +354,20 @@ function DuelBot.cast(self: DuelBot, body: Body, color: string, tier: number, no
 end
 
 -- The persona's choice. `ignoreRules` asks what it would cast if nothing
--- but the price stood in the way.
+-- but the price stood in the way, leaving out a Frost Nip or Stasis whose
+-- gap outlasts DECIDE_WAIT_SEC: holding out for that is standing idle.
 function DuelBot.choose(self: DuelBot, body: Body, now: number, ignoreRules: boolean?): PlaytestPersonas.CastChoice?
 	local mana = self:mana()
 	local _, humanHumanoid = self:_human()
 	local function can(color: string, tier: number): boolean
 		local spec: any = SpellRegistry.getSpell(color :: any, tier)
-		return mana[color] >= spec.cost and (ignoreRules == true or self:may(spec, body, now))
+		if mana[color] < spec.cost then
+			return false
+		end
+		if ignoreRules then
+			return self:_iceWait(spec, now) <= C.DECIDE_WAIT_SEC
+		end
+		return self:may(spec, body, now)
 	end
 	-- chooseCast was written against the boss: its boss is the human here.
 	local choice = self._persona.chooseCast({

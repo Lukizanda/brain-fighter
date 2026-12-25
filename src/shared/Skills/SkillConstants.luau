@@ -21,6 +21,25 @@
 -- an already-frozen boss because the value is there when they arrive.
 local FROZEN_ATTRIBUTE = "_frozen"
 
+-- Set on a duelist's character while it is slowed (Frost Nip), and cleared
+-- when the slow ends. Can be up together with `_frozen`; a freeze wins, for
+-- the walk speed and for what is drawn. Same writer and same watcher.
+local CHILLED_ATTRIBUTE = "_chilled"
+
+-- When the rig last melted its own ice by casting red, as a
+-- `workspace:GetServerTimeNow()` stamp written just before the two flags
+-- above clear. It is how a client tells ice that melted (crack, drip,
+-- steam) from ice that ran out. Read as "did it change", never as a
+-- deadline.
+local MELTED_AT_ATTRIBUTE = "_meltedAt"
+
+-- Casting any spell of this colour melts the caster's own ice, and it is
+-- the only colour a frozen caster may cast.
+local MELT_COLOR = "red"
+
+-- Walk speed while chilled, as a share of the rig's base speed.
+local CHILL_WALK_SPEED_FACTOR = 0.5
+
 -- Set on a rig that is currently on fire, and cleared when the flames go
 -- out. `SkillEffects.handlers.burn` writes it; `client/Vfx/InfernoVfxController`
 -- watches it and owns every flame, the Highlight and the light.
@@ -174,6 +193,9 @@ local DEFAULT_KNOCKUP_FORCE = 50
 -- The refusal reason of an instant spell cast at a target out of sight,
 -- carried from the server to the casting client.
 local SIGHT_REFUSAL_REASON = "no_line_of_sight"
+-- The refusal reason of any other colour cast while frozen. Carried to the
+-- client the same way, for a cast that crossed the freeze on the wire.
+local FROZEN_REFUSAL_REASON = "frozen"
 -- Ray origin above the root for a caster rig with no Head.
 local SIGHT_EYE_OFFSET_STUDS = 1.5
 -- How far out from the centre of the target's body the outer sample points
@@ -188,7 +210,12 @@ return {
 	SIGHT_EYE_OFFSET_STUDS = SIGHT_EYE_OFFSET_STUDS,
 	SIGHT_BODY_INSET       = SIGHT_BODY_INSET,
 	SIGHT_MAX_PASS_THROUGH = SIGHT_MAX_PASS_THROUGH,
+	FROZEN_REFUSAL_REASON  = FROZEN_REFUSAL_REASON,
 	FROZEN_ATTRIBUTE   = FROZEN_ATTRIBUTE,
+	CHILLED_ATTRIBUTE  = CHILLED_ATTRIBUTE,
+	MELTED_AT_ATTRIBUTE = MELTED_AT_ATTRIBUTE,
+	MELT_COLOR         = MELT_COLOR,
+	CHILL_WALK_SPEED_FACTOR = CHILL_WALK_SPEED_FACTOR,
 	BURNING_ATTRIBUTE  = BURNING_ATTRIBUTE,
 	BASE_WALK_SPEED_ATTRIBUTE = BASE_WALK_SPEED_ATTRIBUTE,
 	CHARGE_COLOR_ATTR  = CHARGE_COLOR_ATTR,

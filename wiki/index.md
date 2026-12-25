@@ -1,7 +1,7 @@
 ---
 type: index
 description: Catalog of every Brain Fighter wiki page, grouped by category. Updated on every ingest.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Wiki Index
@@ -30,6 +30,7 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[design/bot-duel]] — Phase 11 (2026-12-24, **built, tuned once, shell dressed; two-client check and the user's playtest open**): a bot duel so one player can try versus mode without a second human. New `PvPBotDuel` mode with one human seat and a scored bot opponent (the roster stays human-only), a server-owned R15 bot that pops, memorizes and casts through the real pipeline via one seam per system, one moderate bot from a playtest persona, a dedicated arena with its own portal. Holds the team's findings (a Novice cannot score in a 3-minute duel; 5 blocks a pad; four cues drawn for players only), eight stages and the user's decisions (start now, one bot, kills off leaderstats)
 - [[design/no-wait]] — Phase 12 (2026-12-24, **stages 1–2 built, unplayed with two clients**): the "start playing without waiting" criterion, a file:line audit of every wait, a seven-stage plan and the user's decisions (wait in the hub, shared boss, 20-seat servers)
 - [[design/boss-scaling]] — Phase 13 (2026-12-24, **stages 1–2 built; vote and rewards not**): boss health and time scale as players join (damage first measured against a fixed 1,500), a join vote, team-size badges, and the user's six decisions
+- [[design/pvp-spells]] — Phase 14 (2026-12-25, **decided, nothing built**): how spells differ in duels. One spell set, higher duel damage with Inferno held to 50, one defeat wins (target 60–90 s), variants for Shield (with a shockwave), Sanctuary, Stasis and Frost Nip; the rule, the code seam and six stages
 - [[design/game-page]] — Phase 5.4 game page drafts (2026-09-20): short and two long descriptions, icon concept, three-shot thumbnail list, upload path. Nothing uploaded yet
 - [[design/persistence-progression]] — persistence and progression strategy (2026-07-27): mastery-first, ProfileStore-backed PlayerData; implementation = Phase 5.5
 
@@ -45,14 +46,14 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[systems/Loadout]] — **REMOVED (commit 6610291)**; pedestal pickup / RespawnPedestalManager / drop remote all deleted
 - [[systems/GameMode]] — sessions: `SessionRegistry`, one `RoundManager` per arena with its own roster and `ScoreTracker`, per-arena spawns, mode config. Registered: PvEBoss (default, co-op, 300 s), PvPDuel (two pads), PvPBotDuel (an arena cloned per player), Lobby, NoOp
 - [[systems/Lobby]] — the hub's portals: `LobbyService` owns the per-portal queue and `Occupancy` / `Capacity` / `Waiting` counts; `PortalGui` draws signs and the confirm panel and decides nothing
-- [[systems/Tests]] — in-Studio harness: TestRunner + `TestAutoRunner` (`workspace.RunTests`), 10 suites / 197 test files, results in `TestResult_*` attributes; MCP-driven via `/run-tests`
+- [[systems/Tests]] — in-Studio harness: TestRunner + `TestAutoRunner` (`workspace.RunTests`), 10 suites / 199 test files, results in `TestResult_*` attributes; MCP-driven via `/run-tests`
 - [[systems/EnergyEconomy]] — Phase 1 pure-Luau module: word → per-color mana (Scrabble values × length tiers, floor-reconciled color splits)
 - [[systems/EnergyReservoirs]] — Phase 1 pure-Luau state container: three per-color energy bars, cap 60, `.changed(color)` BindableEvent signal
 - [[systems/Dictionary]] — Phase 1 word lookup: case-insensitive `isWord` plus wildcard-aware `resolve`/`isSpellable`, ~79.9k words; per-letter sub-modules preloaded at game start; young-audience blocklist (2026-12-24, list awaiting review)
 - [[systems/WordBuffer]] — Phase 1 pure-Luau 12-slot color-tagged buffer for the word being spelled; append-on-shot, reorder, double-tap-destroy; drains on Memorize
 - [[systems/MemorizeAction]] — Phase 2 action: validate buffered word → split per-color energy into reservoirs + clear buffer; fizzle on empty (no mutation) or invalid (buffer cleared, letters consumed)
 - [[systems/SpellRegistry]] — config for the spell roster (R/G/B × T1–T3; **T4 parked**, `MAX_ENABLED_TIER = 3`); tier costs, name/color/targeting/`SkillSpec`, consumed by SpellExecutor and the SpellMenu HUD
-- [[systems/SpellExecutor]] — Phase 2 effect runner; dispatches `damage`/`heal`/`freeze`/`knockup`/`shield`/`buff` against caster/target (all real as of 5.2)
+- [[systems/SpellExecutor]] — Phase 2 effect runner; dispatches `damage`/`heal`/`freeze`/`chill`/`knockup`/`shield`/`buff` against caster/target (all real as of 5.2)
 - [[systems/MindFullManager]] — Phase 2 transition watcher over WordBuffer: rising-edge `mindFull` / falling-edge `mindFreed` signals for the shoot gate + HUD indicator
 - [[systems/CastAction]] — Phase 2 cast pipeline: `castSpecific` (the production path since 5.8) + `resolveSpecAtCharge` (hold duration → tier); `tapReservoir` is gone from the module. Checks `canCast`, then drains the reservoir, fires `spellResolved`
 - [[systems/ChargeCast]] — Phase 5.8: press-hold-release on a colour panel picks the spell tier; mana flows at 5/sec, nothing drains until release, and a character orb telegraphs the windup in PvP

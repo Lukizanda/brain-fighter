@@ -2,7 +2,7 @@
 type: system
 title: Audio SFX
 description: Sound effect inventory and wiring — since 2026-11-28 every played sound is a synthesized one (VfxConfig.SFX, one entry per uploaded file); loops, timed sounds, preloading, and the list of still-silent events
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Audio SFX
@@ -210,6 +210,7 @@ The firearm, melee and loadout-drop sections were removed 2026-11-04: those syst
 | ~~Medium~~ **Done 2026-11-28** | Boss `GroundSlam`: its own landing sound, a warning sound before it, and the cut-off fixed | done |
 | ~~Low~~ **Done 2026-11-28** | `impact_knockup` has its own sound (`SFX.knockup`) | done |
 | ~~Low~~ **Done 2026-08-04** | Single-target projectiles that hit a wall or expired mid-air were silent — `detonate()` only played `impactEffectId` on a direct victim hit. Now every projectile death is audible via `projectile_destroy`; see "Projectile death cue" below | done |
+| Medium | Ice melt (`status_melt` in `VfxConfig`, silent today): a short crack and hiss. No wired sound fits; uploading one needs the user's approval | synthesize + upload |
 | Medium | Memorize success chime | new Sound in GameplayHudGui |
 | Medium | Spell cast success sound | new Sound in SpellMenuGui |
 | Low | Death / respawn stings | CharacterSystemsLoader or DeathHandler |

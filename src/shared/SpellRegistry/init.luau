@@ -128,6 +128,9 @@ local STONE_WALL_DURATION_SEC = 6
 local STONE_WALL_SIZE = Vector3.new(16, 10, 2)
 local STONE_WALL_COLOR = Color3.fromRGB(120, 118, 110)
 
+-- Frost Nip slows a duelist and freezes a boss or NPC, for this long either
+-- way (SkillEffects `chill`).
+local FROST_NIP_CHILL_SEC = 3
 local STASIS_FREEZE_SEC = 5
 -- Stasis's payload is the amp, not the freeze: damage dealt to the frozen
 -- target is amplified (x1.5) for the duration. Delivered as a separate `buff`
@@ -324,7 +327,7 @@ local SPELLS: { [Color]: { Spec } } = {
 				name = "Frost Nip",
 				delivery = "instant",
 				deliveryParams = {},
-				onImpact = { { kind = "freeze", durationSec = 3 }, { kind = "damage", fractionOfMaxHP = 0.05 } },
+				onImpact = { { kind = "chill", durationSec = FROST_NIP_CHILL_SEC }, { kind = "damage", fractionOfMaxHP = 0.05 } },
 			},
 		},
 		{

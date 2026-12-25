@@ -111,6 +111,10 @@ function CastPipeline.cast(
 	if not SpellCastValidation.checkSight(spec, caster, target) then
 		return false, SkillConstants.SIGHT_REFUSAL_REASON
 	end
+	-- Same place, same reason: a frozen caster's client refuses this too.
+	if SpellExecutor.isHeldByFreeze(spec, caster) then
+		return false, SkillConstants.FROZEN_REFUSAL_REASON
+	end
 	EnergyLedger.debitCast(actorId, spec.color, spec.cost)
 
 	-- Self-buffs and placement spells legitimately arrive with no target.

@@ -94,8 +94,8 @@ BotDuelConstants.MAX_BLIND_TRIES = 20
 BotDuelConstants.MEMORIZE_SEC = 0.6
 -- Cast when the persona would rather save up: Frost Nip at its own price.
 -- The Average persona holds blue to 10 for the boss fight, and waiting for
--- that put the bot's first shot 45 to 103 s into a duel. FREEZE_INTERVAL_SEC
--- still spaces the freezes.
+-- that put the bot's first shot 45 to 103 s into a duel. FROST_NIP_INTERVAL_SEC
+-- spaces them.
 BotDuelConstants.SPARE_SHOT = { color = "blue", tier = 1 }
 -- How long it holds affordable mana for a shot it may not take yet.
 BotDuelConstants.DECIDE_WAIT_SEC = 5
@@ -110,7 +110,10 @@ BotDuelConstants.FULL_CHARGE_SHOW_SEC = 0.5
 -- Fairness
 ----------------------------------------------------------------------
 BotDuelConstants.RESPAWN_MERCY_SEC = 3
+-- Least time between any two of its slowing or freezing spells.
 BotDuelConstants.FREEZE_INTERVAL_SEC = 12
+-- Least time between two Frost Nips.
+BotDuelConstants.FROST_NIP_INTERVAL_SEC = 20
 -- The pair it never chains.
 BotDuelConstants.COMBO_OPENER = "Stasis"
 BotDuelConstants.COMBO_FINISHER = "Inferno"

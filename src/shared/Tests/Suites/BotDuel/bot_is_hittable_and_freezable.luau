@@ -4,7 +4,7 @@
 -- bot_is_hittable_and_freezable — a player's spells land on the bot
 ----------------------------------------------------------------------
 -- Through `CastPipeline`, the path a cast remote takes: a projectile damage
--- spell (which has to find the rig through `Hittables`) and a freeze. Energy
+-- spell (which has to find the rig through `Hittables`), a slow and a freeze. Energy
 -- is set through the ledger's dev seam.
 ----------------------------------------------------------------------
 
@@ -88,6 +88,15 @@ return {
 			end, TIMEOUT_SEC)
 			if not hit then
 				table.insert(ctx.problems, shot.name .. " did no damage")
+			end
+		end
+
+		local chill = findSpell("chill", "instant")
+		local walkBefore = humanoid.WalkSpeed
+		if cast(chill) then
+			if rig:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) == true
+				or humanoid.WalkSpeed ~= walkBefore * SkillConstants.CHILL_WALK_SPEED_FACTOR then
+				table.insert(ctx.problems, chill.name .. " did not just slow the rig")
 			end
 		end
 

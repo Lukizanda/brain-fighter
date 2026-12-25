@@ -1,7 +1,7 @@
 ---
 type: system
 description: Unified data + dispatch pipeline shared by player spells and boss attacks. SkillSpec (data) + SkillEffects (effects) + SkillDelivery (deliveries), with caller-resolved origin so any caster (player, boss, future NPC) plugs in the same way.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Skill Pipeline
@@ -14,7 +14,7 @@ Shipped in commit `03b6080` (replaces the old boss-only `BossAttacks.luau` and t
 
 - **`SkillSpec`** = pure data: `{ delivery, deliveryParams, onImpact: { EffectSpec } }`
 - **`SkillDelivery`** = how the skill reaches its target (`instant`, `projectile`, `aoe`, `world_spawn`)
-- **`SkillEffects`** = what happens on impact (`damage`, `heal`, `freeze`, `burn`, `knockup`, `shield`, `buff` — all real as of Phase 5.2, `burn` being a render-only flag that deals no damage; the `wall` stub was deleted, see [Defensive layer](#defensive-layer-shield--buff--wall-phase-52))
+- **`SkillEffects`** = what happens on impact (`damage`, `heal`, `freeze`, `chill`, `burn`, `knockup`, `shield`, `buff` — all real as of Phase 5.2, `burn` being a render-only flag that deals no damage; the `wall` stub was deleted, see [Defensive layer](#defensive-layer-shield--buff--wall-phase-52))
 - **Wrappers** ([[systems/SpellRegistry]], `BossConfig.BOSS_TYPES`) add context-specific fields (cost/color/tier or phase/cooldown)
 - Adding a new effect kind once makes it available to every spell and every boss attack — no caller changes
 
@@ -34,7 +34,7 @@ graph LR
         direction TB
         ST["SkillTypes.luau<br/>SkillSpec, EffectSpec, DeliveryCtx"]
         DR["SkillDelivery.luau<br/>instant / projectile / aoe / world_spawn"]
-        ER["SkillEffects.luau<br/>damage / heal / freeze / burn / knockup / shield / buff"]
+        ER["SkillEffects.luau<br/>damage / heal / freeze / chill / burn / knockup / shield / buff"]
         BR["SkillBuffs.luau<br/>damageAmp registry + shield pool"]
         ER --> BR
         ST -.types.-> DR
@@ -173,15 +173,15 @@ When `impactRadius == 0` (Firebolt, Volley, both boss FireballVolleys) the fuze 
 
 ## Registry Lifecycle & Death Cleanup (Phase 5.1)
 
-Both per-Humanoid registries (`SkillEffects._freezeState`, `SkillInterrupt._active`/`_silenced`) used to be cleaned only by their happy timer/finish paths — a humanoid that died or despawned mid-freeze (or mid-cast) leaked its entries forever, including orphaned FreezeVfx ice shards. Since 5.1 each registry installs one-shot cleanup connections the first time a humanoid is tracked:
+Both per-Humanoid registries (now `SkillEffects._holds`, `SkillInterrupt._active`/`_silenced`) used to be cleaned only by their happy timer/finish paths — a humanoid that died or despawned mid-freeze (or mid-cast) leaked its entries forever, including orphaned FreezeVfx ice shards. Since 5.1 each registry installs one-shot cleanup connections the first time a humanoid is tracked:
 
 - **`Humanoid.Died`** — real character deaths (players, NPCs, boss).
 - **`Humanoid.HealthChanged <= 0`** — backup for `Died`: the Dead state transition never fires on partial/synthetic rigs (verified empirically — even `ChangeState(Dead)` with a neck Motor6D sticks in `FallingDown`). Purges are idempotent, so both firing is harmless.
 - **`Humanoid.Destroying`** — despawns without death. Note the place runs **deferred signal behavior**: handlers run at the next resumption point, never synchronously — anything observing a purge must poll, not assert inline.
 
-`SkillEffects.isFrozen(target)` is a read-only probe added for tests/diagnostics. On purge, freeze restores WalkSpeed only on the timer path (`purgeFreeze(h, true)`); death/despawn paths skip the write and still clear the `_frozen` flag (which is what tears down the shards) and unsilence.
+`SkillEffects.isFrozen(target)` and `isChilled(target)` are read-only probes. Every end of a freeze or slow (timer, melt, death, despawn) goes through one `release`; death and despawn skip the `WalkSpeed` write and still clear the flags and unsilence.
 
-Note the flag and `_freezeState` are separate: `_freezeState` is per-VM gameplay state, the attribute is the replicated render signal, and `setFrozenFlag` is the only thing that writes the latter. Clearing the attribute by hand — as a debug script might — desyncs them, and the next freeze takes the *extend* branch, which correctly doesn't rewrite a flag it believes is already set. Drive freeze through `SkillEffects.apply`, not through the attribute.
+The flags and the record are separate: `_holds` is per-VM gameplay state, `_frozen` / `_chilled` are the replicated render signals, written only by `setFlag`. Drive these through `SkillEffects.apply`, not through the attributes.
 
 ## Defensive layer: shield / buff / wall (Phase 5.2)
 
@@ -415,6 +415,24 @@ The request carries what `applyDamage` needs to do its whole job: `sourcePlayer`
 
 The 2026-07-27 decision this replaces ("hit zones/damage modifiers are out of scope for spells; unify when 5.4 moves casting server-side") came due with [[design/refactor-plan-2026-09]] chunk 4. Spells now default to `DamageType.Spell` and `HitZone.Torso`, so the headshot modifier is neutral for them and boss numbers are unchanged (`BossConfig` amounts land as-is).
 
+## Chill and melt (2026-12-25)
+
+Added after the user found Frost Nip too punishing in a bot duel.
+
+- **`chill` effect:** on a duelist (player character or duel bot) it slows to
+  `CHILL_WALK_SPEED_FACTOR` (0.5) with casting left open; on a boss, NPC or
+  anything else it is the freeze. `freeze` is unchanged.
+- **One record per rig** holds both deadlines; a freeze beats a slow, each
+  keeps its own timer, re-applying extends.
+- **Melt:** releasing any red spell (`MELT_COLOR`) ends the caster's freeze,
+  slow and `damageAmp` buff (`SkillEffects.melt`, called by `SpellExecutor.cast`
+  on the authoritative run, before delivery, since a silenced caster would
+  launch nothing). Not on charge start; a refused cast does not melt.
+  `_meltedAt` is stamped so clients can tell melted ice from expired ice.
+- **Only red goes out while frozen** ([[systems/SpellCastService]]).
+- Test: `Suites/Skills/chill_and_melt`. Duel variants to come:
+  [[design/pvp-spells]] (this is its stage 0).
+
 ## Sight for instant spells (2026-12-24)
 
 The `instant` delivery applies its effect with no geometry check of its own.
@@ -468,7 +486,7 @@ graph LR
 | Path | Role | Owns |
 |---|---|---|
 | `src/shared/Skills/SkillTypes.luau` | Pure types | `SkillSpec`, `EffectSpec`, `DeliveryCtx` |
-| `src/shared/Skills/SkillEffects.luau` | Effect handlers | `apply(spec, target, source, cause?)`, `canApply`, `setDamageSink(sink)`, `isFrozen(target)`, `isBurning(target)`, `handlers.{damage, heal, freeze, burn, knockup, shield, buff}`, freeze death-cleanup |
+| `src/shared/Skills/SkillEffects.luau` | Effect handlers | `apply(spec, target, source, cause?)`, `canApply`, `setDamageSink(sink)`, `isFrozen(target)`, `isChilled(target)`, `melt(caster)`, `isBurning(target)`, `handlers.{damage, heal, freeze, chill, burn, knockup, shield, buff}`, freeze death-cleanup |
 | `src/shared/Skills/SkillBuffs.luau` | Per-Humanoid status registry | `applyBuff`, `damageAmp`, `hasBuff`, `grantShield`, `getShield`, `purge`; owns the `_shield` grant side and buff death-cleanup |
 | `src/shared/Skills/SkillDelivery.luau` | Delivery handlers | `deliver(skill, ctx)`, `canDeliver`, `handlers.{instant, projectile, aoe, world_spawn}` |
 | `src/shared/Skills/SkillVisuals.luau` | Shared visual primitives | `spawnShockwave` (cosmetic), `spawnBarrier` (the Stone Wall body — the only collidable primitive here) |
@@ -492,7 +510,7 @@ Inferno is the worked example of why the split matters: its polish pass (2026-08
 | Lane | Spawn site | Lifetime | Use when… |
 |---|---|---|---|
 | **Burst VFX** | `VfxController` clones from `VfxConfig.EFFECTS` via `Shared/Vfx/spawnEffect.luau` | Fire-and-forget; `totalDurationSec` from the EffectSpec | The visual is a one-shot particle burst at cast (staff tip) or impact (target HRP). |
-| **Status visuals** | A module under `src/shared/Vfx/StatusVisuals/`, always driven by a client watcher on the status's own attribute — `ShieldVfx` ← `client/Vfx/ShieldVfxController` (`_shield`), `FreezeVfx` ← `client/Vfx/FreezeVfxController` (`_frozen`), `InfernoVfx` ← `client/Vfx/InfernoVfxController` (`_burning`), `ChargeOrbVfx` ← `client/Vfx/ChargeOrbController` (`_chargeColor`/`_chargeTier`). Since 2026-09-11 all four controllers are handler pairs over one `Vfx/CharacterAttributeWatcher` (see [[systems/VisualEffects]] § "Who each status watches" for the per-controller flags). Never called from `SkillEffects.handlers.<kind>` directly; all four modules refuse on the server. | Persistent geometry or emitters attached to the rig, living for the duration of the active status; cleanup is reciprocal (`start` + `stop`) | The effect is a persistent body decoration (ice shards, flames, poison cloud) that must follow limbs and survive a multi-second status. Burst particles can't carry these semantics. |
+| **Status visuals** | A module under `src/shared/Vfx/StatusVisuals/`, always driven by a client watcher on the status's own attribute — `ShieldVfx` ← `client/Vfx/ShieldVfxController` (`_shield`), `FreezeVfx` ← `client/Vfx/FreezeVfxController` (`_frozen`, `_chilled`, `_meltedAt`), `InfernoVfx` ← `client/Vfx/InfernoVfxController` (`_burning`), `ChargeOrbVfx` ← `client/Vfx/ChargeOrbController` (`_chargeColor`/`_chargeTier`). Since 2026-09-11 all four controllers are handler pairs over one `Vfx/CharacterAttributeWatcher` (see [[systems/VisualEffects]] § "Who each status watches" for the per-controller flags). Never called from `SkillEffects.handlers.<kind>` directly; all four modules refuse on the server. | Persistent geometry or emitters attached to the rig, living for the duration of the active status; cleanup is reciprocal (`start` + `stop`) | The effect is a persistent body decoration (ice shards, flames, poison cloud) that must follow limbs and survive a multi-second status. Burst particles can't carry these semantics. |
 | **Delivery visuals** | Inline in `SkillDelivery.handlers.{projectile, aoe}` — the physical `Part` is the visual | Tied to the physics object (`Debris:AddItem`) | The visual IS the gameplay object (the projectile body, the shockwave geometry). For cosmetic upgrades (trail/glow/sound) on top, set `deliveryParams.cosmeticEffectId` and the handler attaches the corresponding `VfxConfig.EFFECTS` entry to the moving Part — physics still lives in `SkillDelivery`, the *cosmetic* layer routes through `VfxConfig`. Since 2026-08-10 that one id also selects the shot's *body* (comet head vs orb, trail, light) from `VfxConfig.PROJECTILE_BODIES`; see [[systems/VisualEffects]] § "Projectiles". |
 | **Screen-space** | `Shared/Vfx/ScreenImpact.luau`, called from a client controller. Post-processing lives in `Lighting`; the shake writes `Humanoid.CameraOffset` | One-shot, decays to neutral over `releaseSec`; `ScreenImpact.clear()` for hard teardown | The point is what the *viewer* feels, not what exists in the world — a tint, a blur, a shake. Nothing is attached to a rig, nothing has a position, nothing replicates. Scale by distance at the call site and keep it restrained: it fires for every player who can see the hit, many times a fight. |
 
@@ -519,7 +537,7 @@ These are load-bearing. If you find yourself wanting to violate one, stop and re
 2. **Origin is caller-resolved.** Callers compute `DeliveryCtx.origin` and pass it in. The delivery handler never asks "is this a Player?"
 3. **`SkillSpec` is data-only.** No functions, no behavior. Wrappers add context-specific fields outside `SkillSpec`.
 4. **`onImpact` is an array.** Multi-effect skills compose by listing entries. No nested effect specs. **`VfxController` plays one impact burst per unique `kind`** in the array, so multi-effect spells (GroundSlam `{ damage, knockup }`, Sanctuary `{ heal, shield }`, Stasis `{ freeze, buff }`) render layered VFX.
-5. **Single-write ownership.** Only `SkillEffects.handlers.freeze` writes to `Humanoid.WalkSpeed` for freeze. Only `SkillDelivery.handlers.projectile` spawns projectiles. Only `SkillInterrupt` owns the per-Humanoid cast-token registry that gates async delivery work. Only `SkillBuffs` grants the `_shield` pool and only `DamageModifierRegistry` drains it — the one deliberate cross-system split, documented above. See [[concepts/SingleOwnership]].
+5. **Single-write ownership.** Only `applyWalkSpeed` in `SkillEffects` writes `Humanoid.WalkSpeed` while a freeze or slow is on. Only `SkillDelivery.handlers.projectile` spawns projectiles. Only `SkillInterrupt` owns the per-Humanoid cast-token registry that gates async delivery work. Only `SkillBuffs` grants the `_shield` pool and only `DamageModifierRegistry` drains it — the one deliberate cross-system split, documented above. See [[concepts/SingleOwnership]].
 7. **Targeting is registry-declared, never colour-inferred.** Ask `SpellRegistry.needsEnemyTarget(spec)`. The colour heuristic it replaced ("green means self") silently broke the first self-buff that shipped outside green.
 6. **VFX color flows through `VfxConfig.COLORS`.** No `Color3.fromRGB(…)` literals in status visuals or delivery visuals; pull from the palette. Burst VFX entries declare `color = C.<color>` in their `EmitterSpec`.
 

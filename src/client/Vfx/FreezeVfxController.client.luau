@@ -3,15 +3,16 @@
 ----------------------------------------------------------------------
 -- FreezeVfxController
 ----------------------------------------------------------------------
--- Raises and drops the ice shards on every frozen rig, driven purely by
--- the `_frozen` character attribute.
+-- Raises and drops the ice on every frozen or chilled rig, driven purely by
+-- the `_frozen` and `_chilled` character attributes, and plays the melt when
+-- `_meltedAt` changes.
 --
 -- The binding — which rigs, both exits, the first read for a late joiner
 -- — is CharacterAttributeWatcher's; read its header for why a replicated
 -- attribute beats a broadcast for a *persistent* status. All that is left
 -- here is the handler pair.
 --
--- Why it exists at all: `SkillEffects.handlers.freeze` runs on both VMs,
+-- Why it exists at all: `SkillEffects.handlers.freeze` ran on both VMs,
 -- and used to call `FreezeVfx.start` directly. A player-cast freeze
 -- therefore built shards twice — once on the server, replicating down,
 -- and once locally on the caster — welded to the same limbs. Moving the
@@ -27,29 +28,50 @@ local CharacterAttributeWatcher = require(ReplicatedStorage.Shared.Vfx.Character
 local FreezeVfx      = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.FreezeVfx)
 local Logger         = require(ReplicatedStorage.Shared.Core.Logger)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
+local spawnEffect    = require(ReplicatedStorage.Shared.Vfx.spawnEffect)
+local VfxConfig      = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 
 local log = Logger.new("FreezeVfxController")
 
-local FROZEN_ATTRIBUTE = SkillConstants.FROZEN_ATTRIBUTE
+local FROZEN_ATTRIBUTE    = SkillConstants.FROZEN_ATTRIBUTE
+local CHILLED_ATTRIBUTE   = SkillConstants.CHILLED_ATTRIBUTE
+local MELTED_AT_ATTRIBUTE = SkillConstants.MELTED_AT_ATTRIBUTE
 
--- Shards grow from zero rather than from a remaining duration: this VM is
--- told *that* a rig is frozen, never for how long. The server owns the
--- thaw and clears the flag when it happens.
-local SHARD_ELAPSED_SEC = 0
+local MELT_EFFECT_ID = "status_melt"
+
+-- The melt stamp last seen on each rig, so one melt is drawn once and a
+-- stamp already there when the rig is first seen is not drawn at all.
+local _meltSeen: { [Model]: any } = {}
+
+local function playMelt(rig: Model, humanoid: Humanoid)
+	FreezeVfx.stop(humanoid, true)
+	local root = rig:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		spawnEffect(VfxConfig.EFFECTS[MELT_EFFECT_ID], root)
+	end
+end
 
 local watcher = CharacterAttributeWatcher.new({
 	label              = "FreezeVfxController",
-	attributes         = { FROZEN_ATTRIBUTE },
+	attributes         = { FROZEN_ATTRIBUTE, CHILLED_ATTRIBUTE, MELTED_AT_ATTRIBUTE },
 	includeTaggedRigs  = true,
 	includeLocalPlayer = true,
 
 	handlers = {
-		-- Level-triggered, unlike Inferno's: shards appearing is the whole
-		-- effect, there is no one-shot layer that must not replay, so the
-		-- first read and a change are handled identically.
-		onRefresh = function(rig: Model, humanoid: Humanoid, _initial: boolean)
+		onRefresh = function(rig: Model, humanoid: Humanoid, initial: boolean)
+			local meltedAt = rig:GetAttribute(MELTED_AT_ATTRIBUTE)
+			local melted = not initial and meltedAt ~= _meltSeen[rig]
+			_meltSeen[rig] = meltedAt
+			if melted then
+				playMelt(rig, humanoid)
+			end
+
+			-- The state itself is level-triggered: a first read and a change
+			-- are the same thing. A freeze is drawn over a chill.
 			if rig:GetAttribute(FROZEN_ATTRIBUTE) == true then
-				FreezeVfx.start(humanoid, SHARD_ELAPSED_SEC)
+				FreezeVfx.start(humanoid, "frozen")
+			elseif rig:GetAttribute(CHILLED_ATTRIBUTE) == true then
+				FreezeVfx.start(humanoid, "chilled")
 			else
 				FreezeVfx.stop(humanoid)
 			end
@@ -57,7 +79,8 @@ local watcher = CharacterAttributeWatcher.new({
 
 		-- The shards are parented to workspace and welded to limbs, so they
 		-- outlive their rig unless something takes them off it.
-		onDetach = function(_rig: Model, humanoid: Humanoid)
+		onDetach = function(rig: Model, humanoid: Humanoid)
+			_meltSeen[rig] = nil
 			FreezeVfx.stop(humanoid)
 		end,
 

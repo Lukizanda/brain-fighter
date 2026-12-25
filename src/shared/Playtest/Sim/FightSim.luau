@@ -1206,7 +1206,8 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 			if effect.kind == "damage" then
 				local frac = (tune.dmgFrac and tune.dmgFrac[spec.name]) or effect.fractionOfMaxHP or 0
 				hurtBoss(frac, spec.name, spec.tier)
-			elseif effect.kind == "freeze" then
+			elseif effect.kind == "freeze" or effect.kind == "chill" then
+				-- A chill freezes a boss.
 				if now >= b.freezeImmuneUntil then
 					b.frozenUntil = now + effect.durationSec
 					b.freezeImmuneUntil = b.frozenUntil + (tune.freezeImmunitySec or 0)

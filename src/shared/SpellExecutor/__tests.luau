@@ -35,11 +35,11 @@ local WALK_SPEED_TOLERANCE = 0.01
 local FREEZE_RESTORE_SLACK_SEC = 0.25
 local function frostNipFreezeSec(): number
 	for _, entry in SpellRegistry.getSpell("blue", 1).skill.onImpact do
-		if (entry :: any).kind == "freeze" then
+		if (entry :: any).kind == "chill" then
 			return (entry :: any).durationSec
 		end
 	end
-	error("Frost Nip freeze entry not found in registry")
+	error("Frost Nip chill entry not found in registry")
 end
 -- Fireball projectile test geometry: the tagged target sits this far
 -- from the caster, high above the map so death zones, NPCs, and the
@@ -198,7 +198,7 @@ local cases: { { any } } = {
 		end,
 	},
 	{
-		"freeze (Frost Nip) sets WalkSpeed=0, restores after registry duration",
+		"chill (Frost Nip) freezes a rig that is no duelist: WalkSpeed=0, restores after registry duration",
 		function()
 			local model, humanoid = makeDummy()
 			local res = SpellExecutor.cast(SpellRegistry.getSpell("blue", 1), humanoid, humanoid, { mode = "authoritative" })

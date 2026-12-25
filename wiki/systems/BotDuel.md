@@ -1,7 +1,7 @@
 ---
 type: system
 description: The duel bot — BotDuelService gives a session's bot opponent an R15 body and a DuelBot brain for one round; it pops, memorizes, charges and casts through the same server paths a player does (BlockConsume, EnergyLedger, CastPipeline) under a negative combatant id. Built 2026-12-24; each duel runs in an arena cloned for the player. A lost duel shows one tip and each duel is reported to analytics.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Bot Duel
@@ -89,7 +89,8 @@ cancelled.
   ([[systems/LineOfSight]]).
 - **Fairness:** never a special block (spore, ward, key letter), never one in
   the human's two home zones, never the block nearest the human; no attack for
-  3 s after the human respawns; at most one freeze in 12 s; no Inferno within
+  3 s after the human respawns; at most one slow or freeze in 12 s (`FREEZE_INTERVAL_SEC`), and one Frost Nip
+  in 20 s (`FROST_NIP_INTERVAL_SEC`); no Inferno within
   12 s of its Stasis.
 - **Windup:** real hold times for T2 and T3 plus 0.5 s at full charge
   (`FULL_CHARGE_SHOW_SEC`, so the right spell name is read), a 0.8 s windup for
@@ -108,6 +109,13 @@ cancelled.
   when stuck. Every position is an offset from the arena Model's pivot, read at
   round start. It stands still while popping, and while charging a shot it went
   hunting for.
+
+**Chill and melt (2026-12-25).** The bot is a duelist, so Frost Nip slows it. It
+can melt a slow by casting red, but not a freeze (its brain stops while frozen).
+It no longer stands waiting for an ice spell whose gap has more than 5 s
+(`DECIDE_WAIT_SEC`) to run. Over three live duels (about 457 s): 12 Frost Nips,
+median gap 27 s, the player slowed about 8% of the time. Test
+`bot_spaces_frost_nips`.
 
 Not built: `bot_duel_rematch` (there is no rematch).
 

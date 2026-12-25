@@ -1,7 +1,7 @@
 ---
 type: system
 description: Phase 5.8 — hold-to-charge tier selection. Press a colour panel and the charge climbs through the tiers you can afford; release fires what you reached. Mana is reserved, never drained, until release, so cancelling is free. The panels are circles that fill from the centre with concentric tier rings, and a character orb makes the windup a PvP tell.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # ChargeCast
@@ -40,6 +40,11 @@ The charge climbs only through tiers that are **both** time-reached **and** curr
 This is why cancelling is free and why [[systems/EnergyReservoirs]] needed **zero changes**: there is no refund path, because nothing was ever taken. Its `:drain` is all-or-nothing by contract, and a reservation model would have meant inventing a second, partial one.
 
 Releasing below T1 — a press on a panel that cannot afford anything, or a release before the charge started — costs nothing and fizzles.
+
+**Melt is on release (2026-12-25).** A red spell thaws its caster when it is
+released, not when the charge starts: a held charge is unpaid, so melting then
+would be free. A refused cast does not melt. A blue or green release while
+frozen is refused and costs nothing ([[systems/SkillPipeline]] § Chill and melt).
 
 ## Cancelling
 

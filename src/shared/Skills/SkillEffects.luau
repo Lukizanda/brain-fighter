@@ -27,6 +27,7 @@ local CollectionService = game:GetService("CollectionService")
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BotDuelTags    = require(ReplicatedStorage.Shared.BotDuel.BotDuelTags)
 local DamageBasis    = require(ReplicatedStorage.Shared.Health.DamageBasis)
 local DamageTypes    = require(ReplicatedStorage.Shared.Health.DamageTypes)
 local Logger         = require(ReplicatedStorage.Shared.Core.Logger)
@@ -61,17 +62,22 @@ local function sourcePlayerFrom(source: any): Player?
 	return if model then Players:GetPlayerFromCharacter(model) else nil
 end
 
--- Per-Humanoid freeze bookkeeping. Re-freezes extend the expiry
--- rather than overwriting the saved WalkSpeed (which would record 0).
--- `conns` holds the one-shot Died/Destroying cleanup connections; without
--- them a humanoid that dies or despawns mid-freeze leaks its entry forever
--- (the timer paths bail on the deadline check and never purge).
-type FreezeState = {
+-- Per-Humanoid record of what is holding a rig's walk speed down: a freeze,
+-- a chill, or both at once. One record for the two, because they share one
+-- property: `applyWalkSpeed` below is the only writer of WalkSpeed while a
+-- record exists, so whichever ends first cannot restore the full speed
+-- under the other.
+--
+-- Each deadline is nil while that status is off. Re-applying pushes the
+-- deadline out and never pulls it in. `conns` holds the death/despawn
+-- cleanup, without which a rig that dies mid-hold leaks its record.
+type Hold = {
 	originalSpeed: number,
-	restoreAt: number,
+	frozenUntil: number?,
+	chilledUntil: number?,
 	conns: { RBXScriptConnection },
 }
-local _freezeState: { [Humanoid]: FreezeState } = {}
+local _holds: { [Humanoid]: Hold } = {}
 
 -- Boss freeze immunity: the os.clock() time before which a Boss-tagged rig
 -- refuses a new freeze, stamped when its last freeze ended. Weak-keyed so a
@@ -85,27 +91,30 @@ local function isBossRig(h: Humanoid): boolean
 	return character ~= nil and CollectionService:HasTag(character, SkillConstants.BOSS_TAG)
 end
 
+-- A fighter in a duel: a player's character or the duel bot's rig. The bot
+-- also carries the NPC tag, so its own tag is what tells it from an NPC.
+local function isDuelist(h: Humanoid): boolean
+	local character = h.Parent
+	if not character then return false end
+	return CollectionService:HasTag(character, BotDuelTags.RIG_TAG)
+		or Players:GetPlayerFromCharacter(character) ~= nil
+end
+
 -- Timer callbacks fire a hair early; treat "within epsilon of the
 -- deadline" as expired so an extend-then-restore race can't strand state.
 local RESTORE_EPSILON_SEC = 0.01
 
--- Raise or drop the flag that drives the ice shards.
---
--- This handler runs on both VMs, and deliberately writes on both. The
--- server's write is the one that replicates, so every client sees a
--- frozen rig; the casting client's own write never leaves that machine
--- but paints its shards on the cast frame instead of after the round
--- trip. When the server's value lands it matches, so no second signal
--- fires. Same arrangement `_shield` uses — see [[systems/VisualEffects]].
---
--- Nothing here draws. `FreezeVfxController` owns every Instance.
-local function setFrozenFlag(h: Humanoid, frozen: boolean)
+-- Raise or drop a status flag on the rig. The server's write replicates, so
+-- every client draws the same rig frozen (or chilled) and a late joiner
+-- finds the value there. Nothing here draws: `FreezeVfxController` owns
+-- every Instance.
+local function setFlag(h: Humanoid, attribute: string, on: boolean)
 	local character = h.Parent
 	if not character then return end
 	-- nil rather than false to clear: an attribute set to false still
 	-- exists, and a rig would accumulate one dead flag per freeze it ever
 	-- survived.
-	character:SetAttribute(SkillConstants.FROZEN_ATTRIBUTE, if frozen then true else nil)
+	character:SetAttribute(attribute, if on then true else nil)
 end
 
 -- The speed this rig should walk at right now, published by whoever owns
@@ -121,28 +130,148 @@ local function baseWalkSpeedOf(h: Humanoid): number?
 	return if type(authored) == "number" then authored else nil
 end
 
--- Single teardown path for a freeze: timer expiry passes
--- restoreSpeed=true, death/removal passes false (no point writing
--- WalkSpeed on a dead or destroyed humanoid).
-local function purgeFreeze(h: Humanoid, restoreSpeed: boolean)
-	local state = _freezeState[h]
-	if not state then return end
-	_freezeState[h] = nil
-	-- Boss rigs earn a re-freeze lockout the moment a freeze ends.
-	if isBossRig(h) then
-		_freezeImmuneUntil[h] = os.clock() + SkillConstants.BOSS_FREEZE_IMMUNITY_SEC
+-- The speed the rig's current statuses leave it. A freeze beats a chill.
+local function applyWalkSpeed(h: Humanoid, hold: Hold)
+	local base = baseWalkSpeedOf(h) or hold.originalSpeed
+	if hold.frozenUntil then
+		h.WalkSpeed = 0
+	elseif hold.chilledUntil then
+		h.WalkSpeed = base * SkillConstants.CHILL_WALK_SPEED_FACTOR
+	else
+		h.WalkSpeed = base
 	end
-	for _, conn in state.conns do
-		conn:Disconnect()
-	end
-	if restoreSpeed and h.Parent then
-		h.WalkSpeed = baseWalkSpeedOf(h) or state.originalSpeed
-	end
-	setFrozenFlag(h, false)
-	SkillInterrupt.unsilence(h)
 end
 
--- Per-Humanoid burn bookkeeping, the `_freezeState` shape minus the parts
+-- End the freeze, the chill or both; every exit (timer, melt, death,
+-- despawn) comes through here. `restoreSpeed` is false for a dead or
+-- destroyed rig, where writing WalkSpeed is pointless. Returns whether
+-- anything ended.
+local function release(h: Humanoid, freeze: boolean, chill: boolean, restoreSpeed: boolean): boolean
+	local hold = _holds[h]
+	if not hold then return false end
+	local ended = false
+	if freeze and hold.frozenUntil then
+		ended = true
+		hold.frozenUntil = nil
+		-- Boss rigs earn a re-freeze lockout the moment a freeze ends.
+		if isBossRig(h) then
+			_freezeImmuneUntil[h] = os.clock() + SkillConstants.BOSS_FREEZE_IMMUNITY_SEC
+		end
+		SkillInterrupt.unsilence(h)
+		setFlag(h, SkillConstants.FROZEN_ATTRIBUTE, false)
+	end
+	if chill and hold.chilledUntil then
+		ended = true
+		hold.chilledUntil = nil
+		setFlag(h, SkillConstants.CHILLED_ATTRIBUTE, false)
+	end
+	if restoreSpeed and h.Parent then
+		applyWalkSpeed(h, hold)
+	end
+	if not hold.frozenUntil and not hold.chilledUntil then
+		_holds[h] = nil
+		for _, conn in hold.conns do
+			conn:Disconnect()
+		end
+	end
+	return ended
+end
+
+-- The rig's record, made on the first status to land on it.
+local function holdFor(h: Humanoid): Hold
+	local existing = _holds[h]
+	if existing then return existing end
+	-- originalSpeed is the fallback only: applyWalkSpeed prefers the live
+	-- base attribute.
+	local hold: Hold = { originalSpeed = baseWalkSpeedOf(h) or h.WalkSpeed, conns = {} }
+	_holds[h] = hold
+	-- HealthChanged backs up Died because the Dead state transition is
+	-- unreliable on partial/synthetic rigs; release is idempotent so
+	-- overlapping fires are harmless.
+	local function drop()
+		release(h, true, true, false)
+	end
+	table.insert(hold.conns, h.Died:Connect(drop))
+	table.insert(hold.conns, h.HealthChanged:Connect(function(health: number)
+		if health <= 0 then drop() end
+	end))
+	table.insert(hold.conns, h.Destroying:Connect(drop))
+	return hold
+end
+
+-- Re-reads the deadline when the timer fires: a re-application may have
+-- pushed it out, and that one armed its own timer.
+local function endFreezeAfter(h: Humanoid, seconds: number)
+	task.delay(seconds, function()
+		local hold = _holds[h]
+		local deadline = hold and hold.frozenUntil
+		if deadline and os.clock() >= deadline - RESTORE_EPSILON_SEC then
+			release(h, true, false, true)
+		end
+	end)
+end
+
+local function endChillAfter(h: Humanoid, seconds: number)
+	task.delay(seconds, function()
+		local hold = _holds[h]
+		local deadline = hold and hold.chilledUntil
+		if deadline and os.clock() >= deadline - RESTORE_EPSILON_SEC then
+			release(h, false, true, true)
+		end
+	end)
+end
+
+local function freezeRig(h: Humanoid, duration: number): Result
+	local now = os.clock()
+	local existing = _holds[h]
+	local frozenUntil = existing and existing.frozenUntil
+	if frozenUntil then
+		-- Extend; the target is already stopped and silenced.
+		if existing and now + duration > frozenUntil then
+			existing.frozenUntil = now + duration
+			endFreezeAfter(h, duration)
+		end
+		return { ok = true }
+	end
+	-- Boss immunity window: a fresh freeze inside it is refused quietly.
+	-- ok = true (not a failure) so the cast neither refunds nor errors and
+	-- the spell's other effects still land.
+	local immuneUntil = _freezeImmuneUntil[h]
+	if immuneUntil and now < immuneUntil then
+		return { ok = true }
+	end
+	local hold = holdFor(h)
+	hold.frozenUntil = now + duration
+	applyWalkSpeed(h, hold)
+	-- Fresh freeze interrupts the target's pending scheduled casts
+	-- (e.g. remaining shots of a FireballVolley stagger) AND silences
+	-- any new casts the target tries to start while frozen — without
+	-- silence, the boss state machine would just kick off another
+	-- FireballVolley on its next Attack tick. Already-launched
+	-- projectiles are independent and keep flying.
+	SkillInterrupt.cancelCastsBy(h)
+	SkillInterrupt.silence(h)
+	setFlag(h, SkillConstants.FROZEN_ATTRIBUTE, true)
+	endFreezeAfter(h, duration)
+	return { ok = true }
+end
+
+-- Half speed and nothing else: casting stays open.
+local function chillRig(h: Humanoid, duration: number): Result
+	local now = os.clock()
+	local hold = holdFor(h)
+	local chilledUntil = hold.chilledUntil
+	if chilledUntil and chilledUntil >= now + duration then
+		return { ok = true }
+	end
+	hold.chilledUntil = now + duration
+	applyWalkSpeed(h, hold)
+	setFlag(h, SkillConstants.CHILLED_ATTRIBUTE, true)
+	endChillAfter(h, duration)
+	return { ok = true }
+end
+
+-- Per-Humanoid burn bookkeeping, the `Hold` shape minus the parts
 -- a burn has no use for: nothing is saved and restored, so an entry is
 -- only a deadline plus the cleanup connections.
 type BurnState = {
@@ -157,7 +286,7 @@ local _burnState: { [Humanoid]: BurnState } = {}
 local DEFAULT_BURN_SEC = 3.0
 
 -- Raise or drop the flag that drives the flames. Writes on both VMs for
--- the same reason `setFrozenFlag` does — see the note there.
+-- the same reason `setFlag` does — see the note there.
 local function setBurningFlag(h: Humanoid, burning: boolean)
 	local character = h.Parent
 	if not character then return end
@@ -241,71 +370,21 @@ SkillEffects.handlers = {
 		return { ok = true }
 	end,
 
+	-- Stops the target, cancels its pending casts and silences it.
 	freeze = function(spec: EffectSpec, target: any, _source: any): Result
 		local h = resolveHumanoid(target)
 		if not h then return { ok = false, reason = "freeze requires Humanoid target" } end
+		return freezeRig(h, spec.durationSec or SkillConstants.DEFAULT_FREEZE_DURATION_SEC)
+	end,
+
+	-- Slows a duelist (player character or duel bot) and freezes anything
+	-- else, for the same duration. One effect rather than two filtered by
+	-- target, so a spell states it once and cannot apply both.
+	chill = function(spec: EffectSpec, target: any, _source: any): Result
+		local h = resolveHumanoid(target)
+		if not h then return { ok = false, reason = "chill requires Humanoid target" } end
 		local duration: number = spec.durationSec or SkillConstants.DEFAULT_FREEZE_DURATION_SEC
-		local now = os.clock()
-		local state = _freezeState[h]
-		-- Boss immunity window: a fresh freeze inside it is refused quietly.
-		-- ok = true (not a failure) so the cast neither refunds nor errors and
-		-- the spell's other effects still land.
-		if not state then
-			local immuneUntil = _freezeImmuneUntil[h]
-			if immuneUntil and now < immuneUntil then
-				return { ok = true }
-			end
-		end
-		if state then
-			-- Extend the freeze; reschedule cleanup only if the deadline moved
-			local extended = math.max(state.restoreAt, now + duration)
-			if extended > state.restoreAt then
-				state.restoreAt = extended
-				task.delay(extended - now, function()
-					local s = _freezeState[h]
-					if s and os.clock() >= s.restoreAt - RESTORE_EPSILON_SEC then
-						purgeFreeze(h, true)
-					end
-				end)
-			end
-		else
-			-- Fallback only — purgeFreeze prefers the live base attribute.
-			state = { originalSpeed = baseWalkSpeedOf(h) or h.WalkSpeed, restoreAt = now + duration, conns = {} }
-			_freezeState[h] = state
-			h.WalkSpeed = 0
-			-- One-shot death/removal cleanup: the timer paths above never
-			-- purge a humanoid that dies or despawns mid-freeze. HealthChanged
-			-- backs up Died because the Dead state transition is unreliable on
-			-- partial/synthetic rigs; purgeFreeze is idempotent so overlapping
-			-- fires are harmless.
-			table.insert(state.conns, h.Died:Connect(function()
-				purgeFreeze(h, false)
-			end))
-			table.insert(state.conns, h.HealthChanged:Connect(function(health: number)
-				if health <= 0 then purgeFreeze(h, false) end
-			end))
-			table.insert(state.conns, h.Destroying:Connect(function()
-				purgeFreeze(h, false)
-			end))
-			-- Fresh freeze interrupts the target's pending scheduled casts
-			-- (e.g. remaining shots of a FireballVolley stagger) AND silences
-			-- any new casts the target tries to start while frozen — without
-			-- silence, the boss state machine would just kick off another
-			-- FireballVolley on its next Attack tick. Already-launched
-			-- projectiles are independent and keep flying. Both ops are
-			-- skipped on the extend-freeze branch because the target was
-			-- already silenced when the first freeze landed.
-			SkillInterrupt.cancelCastsBy(target)
-			SkillInterrupt.silence(target)
-			setFrozenFlag(h, true)
-			task.delay(duration, function()
-				local s = _freezeState[h]
-				if s and os.clock() >= s.restoreAt - RESTORE_EPSILON_SEC then
-					purgeFreeze(h, true)
-				end
-			end)
-		end
-		return { ok = true }
+		return if isDuelist(h) then chillRig(h, duration) else freezeRig(h, duration)
 	end,
 
 	-- Sets the target alight for `durationSec`, and does nothing else.
@@ -429,7 +508,33 @@ SkillEffects.handlers = {
 -- false after a mid-freeze death or despawn.
 function SkillEffects.isFrozen(target: any): boolean
 	local h = resolveHumanoid(target)
-	return h ~= nil and _freezeState[h] ~= nil
+	local hold = h and _holds[h]
+	return hold ~= nil and hold.frozenUntil ~= nil
+end
+
+-- Same probe for the slow. True under a freeze too, while both run.
+function SkillEffects.isChilled(target: any): boolean
+	local h = resolveHumanoid(target)
+	local hold = h and _holds[h]
+	return hold ~= nil and hold.chilledUntil ~= nil
+end
+
+-- The caster of a red spell thaws: the freeze, the chill and the damage
+-- amplification Stasis carries all end. Returns whether there was ice to
+-- melt. Authoritative runs only; `SpellExecutor.cast` is the caller.
+function SkillEffects.melt(caster: any): boolean
+	local h = resolveHumanoid(caster)
+	if not h then return false end
+	local hold = _holds[h]
+	if not hold then return false end
+	-- Before the flags drop, so a client never sees them clear without the
+	-- reason. Clients compare the value, so it only has to differ each time.
+	local character = h.Parent
+	if character then
+		character:SetAttribute(SkillConstants.MELTED_AT_ATTRIBUTE, workspace:GetServerTimeNow())
+	end
+	SkillBuffs.clearBuff(h, "damageAmp")
+	return release(h, true, true, true)
 end
 
 -- Same read-only probe for the burn registry. Exists for the same reason:
@@ -468,6 +573,7 @@ end
 SkillEffects.preconditions = {
 	damage  = needsTargetHumanoid("damage requires Humanoid target"),
 	freeze  = needsTargetHumanoid("freeze requires Humanoid target"),
+	chill   = needsTargetHumanoid("chill requires Humanoid target"),
 	burn    = needsTargetHumanoid("burn requires Humanoid target"),
 
 	-- knockup also needs somewhere to put the velocity.

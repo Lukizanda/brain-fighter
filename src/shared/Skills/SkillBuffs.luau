@@ -179,6 +179,16 @@ function SkillBuffs.applyBuff(target: any, buffKind: string, magnitude: number, 
 	return true
 end
 
+-- End a buff early. Harmless when it is not running.
+function SkillBuffs.clearBuff(target: any, buffKind: string)
+	local h = resolveHumanoid(target)
+	local entries = h and _buffs[h]
+	if h and entries then
+		entries[buffKind] = nil
+		if next(entries) == nil then _buffs[h] = nil end
+	end
+end
+
 -- Expiry is evaluated lazily on read rather than by a timer: an expired
 -- entry on a living humanoid is harmless (it's filtered here) and bounded
 -- by the number of buff kinds, while death and despawn are covered by

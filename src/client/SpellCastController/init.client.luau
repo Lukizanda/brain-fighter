@@ -142,13 +142,14 @@ end
 
 -- The server refused a cast this client had predicted.
 local refusalConnection = spellCastRemote.OnClientEvent:Connect(function(color: any, tier: any, reason: any)
-	if reason ~= SkillConstants.SIGHT_REFUSAL_REASON then
+	local noSight = reason == SkillConstants.SIGHT_REFUSAL_REASON
+	if not noSight and reason ~= SkillConstants.FROZEN_REFUSAL_REASON then
 		return
 	end
-	log:info(string.format("server refused %s t%s — no line of sight; refunding", tostring(color), tostring(tier)))
+	log:info(string.format("server refused %s t%s — %s; refunding", tostring(color), tostring(tier), tostring(reason)))
 	CastAction.refund(color, tier, session.energyReservoirs)
 	blockedSound:Play()
-	if player.Character then
+	if noSight and player.Character then
 		-- A round trip has passed: an orb live now belongs to a later charge.
 		ChargeOrbVfx.showBlocked(player.Character, true)
 	end

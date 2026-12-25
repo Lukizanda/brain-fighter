@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 11 plan (2026-12-24; decided, and stages 1-7 and I4 built the same day; place saved as version 654; two-client check and stage 8 tuning open): a bot duel mode so one player can try versus mode without waiting for a second human. A new PvPBotDuel mode with one human seat and a scored bot opponent, a server-owned R15 bot that pops, memorizes and casts through the real pipeline, one bot of moderate difficulty from a playtest persona (three tiers were proposed and not chosen), a dedicated arena with its own portal. Holds the team's findings, the architecture, eight stages and the user's decisions.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Bot Duel
@@ -733,6 +733,17 @@ queryable, sight raycasts identical before and after, clone cost 0.94 → 3.83 m
 (-715, 203.3, 28)); `TempReviewPad`, the only portal to the island boss arena,
 and `TempIslandArrival` stay. Saved as place version 688 (TeamCreate save, **not published**;
 publishing is the user's call), with the dressing and the pad removal.
+
+## Chill and melt (2026-12-25)
+
+The user played the duel, found Frost Nip too punishing and chose "Chill and
+melt": a 3 s half-speed slow with casting open, and any red cast melts your own
+ice ([[systems/SkillPipeline]] § Chill and melt). Bot spacing:
+[[systems/BotDuel]]. The user has played it, and the build session saw one slow,
+one red cast and one melt live. **Unverified:** two clients, a live player
+melting a real Stasis, the refund when a freeze lands mid-cast, how readable
+chilled and frozen are at duel distance, and the Wizard fight (the only boss that
+freezes players, 1.5 s; no arena uses it). Next changes: [[design/pvp-spells]].
 
 ## Pick up here
 

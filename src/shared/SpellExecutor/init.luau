@@ -7,7 +7,7 @@
 -- SkillDelivery.deliver(spec.skill, ctx).
 --
 -- All spell effect logic now lives in SkillEffects (damage, heal,
--- freeze, knockup, shield, buff). All delivery logic lives in
+-- freeze, chill, knockup, shield, buff). All delivery logic lives in
 -- SkillDelivery (instant, projectile, aoe, world_spawn). This
 -- module is a thin adapter: origin resolution + ctx construction.
 --
@@ -23,7 +23,9 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local SkillConstants   = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SkillDelivery    = require(ReplicatedStorage.Shared.Skills.SkillDelivery)
+local SkillEffects     = require(ReplicatedStorage.Shared.Skills.SkillEffects)
 local SkillTypes       = require(ReplicatedStorage.Shared.Skills.SkillTypes)
 local SkillVisuals     = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
 local SpellRegistry    = require(ReplicatedStorage.Shared.SpellRegistry)
@@ -87,6 +89,15 @@ local function resolveCasterRoot(source: Instance?): BasePart?
 	return if hrp and hrp:IsA("BasePart") then hrp :: BasePart else nil
 end
 
+-- Is the caster too frozen to cast this? A frozen caster may cast only the
+-- colour that melts it. Reads the replicated flag, not the server's
+-- registry, so the casting client and the server ask the same question.
+function SpellExecutor.isHeldByFreeze(spec: SpellRegistry.Spec, caster: Humanoid | Model): boolean
+	if spec.color == SkillConstants.MELT_COLOR then return false end
+	local source = resolveSource(caster)
+	return source ~= nil and source:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) == true
+end
+
 -- "Would this cast be refused?", without casting it.
 --
 -- Lets CastAction decide before it drains rather than after. Pure — no
@@ -97,6 +108,9 @@ function SpellExecutor.canCast(
 	caster: Humanoid | Model,
 	target: Humanoid | Model | Vector3 | nil
 ): CastResult
+	if SpellExecutor.isHeldByFreeze(spec, caster) then
+		return { ok = false, reason = SkillConstants.FROZEN_REFUSAL_REASON }
+	end
 	return SkillDelivery.canDeliver(spec.skill, target, resolveSource(caster))
 end
 
@@ -124,6 +138,14 @@ function SpellExecutor.cast(
 		predictedBy = run.predictedBy,
 		tier = spec.tier,
 	}
+
+	-- Casting red thaws the caster. Before the delivery, which would
+	-- otherwise find them silenced and launch nothing. On release, not while
+	-- charging: a charge is unpaid and the server only relays it for show,
+	-- so melting on one would be free.
+	if run.mode == "authoritative" and spec.color == SkillConstants.MELT_COLOR then
+		SkillEffects.melt(source)
+	end
 
 	-- The cast cue, raised once by the authoritative run for every client.
 	-- `predictedBy` names the one client that already drew it — its

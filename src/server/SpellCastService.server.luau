@@ -89,10 +89,10 @@ spellCastRemote.OnServerEvent:Connect(function(player: Player, color: any, tier:
 	local ok, reason, quiet = CastPipeline.cast(player.UserId, player.Character, color, tier, target, player)
 	if not ok and not quiet then
 		reject(player, reason or "refused")
-		-- The one refusal an honest client can meet (it saw the target, the
-		-- server a moment later did not). It has drained its reservoir, so
-		-- it is told: it refunds and shows why.
-		if reason == SkillConstants.SIGHT_REFUSAL_REASON then
+		-- The refusals an honest client can meet: it saw the target, or was
+		-- not yet frozen, and the server a moment later disagreed. It has
+		-- drained its reservoir, so it is told: it refunds and shows why.
+		if reason == SkillConstants.SIGHT_REFUSAL_REASON or reason == SkillConstants.FROZEN_REFUSAL_REASON then
 			spellCastRemote:FireClient(player, color, tier, reason)
 		end
 	end

@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phased build plan for Brain Fighter's core gameplay systems — construction order, parallel vs sequential dependencies, parallel-session strategy
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Build Plan
@@ -61,6 +61,7 @@ The soft-launch order below still stands.
 1c. **Bot duel (Phase 11), built; tuning open.** Added 2026-12-24: the user chose to build a practice duel against a bot ahead of the unlisted publish. Stages 1–7 and arena cloning (I0–I4) were built the same day. The place is saved (version 654, not published). Open: the two-client check, the user's playtest of the tuned bot, and the boss-fight simulator re-run with the new sight rule before it ships. See [[design/bot-duel]] § Pick up here.
 1d. **No waiting (Phase 12).** Added 2026-12-24: the user set the criterion "people should be able to start playing the game without waiting". Stages 1 (human duels fightable) and 2 (dead time) are built; no two-client play yet. See [[design/no-wait]].
 1e. **Boss scaling, join vote and rewards (Phase 13).** Added 2026-12-24. Stages 1 (damage base) and 2 (growth on join) are built; the vote is next. See [[design/boss-scaling]].
+1f. **Duel spells (Phase 14).** Added 2026-12-25: the user decided how spells differ in duels. Nothing is built; stage 1 follows the commit of the chill-and-melt work. See [[design/pvp-spells]].
 2. **Unlisted publish, early.** This is the only way to check analytics delivery to the dashboard. It also gives the friends playtest a build, and that playtest feeds the tuning pass.
 3. **Tutorial (5.3), on a minimal `PlayerData`.** The user chose to pull the ProfileStore-backed `PlayerData` module forward from 5.5, with a schema holding only the tutorial-seen flag. 5.5 then extends that module instead of starting from nothing. The tutorial needs a design pass first: [[systems/Tutorial]] still assumes a raw DataStore flag.
 4. **Audio (5.2): decision deferred.** The stand-in SFX stay for the unlisted friends test. Buying a pack versus using free sources is decided before the public listing, because the milestone requires no placeholder audio.
@@ -473,8 +474,23 @@ Boss health and time grow as players join, a vote admits late joiners once the b
 | 6 | Five badges (the user creates them; not created yet) | After 5 |
 | 7 | Two-player simulator, group recorder | Later |
 
+## Phase 14 — Duel spells (decided 2026-12-25; not built)
+
+One spell set, with higher damage and a few variants when the enemy is a duelist. The boss fight does not change. Rule, numbers, decisions and tests: [[design/pvp-spells]]. All numbers are from arithmetic.
+
+| Stage | Work | Status |
+|---|---|---|
+| 0 | Chill and melt (Frost Nip slows duelists, red melts ice) | Built, uncommitted 2026-12-25 |
+| 1 | Duel switch, duel damage, one defeat wins, bot handicap 1.5 | Not started |
+| 2 | Shield's block cost, Sanctuary's half heal, short Stasis with protection | After 1 |
+| 3 | Frost Nip as a dodgeable shot | After 2 |
+| 4 | Shield's shockwave | After 3 |
+| 5 | Bot raises Shield, loss tips, portal panel text | After 4 |
+| 6 | Tuning, then the two-client duel | After 5 |
+
 ## Plan changelog
 
+- **2026-12-25** (duel spells): **Phase 14 added** — the user asked whether PvP needs different spells. Decided: one spell set with duel variants, one defeat wins in about 60–90 s, Inferno held to 50 so the first to reach it does not win, and a knock-back shockwave on Shield (the user's idea). Duel-only spells are parked ([[design/pvp-spells]]).
 - **2026-12-24** (end of day): **No-wait stages 1–2 and boss-scaling stages 1–2 built; bot duel tuned once and its arena shell dressed.** Kill limit 1 and a word blocklist followed; final gate 197/197. See § Pick up here.
 - **2026-12-24** (level art): **Phase 8 stage 10f added** — the boss island is re-themed as a school sports hall. The user liked the bot duel arena's look and asked for the boss arena to follow it, as a complete overhaul of the level objects by an art team. The layout and every greybox part stay; the rock art is replaced. Rules and translation table: [`gym/README.md`](../../src/server/Dev/LevelArt/gym/README.md); record: [[design/boss-arena]] § School-gym re-theme.
 

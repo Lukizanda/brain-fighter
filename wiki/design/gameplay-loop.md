@@ -1,7 +1,7 @@
 ---
 type: design
 description: Canonical core loop — tap letter blocks, spell words in a 12-slot buffer, cast color-typed spells that drain per-color energy reservoirs to defeat the level monster
-updated: 2026-11-17
+updated: 2026-12-25
 ---
 
 # Gameplay Loop
@@ -153,9 +153,11 @@ Bar cap per color: **60** (3×T3). Energy above the cap is discarded. (Rebalance
 | Green | T1 | Mend | ~15% self-heal | instant | `auto` |
 | Green | T2 | Stone Wall | 6 s solid barrier, blocks everything | world_spawn | `placement` |
 | Green | T3 | Sanctuary | Full heal + 40 absorb | instant | self |
-| Blue | T1 | Frost Nip | 3 s freeze + 5% damage on target | instant | `auto` |
+| Blue | T1 | Frost Nip | 3 s slow on a duelist, freeze on a boss or NPC + 5% damage | instant | `auto` |
 | Blue | T2 | Shield | 40 damage absorbed on self, no expiry | instant | self |
 | Blue | T3 | Stasis | 5 s freeze + 1.5× damage amp | instant | `auto` |
+
+Since 2026-12-25: while frozen only red spells can be cast, and casting red melts your own ice ([[systems/SkillPipeline]] § Chill and melt).
 
 Numbers are starting points for first-prototype tuning, not final balance. **Retuned 2026-11-17** from 5 / 20 / 50% and a 2× amp after the automated playtest ([[design/ai-playtest]]): the old curve let a strong speller kill the boss in under 50 s and paid a tap 2.5 times less per mana than a 3 s hold. Same pass: **a valid word gives its largest colour at least 5 energy** (`EnergyEconomy.MIN_WORD_ENERGY`, applied in `splitByColor`; ties go red, green, blue), so every valid word buys a cast. `computeWordEnergy` and the worked examples below are the raw formula and are unchanged.
 

@@ -1,7 +1,7 @@
 ---
 type: system
 description: Thin origin-resolver that delegates spell casting to SkillDelivery (delivery) and SkillEffects (effects). All damage/heal/freeze/shield/buff logic lives in src/shared/Skills/. Damage against server-owned targets (boss, NPCs) must run server-side — SpellCastService relays client casts via RemoteEvent, including target-less self-buffs and placements.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # SpellExecutor
@@ -46,6 +46,7 @@ On an `authoritative` run (the server, via [[systems/SpellCastService]]) `cast` 
 | `damage` | `Humanoid` (or `Model` containing one) | Required. `nil` → `ok=false`. |
 | `heal` | `Humanoid` / `Model` / `nil` | `nil` falls back to the caster's Humanoid (self-heal). |
 | `freeze` | `Humanoid` (or `Model` containing one) | Required. `nil` → `ok=false`. |
+| `chill` | `Humanoid` (or `Model` containing one) | Required. `nil` → `ok=false`. |
 | `burn` | `Humanoid` (or `Model` containing one) | Required. `nil` → `ok=false`. |
 | `knockup` | `Humanoid` (or `Model` containing one) | Required. Launches the target's HumanoidRootPart upward. |
 | `shield` | `Humanoid` / `Model` / `nil` | `nil` falls back to the caster (self-shield), same as `heal`. |
@@ -63,6 +64,7 @@ See `SkillEffects.luau` for the implementation. `SpellExecutor` no longer contai
 | `heal` | Sends `fraction × target.MaxHealth` to the same sink's `heal`; same no-sink refusal. | `fractionOfMaxHP` |
 | `burn` | Render flag only: sets `SkillConstants.BURNING_ATTRIBUTE` on the target's character for `durationSec` (default 3.0), then clears it. No damage, no debuff — Inferno's damage is its own `damage` entry. Re-burn extends the deadline. | `durationSec` |
 | `freeze` | Save `target.WalkSpeed`, set to 0, raise the frozen attribute flag; restore via `task.delay(durationSec, …)` (to the rig's published `BASE_WALK_SPEED_ATTRIBUTE` if it has one, else the saved speed; Died/HealthChanged/Destroying purge the entry too). Re-freeze extends the existing freeze. On the fresh-freeze branch: also calls `SkillInterrupt.cancelCastsBy(target)` to abort pending scheduled volley shots, and `SkillInterrupt.silence(target)` so any new casts started while frozen are born cancelled. | `durationSec` |
+| `chill` | A duelist (player character or duel-bot rig): `WalkSpeed` × 0.5, `_chilled` flag, casting open. Anything else: the `freeze` behaviour. | `durationSec` |
 | `knockup` | **Real handler.** Sets the target HRP's `AssemblyLinearVelocity.Y = force` (default 50) — launches the target straight up. No registry spell uses it yet, but it's callable end-to-end. | `force` |
 | `shield` | Adds `amount` to the target's `_shield` absorb pool via `SkillBuffs.grantShield`. Additive, no expiry — drained by [[systems/Health]]'s `DamageModifierRegistry` inside `applyDamage`. | `amount` |
 | `buff` | Applies a timed stat modifier via `SkillBuffs.applyBuff`. Currently only `buffKind = "damageAmp"`, read by the `damage` handler. Re-applying the same kind refreshes rather than stacks. | `buffKind`, `magnitude`, `durationSec` |
@@ -72,11 +74,11 @@ Effects never raise — bad inputs come back as `{ok=false, reason=…}` so the 
 
 ## Freeze semantics — re-freeze extends
 
-When a Humanoid is re-frozen while already frozen, the existing entry's expiry is bumped to `max(currentExpiry, now + newDuration)` and the originally-saved `WalkSpeed` is preserved. We deliberately do **not** overwrite `originalSpeed` — if we did, the second freeze would save the already-zero `WalkSpeed` and never restore the true pre-freeze value.
+When a Humanoid is re-frozen while already frozen, the rig's record (`Hold`, shared with the slow) has `frozenUntil` pushed out, never pulled in, and the originally-saved `WalkSpeed` is preserved. We deliberately do **not** overwrite `originalSpeed` — if we did, the second freeze would save the already-zero `WalkSpeed` and never restore the true pre-freeze value.
 
 The chosen "extend, don't replace" semantics is slightly richer than the build-plan's allowed "last-write-wins" shortcut. Cost is ~6 lines; benefit is that a Frost Nip → Stasis chain on the same target behaves intuitively (longer expiry wins) rather than potentially shortening the freeze.
 
-Internally each extension schedules its own `task.delay` for the new deadline; every timer re-checks `_freezeState[target].restoreAt` when it fires and only purges once the deadline has passed, so a superseded earlier timer is harmless. If the Humanoid dies or is destroyed meanwhile, the Died/HealthChanged/Destroying connections purge the entry without writing `WalkSpeed`.
+Internally each extension schedules its own `task.delay` for the new deadline; every timer re-checks the record's deadline when it fires and only releases once the deadline has passed, so a superseded earlier timer is harmless. If the Humanoid dies or is destroyed meanwhile, the Died/HealthChanged/Destroying connections purge the entry without writing `WalkSpeed`.
 
 Boss rigs (tag `Boss`) are immune to a fresh freeze for `BOSS_FREEZE_IMMUNITY_SEC` (4 s) after one ends. The refused freeze is a silent `ok=true`, so the spell's other effects still land. Players are unaffected.
 
@@ -89,6 +91,13 @@ Freeze isn't just a movement debuff — fresh freezes interrupt the target's pen
 - The freeze-restore `task.delay` closure unwinds the silence via `SkillInterrupt.unsilence(target)`.
 
 In-flight projectiles already on `RunService.Heartbeat` are independent of the token — they keep flying. Only *scheduling* future work is blocked. Practical effect: a Stasis cast mid-FireballVolley stops the remaining staggered shots from launching, and any new FireballVolley the boss state machine starts during the freeze fires zero shots.
+
+## Frozen casting and melt (2026-12-25)
+
+`SpellExecutor.isHeldByFreeze(spec, caster)` refuses every colour but red while
+`_frozen` is set; `canCast` asks it, and it reads the replicated flag so client
+and server answer alike. An authoritative red cast calls `SkillEffects.melt`
+before delivering ([[systems/SkillPipeline]] § Chill and melt).
 
 ## Stub status — cleared (Phase 5.2, 2026-08-03)
 

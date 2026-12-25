@@ -970,6 +970,49 @@ VfxConfig.EFFECTS = {
 		anchor           = "targetHumanoidRootPart",
 	},
 
+	-- Ice melting off a rig that cast red: chips thrown clear and a puff of
+	-- steam. The shells dripping off the limbs are FreezeVfx's; this plays
+	-- with them, from FreezeVfxController. SOUND WANTED: a short crack and
+	-- hiss. Nothing wired fits (every ice or glass sound already means
+	-- something else), so it is silent under the red cast's own sound.
+	status_melt = {
+		emitters = {
+			{
+				template    = "ImpactBurst",
+				color       = C.blue,
+				emitCount   = 20,
+				lifetime    = NumberRange.new(0.30, 0.55),
+				size        = NumberSequence.new({
+					NumberSequenceKeypoint.new(0.0, 0.40),
+					NumberSequenceKeypoint.new(1.0, 0.0),
+				}),
+				speed       = NumberRange.new(8, 16),
+				spreadAngle = Vector2.new(180, 180),
+				rotation    = NumberRange.new(-180, 180),
+			},
+			{
+				template      = "FireSmoke",
+				colorSequence = ColorSequence.new(Color3.fromRGB(235, 245, 255)),
+				emitCount     = 12,
+				lifetime      = NumberRange.new(0.6, 1.1),
+				size          = NumberSequence.new({
+					NumberSequenceKeypoint.new(0.0, 1.5),
+					NumberSequenceKeypoint.new(1.0, 4.5),
+				}),
+				speed         = NumberRange.new(3, 7),
+				spreadAngle   = Vector2.new(35, 35),
+				transparency  = NumberSequence.new({
+					NumberSequenceKeypoint.new(0.0, 0.35),
+					NumberSequenceKeypoint.new(0.5, 0.60),
+					NumberSequenceKeypoint.new(1.0, 1.00),
+				}),
+			},
+		},
+		totalDurationSec = 1.2,
+		upward           = true,
+		anchor           = "targetHumanoidRootPart",
+	},
+
 	-- Ward shimmer when a Shield / Sanctuary lands on a target.
 	impact_shield = {
 		emitters = {
@@ -1583,6 +1626,10 @@ VfxConfig.EFFECTS = {
 -- has its own entry: the borrowed look, kept, with the event's own sound.
 -- Added after the literal because each one copies an entry out of it.
 local EFFECTS = VfxConfig.EFFECTS :: { [string]: EffectSpec }
+
+-- Frost Nip keeps the burst and sound it has always landed with; what tells
+-- a chill from a freeze is the status visual that follows.
+EFFECTS.impact_chill = EFFECTS.impact_freeze
 
 -- `totalDurationSec` is only passed where the new sound outlasts the
 -- anchor a point effect gets by default (SkillVisuals keeps it 4 s).

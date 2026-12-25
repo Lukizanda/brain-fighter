@@ -1,7 +1,7 @@
 --!strict
 
 ----------------------------------------------------------------------
--- FreezeVfx — persistent status visual for the freeze effect.
+-- FreezeVfx — persistent status visual for the freeze and chill effects.
 ----------------------------------------------------------------------
 -- Lives in the "status visual" lane, separate from the burst-VFX path
 -- through VfxConfig + VfxController.spawnEffect. See
@@ -13,6 +13,10 @@
 -- (VfxConfig.COLORS) but use a different runtime because the
 -- ParticleEmitter pipeline doesn't carry "weld parts to limbs for N
 -- seconds" semantics.
+--
+-- Two looks, told apart at a glance: "frozen" encases every limb in jagged
+-- ice blocks; "chilled" is a thin frost on the legs and a cold tint over the
+-- body, which stays readable as a player who can still act.
 --
 -- CLIENT ONLY, and driven by the `_frozen` attribute rather than called
 -- from the freeze handler. `client/Vfx/FreezeVfxController` is the sole
@@ -26,6 +30,7 @@
 -- unlike a ParticleEmitter burst this was never invisible; it was double.
 ----------------------------------------------------------------------
 
+local Debris            = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService        = game:GetService("RunService")
 local TweenService      = game:GetService("TweenService")
@@ -51,7 +56,29 @@ local EXPAND_TIME    = 0.4
 local COLLAPSE_TIME  = 0.2
 local ROT_RANGE_XZ   = math.rad(35)
 
-local _active: { [Humanoid]: { Part } } = {}
+-- Chill: a close-fitting coat on the legs. Only a duelist is ever chilled
+-- and every duelist is R15, so the limbs can be named.
+local CHILL_LIMBS: { [string]: true } = {
+	LeftUpperLeg = true, LeftLowerLeg = true, LeftFoot = true,
+	RightUpperLeg = true, RightLowerLeg = true, RightFoot = true,
+}
+local CHILL_OVERSIZE = 1.2
+local CHILL_TRANSPARENCY = 0.3
+local CHILL_TINT_TRANSPARENCY = 0.7
+
+-- Melt: each piece cracks loose, slides down and thins to a drip as it
+-- fades. Started a little apart so the ice comes off in pieces.
+local MELT_TIME = 0.7
+local MELT_STAGGER_SEC = 0.2
+local MELT_DROP_STUDS = 2.5
+-- Share of its size a piece ends at: thin across, stretched down.
+local MELT_END_SCALE = Vector3.new(0.15, 0.6, 0.15)
+
+export type Look = "frozen" | "chilled"
+
+type Active = { look: Look, parts: { Part }, tint: Highlight? }
+
+local _active: { [Humanoid]: Active } = {}
 
 local function makeExpandTween(p: Part, targetSize: Vector3): Tween
 	return TweenService:Create(
@@ -69,28 +96,33 @@ local function makeCollapseTween(p: Part): Tween
 	)
 end
 
-local FreezeVfx = {}
+-- A shell of ice around `limb`, growing in. `turn` skews it off the limb's
+-- own axes.
+local function spawnIce(limb: BasePart, oversize: number, transparency: number, turn: CFrame): Part
+	local icePart = Instance.new("Part")
+	icePart.Name        = "IceShard"
+	icePart.Material    = Enum.Material.Ice
+	icePart.Color       = ICE_COLOR
+	icePart.Transparency = transparency
+	icePart.CanCollide  = false
+	icePart.Anchored    = false
+	icePart.CastShadow  = false
+	icePart.Size        = Vector3.new(0.1, 0.1, 0.1)
+	icePart.CFrame      = limb.CFrame * turn
+	icePart.Parent      = workspace
 
-function FreezeVfx.start(humanoid: Humanoid, _durationSec: number)
-	-- Server shards would replicate down and land on top of the caster's
-	-- own local set. Refuse rather than degrade, matching `spawnEffect`:
-	-- the flag is the contract, and only clients render it.
-	if RunService:IsServer() then
-		log:warnThrottled("server_call", 5, string.format(
-			"refused on the server — freeze shards are client-drawn from the " ..
-			"`_frozen` attribute. Set the flag via SkillEffects instead.\n%s",
-			debug.traceback()
-		))
-		return
-	end
-	if _active[humanoid] then return end
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0  = icePart
+	weld.Part1  = limb
+	weld.Parent = icePart
 
-	local character = humanoid.Parent
-	if not character then return end
+	makeExpandTween(icePart, limb.Size * oversize):Play()
+	return icePart
+end
 
+local function encase(character: Instance): { Part }
 	local parts: { Part } = {}
-
-	for _, desc in (character :: Instance):GetDescendants() do
+	for _, desc in character:GetDescendants() do
 		if not desc:IsA("BasePart") then continue end
 		local limb = desc :: BasePart
 		if limb.Name == "HumanoidRootPart" then continue end
@@ -103,43 +135,95 @@ function FreezeVfx.start(humanoid: Humanoid, _durationSec: number)
 		local rx = (math.random() * 2 - 1) * ROT_RANGE_XZ
 		local ry = math.random() * math.pi * 2
 		local rz = (math.random() * 2 - 1) * ROT_RANGE_XZ
-
-		local icePart = Instance.new("Part")
-		icePart.Name        = "IceShard"
-		icePart.Material    = Enum.Material.Ice
-		icePart.Color       = ICE_COLOR
-		icePart.Transparency = TRANSPARENCY
-		icePart.CanCollide  = false
-		icePart.Anchored    = false
-		icePart.CastShadow  = false
-		icePart.Size        = Vector3.new(0.1, 0.1, 0.1)
-		icePart.CFrame      = limb.CFrame * CFrame.Angles(rx, ry, rz)
-		icePart.Parent      = workspace
-
-		local weld = Instance.new("WeldConstraint")
-		weld.Part0  = icePart
-		weld.Part1  = limb
-		weld.Parent = icePart
-
-		makeExpandTween(icePart, limb.Size * OVERSIZE):Play()
-
-		table.insert(parts, icePart)
+		table.insert(parts, spawnIce(limb, OVERSIZE, TRANSPARENCY, CFrame.Angles(rx, ry, rz)))
 	end
-
-	_active[humanoid] = parts
+	return parts
 end
 
-function FreezeVfx.stop(humanoid: Humanoid)
-	local parts = _active[humanoid]
-	if not parts then return end
+local function frostLegs(character: Instance): { Part }
+	local parts: { Part } = {}
+	for _, limb in character:GetChildren() do
+		if CHILL_LIMBS[limb.Name] and limb:IsA("BasePart") then
+			table.insert(parts, spawnIce(limb, CHILL_OVERSIZE, CHILL_TRANSPARENCY, CFrame.identity))
+		end
+	end
+	return parts
+end
+
+local function coldTint(character: Instance): Highlight
+	local tint = Instance.new("Highlight")
+	tint.Name                = "ChillTint"
+	tint.FillColor           = ICE_COLOR
+	tint.FillTransparency    = CHILL_TINT_TRANSPARENCY
+	tint.OutlineTransparency = 1
+	-- Not through walls: cover hides a chilled player.
+	tint.DepthMode           = Enum.HighlightDepthMode.Occluded
+	tint.Adornee             = character
+	tint.Parent              = character
+	return tint
+end
+
+local function collapse(p: Part)
+	makeCollapseTween(p):Play()
+	Debris:AddItem(p, COLLAPSE_TIME)
+end
+
+local function drip(p: Part)
+	local weld = p:FindFirstChildOfClass("WeldConstraint")
+	if weld then weld:Destroy() end
+	p.Anchored = true
+	local delaySec = math.random() * MELT_STAGGER_SEC
+	TweenService:Create(
+		p,
+		TweenInfo.new(MELT_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, delaySec),
+		{
+			CFrame = p.CFrame.Rotation + p.Position - Vector3.yAxis * MELT_DROP_STUDS,
+			Size = p.Size * MELT_END_SCALE,
+			Transparency = 1,
+		}
+	):Play()
+	Debris:AddItem(p, delaySec + MELT_TIME)
+end
+
+local FreezeVfx = {}
+
+-- Put `look` on the rig, replacing the other one if it is up.
+function FreezeVfx.start(humanoid: Humanoid, look: Look)
+	-- Server shards would replicate down and land on top of the caster's
+	-- own local set. Refuse rather than degrade, matching `spawnEffect`:
+	-- the flag is the contract, and only clients render it.
+	if RunService:IsServer() then
+		log:warnThrottled("server_call", 5, string.format(
+			"refused on the server — freeze shards are client-drawn from the " ..
+			"`_frozen` attribute. Set the flag via SkillEffects instead.\n%s",
+			debug.traceback()
+		))
+		return
+	end
+	local current = _active[humanoid]
+	if current and current.look == look then return end
+	FreezeVfx.stop(humanoid)
+
+	local character = humanoid.Parent
+	if not character then return end
+
+	_active[humanoid] = if look == "frozen"
+		then { look = look, parts = encase(character), tint = nil }
+		else { look = look, parts = frostLegs(character), tint = coldTint(character) }
+end
+
+-- Take the ice off: a quick collapse, or the melt when `melting`.
+function FreezeVfx.stop(humanoid: Humanoid, melting: boolean?)
+	local active = _active[humanoid]
+	if not active then return end
 	_active[humanoid] = nil
 
-	for _, p in parts do
+	if active.tint then
+		active.tint:Destroy()
+	end
+	for _, p in active.parts do
 		if not p.Parent then continue end
-		makeCollapseTween(p):Play()
-		task.delay(COLLAPSE_TIME, function()
-			if p.Parent then p:Destroy() end
-		end)
+		if melting then drip(p) else collapse(p) end
 	end
 end
 
