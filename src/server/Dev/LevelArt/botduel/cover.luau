@@ -5,24 +5,35 @@
 -- greybox while the layout was tuned. The user saw them as placeholder grey
 -- boxes, so this pass dresses them without fixing the layout:
 --   * every part in Cover gets a padded vinyl screen built to its own CFrame
---     and size, and is hidden. It stays the collision and raycast truth.
+--     and size, and is hidden. It stays the collision and raycast truth, so it
+--     is marked `BlocksSight`: spells would otherwise see through it. The
+--     screen's parts are its own children, named Deco_<n>, because the cover
+--     breaks and BreakableWallVisuals draws those with the piece.
 --   * every part in Pads gets a painted floor mark and is hidden. It keeps
 --     its tags and attributes.
--- The art lives in Dressing.CoverArt and Dressing.PadArt inside the template,
--- so every cloned arena gets it. Nothing here is read by the game. After the
--- cover or the pads are moved or resized, re-run this file.
+-- The pad art lives in Dressing.PadArt. All of it is inside the template, so
+-- every cloned arena gets it. After the cover or the pads are moved or resized,
+-- re-run this file; it replaces what it built and leaves every other attribute
+-- and tag of the boxes alone.
 --
--- Cover is permanent here, so it wears the theme's permanent look: slate-blue
--- vinyl on dark steel (gym/README.md).
+-- The look is slate-blue vinyl on dark steel, from when this cover was
+-- permanent. The theme's look for things that break is pale padding
+-- (gym/README.md); not changed here.
 --
 -- Run: return require(game.ServerStorage.LevelArtRun:Clone())("botduel/cover.luau")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
+
+-- Clones: Edit mode caches a required module, and these may have changed.
+local BreakableWallConstants = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants:Clone())
+local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants:Clone())
 
 local ART = require(ServerStorage.LevelArtPrelude:Clone())
 
 local V3 = Vector3.new
 
-local COVER_ART = "CoverArt"
+-- Where the screens were built before they moved onto their boxes.
+local OLD_COVER_ART = "CoverArt"
 local PAD_ART = "PadArt"
 
 -- A screen, in studs. "Proud" is how far a piece stands off the one behind
@@ -78,12 +89,15 @@ local function fresh(name: string): Folder
 	return folder
 end
 
--- One screen over one cover box. Built in a frame whose Z runs along the
--- box's long side, origin at the centre of its base.
-local function buildScreen(parent: Instance, box: BasePart)
-	local model = Instance.new("Model")
-	model.Name = box.Name
-	model.Parent = parent
+-- One screen over one cover box, as the box's children. Built in a frame
+-- whose Z runs along the box's long side, origin at the centre of its base.
+local function buildScreen(box: BasePart): number
+	for _, child in box:GetChildren() do
+		if string.find(child.Name, BreakableWallConstants.Art.DECO_PATTERN) then
+			child:Destroy()
+		end
+	end
+	local built = 0
 
 	local size = box.Size
 	local alongX = size.X > size.Z
@@ -94,16 +108,16 @@ local function buildScreen(parent: Instance, box: BasePart)
 		* CFrame.new(0, -tall / 2, 0)
 		* (if alongX then CFrame.Angles(0, math.pi / 2, 0) else CFrame.identity)
 
-	local function put(role: string, partSize: Vector3, at: Vector3, name: string)
-		ART.prim(model, { role = role, size = partSize, cf = origin * CFrame.new(at), name = name })
+	local function put(role: string, partSize: Vector3, at: Vector3)
+		built += 1
+		ART.prim(box, { role = role, size = partSize, cf = origin * CFrame.new(at), name = "Deco_" .. built })
 	end
 
-	put("GymSteel", V3(thick + SKID_PROUD * 2, SKID_H, long + SKID_PROUD * 2), V3(0, SKID_H / 2, 0), "Skid")
+	put("GymSteel", V3(thick + SKID_PROUD * 2, SKID_H, long + SKID_PROUD * 2), V3(0, SKID_H / 2, 0))
 	put(
 		"GymSteelLight",
 		V3(thick + CAP_PROUD * 2, CAP_H, long + CAP_PROUD * 2),
-		V3(0, tall - CAP_H / 2 + CAP_PROUD, 0),
-		"Cap"
+		V3(0, tall - CAP_H / 2 + CAP_PROUD, 0)
 	)
 
 	local bodyBottom = SKID_H
@@ -111,20 +125,18 @@ local function buildScreen(parent: Instance, box: BasePart)
 	local bodyH = bodyTop - bodyBottom
 	local bodyLong = long - POST_W * 2
 	local bodyThick = thick - BODY_INSET * 2
-	put("GymVinyl", V3(bodyThick, bodyH, bodyLong), V3(0, bodyBottom + bodyH / 2, 0), "Body")
+	put("GymVinyl", V3(bodyThick, bodyH, bodyLong), V3(0, bodyBottom + bodyH / 2, 0))
 
 	for _, side in { -1, 1 } do
 		put(
 			"GymSteel",
 			V3(thick + POST_PROUD * 2, tall - CAP_PROUD, POST_W),
-			V3(0, (tall - CAP_PROUD) / 2, side * (long - POST_W) / 2),
-			"Post"
+			V3(0, (tall - CAP_PROUD) / 2, side * (long - POST_W) / 2)
 		)
 		put(
 			"GymSteel",
 			V3(thick + FOOT_REACH * 2, FOOT_H, FOOT_W),
-			V3(0, FOOT_H / 2, side * (long / 2 - FOOT_INSET)),
-			"Foot"
+			V3(0, FOOT_H / 2, side * (long / 2 - FOOT_INSET))
 		)
 	end
 
@@ -136,15 +148,15 @@ local function buildScreen(parent: Instance, box: BasePart)
 		local z = -bodyLong / 2 + PANEL_GAP + panelW / 2 + (index - 1) * (panelW + PANEL_GAP)
 		for _, face in { -1, 1 } do
 			local x = face * (bodyThick / 2 + PANEL_PROUD / 2)
-			put("GymVinylLight", V3(PANEL_PROUD, panelH, panelW), V3(x, panelY, z), "Panel")
+			put("GymVinylLight", V3(PANEL_PROUD, panelH, panelW), V3(x, panelY, z))
 			put(
 				"GymLine",
 				V3(STRIPE_PROUD, STRIPE_H, panelW),
-				V3(x + face * (PANEL_PROUD + STRIPE_PROUD) / 2, panelY + panelH / 2 - STRIPE_DROP, z),
-				"Stripe"
+				V3(x + face * (PANEL_PROUD + STRIPE_PROUD) / 2, panelY + panelH / 2 - STRIPE_DROP, z)
 			)
 		end
 	end
+	return built
 end
 
 -- A painted mark over one pad: a white border, a filled square and a smaller
@@ -187,11 +199,15 @@ end
 
 local screens, marks, artParts = 0, 0, 0
 ART.run("Bot duel cover and pads", function()
-	local coverArt = fresh(COVER_ART)
+	local oldArt = dressing:FindFirstChild(OLD_COVER_ART)
+	if oldArt then
+		oldArt:Destroy()
+	end
 	for _, box in template.Cover:GetChildren() do
 		if box:IsA("BasePart") then
-			buildScreen(coverArt, box)
+			artParts += buildScreen(box)
 			box.Transparency = 1
+			box:SetAttribute(SkillConstants.BLOCKS_SIGHT_ATTRIBUTE, true)
 			screens += 1
 		end
 	end
@@ -203,20 +219,18 @@ ART.run("Bot duel cover and pads", function()
 			marks += 1
 		end
 	end
-	for _, folder in { coverArt, padArt } do
-		for _, part in folder:GetDescendants() do
-			if part:IsA("BasePart") then
-				artParts += 1
-			end
+	for _, part in padArt:GetDescendants() do
+		if part:IsA("BasePart") then
+			artParts += 1
 		end
 	end
 end)
 
 -- The same checks the island's audit makes, on what this file built.
 local problems = 0
-for _, name in { COVER_ART, PAD_ART } do
-	for _, part in dressing[name]:GetDescendants() do
-		if part:IsA("BasePart") then
+for _, root in { template.Cover, dressing[PAD_ART] } do
+	for _, part in root:GetDescendants() do
+		if part:IsA("BasePart") and part.Parent ~= template.Cover then
 			if part.CanCollide or part.CanQuery or part.CanTouch or not part.Anchored then
 				problems += 1
 			end

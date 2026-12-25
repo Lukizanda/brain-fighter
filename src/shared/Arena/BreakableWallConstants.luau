@@ -28,6 +28,12 @@ BreakableWallConstants.Authored = {
 	-- the walls of the same id in the same arena, and read by the word-kit
 	-- watcher (a kit's `KitGate` refers to it). Absent or "" = no gate.
 	GateId    = "GateId",
+	-- boolean; true = player and bot shots wear the wall down too
+	-- (SPELL_WALL_DAMAGE). Absent or false = boss attacks only.
+	SpellDamage = "SpellDamage",
+	-- number, studs; a re-seal also waits while a character is this close to
+	-- the wall. Absent or 0 = only while one is inside it.
+	RegenClearance = "RegenClearance",
 	-- The arena id attribute is `Arena.ID_ATTRIBUTE` ("ArenaId"), read with
 	-- `Arena.idOf` so absence means the Default arena, as everywhere else.
 }
@@ -56,6 +62,19 @@ BreakableWallConstants.FIREBALL_WALL_DAMAGE = 1
 -- down, and a slam that lands beside cover is a real event rather than a
 -- scratch. Applies to every wall whose nearest point is inside the radius.
 BreakableWallConstants.SLAM_WALL_DAMAGE = 10
+
+-- What a player's or the duel bot's shot does to a wall with `SpellDamage`,
+-- by skill name: one point per 5 mana, the price of a tier 1 spell. Only
+-- shots that stop on the wall count, so an instant spell has no entry (it is
+-- refused for free when a wall is in the way). A skill not listed does
+-- nothing to a wall; `wall_spell_damage_rules` checks the roster's shots.
+-- Frost Nip is listed ahead of becoming a shot in duels
+-- (wiki/design/pvp-spells.md stage 4).
+BreakableWallConstants.SPELL_WALL_DAMAGE = {
+	["Firebolt"]  = 1,
+	["Fireball"]  = 2,
+	["Frost Nip"] = 1,
+} :: { [string]: number }
 
 -- Brain's FireballVolley is 20 shots (BossConfig, `count = 20`). A wall
 -- that cannot outlast one volley is no cover at all, so the default is a

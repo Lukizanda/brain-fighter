@@ -2429,3 +2429,11 @@ Duel casts use `duelSkill` numbers, human duels end at one defeat (set in Studio
 ## [2026-12-25] ingest | Spell VFX overhaul planned, stages 0 and 1 (Phase 15)
 
 The user asked for better spell visuals with an art director and a team. New page `design/spell-vfx`: gym audit, the "chunky toy magic" direction, a sound review with the audio session (five new sounds wanted, none built). Built: `VfxStage` (dev capture stage), `SolidBurst` and `solids` on effect entries, `VfxTypes`, one effects file per school. Skills 16/16; no spell changed. Updated VisualEffects, build-plan and index.
+
+## [2026-12-25] ingest | Destructible cover, sight fix, duel draw
+
+Bot-duel cover breaks to spell shots and regrows; invisible cover blocks sight again (`BlocksSight`; it had not since `4106c28`); a double defeat in a human duel is a draw. 208/208. Updated BreakableWalls, LineOfSight, BotDuel, ArenaInstancer, GameMode, Tests, ArtDirection, boss-arena, bot-duel, pvp-spells and index. Place saved as version 708 (cover marks, cabinet art on the boxes, `Workspace.DuelKillLimit` 1); not published.
+
+## [2026-12-25] ingest | Duel re-run with breakable cover
+
+208/208 on the second run. Scripted duels miss the length and win-rate targets; results and next order on `design/pvp-spells` § Measuring, pointers on BotDuel and build-plan.

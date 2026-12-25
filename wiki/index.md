@@ -47,7 +47,7 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[systems/Loadout]] — **REMOVED (commit 6610291)**; pedestal pickup / RespawnPedestalManager / drop remote all deleted
 - [[systems/GameMode]] — sessions: `SessionRegistry`, one `RoundManager` per arena with its own roster and `ScoreTracker`, per-arena spawns, mode config. Registered: PvEBoss (default, co-op, 300 s), PvPDuel (two pads), PvPBotDuel (an arena cloned per player), Lobby, NoOp
 - [[systems/Lobby]] — the hub's portals: `LobbyService` owns the per-portal queue and `Occupancy` / `Capacity` / `Waiting` counts; `PortalGui` draws signs and the confirm panel and decides nothing
-- [[systems/Tests]] — in-Studio harness: TestRunner + `TestAutoRunner` (`workspace.RunTests`), 10 suites / 201 test files, results in `TestResult_*` attributes; MCP-driven via `/run-tests`
+- [[systems/Tests]] — in-Studio harness: TestRunner + `TestAutoRunner` (`workspace.RunTests`), 10 suites / 208 test files, results in `TestResult_*` attributes; MCP-driven via `/run-tests`
 - [[systems/EnergyEconomy]] — Phase 1 pure-Luau module: word → per-color mana (Scrabble values × length tiers, floor-reconciled color splits)
 - [[systems/EnergyReservoirs]] — Phase 1 pure-Luau state container: three per-color energy bars, cap 60, `.changed(color)` BindableEvent signal
 - [[systems/Dictionary]] — Phase 1 word lookup: case-insensitive `isWord` plus wildcard-aware `resolve`/`isSpellable`, ~79.9k words; per-letter sub-modules preloaded at game start; young-audience blocklist (2026-12-24, list awaiting review)

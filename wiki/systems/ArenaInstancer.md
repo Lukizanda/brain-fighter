@@ -1,7 +1,7 @@
 ---
 type: system
 description: Arenas cloned on demand — ArenaInstancer opens a template on a grid cell for one player, gives it a session, streams it in, moves the player and tears it down when its roster empties; ArenaLifecycle tells block pools, NPCs and the bot. Built 2026-12-24; live for the bot duel (PvPBotDuel, template BotDuel), checked with one client on localhost.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # ArenaInstancer
@@ -70,6 +70,10 @@ templates at boot.
 A listener must not yield, so this is not a BindableEvent: a deferred signal
 would run after the Model is gone. Word kits and fossil walls must stay out of
 templates, because their watchers only start for boot pools.
+
+**Breakable walls** are registered only inside `workspace`: a template's tagged
+parts are ignored and each clone's register as it is parented (2026-12-25,
+[[systems/BreakableWalls]]).
 
 ## Entry from the hub
 

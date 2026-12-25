@@ -4,14 +4,12 @@
 -- PvPBotDuel
 ----------------------------------------------------------------------
 -- One human against the session's bot opponent. PvPDuel's clock,
--- countdown, respawn, spawn tag and `isDuel`, with these differences — see
+-- countdown, respawn, spawn tag, `isDuel` and rule for a trade (nobody wins),
+-- with these differences — see
 -- `wiki/design/bot-duel.md`:
 --
 --   - The first defeat ends it: `BOT_DUEL_KILL_LIMIT`, which the duel's
 --     Workspace attribute does not touch.
---   - A trade has no winner. The win check runs once a second, so both
---     sides can have reached the limit by the time it looks, and the score
---     table does not say who fell first.
 --   - `minPlayers = maxPlayers = BOT_DUEL_PLAYERS` (1). The bot is not on
 --     the roster; `botOpponent` gives it a score row.
 --   - No forfeit rule: a roster of one is this mode's normal state. A score
@@ -71,18 +69,11 @@ function PvPBotDuel.checkWinCondition(scores: { [any]: any }, _arenaId: string):
 	if not hasHuman(scores) then
 		return true, nil, RoundOutcome.Abandoned
 	end
-	local reached = 0
-	local winnerId: number? = nil
-	for combatant, score in scores do
-		if score.kills >= GameModeConstants.BOT_DUEL_KILL_LIMIT then
-			reached += 1
-			winnerId = combatant.UserId
-		end
-	end
-	if reached == 0 then
+	local ended, winnerId = PvPDuel.limitReached(scores, GameModeConstants.BOT_DUEL_KILL_LIMIT)
+	if not ended then
 		return false, nil, nil
 	end
-	return true, if reached == 1 then winnerId else nil, RoundOutcome.ScoreLimit
+	return true, winnerId, RoundOutcome.ScoreLimit
 end
 
 function PvPBotDuel.getRoundLeader(scores: { [any]: any }, arenaId: string): (number?, string?)

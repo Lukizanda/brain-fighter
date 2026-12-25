@@ -1,7 +1,7 @@
 ---
 type: system
 description: The sight rule for instant spells — one shared test (LineOfSight) used by the server's cast check, the caster's prediction and the duel bot; a refused cast costs nothing and shows "Blocked". Applies to every mode, built 2026-12-24.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # LineOfSight
@@ -21,7 +21,24 @@ including the boss fight and human duels. Decision:
   client has added or posed locally.
 - **Blocks:** visible, collidable parts and terrain, Stone Walls included.
 - **Does not block:** rigs with a Humanoid, letter blocks, fully transparent
-  or non-colliding parts, water.
+  or non-colliding parts, water. An invisible part with **`BlocksSight = true`**
+  (`SkillConstants.BLOCKS_SIGHT_ATTRIBUTE`) still blocks while it collides.
+  Broken cover stops blocking because its `CanCollide` is off.
+
+## Incident: invisible cover (2026-12-25)
+
+Art commit `4106c28` made the bot arena's six `Cover` boxes fully transparent and
+dressed them. The sight rule passes transparent parts, so **instant spells went
+through cover**, both in the user's playtest that day and in duel-spells stage 1's
+first 14 scripted duels. Confirmed in a running arena (`canSee` true through all
+six). Fixed by marking the boxes `BlocksSight`; the guard is
+`bot_duel_cover_blocks_sight`.
+
+**Open, not built:** a scan found 191 fully transparent, solid, queryable parts.
+The boss review island has 76 (cores, ridges) that instant spells should pass
+through, read from the rule and not tested there. They need `BlocksSight` before
+that arena ships ([[design/boss-arena]]). Most of the rest are hub collision
+boxes, walls and pads.
 
 ## Who calls it
 

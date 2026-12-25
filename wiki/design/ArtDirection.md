@@ -1,7 +1,7 @@
 ---
 type: design
 description: Visual direction — chunky lowpoly sci-fi proportions, greybox-first levels, no surface decoration on weapons
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Art Direction
@@ -32,6 +32,11 @@ updated: 2026-12-24
   [`src/server/Dev/LevelArt/gym/README.md`](../../src/server/Dev/LevelArt/gym/README.md);
   record: [[design/boss-arena]] § School-gym re-theme.
 - No readable letters or digits in level art, in any theme: letters are gameplay.
+
+**Gotcha (2026-12-25):** hiding a collision box under art lets instant spells
+through it unless the box sets `BlocksSight = true` ([[systems/LineOfSight]]). Also: since that
+date the bot arena's slate-blue cabinets **break**, against the blue-is-permanent
+rule above; repainting them pale is recommended, not decided.
 
 ### Level art (boss island, 2026-11-18)
 

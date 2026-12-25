@@ -246,6 +246,11 @@ the bot (again ×1.5 under Stasis):
   fully transparent parts; being fixed separately), and 88 of 118 recorded hits
   were Frost Nip. **Their win rates and lengths are provisional: do not tune from
   them.** A re-run follows the fix.
+- **Cover (2026-12-25):** it blocks sight again and now breaks to spell shots,
+  so it only delays an Inferno rather than stopping it for good
+  ([[systems/BreakableWalls]] § Spell damage).
+- **A double defeat is a draw** in human duels too (2026-12-25): "DUEL OVER /
+  Draw", through `PvPDuel.limitReached`, shared with the bot duel.
 - **Unverified:** a live human duel, two clients, and anything played by a person
   at the new damage.
 
@@ -261,6 +266,70 @@ the bot (again ×1.5 under Stasis):
 
 The fight simulator models only the boss fight, so it cannot answer the duel
 questions.
+
+### Results, 2026-12-25: scripted duels with working, breakable cover
+
+No tuning values changed. A draw means the 3-minute clock ran out. The earlier
+run is **invalid** (cover did not block instant spells) and is shown only for
+contrast.
+
+| | Average | Average, invalid run | Novice | Novice, invalid run |
+|---|---|---|---|---|
+| Duels | 10 | 10 | 6 | 4 |
+| Won / lost / drawn | **3 / 2 / 5** | 4 / 3 / 3 | **0 / 4 / 2** | 0 / 4 / 0 |
+| Median length | **164 s** | 179 s | **157 s** | 122 s |
+| Range | 53–191 s | 77–182 s | 136–182 s | 105–157 s |
+| Hits on the bot, all duels | 23 | 40 | 11 | 1 |
+| Bot's Frost Nip hits, average gap | 41 s | 40 s | 38 s | 25 s |
+
+| Target | Verdict |
+|---|---|
+| Median 60–90 s | **Missed.** 1 duel of 16 in range; 7 ran out the clock |
+| Average wins about 65% | **Missed** at 3 of 10 (3 of the 5 decided, too few to rely on) |
+| A Novice can score | **Partly.** Every novice landed a hit; none won |
+
+**Why duels run long** (the builder's reading). Damage a minute in Average
+duels: the player takes 39 and the bot 35 (37 and 46 in the invalid run), so 100
+health lasts 2.5–3 minutes before any healing.
+
+1. **Too few attacks from the player:** 14 Fireballs launched (11 hit) and 12
+   Frost Nips in ten duels; no attack in two of them, and a median first attack
+   of about 58 s in the rest. A wait for mana is suggested; mana was not
+   recorded.
+2. **The bot leans on its weakest spell:** Frost Nip was 34 of its 46 hits on the
+   Average player and 47% of its damage.
+3. **Healing gives health back:** 3 Sanctuaries and 6 Mends by the bot.
+4. **Fireball decides duels:** the last hit in 4 of the 5 decided ones; without
+   two Fireball hits on one side, duels mostly ran out the clock.
+
+The sight fix hurt the player more than the bot: the Average player's Frost Nip
+hits fell from 28 to 12, while the bot waits for a clear view and all 59 of its
+Frost Nips landed.
+
+**Cover and sight**
+
+- **No cover broke in 16 duels.** Neither scripted side shoots at cover (both
+  want a clear line first); 1 of 56 launched shots hit a piece. This says nothing
+  about whether people will break it or whether 4 health is right.
+- **No instant got through full cover.** 6 of 76 instants were allowed with the
+  head and torso hidden but the top or a side showing. The rule intends that; **a
+  person must judge whether it feels unfair.**
+- Nobody cast Inferno or Stasis, so neither is measured.
+
+**Limits:** small samples, scripted players who do not use cover as people do,
+raw per-hit data not kept, console not checked for errors.
+
+**Recommended order**
+
+1. Stage 2 (halved Sanctuary, shorter Stasis), before any tuning.
+2. Stage 3, the warning.
+3. Stage 4 (Frost Nip as a shot, which can also damage cover).
+4. Re-measure: at least 10 duels for each player, recording mana earned and when
+   each side could first afford a Fireball.
+5. If duels are still long, the rate of attacks before damage.
+6. If the bot still wins too often, its search time, one change at a time.
+
+Also: a person should play a few bot duels to judge cover.
 
 ## What must not change in the boss fight
 

@@ -1,7 +1,7 @@
 ---
 type: system
-description: Walls the boss destroys (Phase 8 stage 1, 2026-11-13). A BasePart tagged BreakableWall has health; boss fireballs that stop on it and Ground Slams that reach it wear it through intact / cracked / critical / broken. The server owns health and collision and publishes WallHealth / WallState; the client owns the look. RegenSec walls re-seal, the rest stay broken until the arena's next round. Fed by two new SkillDelivery Bindables, WorldImpact and AoeImpact. Suite 7/7; real boss fire against a wall is not yet verified.
-updated: 2026-11-18
+description: Walls that break: boss attacks in the boss arena and, since 2026-12-25, spell shots on the bot duel's cover (Phase 8 stage 1, 2026-11-13). A BasePart tagged BreakableWall has health; boss fireballs that stop on it and Ground Slams that reach it wear it through intact / cracked / critical / broken. The server owns health and collision and publishes WallHealth / WallState; the client owns the look. RegenSec walls re-seal, the rest stay broken until the arena's next round. Fed by two new SkillDelivery Bindables, WorldImpact and AoeImpact. Suite 7/7; real boss fire against a wall is not yet verified.
+updated: 2026-12-25
 ---
 
 # BreakableWalls
@@ -31,6 +31,8 @@ Tag one anchored `BasePart` with `BreakableWall`. Optional attributes:
 | `MaxHealth` | Hit points, in boss fireballs. Absent means `DEFAULT_MAX_HEALTH` (30) |
 | `RegenSec` | Seconds after breaking before it re-seals. Absent or 0 means gone for the round |
 | `ArenaId` | Absent means `Default`, as everywhere else |
+| `SpellDamage` | Direct spell shots from any caster also damage it |
+| `RegenClearance` | Studs of free space any character must leave before it re-seals |
 
 The authored attributes are read at use, so a designer can retune a wall during a
 playtest. A wall must stay a single part; a boulder made of several parts is several
@@ -58,9 +60,10 @@ Same shape as [[systems/Analytics]]: the domain fires, one listener reacts.
 | `WorldImpact(hitInstance, hitPosition, skillName, source)` | Projectile handler, when the swept ray stops on something that is not a rig. Not on expiry or fuze | The hit wall takes `FIREBALL_WALL_DAMAGE` (1) |
 | `AoeImpact(center, radius, skillName, source)` | `handlers.aoe`, with the shockwave | Every wall whose nearest point is inside the radius takes `SLAM_WALL_DAMAGE` (10) |
 
-Both fire on the authoritative run only. **Boss sources only**: anything not carrying
+Both fire on the authoritative run only. **Boss sources only** on ordinary walls: anything not carrying
 `BossSpawner.BOSS_TAG` is ignored, so a player cannot open a vault with their own
-Fireball.
+Fireball. Walls with `SpellDamage` also take player and bot shots (§ Spell
+damage).
 
 State follows health: at or below two thirds is `cracked`, at or below one third is
 `critical`, zero is `broken`.
@@ -70,6 +73,46 @@ cover, so the default is a volley and a half: it survives a full volley even if 
 shot lands, and the second volley finishes it. `VOLLEY_SHOTS` mirrors
 `BossConfig`'s `FireballVolley.count`, and the suite asserts they match, so retuning
 the volley fails a test instead of quietly thinning every wall.
+
+## Spell damage: destructible cover (2026-12-25)
+
+The user asked for the bot duel's cabinets to break and grow back. Three
+Fireballs was suggested; the builder's arithmetic made it two, for the user to
+judge in play.
+
+| Decision | Value |
+|---|---|
+| Toughness | `MaxHealth` 4: two Fireballs, 20 mana |
+| Damage (`SPELL_WALL_DAMAGE`) | Firebolt 1, Fireball 2, Frost Nip 1 (once it is a shot) |
+| What counts | Direct hits from any caster in the same arena, their own cover included. Splash and blocked instants do nothing (a refused cast is free) |
+| Regrowth | `RegenSec` 15, ghost for the last 2 s; waits while a character is within `RegenClearance` (3 studs), asking every 0.5 s |
+| Partial damage | Stays until the piece breaks or a new round starts |
+
+- At about 39 mana a minute (measured in a boss fight, not a duel), half on red,
+  two Fireballs are about 62 s of one player's red income; three would be a
+  whole duel, and cost what defeating a player does (30).
+- Fireball splash still reaches through cover.
+- The service registers only walls inside `workspace`, so the template's boxes
+  in `ServerStorage` are ignored and each clone registers when parented
+  ([[systems/ArenaInstancer]]).
+- The bot needs no code: its live raycasts see and walk through gaps.
+- In the template the six `Cover` boxes carry the tag and attributes above, and
+  their art is now `Deco_<n>` children (`Dressing.CoverArt` is gone;
+  `src/server/Dev/LevelArt/botduel/cover.luau`).
+- Tests (`Suites/Arena/`): `wall_spell_damage_rules`,
+  `wall_cover_takes_real_fireballs`, `wall_regen_keeps_its_clearance`,
+  `wall_sight_follows_state`, `wall_cover_per_arena`,
+  `bot_duel_cover_is_authored`, `bot_duel_cover_blocks_sight`. A human duel
+  template copied from this one needs the last two to check it too.
+- Checked live, one client, with hits fired on `WorldImpact`: the three damage
+  states, the ghost, regrowth held off by a nearby player, sight following the
+  state, about 0.03 s client lag.
+- **Unverified:** a player's own cast breaking cover, the bot using a real gap,
+  the sounds, two clients, reduced effects, the effect on duel length.
+- **For the user to judge:** the cracked tint barely shows on the dark cabinets
+  (builder recommends repainting them pale, the "it breaks" colour); two
+  Fireballs and 15 s; the break effect reuses the stone wall's dust and sound
+  and looks small for a cabinet.
 
 ## Key letters: the `OpenGate` event (2026-11-18)
 

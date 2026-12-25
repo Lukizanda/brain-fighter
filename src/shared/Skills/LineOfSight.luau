@@ -17,7 +17,8 @@
 -- the caster's projectiles).
 -- Does not block: any rig with a Humanoid (both ends and bystanders),
 -- letter blocks, fully transparent parts (a player cannot be told "Blocked"
--- by something they cannot see), parts that do not collide (effects, spawn
+-- by something they cannot see) unless marked `BlocksSight`, which is how
+-- a box hidden under art still counts as cover, parts that do not collide (effects, spawn
 -- volumes, death zones) and water.
 ----------------------------------------------------------------------
 
@@ -153,7 +154,7 @@ local function samplePoints(origin: Vector3, target: Model): { Vector3 }
 end
 
 local function passesThrough(part: BasePart): boolean
-	if part.Transparency >= 1 then
+	if part.Transparency >= 1 and part:GetAttribute(SkillConstants.BLOCKS_SIGHT_ATTRIBUTE) ~= true then
 		return true
 	end
 	local model = part:FindFirstAncestorOfClass("Model")

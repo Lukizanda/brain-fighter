@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 8 plan (2026-11-13) for the PvE boss arena layout. Three concentric value rings (premium letters inside Ground Slam range, exposed standard letters mid, common letters behind outer cover), a permanent rim, breakable cover the boss destroys when its attacks miss, regenerating gates in front of wildcard balconies, and two single-colour vaults opened by baiting the boss. Fixes the tag and attribute contract between the new BreakableWalls system, the BlockSpawner zone extension and the Studio greybox. Revised the same day into an irregular floating island with three different ways out past the ridge, two caves, and a one-way teleporter in place of the bridge. Stages 1, 2 and 5 (code) built; the Studio greybox is next.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Boss Arena Layout
@@ -1271,6 +1271,12 @@ playtest: Join at the door moved a player to the ready room as `InArena` /
 read against it. It is the bot arena's floor, which the user chose; whether gold
 wildcards and red letters still separate from it at boss-arena distances is the first
 thing to check on the court sample.
+
+## Invisible collision parts and sight (2026-12-25, open)
+
+`Workspace.Arena.IslandReview` has 76 fully transparent, solid parts (`Core_01`,
+`Ridge_Segment`, `Dais_Boss` and others) that instant spells should pass through.
+They need `BlocksSight` before this arena ships ([[systems/LineOfSight]]).
 
 ## Pick up here (rewritten 2026-11-14 at the end of the session)
 

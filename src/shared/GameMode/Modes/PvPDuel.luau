@@ -23,6 +23,7 @@
 --     and disconnecting are the same event to the score table, so this
 --     one rule answers both of the lobby page's open questions and frees
 --     the pad. An emptied roster ends with nobody credited (`Abandoned`).
+--   - Both reaching the limit between two win checks has no winner.
 --   - On the clock, the kill leader wins (`TimeUp`); equal kills is a
 --     `Draw`.
 --   - `allowsPvP = true` is what lets `applyDamage` pass player-on-player
@@ -80,15 +81,32 @@ function PvPDuel.onPlayerKill(_killer: Player?, _victim: Player, _cause: string)
 	return 1
 end
 
+-- Has anyone reached `killLimit`, and who won? Nobody, when both did: the win
+-- check runs once a second and the score table does not say who fell first.
+-- PvPBotDuel reads this too; a key is a Player or the bot's Combatant.
+function PvPDuel.limitReached(scores: { [any]: any }, killLimit: number): (boolean, number?)
+	local reached = 0
+	local winnerId: number? = nil
+	for combatant, score in scores do
+		if score.kills >= killLimit then
+			reached += 1
+			winnerId = combatant.UserId
+		end
+	end
+	return reached > 0, if reached == 1 then winnerId else nil
+end
+
 function PvPDuel.checkWinCondition(scores: { [Player]: any }, arenaId: string): (boolean, number?, string?)
 	local killLimit = killLimits[arenaId] or PvPDuel.getConfig().scoreLimit
 
+	local ended, winnerId = PvPDuel.limitReached(scores, killLimit)
+	if ended then
+		return true, winnerId, RoundOutcome.ScoreLimit
+	end
+
 	local remaining = 0
 	local survivor: Player? = nil
-	for player, score in scores do
-		if score.kills >= killLimit then
-			return true, player.UserId, RoundOutcome.ScoreLimit
-		end
+	for player in scores do
 		remaining += 1
 		survivor = player
 	end

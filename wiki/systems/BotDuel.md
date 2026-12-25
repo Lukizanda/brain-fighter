@@ -118,6 +118,12 @@ It no longer stands waiting for an ice spell whose gap has more than 5 s
 median gap 27 s, the player slowed about 8% of the time. Test
 `bot_spaces_frost_nips`.
 
+**Duel length and win rate (2026-12-25):** both miss their targets in scripted
+duels ([[design/pvp-spells]] § Measuring).
+
+**Cover breaks (2026-12-25).** The six cover boxes take spell damage and grow
+back after 15 s ([[systems/BreakableWalls]] § Spell damage). No bot code changed.
+
 Not built: `bot_duel_rematch` (there is no rematch).
 
 **Kill limit 1** (`BOT_DUEL_KILL_LIMIT`, 2026-12-24): the first defeat ends the

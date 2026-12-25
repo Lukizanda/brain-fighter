@@ -416,7 +416,8 @@ h home letters   s lane letters   m mid letters   c centre letters
   pillars at (±14, ±20), 4 x 8 x 12. Height 8 hides a body, is above the jump,
   and should leave the orb visible over the top (to check in step 3).
 - **No `BreakableWall`:** `BreakableWallService` ignores non-boss sources, and
-  permanent cover keeps balance runs comparable.
+  permanent cover keeps balance runs comparable. *(Superseded 2026-12-25: at the
+  user's request the cover breaks and regrows, [[systems/BreakableWalls]].)*
 - **Lanes:** a centre lane 24 wide and exposed, two flanks 22 wide.
 - **Cover distance:** the worst midfield spot is 27 studs from cover, about
   1.7 s at walk speed 16 (inferred). A T3 hold is 3 s.

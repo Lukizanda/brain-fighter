@@ -5,7 +5,8 @@
 ----------------------------------------------------------------------
 -- The one function the server check and the client prediction share, on a
 -- fixture pair: it answers the same both ways round a wall; a bystander, a
--- letter block, an invisible part and a non-colliding volume do not block;
+-- letter block, an invisible part and a non-colliding volume do not block; an
+-- invisible part marked as blocking sight does, until it stops colliding;
 -- and a target whose top shows over low cover is still seen. The body
 -- measured is the jointed one: a loose part under the rig (a client-drawn
 -- effect) sticking out past a wall does not make it visible, a jointed limb
@@ -17,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
 local LineOfSight  = require(ReplicatedStorage.Shared.Skills.LineOfSight)
+local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 
 local ORIGIN = Vector3.new(800, 800, 0)
 local TARGET_OFFSET = Vector3.new(0, 0, 40)
@@ -99,6 +101,13 @@ return {
 		hidden.Transparency = 1
 		withObstacle("invisible", hidden)
 
+		local marked = makePart(ctx, OBSTACLE, middle, workspace)
+		marked.Transparency = 1
+		marked:SetAttribute(SkillConstants.BLOCKS_SIGHT_ATTRIBUTE, true)
+		results.markedInvisible = LineOfSight.canSee(a, b)
+		marked.CanCollide = false
+		withObstacle("markedNotColliding", marked)
+
 		local volume = makePart(ctx, OBSTACLE, middle, workspace)
 		volume.CanCollide = false
 		withObstacle("volume", volume)
@@ -126,6 +135,8 @@ return {
 			jointedLimb = true,
 			bystander = true,
 			invisible = true,
+			markedInvisible = false,
+			markedNotColliding = true,
 			volume = true,
 			letterBlock = true,
 			lowCoverSmall = false,

@@ -97,6 +97,12 @@ return {
 		expect("the kill-limit winner is not the player who hit it", winner == a.UserId)
 		expect("kill-limit outcome is not ScoreLimit: " .. tostring(outcome), outcome == RoundOutcome.ScoreLimit)
 
+		-- Both fell between two checks: over, with nobody credited.
+		local tradeEnded, tradeWinner, tradeOutcome =
+			PvPDuel.checkWinCondition({ [a] = entry(limit), [b] = entry(limit) } :: any, TEST_ARENA)
+		expect("a trade is not a finished duel without a winner",
+			tradeEnded == true and tradeWinner == nil and tradeOutcome == RoundOutcome.ScoreLimit)
+
 		-- One duellist left: the survivor is credited.
 		local endedAlone, survivor, forfeit = PvPDuel.checkWinCondition({ [b] = entry(0) } :: any, TEST_ARENA)
 		expect("a duel with one player did not end", endedAlone == true)

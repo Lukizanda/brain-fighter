@@ -45,7 +45,7 @@ local TITLES: { [string]: string } = {
 local NO_WINNER: { [string]: string } = {
 	[RoundOutcome.BossDefeated] = "The boss is down",
 	[RoundOutcome.BossSurvived] = "The boss survives",
-	-- Both sides reached the limit at once (PvPBotDuel).
+	-- Both sides of a duel reached the limit at once.
 	[RoundOutcome.ScoreLimit] = "Draw",
 	[RoundOutcome.Draw] = "Draw",
 	[RoundOutcome.Abandoned] = "Everyone left",

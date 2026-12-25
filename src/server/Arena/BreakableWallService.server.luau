@@ -21,9 +21,10 @@
 --       an aoe landed; every wall whose nearest point is inside the radius
 --       takes SLAM_WALL_DAMAGE
 --
--- Boss attacks only. A source that does not carry the boss tag is ignored,
--- because opening a vault with your own Fireball would remove the baiting
--- the layout is built around.
+-- Boss attacks only, unless the wall says otherwise. Opening a vault with
+-- your own Fireball would remove the baiting the layout is built around.
+-- A wall with `SpellDamage` (duel cover) also takes SPELL_WALL_DAMAGE from
+-- the shots of any caster in its own arena.
 --
 -- The one other way a wall breaks is its key letters (wiki/design/
 -- ai-playtest.md § Gate redesign): the sibling event
@@ -39,7 +40,8 @@
 -- A broken wall stays in the DataModel, non-colliding and non-queryable,
 -- so it can re-seal and so taps and fireballs pass through it.
 --   RegenSec > 0 : re-seals that many seconds after breaking, but not
---                  while a character overlaps it, nor while a living player
+--                  while a character overlaps it (or stands within its
+--                  RegenClearance), nor while a living player
 --                  is inside a GateHoldZone with the wall's GateId in the
 --                  same arena (retried on an interval)
 --   otherwise    : stays broken until the arena's next RoundStarted
@@ -53,6 +55,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local BreakableWallConstants = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants)
+local Hittables = require(ReplicatedStorage.Shared.Skills.Hittables)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local BossSpawner = require(ServerScriptService.Server.Boss.Scripts.BossSpawner)
 
@@ -103,6 +106,14 @@ local function regenSecOf(part: BasePart): number
 	return 0
 end
 
+local function regenClearanceOf(part: BasePart): number
+	local value = part:GetAttribute(C.Authored.RegenClearance)
+	if type(value) == "number" and value > 0 then
+		return value
+	end
+	return 0
+end
+
 ----------------------------------------------------------------------
 -- State
 ----------------------------------------------------------------------
@@ -146,13 +157,19 @@ local function reset(wall: Wall)
 	publish(wall)
 end
 
--- Is any character inside the wall's volume? A wall that closed on someone
--- would trap them or push them through the world, so a re-seal waits.
+-- Is any character inside the wall's volume, or within its RegenClearance? A
+-- wall that closed on someone would trap them or push them through the world,
+-- so a re-seal waits. The clearance covers a running player, whose own client
+-- is ahead of the position the server sees.
 local function characterOverlaps(part: BasePart): boolean
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { part }
-	for _, hit in workspace:GetPartsInPart(part, params) do
+	local clearance = regenClearanceOf(part)
+	local hits = if clearance > 0
+		then workspace:GetPartBoundsInBox(part.CFrame, part.Size + Vector3.one * clearance * 2, params)
+		else workspace:GetPartsInPart(part, params)
+	for _, hit in hits do
 		local model = hit:FindFirstAncestorOfClass("Model")
 		if model and model:FindFirstChildOfClass("Humanoid") then
 			return true
@@ -296,13 +313,31 @@ local function distanceToPart(part: BasePart, point: Vector3): number
 	return (localPoint - nearest).Magnitude
 end
 
-local function onWorldImpact(hitInstance: any, _hitPosition: any, _skillName: any, source: any)
-	if not isBoss(source) or typeof(hitInstance) ~= "Instance" then
+-- What one shot does to this wall: 0 when it is none of the wall's business.
+local function shotDamage(part: BasePart, skillName: any, source: any): number
+	if isBoss(source) then
+		return C.FIREBALL_WALL_DAMAGE
+	end
+	if part:GetAttribute(C.Authored.SpellDamage) ~= true or typeof(source) ~= "Instance" then
+		return 0
+	end
+	if Hittables.arenaOfSource(source) ~= Arena.idOf(part) then
+		return 0
+	end
+	return C.SPELL_WALL_DAMAGE[skillName] or 0
+end
+
+local function onWorldImpact(hitInstance: any, _hitPosition: any, skillName: any, source: any)
+	if typeof(hitInstance) ~= "Instance" then
 		return
 	end
 	local wall = walls[hitInstance :: BasePart]
-	if wall then
-		applyDamage(wall, C.FIREBALL_WALL_DAMAGE)
+	if not wall then
+		return
+	end
+	local damage = shotDamage(wall.part, skillName, source)
+	if damage > 0 then
+		applyDamage(wall, damage)
 	end
 end
 
@@ -351,8 +386,10 @@ end
 -- Registration
 ----------------------------------------------------------------------
 
+-- Only walls in the world: a tag scan also returns those of an arena template
+-- in ServerStorage, whose clones register as they are parented.
 local function register(instance: Instance)
-	if not instance:IsA("BasePart") or walls[instance] then
+	if not instance:IsA("BasePart") or walls[instance] or not instance:IsDescendantOf(workspace) then
 		return
 	end
 	local wall: Wall = {

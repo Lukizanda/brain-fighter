@@ -55,6 +55,8 @@ export type WallOptions = {
 	arenaId: string?,
 	size: Vector3?,
 	gateId: string?,
+	spellDamage: boolean?,
+	regenClearance: number?,
 }
 
 export type ZoneOptions = {
@@ -109,6 +111,12 @@ function fixture.wall(self: Fixture, name: string, options: WallOptions?): BaseP
 	end
 	if opts.gateId then
 		part:SetAttribute(C.Authored.GateId, opts.gateId)
+	end
+	if opts.spellDamage then
+		part:SetAttribute(C.Authored.SpellDamage, true)
+	end
+	if opts.regenClearance then
+		part:SetAttribute(C.Authored.RegenClearance, opts.regenClearance)
 	end
 	part.Parent = self.folder
 	CollectionService:AddTag(part, C.TAG)
@@ -244,6 +252,22 @@ end
 function fixture.fireballs(self: Fixture, wall: BasePart, source: Instance?, count: number)
 	for _ = 1, count do
 		worldImpactEvent:Fire(wall, wall.Position, "FireballVolley", source)
+	end
+	self:settle()
+end
+
+-- A rig standing in `arenaId` (default: the fixture's), as a duelist is to
+-- the service.
+function fixture.duelist(self: Fixture, arenaId: string?): Model
+	local rig = self:bystander()
+	rig:SetAttribute(Arena.ID_ATTRIBUTE, arenaId or self.arenaId)
+	return rig
+end
+
+-- `count` shots of one spell stopping on the wall.
+function fixture.shots(self: Fixture, wall: BasePart, skillName: string, source: Instance?, count: number)
+	for _ = 1, count do
+		worldImpactEvent:Fire(wall, wall.Position, skillName, source)
 	end
 	self:settle()
 end

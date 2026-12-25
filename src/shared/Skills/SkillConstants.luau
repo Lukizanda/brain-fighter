@@ -196,6 +196,10 @@ local SIGHT_REFUSAL_REASON = "no_line_of_sight"
 -- The refusal reason of any other colour cast while frozen. Carried to the
 -- client the same way, for a cast that crossed the freeze on the wire.
 local FROZEN_REFUSAL_REASON = "frozen"
+-- Attribute, set to true on an invisible part that must block sight all the
+-- same: the hidden collision box of cover whose visible art does not collide.
+-- Without it LineOfSight looks through any fully transparent part.
+local BLOCKS_SIGHT_ATTRIBUTE = "BlocksSight"
 -- Ray origin above the root for a caster rig with no Head.
 local SIGHT_EYE_OFFSET_STUDS = 1.5
 -- How far out from the centre of the target's body the outer sample points
@@ -207,6 +211,7 @@ local SIGHT_MAX_PASS_THROUGH = 32
 
 return {
 	SIGHT_REFUSAL_REASON   = SIGHT_REFUSAL_REASON,
+	BLOCKS_SIGHT_ATTRIBUTE = BLOCKS_SIGHT_ATTRIBUTE,
 	SIGHT_EYE_OFFSET_STUDS = SIGHT_EYE_OFFSET_STUDS,
 	SIGHT_BODY_INSET       = SIGHT_BODY_INSET,
 	SIGHT_MAX_PASS_THROUGH = SIGHT_MAX_PASS_THROUGH,
