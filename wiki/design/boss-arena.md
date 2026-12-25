@@ -1248,6 +1248,14 @@ place file; `ArenaLighting` and its presets are unchanged.
 - **Not checked:** a playtest (so the real `BossDusk` fade, bloom and grade), the hub
   and duel pads up close, letters against the new sky.
 
+**The lobby's Boss Fight door leads here since 2026-12-25 (user).** Not the swap
+described under § Greybox staging: the island stays where it is as arena
+`IslandReview`, and `Portal_PvE` simply targets it. `TEMP_IslandWalkthrough` is
+deleted. The old flat arena (`Default`) is still in the place with no door to it;
+removing it, `IslandGreybox` and `LevelArtShowcase` is still to do. Checked in one
+playtest: Join at the door moved a player to the ready room as `InArena` /
+`IslandReview`. No fight was played.
+
 **Known weak points.**
 - The gates' centre joint does not read; a shut gate looks like one panel.
 - Posts crowd together where the rim has runs of short segments (left of the Spit

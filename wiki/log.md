@@ -2401,3 +2401,7 @@ Bot duel ends at one defeat; `Dictionary/Blocklist` drops 688 words (list awaiti
 ## [2026-12-24] ingest | Gym theme: painted sky for the whole place
 
 The user asked for a sky that fits the gym theme and chose to change it place-wide. `design/boss-arena` § School-gym re-theme gains the sky record; the gym rulebook gains § Sky (asset ids, generator `tools/sky/make_gym_sky.py`, way back). Three textures uploaded with the user's approval. Seen in Edit in daylight and with the dusk numbers; no playtest.
+
+## [2026-12-25] ingest | Lobby reworked into a school entrance hall
+
+The user asked for the lobby to be made ready for players. `systems/Lobby` § The hub, in the scene is rewritten (new layout, art passes, Boss Fight door to the gym island, stud-sized door signs); `design/no-wait` stage 7 is done; `design/boss-arena` records the door. Files: `src/server/Dev/LevelArt/lobby/`. Built by three artist agents; seen by the lead in Edit captures and two playtests (spawn, 24 letters, signs, Boss Fight door). No duel or bot duel door was used, no fight played.

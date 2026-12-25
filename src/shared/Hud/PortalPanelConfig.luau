@@ -60,7 +60,13 @@ local PortalPanelConfig = {
 	----------------------------------------------------------------------
 	-- Floating sign
 	----------------------------------------------------------------------
-	SIGN_SIZE           = UDim2.fromOffset(340, 130),
+	-- In studs, not pixels (2026-12-25): a pixel-sized sign stays the same
+	-- size on screen however far away it is, so from the lobby spawn the
+	-- three doors' signs, 42 studs apart, lay on top of each other.
+	SIGN_SIZE           = UDim2.fromScale(26, 10),
+	-- Studs the sign floats toward the camera from its anchor point, so a
+	-- sign hung in front of a door is not buried in the door's frame.
+	SIGN_TOWARD_CAMERA_STUDS = 5,
 	SIGN_LABEL_SIZE     = 44,
 	SIGN_COUNT_SIZE     = 28,
 	SIGN_LABEL_COLOR    = Color3.fromRGB(255, 255, 255),
@@ -68,8 +74,9 @@ local PortalPanelConfig = {
 	-- The two rows split the sign's height; the name gets the larger share.
 	SIGN_LABEL_HEIGHT_FRACTION      = 0.6,
 	SIGN_COUNT_HEIGHT_FRACTION      = 0.4,
-	SIGN_LABEL_STROKE_TRANSPARENCY  = 0.4,
-	SIGN_COUNT_STROKE_TRANSPARENCY  = 0.6,
+	-- Solid outlines: the signs hang against a pale sky and cream walls.
+	SIGN_LABEL_STROKE_TRANSPARENCY  = 0,
+	SIGN_COUNT_STROKE_TRANSPARENCY  = 0.2,
 	SIGN_ORDER = {
 		LABEL  = 1,
 		COUNTS = 2,

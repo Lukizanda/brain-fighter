@@ -1,0 +1,90 @@
+# Lobby (the hub): layout and art
+
+The hub as a school entrance hall, in the school-gym theme the arenas wear. Read
+[`../README.md`](../README.md) (tooling, how to run a file, conventions) and
+[`../gym/README.md`](../gym/README.md) (the theme: palette roles, what reads as what)
+first. This page adds what is different in the lobby.
+
+## The picture
+
+The hall a pupil walks into before PE. You arrive in the middle of a plank floor and
+look straight at three big sets of double doors in the far wall, each with light
+leaking round its edges: the ways into the game. Between you and the doors, letters
+float over two marked practice courts, and a training dummy stands between each pair
+of doors. Behind you is the school's front entrance. Cream walls, teal wainscot,
+timber posts and trusses, pendant lamps, open sky through the roof. Tidy, chunky,
+slightly oversized. Nothing broken, nothing grey, nothing that looks like a test.
+
+A new player must be able to answer three questions in the first two seconds without
+reading anything: where do I go (the doors), which door is which (each door looks
+different), what can I do right here (letters overhead, a dummy ahead).
+
+## Layout (`layout.luau`, the lead's file)
+
+`layout.luau` arranges the gameplay parts in `Workspace.Lobby`. It is not art and
+only the lead edits it. Floor top is y = 203. X runs west (-) to east (+).
+
+| Thing | Where |
+|---|---|
+| Hall | 174 x 140. Wall centre lines at x -704 (west) and -530 (east), z -42 (south) and 98 (north); walls are 4 thick and 34 high, so the room inside is x -702..-532, z -40..96 |
+| Doors (east wall) | Pads 18 (x) by 22 (z) centred at x -545: **Duel** z -14, **Bot Duel** z 28, **Boss Fight** z 70. Each `Portal_*` model has a `Pad`, two `Pillar`s (4 x 22 x 4, at pad z -9 and +9), a `Lintel` (top at +27) and a `Glow` |
+| Spawns | Five pads round (-655, 28), facing east. 110 studs to the middle door |
+| Practice bays | Letters float 8 to 24 studs over the floor in x -654..-590, z 44..84 (north) and z -28..12 (south). 12 letters each |
+| Dummies | (-575, 4) and (-575, 52), on 12 x 12 plinths, facing west |
+| Middle aisle | z 12..44, spawn to the Bot Duel door: nothing stands in it |
+
+The Boss Fight door leads to the gym island (`IslandReview`) since 2026-12-25.
+
+## The passes
+
+Each pass is one file that builds into `Workspace.LobbyArt.<pass>` through
+`ART.lobbyPass(pass, fn)`, which empties the folder, runs `fn(folder)` in one undo
+waypoint and returns `ART.lobbyAudit(pass)`. **`problems: 0` is the done condition.**
+Run order: `layout.luau`, then the passes in the order below.
+
+| File | Pass | Owns |
+|---|---|---|
+| `shell.luau` | `Lobby_Shell` | Floor boards and painted lines, the north, south and west walls, the four corners, the roof trusses, lamps and their lights |
+| `doors.luau` | `Lobby_Doors` | Everything east of x -584: the east wall, the three doors, the dummy stations |
+| `furniture.luau` | `Lobby_Furniture` | Free-standing pieces west of x -584: the spawn spot, the front-entrance side, things along the north and south walls |
+
+What a pass may do:
+
+- Build art with `ART.prim` (and `ART.wedge`) into its folder. Group each object in a
+  Model so the lead can find it.
+- Hide a `Workspace.Lobby` part with `ART.lobbyHide(part)`. It keeps colliding.
+  A pass never moves, resizes, renames, recolours, retags or deletes a lobby part,
+  and never changes an attribute on one.
+- Add invisible collision with `ART.lobbyCollide(parent, name, cf, size)` for a
+  free-standing object a player would otherwise walk through. Keep them simple boxes.
+- Add `PointLight` / `SpotLight` objects with `Shadows = false` (shell pass only).
+
+## Rules
+
+- **Palette roles only**, primitives only, deterministic, no tags, no attributes: as
+  in `../README.md`. Use the `Gym*` roles plus `GateSeam` and `Crystal` (glass).
+  `GymBrick` is for the Boss Fight door's surround only.
+- **No readable letters, digits or letter-like marks.** The lobby has real letters
+  floating in it. Boards and signs are blank; the door names are drawn by the game
+  as floating signs over each door.
+- **Reserved colours stay out:** letter red, green and blue (both palettes),
+  wildcard gold, the boss's orange and violet.
+- **Glow means "way in".** `GateSeam` neon only on the three doors. `GymLamp` neon
+  only on roof lamps at +30 or higher. Nothing else glows.
+- **Padding means practice.** Pale canvas mats (`GymMat*`) mark things a player may
+  hit: the dummy stations. Do not use mats as general decoration near the doors.
+- **Keep the air clear:** nothing between +7 and +26 over the floor inside the two
+  practice bays, and nothing at all in the middle aisle. Roof trusses at +34 or
+  higher, lamps no lower than +30.
+- **Doors read as doors from the spawn, 110 studs away.** Chunky frames, strong
+  value contrast with the wall, each door a different silhouette above the lintel.
+- **Nothing passes through anything else** unless it is into a wall's blind side or
+  the floor (the clipping rule, `../gym/README.md`).
+- **No flicker:** two faces never share a plane. Lift painted lines 0.05 over the
+  boards and separate layers by 0.05 or more.
+- **Budget:** shell 900 parts, doors 500, furniture 500.
+
+## Not built yet
+
+A wall for records and progress (needs saved player data), and a tutorial entry.
+The south wall between x -700 and -660 is left as plain wall for them.

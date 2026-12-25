@@ -207,6 +207,7 @@ function PortalPanelBuilder.buildSign(adornee: BasePart, heightStuds: number): P
 	billboard.Adornee = adornee
 	billboard.Size = PortalPanelConfig.SIGN_SIZE
 	billboard.StudsOffsetWorldSpace = Vector3.new(0, heightStuds, 0)
+	billboard.StudsOffset = Vector3.new(0, 0, PortalPanelConfig.SIGN_TOWARD_CAMERA_STUDS)
 	billboard.AlwaysOnTop = false
 	billboard.MaxDistance = PortalPanelConfig.SIGN_MAX_DISTANCE
 	billboard.LightInfluence = 0

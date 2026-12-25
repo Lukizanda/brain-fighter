@@ -196,7 +196,11 @@ As proposed. Stage 4 is narrowed by § Decisions.
   going home.
 - Measure on a real connection first; localhost shows nothing.
 
-### Stage 7: hub (S, Studio only)
+### Stage 7: hub (S, Studio only) — done 2026-12-25
+
+Done as part of the lobby rework ([[systems/Lobby]] § The hub, in the scene):
+spawn 110 studs from the middle door, 24 letters, a second dummy, the
+temporary pad removed, place saved.
 
 - Move the spawn pads about 100 studs nearer the portals.
 - Raise the hub from 8 letters to about 24 and add a second dummy.

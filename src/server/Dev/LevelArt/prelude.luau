@@ -124,6 +124,9 @@ ART.PAL = {
 	-- The slab the hall stands on, seen from the pits and the ready room.
 	GymConcrete = { M.Concrete, Color3.fromRGB(120, 122, 128) },
 	GymConcreteDark = { M.Concrete, Color3.fromRGB(84, 86, 94) },
+	-- Lobby only: the Boss Fight door's surround. A muted brick, well under the
+	-- boss's own orange and letter red in chroma.
+	GymBrick = { M.Brick, Color3.fromRGB(150, 96, 78) },
 	-- Stage only.
 	Stage = { M.SmoothPlastic, Color3.fromRGB(40, 42, 48) },
 	StageSign = { M.SmoothPlastic, Color3.fromRGB(24, 25, 30) },
@@ -1434,6 +1437,129 @@ function ART.seatPoi(model: Model, extraSink: number?): string
 		ledge,
 		#overhang
 	)
+end
+
+----------------------------------------------------------------------
+-- The lobby (lobby/README.md)
+----------------------------------------------------------------------
+-- The hub's gameplay parts are Workspace.Lobby, arranged by lobby/layout.luau.
+-- Its art is built by the lobby passes into Workspace.LobbyArt.<pass>, outside
+-- Workspace.Lobby so no arena scan walks it. A pass may do three things:
+--   build art with ART.prim into the folder ART.lobbyPass hands it
+--   hide a Workspace.Lobby part with ART.lobbyHide (Transparency only; the
+--     part keeps colliding, and layout.luau makes it visible again)
+--   add invisible colliding boxes with ART.lobbyCollide, for furniture a
+--     player should not walk through
+ART.LOBBY_NAME = "Lobby"
+ART.LOBBY_ART_NAME = "LobbyArt"
+ART.LOBBY_FLOOR_Y = 203
+ART.LOBBY_COLLIDE_PREFIX = "Collide_"
+
+function ART.lobby(): Folder
+	local lobby = workspace:FindFirstChild(ART.LOBBY_NAME)
+	assert(lobby, "Workspace." .. ART.LOBBY_NAME .. " is missing")
+	return lobby :: Folder
+end
+
+function ART.lobbyHide(part: BasePart)
+	assert(part:IsDescendantOf(ART.lobby()), part:GetFullName() .. " is not a lobby part")
+	part.Transparency = 1
+end
+
+-- An invisible box a player collides with. `cf` and `size` in world space.
+function ART.lobbyCollide(parent: Instance, name: string, cf: CFrame, size: Vector3): BasePart
+	local part = Instance.new("Part")
+	part.Name = ART.LOBBY_COLLIDE_PREFIX .. name
+	part.Anchored = true
+	part.Size = size
+	part.CFrame = cf
+	part.Transparency = 1
+	part.CanCollide = true
+	part.CanQuery = true
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Parent = parent
+	return part
+end
+
+-- What the pass built, and what is wrong with it. "problems: 0" is the done
+-- condition.
+function ART.lobbyAudit(pass: string): string
+	local CollectionService = game:GetService("CollectionService")
+	local root = workspace:FindFirstChild(ART.LOBBY_ART_NAME)
+	local folder = root and root:FindFirstChild(pass)
+	if not folder then
+		return pass .. ": no folder\nproblems: 1"
+	end
+	local parts, proxies, lights = 0, 0, 0
+	local problems: { string } = {}
+	local function problem(text: string)
+		if #problems < 20 then
+			table.insert(problems, text)
+		end
+	end
+	for _, d in folder:GetDescendants() do
+		if d:IsA("Light") then
+			lights += 1
+			if d.Shadows then
+				problem(d:GetFullName() .. " casts shadows")
+			end
+		elseif d:IsA("BasePart") then
+			local isProxy = d.Name:sub(1, #ART.LOBBY_COLLIDE_PREFIX) == ART.LOBBY_COLLIDE_PREFIX
+			if isProxy then
+				proxies += 1
+				if d.Transparency < 1 then
+					problem(d:GetFullName() .. " is a visible collider")
+				end
+			else
+				parts += 1
+				if d.CanCollide or d.CanQuery or d.CanTouch then
+					problem(d:GetFullName() .. " collides, answers queries or touches")
+				end
+			end
+			if not d.Anchored then
+				problem(d:GetFullName() .. " is not anchored")
+			end
+			if #CollectionService:GetTags(d) > 0 or next(d:GetAttributes()) ~= nil then
+				problem(d:GetFullName() .. " carries a tag or an attribute")
+			end
+			if d:IsA("MeshPart") or d:IsA("UnionOperation") then
+				problem(d:GetFullName() .. " is not a primitive")
+			end
+		elseif not (d:IsA("Model") or d:IsA("Folder")) then
+			problem(d:GetFullName() .. " is a " .. d.ClassName)
+		end
+	end
+	local lines = {
+		string.format("%s: %d art parts, %d colliders, %d lights", pass, parts, proxies, lights),
+		"problems: " .. #problems,
+	}
+	for _, text in problems do
+		table.insert(lines, "  " .. text)
+	end
+	return table.concat(lines, "\n")
+end
+
+-- Run a lobby pass: its folder is emptied first, `fn` builds into it inside
+-- one undo waypoint, and the audit comes back.
+function ART.lobbyPass(pass: string, fn: (folder: Folder) -> ()): string
+	local root = workspace:FindFirstChild(ART.LOBBY_ART_NAME)
+	if not root then
+		root = Instance.new("Folder")
+		root.Name = ART.LOBBY_ART_NAME
+		root.Parent = workspace
+	end
+	ART.run(pass, function()
+		local old = root:FindFirstChild(pass)
+		if old then
+			old:Destroy()
+		end
+		local folder = Instance.new("Folder")
+		folder.Name = pass
+		folder.Parent = root
+		fn(folder)
+	end)
+	return ART.lobbyAudit(pass)
 end
 
 return ART

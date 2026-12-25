@@ -1,7 +1,7 @@
 ---
 type: system
 description: The hub and the portals — LobbyService owns who may use a portal, the per-portal queue that fills sessions (one session by TargetArenaId, or every session running a TargetMode), and the Occupancy/Capacity/Waiting counts the signs read; instanced portals (an arena of your own, no queue) and their refusal messages since 2026-12-24; PortalGui draws the signs and the confirm panel client-side and decides nothing. Player state (InLobby/Queued/InArena) is published by SessionRegistry; HUD suppression is HudGate. Written 2026-09-20 as Phase 6 stage 7.
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # Lobby System
@@ -24,7 +24,7 @@ and the signs and panel a player sees. Design and the decision record are in
 | Signs over portals, the confirm panel, proximity | `PortalGui` (LocalScript) | `src/client/UI/PortalGui.client.luau` |
 | Panel and sign construction | `PortalPanelBuilder` + `PortalPanelConfig` | `src/shared/Hud/` |
 | Which HUD elements hide in the hub | [[concepts/HudGate]] | `src/shared/Hud/HudGate.luau` |
-| The hub geometry, portal pads, return pads | Studio, in the `.rbxl` — not in git | `Workspace.Lobby`, `Workspace.DuelPads/*/LobbyReturnPad`, the arena's `LobbyReturnPad` |
+| The hub geometry, portal pads, return pads | Studio, in the place file; the hub is rebuilt from `src/server/Dev/LevelArt/lobby/` | `Workspace.Lobby`, `Workspace.DuelPads/*/LobbyReturnPad`, the arena's `LobbyReturnPad` |
 
 **The client decides nothing.** `PortalGui` sends "this player pressed Join
 on that part" over `PortalRequest`; `LobbyService` re-derives that the part is
@@ -154,12 +154,12 @@ a portal with no numbers reads as broken when nobody else is on.
 - **Signs.** One `BillboardGui` per portal, `Lobby.SIGN_HEIGHT_STUDS` above
   the pad unless the pad carries a `SignHeight` of its own, refreshed from
   `GetAttributeChangedSignal` on the four attributes.
-  The default is tuned for a bare pad; the two lobby arches are 27 studs
-  tall, so at 16 studs the sign hung inside the lintel. They carry
-  `SignHeight = 38`, measured from a client at eye height rather than from
-  the arch's extents — a billboard is a camera-facing plane at the pad's own
-  depth, so the near top edge of the lintel occludes it from well above the
-  arch as you walk in.
+  Since 2026-12-25 the sign is sized in studs (26 x 10) and floats 5 studs
+  toward the camera: a pixel-sized sign stays the same size on screen at any
+  distance, so the three lobby doors' signs overlapped from the spawn. The
+  lobby doors carry `SignHeight = 20`, a banner across the top of the door
+  leaves; hung above the wall, the roof trusses hid it. Checked from the spawn
+  on a client.
   Portals are discovered by tag at start, by `GetInstanceAddedSignal`, and by
   a second scan after connecting — tags replicate asynchronously and
   `addSign` is idempotent, so the belt-and-braces scan is free.
@@ -201,18 +201,35 @@ tiles, memorize, spell menu, MindFull indicator, buff tray).
 
 ## The hub, in the scene
 
-`Workspace.Lobby` (stage 4b, 2026-09-07): origin `(-600, 202, 28)`, floor top
-`y = 203` to match the arena plaza, 140 × 140 walled shell, two portal arches
-(`Portal_PvE`, `Portal_PvP`), five `LobbySpawn` pads, a 70 × 20 × 56
-`BlockSpawnVolume` (practice blocks are ordinary blocks — energy is granted
-at memorize, so there is nothing to suppress), and a `Damageable` target
-dummy. Every part carries `ArenaId = Lobby`. Return pads: `LobbyReturnPad` on
-the arena bridge (52 studs from its spawn, so arriving does not greet you with
-"Return to lobby") and one per duel pad.
+Reworked 2026-12-25 from the stage-4b test box into a school entrance hall
+(user: make it ready for players). Two layers, both rebuilt from files in
+[`src/server/Dev/LevelArt/lobby/`](../../src/server/Dev/LevelArt/lobby/README.md):
 
-Geometry is in `BrainFighter.rbxl`, not git — Rojo maps no `Workspace`. The
-same is true of the portal attributes, so a portal that "stopped working"
-after a place-file revert is the first thing to check.
+- **Gameplay parts, `Workspace.Lobby`**, arranged by `lobby/layout.luau`: a
+  174 x 140 hall (x -704..-530, z -42..98, floor top y = 203); three doors in
+  a row on the east wall at x -545 (`Portal_PvP` z -14, `Portal_BotDuel` z 28,
+  `Portal_PvE` z 70); five `LobbySpawn` pads round (-655, 28) facing the
+  doors, sunk flush with the floor; two quota `BlockSpawnVolume`s of 12
+  letters each side of a clear middle aisle; two `Damageable` dummies
+  (`TargetDummy`, `TargetDummy_2`: the names must differ, `DeathHandler` keys
+  its respawn template by name). Every part carries `ArenaId = Lobby`.
+- **Art, `Workspace.LobbyArt`**, three passes (`Lobby_Shell`, `Lobby_Doors`,
+  `Lobby_Furniture`): non-colliding primitives on the gym palette, plus
+  invisible `Collide_*` boxes for furniture and the door bays. The passes hide
+  the greybox parts; `layout.luau` shows them again, so the run order is
+  layout, shell, doors, furniture.
+
+**`Portal_PvE` leads to the gym island (`TargetArenaId = IslandReview`) since
+2026-12-25** (user). The old flat arena (`Default`) is still in the place and
+has no door. `TEMP_IslandWalkthrough` is deleted.
+
+Return pads: `LobbyReturnPad` in the island's ready room, on the old arena's
+bridge and one per duel pad.
+
+Geometry is in the place file, not git: Rojo maps no `Workspace`. The same is
+true of the portal attributes, so a portal that "stopped working" after a
+place-file revert is the first thing to check; re-running `lobby/layout.luau`
+puts them back.
 
 ## Constants (`src/shared/Lobby/init.luau`)
 
