@@ -2409,3 +2409,7 @@ The user asked for the lobby to be made ready for players. `systems/Lobby` § Th
 ## [2026-12-25] ingest | Lobby: placeholder-looking pieces replaced
 
 The user saw grey-box-looking pieces in the new lobby: the default grey dummies and the pale mats and wall pads at the dummy stations. The dummies are recoloured by `lobby/layout.luau`; the mats and wall pads are rebuilt in navy vinyl. Rule added to the lobby rulebook (`src/server/Dev/LevelArt/lobby/README.md`). Seen by the lead in one Edit capture.
+
+## [2026-12-25] ingest | Bot arena: cover and pads dressed
+
+The user saw grey boxes in the bot arena: its six cover pieces and four pads, left greybox for tuning. `design/bot-duel` stage 9 records the new pass (`src/server/Dev/LevelArt/botduel/cover.luau`), which follows the parts wherever tuning puts them. Seen by the lead in three Edit captures of a copy of the template; no bot duel played.

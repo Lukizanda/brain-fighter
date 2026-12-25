@@ -271,7 +271,7 @@ systems and can be built side by side; the rest go in order.
 | 5 | Greybox in Studio, now the clone template (I4), saved in place version 654 |
 | 7 | Built: loss tip and analytics (leaderstats exclusion came with 2); tip wording awaits the user |
 | 8 | First pass done 2026-12-24 (§ Tuning results); kill limit 1 built, not yet seen to end a live round; the user's playtest open |
-| 9 (level art) | Added 2026-12-24 at the user's request. Shell pass **done** the same day: floor, walls, doorway, alcove, lighting and signage only, in a `Dressing` folder inside the template, with its own lighter "practice room" look. Cover, pads and letter zones stay greybox until tuning fixes the layout; a second pass follows tuning |
+| 9 (level art) | Added 2026-12-24 at the user's request. Shell pass **done** the same day: floor, walls, doorway, alcove, lighting and signage only, in a `Dressing` folder inside the template, with its own lighter "practice room" look. Cover, pads and letter zones stayed greybox until tuning fixes the layout. **2026-12-25:** the user saw the cover and pads as placeholder grey boxes, so `src/server/Dev/LevelArt/botduel/cover.luau` now dresses them where they stand (padded vinyl screens, painted floor marks, in `Dressing.CoverArt` / `Dressing.PadArt`; the greybox parts are hidden and still collide). Re-run that file after moving or resizing cover or pads |
 | I0–I4 | [[design/arena-instancing]]: I1–I4 built; I0 client half on localhost only; two-client check open |
 
 The plan as written:
