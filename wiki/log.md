@@ -2425,3 +2425,7 @@ The user found Frost Nip too punishing: it now slows duelists, red casts melt yo
 ## [2026-12-25] ingest | Duel spells stage 1
 
 Duel casts use `duelSkill` numbers, human duels end at one defeat (set in Studio 2026-12-25), bot handicap 1.5. Gate 201/201. Updated SpellRegistry, SpellExecutor, SpellCastService, GameMode, BotDuel, Tests, pvp-spells, bot-duel, build-plan and index. Scripted-duel results held back: cover did not block sight during that run.
+
+## [2026-12-25] ingest | Spell VFX overhaul planned, stages 0 and 1 (Phase 15)
+
+The user asked for better spell visuals with an art director and a team. New page `design/spell-vfx`: gym audit, the "chunky toy magic" direction, a sound review with the audio session (five new sounds wanted, none built). Built: `VfxStage` (dev capture stage), `SolidBurst` and `solids` on effect entries, `VfxTypes`, one effects file per school. Skills 16/16; no spell changed. Updated VisualEffects, build-plan and index.

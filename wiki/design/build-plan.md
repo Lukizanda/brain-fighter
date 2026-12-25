@@ -62,6 +62,7 @@ The soft-launch order below still stands.
 1d. **No waiting (Phase 12).** Added 2026-12-24: the user set the criterion "people should be able to start playing the game without waiting". Stages 1 (human duels fightable) and 2 (dead time) are built; no two-client play yet. See [[design/no-wait]].
 1e. **Boss scaling, join vote and rewards (Phase 13).** Added 2026-12-24. Stages 1 (damage base) and 2 (growth on join) are built; the vote is next. See [[design/boss-scaling]].
 1f. **Duel spells (Phase 14).** Added 2026-12-25: the user decided how spells differ in duels. Stages 0 (chill and melt) and 1 (duel damage, one defeat wins) are built; stage 2 is next, after a re-run of the scripted duels once bot-arena cover blocks sight again. See [[design/pvp-spells]].
+1g. **Spell VFX overhaul (Phase 15).** Added 2026-12-25: the user asked for better spell visuals. Stages 0 and 1 (capture stage, solid pieces) are built; the school artists are next. See [[design/spell-vfx]].
 2. **Unlisted publish, early.** This is the only way to check analytics delivery to the dashboard. It also gives the friends playtest a build, and that playtest feeds the tuning pass.
 3. **Tutorial (5.3), on a minimal `PlayerData`.** The user chose to pull the ProfileStore-backed `PlayerData` module forward from 5.5, with a schema holding only the tutorial-seen flag. 5.5 then extends that module instead of starting from nothing. The tutorial needs a design pass first: [[systems/Tutorial]] still assumes a raw DataStore flag.
 4. **Audio (5.2): decision deferred.** The stand-in SFX stay for the unlisted friends test. Buying a pack versus using free sources is decided before the public listing, because the milestone requires no placeholder audio.
@@ -489,7 +490,25 @@ One spell set, with higher damage and a few variants when the enemy is a duelist
 | 6 | Bot raises Shield, loss tips, portal panel text | After 5 |
 | 7 | Tuning, then the two-client duel | After 6 |
 
+## Phase 15 — Spell VFX overhaul (decided 2026-12-25; stages 0 and 1 built)
+
+Spells get solid low-poly shapes that read in the bright gym, one material per school. Audit, direction, target per spell, sound needs and team: [[design/spell-vfx]].
+
+| Stage | Work | Status |
+|---|---|---|
+| 0 | Capture stage (`VfxStage`) | Built 2026-12-25 |
+| 1 | Solid pieces in the effect engine; one effects file per school | Built 2026-12-25, on probe effects only |
+| 2 | Readability pass on existing effects | Next |
+| 3 | Blue, with the ice shot and shockwave looks for Phase 14 | After 1 |
+| 4 | Green | After 1 |
+| 5 | Cast moments | After 3 and 4 |
+| 6 | Red polish | After 1 |
+
+Five new sounds (melt, ice flight, shockwave, Stasis hit, ice shatter) wait for the user's upload approval.
+
 ## Plan changelog
+
+- **2026-12-25** (spell VFX): **Phase 15 added** — the user asked for a session to improve spell visuals with an art director and a team. An audit in the gym found the effects wash out. Decided: "chunky toy magic", readability first then blue, green, casts and red; image uploads approved for this work; this team also makes the two duel looks ([[design/spell-vfx]]).
 
 - **2026-12-25** (duel spells): **Phase 14 added** — the user asked whether PvP needs different spells. Decided: one spell set with duel variants, one defeat wins in about 60–90 s, Inferno held to 50 so the first to reach it does not win, a knock-back shockwave on Shield (the user's idea), and an on-screen warning for Inferno and Stasis. Duel-only spells are parked ([[design/pvp-spells]]).
 - **2026-12-24** (end of day): **No-wait stages 1–2 and boss-scaling stages 1–2 built; bot duel tuned once and its arena shell dressed.** Kill limit 1 and a word blocklist followed; final gate 197/197. See § Pick up here.

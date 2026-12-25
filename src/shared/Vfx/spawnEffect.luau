@@ -24,6 +24,7 @@ local TweenService      = game:GetService("TweenService")
 
 local Logger    = require(ReplicatedStorage.Shared.Core.Logger)
 local Settings  = require(ReplicatedStorage.Shared.Settings)
+local SolidBurst = require(ReplicatedStorage.Shared.Vfx.SolidBurst)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 
 local log = Logger.new("spawnEffect")
@@ -190,6 +191,17 @@ local function spawnEffect(
 	local reduced = isReducedVfx()
 	if effectSpec.light and VfxConfig.PERF.allowLights and not reduced then
 		spawnLight(effectSpec.light, anchorPart)
+	end
+
+	-- Also outside the emitters guard: an effect may be solid pieces only.
+	if effectSpec.solids then
+		local origin = if anchorPart:IsA("Attachment")
+			then anchorPart.WorldCFrame
+			else (anchorPart :: BasePart).CFrame
+		local countScale = if reduced then VfxConfig.PERF.reducedVfxEmitScale else 1
+		for _, solid in effectSpec.solids do
+			SolidBurst.play(solid, origin, countScale)
+		end
 	end
 
 	if not effectSpec.emitters then return end
