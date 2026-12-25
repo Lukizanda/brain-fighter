@@ -71,8 +71,12 @@ What a pass may do:
   wildcard gold, the boss's orange and violet.
 - **Glow means "way in".** `GateSeam` neon only on the three doors. `GymLamp` neon
   only on roof lamps at +30 or higher. Nothing else glows.
-- **Padding means practice.** Pale canvas mats (`GymMat*`) mark things a player may
-  hit: the dummy stations. Do not use mats as general decoration near the doors.
+- **Padding means practice, and it is navy or teal vinyl with white seams.** Crash
+  mats and wall pads mark the dummy stations and nothing else. Not the island's pale
+  canvas (`GymMat*`): a plain pale slab reads as a grey placeholder box here (user,
+  2026-12-25). For the same reason no piece is a single-colour pale or grey box: give
+  it a seam, a trim or a frame. The dummies themselves are recoloured by
+  `layout.luau` (navy body, pale head).
 - **Keep the air clear:** nothing between +7 and +26 over the floor inside the two
   practice bays, and nothing at all in the middle aisle. Roof trusses at +34 or
   higher, lamps no lower than +30.

@@ -2405,3 +2405,7 @@ The user asked for a sky that fits the gym theme and chose to change it place-wi
 ## [2026-12-25] ingest | Lobby reworked into a school entrance hall
 
 The user asked for the lobby to be made ready for players. `systems/Lobby` § The hub, in the scene is rewritten (new layout, art passes, Boss Fight door to the gym island, stud-sized door signs); `design/no-wait` stage 7 is done; `design/boss-arena` records the door. Files: `src/server/Dev/LevelArt/lobby/`. Built by three artist agents; seen by the lead in Edit captures and two playtests (spawn, 24 letters, signs, Boss Fight door). No duel or bot duel door was used, no fight played.
+
+## [2026-12-25] ingest | Lobby: placeholder-looking pieces replaced
+
+The user saw grey-box-looking pieces in the new lobby: the default grey dummies and the pale mats and wall pads at the dummy stations. The dummies are recoloured by `lobby/layout.luau`; the mats and wall pads are rebuilt in navy vinyl. Rule added to the lobby rulebook (`src/server/Dev/LevelArt/lobby/README.md`). Seen by the lead in one Edit capture.

@@ -80,6 +80,17 @@ local DUMMIES = {
 	{ name = "TargetDummy_2", plinth = "DummyPlinth_2", z = 52 },
 }
 
+-- The dummies' look: a padded sparring dummy, navy body and pale head, so the
+-- default grey rig does not read as a placeholder (user, 2026-12-25). The
+-- colours are the gym palette's GymPaint and GymMat. Set on the BodyColors
+-- object as well, because the Humanoid repaints the parts from it in play.
+local DUMMY_BODY_COLOR = Color3.fromRGB(44, 58, 84)
+local DUMMY_HEAD_COLOR = Color3.fromRGB(212, 200, 178)
+local DUMMY_MATERIAL = Enum.Material.Fabric
+local BODY_COLOR_PROPERTIES = {
+	"TorsoColor3", "LeftArmColor3", "RightArmColor3", "LeftLegColor3", "RightLegColor3",
+}
+
 local TEMP_FOLDER = "TEMP_IslandWalkthrough"
 
 local lobby = workspace:FindFirstChild("Lobby")
@@ -219,6 +230,19 @@ local function run()
 		-- Facing west, toward the spawn.
 		local at = plinth.Position + dummyOffset
 		dummy:PivotTo(CFrame.lookAt(at, at - Vector3.xAxis))
+		for _, part in dummy:GetChildren() do
+			if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+				part.Color = if part.Name == "Head" then DUMMY_HEAD_COLOR else DUMMY_BODY_COLOR
+				part.Material = DUMMY_MATERIAL
+			end
+		end
+		local bodyColors = dummy:FindFirstChildOfClass("BodyColors")
+		if bodyColors then
+			bodyColors.HeadColor3 = DUMMY_HEAD_COLOR
+			for _, property in BODY_COLOR_PROPERTIES do
+				(bodyColors :: any)[property] = DUMMY_BODY_COLOR
+			end
+		end
 	end
 
 	-- The temporary pad to the island, and its arrival point

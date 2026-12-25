@@ -48,10 +48,11 @@ local PAD_BORDER = 1
 
 local DUMMY_X = -575
 local MAT_TOP = 204.5
-local MAT_SIZE = 12
+local MAT_SIZE = 12.1 -- off the floor boards' joints
 local DUMMY_FEET = 206.5 -- where the anchored dummy's feet hang
-local BACKSTOP_W = 10
-local BACKSTOP_Y0, BACKSTOP_Y1 = FLOOR + 0.95, FLOOR + 13
+local MAT_BODY_TOP = FLOOR + 1.15
+local BACKSTOP_HALF = 4.8 -- clear of the door plinths either side
+local BACKSTOP_Y0, BACKSTOP_Y1 = FLOOR + 0.95, FLOOR + 13.6
 
 local DOORS = {
 	{ portal = "Portal_PvP", name = "Door_Duel", role = "GymPaint", half = 12, headTop = 227 },
@@ -227,26 +228,116 @@ local function buildDoor(folder: Instance, def, z: number)
 end
 
 ----------------------------------------------------------------------
--- A dummy station: floor mat, stand, padded backstop
+-- A dummy station: crash mat, weighted dummy base, wall padding
+--
+-- Padding in the lobby is navy vinyl with white seams and teal patches, not
+-- pale canvas: pale slabs read as greybox in daylight.
 ----------------------------------------------------------------------
+-- A folding crash mat, x by z, top at MAT_TOP.
+local function crashMat(parent: Instance, x: number, z: number)
+	local model = group(parent, "CrashMat")
+	local h = MAT_SIZE / 2
+	local top = h - 0.35 -- the top layer is inset, so the edge looks rounded
+	local function slab(role, name, x0, x1, y0, y1, z0, z1, color: Color3?)
+		box(model, role, name, x + x0, x + x1, y0, y1, z + z0, z + z1, color)
+	end
+	slab("GymPaint", "Body", -h, h, FLOOR - 0.05, MAT_BODY_TOP, -h, h)
+	slab("GymPaint", "Top", -top, top, MAT_BODY_TOP - 0.05, MAT_TOP - 0.12, -top, top, ART.shade("GymPaint", 0.06))
+
+	-- white piping round the top, and the two fold seams across it
+	local lip = top - 0.05 -- just inside the top layer's side
+	local edge = lip - 0.3
+	for _, s in { -1, 1 } do
+		slab("GymLine", "Piping_Side", -lip, lip, MAT_TOP - 0.2, MAT_TOP - 0.05, math.min(s * edge, s * lip), math.max(s * edge, s * lip))
+		slab("GymLine", "Piping_End", math.min(s * edge, s * lip), math.max(s * edge, s * lip), MAT_TOP - 0.2, MAT_TOP - 0.05, -edge, edge)
+		slab("GymLine", "FoldSeam", -edge, edge, MAT_TOP - 0.2, MAT_TOP - 0.05, s * 1.9 - 0.18, s * 1.9 + 0.18)
+		-- piping round the sides of the body
+		slab("GymLine", "SideSeam_X", -h + 1.4, h - 1.4, MAT_BODY_TOP - 0.25, MAT_BODY_TOP - 0.07, math.min(s * (h - 0.1), s * (h + 0.06)), math.max(s * (h - 0.1), s * (h + 0.06)))
+		slab("GymLine", "SideSeam_Z", math.min(s * (h - 0.1), s * (h + 0.06)), math.max(s * (h - 0.1), s * (h + 0.06)), MAT_BODY_TOP - 0.25, MAT_BODY_TOP - 0.07, -h + 1.4, h - 1.4)
+	end
+
+	-- teal corner patches, wrapped down the sides
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			local function corner(name, inner, outer, y0, y1)
+				slab("GymWainscot", name, math.min(sx * inner, sx * outer), math.max(sx * inner, sx * outer), y0, y1, math.min(sz * inner, sz * outer), math.max(sz * inner, sz * outer))
+			end
+			corner("CornerWrap", h - 1.5, h + 0.1, FLOOR + 0.05, MAT_BODY_TOP + 0.05)
+			corner("CornerPatch", top - 1.5, top + 0.1, MAT_BODY_TOP - 0.1, MAT_TOP)
+		end
+	end
+
+	-- two carry handles on every side
+	for _, s in { -1, 1 } do
+		for _, along in { -2.6, 2.6 } do
+			for _, axis in { "X", "Z" } do
+				-- out0..out1 away from the mat's centre, a0..a1 along the side
+				local function piece(name, out0, out1, a0, a1, y0, y1)
+					local lo, hi = math.min(s * out0, s * out1), math.max(s * out0, s * out1)
+					if axis == "X" then
+						slab("GymSteelLight", name, lo, hi, y0, y1, along + a0, along + a1)
+					else
+						slab("GymSteelLight", name, along + a0, along + a1, y0, y1, lo, hi)
+					end
+				end
+				piece("Handle_Grip", h + 0.3, h + 0.55, -1, 1, FLOOR + 0.4, FLOOR + 0.75)
+				piece("Handle_Stub", h - 0.05, h + 0.35, -0.95, -0.65, FLOOR + 0.45, FLOOR + 0.7)
+				piece("Handle_Stub", h - 0.05, h + 0.35, 0.65, 0.95, FLOOR + 0.45, FLOOR + 0.7)
+			end
+		end
+	end
+end
+
+-- The dummy hangs over the mat: a weighted round base carries its feet.
+local function dummyBase(parent: Instance, x: number, z: number)
+	local model = group(parent, "DummyBase")
+	post(model, "GymSteel", "Weight", 4.4, MAT_TOP - 0.1, MAT_TOP + 0.7, x, z)
+	post(model, "GymWainscot", "Ring", 3.6, MAT_TOP + 0.65, MAT_TOP + 1.0, x, z)
+	post(model, "GymSteel", "Dome", 2.6, MAT_TOP + 0.95, MAT_TOP + 1.3, x, z)
+	post(model, "GymSteelLight", "Post", 0.8, MAT_TOP + 1.25, DUMMY_FEET - 0.25, x, z)
+	box(model, "GymSteel", "FootPlate", x - 0.9, x + 0.9, DUMMY_FEET - 0.3, DUMMY_FEET - 0.02, z - 1.3, z + 1.3)
+end
+
+-- Wall padding: three tufted panels in a timber frame on the wall.
+local function wallPadding(parent: Instance, z: number)
+	local model = group(parent, "WallPadding")
+	local half, stile = BACKSTOP_HALF, 0.55
+	box(model, "GymSteel", "Backing", WALL_FACE - 0.8, -531.7, BACKSTOP_Y0 + 0.1, BACKSTOP_Y1 - 0.1, z - half + 0.1, z + half - 0.1)
+	box(model, "GymTimber", "Frame_Top", WALL_FACE - 2.1, -531.6, BACKSTOP_Y1 - 1, BACKSTOP_Y1, z - half - 0.1, z + half + 0.1)
+	box(model, "GymTimber", "Frame_Bottom", WALL_FACE - 1.9, -531.6, BACKSTOP_Y0, BACKSTOP_Y0 + 0.8, z - half - 0.1, z + half + 0.1)
+	for _, s in { -1, 1 } do
+		local a, b = z + s * (half - stile), z + s * half
+		box(model, "GymTimber", "Frame_Post", WALL_FACE - 1.8, -531.55, BACKSTOP_Y0 + 0.75, BACKSTOP_Y1 - 0.95, math.min(a, b), math.max(a, b))
+	end
+
+	local width, gap = 2.6, 0.25
+	local y0, y1 = BACKSTOP_Y0 + 0.95, BACKSTOP_Y1 - 1.15
+	local cushion = ART.shade("GymPaint", 0.07)
+	for i = -1, 1 do
+		local c = z + i * (width + gap)
+		box(model, "GymPaint", "Panel", WALL_FACE - 1.45, WALL_FACE - 0.7, y0, y1, c - width / 2, c + width / 2)
+		box(model, "GymPaint", "Cushion", WALL_FACE - 1.7, WALL_FACE - 1.4, y0 + 0.3, y1 - 0.3, c - width / 2 + 0.25, c + width / 2 - 0.25, cushion)
+		for _, y in { y0 + 0.5, y1 - 0.68 } do
+			box(model, "GymLine", "Seam", WALL_FACE - 1.77, WALL_FACE - 1.65, y, y + 0.18, c - width / 2 + 0.34, c + width / 2 - 0.34)
+		end
+		for _, y in { y0 + 2.2, y0 + 4, y1 - 2.2 } do
+			ball(model, "GymLine", "Button", 0.55, WALL_FACE - 1.7, y, c)
+		end
+	end
+	-- one teal strap buckled across all three
+	local strap = y0 + 5.7
+	box(model, "GymWainscot", "Strap", WALL_FACE - 1.95, WALL_FACE - 1.6, strap, strap + 1, z - half + 0.45, z + half - 0.45)
+	for _, i in { -1, 1 } do
+		local c = z + i * (width + gap) / 2
+		box(model, "GymSteelLight", "Buckle", WALL_FACE - 2.1, WALL_FACE - 1.9, strap - 0.12, strap + 1.12, c - 0.4, c + 0.4)
+	end
+end
+
 local function buildStation(folder: Instance, name: string, z: number)
 	local model = group(folder, name)
-	local h = MAT_SIZE / 2
-	box(model, "GymMatDark", "MatBase", DUMMY_X - h - 0.2, DUMMY_X + h + 0.2, FLOOR - 0.05, FLOOR + 0.7, z - h - 0.2, z + h + 0.2)
-	box(model, "GymMat", "Mat", DUMMY_X - h, DUMMY_X + h, FLOOR + 0.65, MAT_TOP, z - h, z + h)
-
-	-- the dummy hangs above the mat: a small steel stand carries its feet
-	post(model, "GymSteel", "StandPost", 0.8, MAT_TOP - 0.1, DUMMY_FEET - 0.25, DUMMY_X, z)
-	post(model, "GymSteel", "StandFoot", 3, MAT_TOP - 0.05, MAT_TOP + 0.3, DUMMY_X, z)
-	box(model, "GymSteelLight", "StandPlate", DUMMY_X - 0.9, DUMMY_X + 0.9, DUMMY_FEET - 0.3, DUMMY_FEET - 0.02, z - 1.3, z + 1.3)
-
-	local w = BACKSTOP_W / 2
-	box(model, "GymMatDark", "BackstopBoard", WALL_FACE - 0.8, -531.7, BACKSTOP_Y0, BACKSTOP_Y1, z - w, z + w)
-	local padW = BACKSTOP_W / 3
-	for i = 1, 3 do
-		local z0 = z - w + padW * (i - 1)
-		box(model, "GymMat", "BackstopPad_" .. i, WALL_FACE - 1.5, WALL_FACE - 0.75, BACKSTOP_Y0 + 0.3, BACKSTOP_Y1 - 0.3, z0 + 0.15, z0 + padW - 0.15)
-	end
+	crashMat(model, DUMMY_X, z)
+	dummyBase(model, DUMMY_X, z)
+	wallPadding(model, z)
 end
 
 return ART.lobbyPass(PASS, function(folder)
