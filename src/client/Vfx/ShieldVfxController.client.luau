@@ -27,6 +27,7 @@
 -- while leaving the Vfx layer independent of the Skills layer.
 ----------------------------------------------------------------------
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CharacterAttributeWatcher = require(ReplicatedStorage.Shared.Vfx.CharacterAttributeWatcher)
@@ -58,7 +59,10 @@ local watcher = CharacterAttributeWatcher.new({
 		onRefresh = function(character: Model, humanoid: Humanoid, _initial: boolean)
 			local pool = readPool(character)
 			if pool > 0 then
-				ShieldVfx.update(character, pool, SHELL_DIAMETER_STUDS)
+				-- Faint on our own character only: we aim at letter
+				-- blocks out through it.
+				local own = character == Players.LocalPlayer.Character
+				ShieldVfx.update(character, pool, SHELL_DIAMETER_STUDS, own)
 			elseif ShieldVfx.isActive(character) and humanoid.Health > 0 then
 				-- Separates the two ways a pool reaches zero. Damage draining
 				-- it is a break the player should see and hear; SkillBuffs

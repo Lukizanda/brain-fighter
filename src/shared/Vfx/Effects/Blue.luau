@@ -101,7 +101,111 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 		}
 	end
 
+	-- A low ring of glass thrown out round the caster: panes that snap from
+	-- near the body to `radius`, leaning flat.
+	local function paneWave(count: number, radius: number, delaySec: number, size: NumberRange): VfxTypes.SolidSpec
+		return {
+			motion = "crown",
+			shape = "shard",
+			count = count,
+			size = size,
+			proportions = PANE,
+			colors = { MID, PALE, MID },
+			transparency = NumberSequence.new(0.2),
+			lifetime = NumberRange.new(0.34, 0.4),
+			onGround = true,
+			delaySec = delaySec,
+			radius = radius,
+			tiltDeg = 68,
+			twistDeg = 20,
+			popSec = 0.2,
+			shrinkSec = 0.18,
+		}
+	end
+
+	-- The frost trailing the duel ice shot: `rate` small sparks a second.
+	local function shotFrost(rate: number, size: number, lifetime: NumberRange, color: Color3): VfxTypes.EmitterSpec
+		return {
+			template = "ImpactBurst",
+			colorSequence = ColorSequence.new(color),
+			-- Longer than any duel shot's flight; a retired shot switches it off.
+			durationSec = 3,
+			rate = rate,
+			lifetime = lifetime,
+			size = NumberSequence.new({
+				NumberSequenceKeypoint.new(0.0, size),
+				NumberSequenceKeypoint.new(1.0, 0.0),
+			}),
+			speed = NumberRange.new(2, 5),
+			spreadAngle = Vector2.new(180, 180),
+			rotation = NumberRange.new(-180, 180),
+		}
+	end
+
 	return {
+		-- The duel Frost Nip shot in flight. Its solid is
+		-- VfxConfig.PROJECTILE_BODIES under the same id; on a hit it uses
+		-- impact_chill.
+		projectile_blue_t1 = {
+			emitters = {
+				shotFrost(34, 0.8, NumberRange.new(0.2, 0.35), MID),
+				shotFrost(18, 0.55, NumberRange.new(0.3, 0.5), PALE),
+			},
+			sound = { soundId = SFX.flightFrostNip, volume = 0.4, pitchRange = context.sfxJitter },
+			totalDurationSec = 3.5,
+			anchor = "worldPosition",
+		},
+
+		-- Shield's duel shockwave, played at the caster: a floor ring that
+		-- reaches 40 studs in 0.3 s, and glass thrown out low with it.
+		shield_shockwave = {
+			solids = {
+				{
+					motion = "ring",
+					radius = 40,
+					colors = { MID, PALE },
+					lifetime = NumberRange.new(0.6, 0.6),
+					startFraction = 0.12,
+					growSec = 0.3,
+					fadeSec = 0.3,
+					strokeStuds = 3.2,
+					fillTransparency = 0.86,
+					-- Clear of the gym's painted floor.
+					offset = Vector3.new(0, 0.2, 0),
+				},
+				{
+					motion = "ring",
+					radius = 37,
+					colors = { DEEP },
+					lifetime = NumberRange.new(0.5, 0.5),
+					startFraction = 0.12,
+					growSec = 0.3,
+					fadeSec = 0.3,
+					strokeStuds = 0.8,
+					offset = Vector3.new(0, 0.25, 0),
+				},
+				-- A short flash at the caster, where the push starts.
+				{
+					motion = "ring",
+					radius = 9,
+					colors = { FROST, PALE },
+					lifetime = NumberRange.new(0.3, 0.3),
+					startFraction = 0.5,
+					growSec = 0.1,
+					fadeSec = 0.25,
+					strokeStuds = 1.2,
+					fillTransparency = 0.4,
+					offset = Vector3.new(0, 0.3, 0),
+				},
+				paneWave(10, 7, 0, NumberRange.new(3, 3.6)),
+				paneWave(8, 14, 0.07, NumberRange.new(2.4, 3)),
+			},
+			emitters = { sparks(16) },
+			sound = { soundId = SFX.shieldShockwave, volume = 0.9 },
+			totalDurationSec = 0.7,
+			anchor = "targetHumanoidRootPart",
+		},
+
 		-- Frost Nip on a boss or NPC (they freeze): shards snap round the
 		-- target, hold, then break off.
 		impact_freeze = {
@@ -261,20 +365,23 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 				},
 			},
 			emitters = { sparks(14) },
-			sound = { soundId = SFX.freezeHit, volume = 0.85 },
+			-- The thunk in the file is at 0.30 s, as the casing closes.
+			sound = { soundId = SFX.stasisHit, volume = 0.9 },
 			totalDurationSec = 0.7,
 			anchor = "targetHumanoidRootPart",
 		},
 
-		-- A freeze or a chill running out (no melt). Silent until the dry
-		-- shatter sound exists.
+		-- A freeze or a chill running out (no melt). The chill's shatter is
+		-- the freeze's, quieter and higher.
 		status_freeze_end = {
 			solids = { chunkDrop(12, NumberRange.new(1.1, 2), 1.8, 0) },
+			sound = { soundId = SFX.iceShatter, volume = 0.8 },
 			totalDurationSec = 0.7,
 			anchor = "targetHumanoidRootPart",
 		},
 		status_chill_end = {
 			solids = { chunkDrop(6, NumberRange.new(0.7, 1.2), 1.1, -1.4) },
+			sound = { soundId = SFX.iceShatter, volume = 0.45, pitchRange = NumberRange.new(1.17, 1.23) },
 			totalDurationSec = 0.7,
 			anchor = "targetHumanoidRootPart",
 		},

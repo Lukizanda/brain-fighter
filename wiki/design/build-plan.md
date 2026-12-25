@@ -499,12 +499,12 @@ Spells get solid low-poly shapes that read in the bright gym, one material per s
 | 0 | Capture stage (`VfxStage`) | Built 2026-12-25 |
 | 1 | Solid pieces in the effect engine; one effects file per school | Built 2026-12-25, on probe effects only |
 | 2 | Readability pass on existing effects | First pass built 2026-12-25; stage captures only |
-| 3 | Blue, with the ice shot and shockwave looks for Phase 14 | Hits, ice and shield built; ice shot and shockwave next |
+| 3 | Blue, with the ice shot and shockwave looks for Phase 14 | Hits, ice, shield, and the ice shot and shockwave looks built; Phase 14 wires the two looks |
 | 4 | Green | Mend and Sanctuary built; Stone Wall dust open |
 | 5 | Cast moments | Not started |
 | 6 | Red polish | Fire grade and Firebolt hit built |
 
-Five new sounds (melt, ice flight, shockwave, Stasis hit, ice shatter) were built and uploaded by the audio session on 2026-12-25; unheard and not wired.
+Five new sounds (melt, ice flight, shockwave, Stasis hit, ice shatter) were built and uploaded by the audio session on 2026-12-25 and wired the same day; unheard.
 
 ## Plan changelog
 

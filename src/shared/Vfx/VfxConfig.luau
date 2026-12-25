@@ -215,6 +215,7 @@ VfxConfig.SFX = {
 	-- Shots in flight (one-shot at launch; the sound rides the shot).
 	flightFirebolt = "rbxassetid://115859273363493",
 	flightFireball = "rbxassetid://86347100139772",
+	flightFrostNip = "rbxassetid://136733784897336",
 
 	-- Impacts.
 	damageHit         = "rbxassetid://86183258921142",
@@ -224,12 +225,18 @@ VfxConfig.SFX = {
 	freezeHit         = "rbxassetid://140529085208725",
 	knockup           = "rbxassetid://91088698801249",
 	projectileDeath   = "rbxassetid://96481499721792",
+	stasisHit         = "rbxassetid://89960361792242",
+
+	-- Ice: melting off a rig, and a freeze or chill ending.
+	iceMelt    = "rbxassetid://127518345919481",
+	iceShatter = "rbxassetid://114700906882378",
 
 	-- Shield.
 	shieldForm    = "rbxassetid://126949143318318",
 	shieldBlock   = "rbxassetid://131971891766020",
 	shieldBreak   = "rbxassetid://121646135352719",
 	shieldHumLoop = "rbxassetid://71008617796891",
+	shieldShockwave = "rbxassetid://117755482929251",
 
 	-- Stone Wall and breakable walls.
 	stoneWallRise   = "rbxassetid://104161989791265",
@@ -276,11 +283,6 @@ VfxConfig.SFX = {
 	scrambleHatch  = "rbxassetid://89847094308621",
 	scrambleTap    = "rbxassetid://80135051451559",
 	scrambleDefuse = "rbxassetid://84460573857198",
-
-	-- The one placeholder left: a damage-amp buff landing. Its synthesized
-	-- sound is deferred (the spell that grants it is parked), so this is
-	-- still the template's mechanical latch.
-	impactBuffPlaceholder = "rbxassetid://17682723174",
 }
 
 -- The fizzle file is pitched as chosen, so callers play it at its own
@@ -585,9 +587,7 @@ VfxConfig.EFFECTS = {
 
 	-- Ice melting off a rig that cast red: chips thrown clear and a puff of
 	-- steam. The shells dripping off the limbs are FreezeVfx's; this plays
-	-- with them, from FreezeVfxController. SOUND WANTED: a short crack and
-	-- hiss. Nothing wired fits (every ice or glass sound already means
-	-- something else), so it is silent under the red cast's own sound.
+	-- with them, from FreezeVfxController.
 	status_melt = {
 		emitters = {
 			{
@@ -621,6 +621,7 @@ VfxConfig.EFFECTS = {
 				}),
 			},
 		},
+		sound            = { soundId = SFX.iceMelt, volume = 0.7 },
 		totalDurationSec = 1.2,
 		upward           = true,
 		anchor           = "targetHumanoidRootPart",
@@ -781,7 +782,7 @@ VfxConfig.EFFECTS = {
 				spreadAngle = Vector2.new(160, 160),
 			},
 		},
-		sound            = { soundId = SFX.impactBuffPlaceholder, volume = 0.8, pitchRange = NumberRange.new(1.10, 1.25) },
+		-- No sound: the user wants none for now (2026-11-28).
 		totalDurationSec = 0.85,
 		anchor           = "targetHumanoidRootPart",
 	},
@@ -1309,6 +1310,31 @@ local PROJECTILE_BODIES: { [string]: ProjectileBodySpec } = {
 			transparency = TRAIL_FADE,
 		},
 		light = { color = VfxConfig.FIRE.light, brightness = 3.0, rangeStuds = 16 },
+	},
+
+	-- The duel Frost Nip shot: an ice needle with a short, solid dart of a
+	-- wake that narrows to a point. The dart is its hard edge (the head can
+	-- only be a sphere). No flame, no light.
+	projectile_blue_t1 = {
+		shape     = "bolt",
+		stretch   = 7.5,
+		girth     = 1.5,
+		-- Deep, because Neon lifts it to a bright mid-blue.
+		coreColor = Color3.fromRGB(10, 70, 210),
+		trail = {
+			widthStuds   = 1.9,
+			lifetimeSec  = 0.07,
+			color        = ColorSequence.new({
+				ColorSequenceKeypoint.new(0.0, Color3.fromRGB(30, 112, 255)),
+				ColorSequenceKeypoint.new(0.6, Color3.fromRGB(30, 112, 255)),
+				ColorSequenceKeypoint.new(1.0, Color3.fromRGB(190, 232, 255)),
+			}),
+			transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0.0, 0.0),
+				NumberSequenceKeypoint.new(0.8, 0.0),
+				NumberSequenceKeypoint.new(1.0, 1.0),
+			}),
+		},
 	},
 
 	-- Volley. A hair fatter and longer-lived than Firebolt so three of them

@@ -64,6 +64,13 @@ local EMPTY: Opacity = { ball = 0.95, pane = 0.96, strut = 0.72 }
 local FLARE: Opacity = { ball = 0.15, pane = 0.45, strut = 0 }
 local HIDDEN: Opacity = { ball = 1, pane = 1, strut = 1 }
 
+-- The same ramp for a viewer who has to aim out through the shell. The
+-- caller says when (`seeThrough`): a full shell still shows its edges, and
+-- still thins as the pool drains.
+local CLEAR_FULL: Opacity = { ball = 0.9, pane = 0.96, strut = 0.76 }
+local CLEAR_EMPTY: Opacity = { ball = 0.98, pane = 0.99, strut = 0.93 }
+local CLEAR_FLARE: Opacity = { ball = 0.6, pane = 0.82, strut = 0.4 }
+
 -- Bends the ramp between full and empty. Below 1 the shell keeps its body
 -- through the early hits and then thins hard over the last sliver, so a
 -- bubble that's one hit from popping looks like it.
@@ -90,22 +97,25 @@ type ActiveBubble = {
 	-- can only be measured against its own high-water mark.
 	peak: number,
 	amount: number,
+	seeThrough: boolean,
 	-- The hum, looping for as long as the bubble is up.
 	hum: Sound,
 }
 
 local _active: { [Model]: ActiveBubble } = {}
 
-local function opacityFor(amount: number, peak: number): Opacity
+local function opacityFor(amount: number, peak: number, seeThrough: boolean): Opacity
 	local remaining = if peak > 0 then math.clamp(amount / peak, 0, 1) else 0
 	local alpha = remaining ^ DEPLETION_CURVE
 	local function ramp(empty: number, full: number): number
 		return empty + (full - empty) * alpha
 	end
+	local full = if seeThrough then CLEAR_FULL else FULL
+	local empty = if seeThrough then CLEAR_EMPTY else EMPTY
 	return {
-		ball = ramp(EMPTY.ball, FULL.ball),
-		pane = ramp(EMPTY.pane, FULL.pane),
-		strut = ramp(EMPTY.strut, FULL.strut),
+		ball = ramp(empty.ball, full.ball),
+		pane = ramp(empty.pane, full.pane),
+		strut = ramp(empty.strut, full.strut),
 	}
 end
 
@@ -252,7 +262,8 @@ local ShieldVfx = {}
 --
 -- `diameterStuds` is the gameplay shell's diameter, supplied by the
 -- caller: this module draws the shield, it does not define it.
-function ShieldVfx.start(character: Model, amount: number, diameterStuds: number)
+-- `seeThrough` draws it faint, for a viewer looking out from inside.
+function ShieldVfx.start(character: Model, amount: number, diameterStuds: number, seeThrough: boolean?)
 	if _active[character] then return end
 
 	local root = resolveRoot(character)
@@ -305,19 +316,20 @@ function ShieldVfx.start(character: Model, amount: number, diameterStuds: number
 		struts = struts,
 		peak = amount,
 		amount = amount,
+		seeThrough = seeThrough == true,
 		hum = hum,
 	}
 	_active[character] = entry
 	-- The faces fill in while `impact_shield`'s panes snap round them.
-	fadeTo(entry, opacityFor(amount, amount), EXPAND_TIME)
+	fadeTo(entry, opacityFor(amount, amount, entry.seeThrough), EXPAND_TIME)
 end
 
 -- Re-tune an existing bubble to a new pool value: thinner as the pool
 -- drains, with a flare on any decrease. Raises the bubble if none is up.
-function ShieldVfx.update(character: Model, amount: number, diameterStuds: number)
+function ShieldVfx.update(character: Model, amount: number, diameterStuds: number, seeThrough: boolean?)
 	local entry = _active[character]
 	if not entry then
-		ShieldVfx.start(character, amount, diameterStuds)
+		ShieldVfx.start(character, amount, diameterStuds, seeThrough)
 		return
 	end
 	if not entry.bubble.Parent then return end
@@ -326,10 +338,10 @@ function ShieldVfx.update(character: Model, amount: number, diameterStuds: numbe
 	entry.peak   = math.max(entry.peak, amount)
 	entry.amount = amount
 
-	local settled = opacityFor(amount, entry.peak)
+	local settled = opacityFor(amount, entry.peak, entry.seeThrough)
 
 	if absorbed then
-		fadeTo(entry, FLARE, FLARE_IN_TIME)
+		fadeTo(entry, if entry.seeThrough then CLEAR_FLARE else FLARE, FLARE_IN_TIME)
 		task.delay(FLARE_IN_TIME, function()
 			-- The bubble may have been popped by a killing blow during the flare.
 			if _active[character] ~= entry or not entry.bubble.Parent then return end

@@ -12,8 +12,9 @@ How the nine spells should look, and how a team builds it. Companion to
 
 **Status (2026-12-25): stages 0–1 built; first pass of all three schools built
 (hits, lasting effects, fire grade). Seen on the capture stage in the hub only.**
-Not yet seen: a real cast, the boss or duel arena, the user's review. Cast
-moments, the ice shot, the shockwave and the five new sounds are not built or wired.
+Not yet seen: a real cast, the boss or duel arena, the user's review. The five
+new sounds are wired but unheard; the ice shot and shockwave looks exist but no
+spell uses them yet (§ Second blue pass). Cast moments are not started.
 See § First pass.
 
 ## The capture stage
@@ -235,11 +236,43 @@ left behind, no new console errors.
   rings are raised 0.2 studs; the boss's lob and spore markers use the same ring
   and are unchecked in the gym. Rings are hidden on the lobby spawn circle.
 
+### Second blue pass (2026-12-25)
+
+- **Sounds wired:** `iceMelt` on `status_melt`, `stasisHit` on
+  `impact_freeze_t3`, `iceShatter` on both ice-ending effects (the chill one
+  quieter and faster), `flightFrostNip` and `shieldShockwave` on the two looks
+  below. `impact_buff` is silent and `impactBuffPlaceholder` is deleted. All
+  five load on the client; nobody has heard them. Whether the Stasis thunk
+  meets the casing closing needs an ear.
+- **Own shield:** the holder sees their own shell far thinner (struts 0.76
+  transparent against 0.05 for everyone else); it still thins as the pool
+  drains. `ShieldVfxController` decides and passes `seeThrough`.
+- **Ice shot look, `projectile_blue_t1`:** a long blue needle with a solid
+  triangular wake and frost sparks. Weakest piece of the pass: the head is a
+  smooth glowing ellipse, so it reads as a blue disc, not ice. A real ice bolt
+  needs a hard-edged body shape in `CosmeticProjectile`.
+- **Shockwave look, `shield_shockwave`:** a ground ring to 40 studs in 0.3 s,
+  gone by 0.6 s, with 18 glass panes thrown low. Reads strongly at 50 studs. It
+  is a flat sheet at the caster's floor height: it will not follow steps and may
+  cut through cover.
+
+**For [[design/pvp-spells]]:**
+
+- Stage 4 (Frost Nip as a shot): set `cosmeticEffectId = "projectile_blue_t1"`
+  and `impactEffectId = "impact_chill"`. The look assumed size 0.5 and speed 80.
+  The flight sound plays out in full after a hit, as Firebolt's does;
+  stopping it needs `CosmeticProjectile.retire()` to stop its sounds.
+- Stage 5 (Shield's shockwave): play `shield_shockwave` once at the caster's
+  root (`VfxBroadcast.playOn` or `playAt`). For it to replace `shieldForm`, the
+  duel Shield must not also play `impact_shield`'s sound; no silent variant
+  exists yet.
+
 ### Engine wants from the artists
 
 - `rise` with an inner radius, so leaves climb round a player.
 - A slow rise out of the floor for `crown` (stones can only pop in).
 - `lightEmission` on `EmitterSpec`.
+- A hard-edged projectile body shape, and flight sounds stopped on a hit.
 
 ## Sound
 
@@ -272,7 +305,7 @@ Timing rules the artists build to, so picture and sound stay in step:
   thick chunks, melting ice slumps and steams.
 - No sound per solid piece.
 
-### Sounds built (2026-12-25, unheard, not wired)
+### Sounds built (2026-12-25, wired the same day, unheard)
 
 The audio session built and uploaded five sounds on the user's go-ahead. Nobody has
 heard them; volumes are first guesses; all were in moderation review when uploaded.

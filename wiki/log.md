@@ -2441,3 +2441,7 @@ Bot-duel cover breaks to spell shots and regrows; invisible cover blocks sight a
 ## [2026-12-25] ingest | Spell VFX first pass (Phase 15)
 
 Red, blue and green artists reworked hits and lasting effects: fire keeps its orange on cream walls, ice is shards and a Stasis casing, the shield is a faceted shell, Mend and Sanctuary are leaves and standing stones. Checked on the capture stage in the hub; no real cast yet. Five ice sounds uploaded by the audio session, unwired. Updated spell-vfx, VisualEffects, build-plan and index.
+
+## [2026-12-25] ingest | Spell VFX second blue pass (Phase 15)
+
+Five ice sounds wired (melt, Stasis hit, ice shatter, ice flight, shockwave), unheard; `impact_buff` silent. The shield is thinner for its holder. New looks `projectile_blue_t1` and `shield_shockwave` for Phase 14 stages 4 and 5, not used by any spell yet. Updated spell-vfx and build-plan; AudioSFX is the audio session's to update.
