@@ -18,6 +18,7 @@ local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
 local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
 local PvPBotDuel = require(ReplicatedStorage.Shared.GameMode.Modes.PvPBotDuel)
 
+local MODE_KEY = "PvPBotDuel"
 local ORIGIN = Vector3.new(0, 600, 3000)
 local FLOOR_SIZE = Vector3.new(120, 2, 80)
 local PAD_SIZE = Vector3.new(6, 1, 6)
@@ -95,13 +96,20 @@ local function testMode(holder: { endRound: boolean, winnerId: number? }, winner
 	return mode
 end
 
+-- Marks `instance` as this arena's slot, as a cloned arena's Model is: the
+-- slot's mode is what makes a cast here a duel cast.
+local function markSlot(instance: Instance)
+	instance:SetAttribute(Arena.MODE_ATTRIBUTE, MODE_KEY)
+	CollectionService:AddTag(instance, Arena.SLOT_TAG)
+end
+
 -- The arena Model the service gives a bot its brain for.
 local function slotModel(arenaId: string): Model
 	local model = Instance.new("Model")
 	model.Name = "BotDuelTestSlot"
 	model.WorldPivot = CFrame.new(ORIGIN)
 	model:SetAttribute(Arena.ID_ATTRIBUTE, arenaId)
-	CollectionService:AddTag(model, Arena.SLOT_TAG)
+	markSlot(model)
 	model.Parent = workspace
 	return model
 end
@@ -140,6 +148,9 @@ function fixture.open(arenaId: string, human: Player, options: { noBotPad: boole
 
 	if options and options.arenaModel then
 		table.insert(duel.parts, slotModel(arenaId) :: any)
+	else
+		-- A slot that is a Part gets the bot no brain.
+		markSlot(duel.parts[1])
 	end
 
 	local SessionRegistry = registry()

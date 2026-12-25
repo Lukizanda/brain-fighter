@@ -1,6 +1,6 @@
 ---
 type: design
-description: Phase 14 plan (2026-12-25; decided by the user, nothing built or played) — one spell set, with higher damage and a few duel variants in PvP. One defeat wins, target 60–90 s. Inferno is held to 50 so nobody wins by saving for it; Shield gains a shockwave; Stasis is short and cannot chain. Holds the rule, the numbers, how a variant is expressed in code, six stages and what is unverified.
+description: Phase 14 plan (2026-12-25; decided by the user, nothing built or played) — one spell set, with higher damage and a few duel variants in PvP. One defeat wins, target 60–90 s. Inferno is held to 50 so nobody wins by saving for it; Shield gains a shockwave; Stasis is short and cannot chain; Inferno and Stasis warn the player they are aimed at. Holds the rule, the numbers, how a variant is expressed in code, seven stages and what is unverified.
 updated: 2026-12-25
 ---
 
@@ -10,8 +10,9 @@ How spells differ when the enemy is a duelist: a player, or the duel bot.
 Companion to [[design/gameplay-loop]] § Spell roster, [[design/bot-duel]] and
 [[systems/SpellRegistry]].
 
-**Status (2026-12-25): decided, not built.** Every number is from the code or
-from arithmetic. Nothing here has been played or simulated.
+**Status (2026-12-25): stage 1 built** (§ Stage 1 as built), stages 2 onward
+not. Apart from the measured damage, every number is from the code or from
+arithmetic. No person has played the new damage.
 
 ## Why
 
@@ -59,6 +60,7 @@ Reading the code added four problems:
 | 9 | Casting while frozen | **Red only**, as built. Mend and Shield stay refused |
 | 10 | Telling players | A short list on the portal panel (§ Panel text) |
 | 11 | Duel-only spells | Parked until two people have really duelled |
+| 12 | Warning the receiving player | **Inferno and Stasis**, with a cue on the receiver's own screen (§ The warning) |
 
 **Why Inferno is 50.** The first proposal was 2.5× damage on everything, which
 made Inferno 80. The user objected that nothing could stop it and the first
@@ -84,8 +86,8 @@ Against a 100-health duelist.
 
 What the numbers are meant to do:
 
-- **Shield answers Inferno.** Its 3 s charge is visible; Shield takes 1 s and
-  half the mana, and cuts the hit from 50 to 10.
+- **Shield answers Inferno**, given the warning below. Shield takes 1 s and half
+  the mana, and cuts the hit from 50 to 10.
 - **One Shield stops one Fireball**, at the same price.
 - **Mend about matches a Firebolt**, so it needs no variant.
 - **Stasis cannot set up an Inferno** on the frozen player: the hold (3 s) is
@@ -94,6 +96,41 @@ What the numbers are meant to do:
 **Expected length: 90 s to 2 minutes, above the target.** Half of 39 mana a
 minute on red reaches 30–40 mana in about that time, before misses. If the
 scripted duels confirm it, raise Firebolt and Fireball before Inferno.
+
+## The warning
+
+The user asked whether Inferno should telegraph to the player it is aimed at.
+It has to, because the answer to it (Shield, or cover) needs time.
+
+**Today's sign is not enough.** An orb grows over the caster's head, named after
+the tier reached. A watcher's orb changes only at tier crossings, so it reads
+"Fireball" from 1 s and "Inferno" at 3 s, when it can already be released. Walls
+hide the orb, no charging sound was found in its code, and a player looking at
+letters misses it.
+
+**In duels, the receiver gets:**
+
+- a glow at the screen edge on the caster's side, red for Inferno and blue for
+  Stasis, with a rising sound;
+- from about 1.2 s into the charge, so about 1.8 s before it can land: 1 s to
+  raise Shield and 0.8 s to react;
+- only when the caster has the 20 mana, so a held Fireball or Shield raises no
+  false alarm;
+- a fade once the caster has no line of sight, which teaches that hiding works.
+
+A blue charge may still turn into nothing: the caster can stop at Shield. Shield
+does not stop a freeze; cover does.
+
+**The server must check the hold.** No check was found that a tier 2 or 3 cast
+was held for its time, so a cheating client could skip the warning. The server
+already hears a charge start; it should refuse a release that comes too early,
+with an allowance for lag.
+
+| Thing | Owner |
+|---|---|
+| When a warning starts and stops, and who gets it (it knows the caster's mana) | `ChargeStateService`, for players and the bot alike |
+| The glow and the sound | a new client controller; it only draws |
+| The hold check | `CastPipeline`'s caller for players; the bot already waits its hold |
 
 ## How a variant is expressed
 
@@ -161,24 +198,56 @@ Approved by the user, for the Duel and Bot Duel portal panels:
 > Freezes are shorter.
 > Sanctuary heals half.
 
-It goes live only when every line is true (stage 5).
+It goes live only when every line is true (stage 6).
 
 ## Stages
 
-Each stage is one commit. Stage 0 is the uncommitted chill-and-melt work, which
+Each stage is one commit. Stage 0 is the chill-and-melt work (`5d2e43e`), which
 this plan builds on and does not change.
 
 | Stage | Work | Test |
 |---|---|---|
 | 1 | `isDuel`, `duelSkill` and the one chooser; duel damage; human duels end at one defeat (`DUEL_KILL_LIMIT` and the place's `DuelKillLimit` attribute, then save the place); bot handicap 1.5 | Each spell's damage in both duel modes and in a boss arena; no spell takes a full-health duelist or bot to 0; client and server choose the same skill |
 | 2 | Shield's block cost, Sanctuary's half heal, Stasis's length and protection | One Fireball empties a Shield; a boss shot still costs 5; a second Stasis neither extends nor amplifies; Sanctuary heals fully in a boss arena |
-| 3 | Frost Nip as a shot: ice projectile look, sight rule no longer applied to it in duels | It misses a target that moves, slows one it hits, stops at a wall; still instant in a boss arena |
-| 4 | Shield's shockwave: `shove`, the ring, a sound | Pushes an opponent in reach and in sight; never a boss-fight teammate; nobody is pushed out of the arena |
-| 5 | Bot raises Shield, new loss tips, panel text | The bot shields a charged Inferno when it has the mana, and not when it lacks it |
-| 6 | Tuning, then the two-client duel | § Measuring |
+| 3 | The warning for Inferno and Stasis, and the server's hold check | The receiver is warned about 1.8 s before release; not when the caster lacks 20 mana; not in a boss arena; it fades behind cover; an early release is refused and refunded, a laggy honest one is not |
+| 4 | Frost Nip as a shot: ice projectile look, sight rule no longer applied to it in duels | It misses a target that moves, slows one it hits, stops at a wall; still instant in a boss arena |
+| 5 | Shield's shockwave: `shove`, the ring, a sound | Pushes an opponent in reach and in sight; never a boss-fight teammate; nobody is pushed out of the arena |
+| 6 | Bot raises Shield, new loss tips, panel text | The bot shields a charged Inferno when it has the mana, and not when it lacks it |
+| 7 | Tuning, then the two-client duel | § Measuring |
 
-Stages 2, 3 and 4 all edit `SpellRegistry` and the Skills modules, so build them
+Stages 2, 4 and 5 all edit `SpellRegistry` and the Skills modules, so build them
 one at a time. New sounds need the user's yes before any upload.
+
+## Stage 1 as built (2026-12-25)
+
+`isDuel`, `duelSkill` and the one chooser ([[systems/SpellRegistry]] § Duel
+versions); `DUEL_KILL_LIMIT` 1 with the place's `DuelKillLimit` set to 1 (set in
+Studio 2026-12-25); handicap 1.5. Gate 201/201. `FightSim` unchanged (boss only).
+
+Damage measured through real server casts, on a base of 100 for duelists and
+the bot (again ×1.5 under Stasis):
+
+| Spell | Duelist | Bot (1.5× handicap) | Boss arena |
+|---|---|---|---|
+| Firebolt | 17.5 | 26.25 | 7 |
+| Fireball | 40 | 60 | 16 |
+| Inferno | 50 | 75 | 32 |
+| Frost Nip | 12.5 | 18.75 | 5 |
+
+- A Shield (40) lets 10 of an Inferno through on a duelist, 35 on the bot. A
+  blocked shot still costs a flat 5 until stage 2.
+- Splash: by the code everyone within 7 studs takes the full 40; not tested
+  separately.
+- No single spell defeats a full-health duelist or bot. **One pair does: Stasis
+  then Inferno on the bot, 112.5.** Known, for the user to judge; stage 2
+  shortens Stasis to 2.5 s.
+- 14 scripted duels followed the build, but with cover not blocking instant
+  spells (`4106c28` made the six cover boxes invisible and the sight rule ignores
+  fully transparent parts; being fixed separately), and 88 of 118 recorded hits
+  were Frost Nip. **Their win rates and lengths are provisional: do not tune from
+  them.** A re-run follows the fix.
+- **Unverified:** a live human duel, two clients, and anything played by a person
+  at the new damage.
 
 ## Measuring
 
@@ -196,7 +265,8 @@ questions.
 ## What must not change in the boss fight
 
 Damage shares, the flat 5 for a blocked shot, Sanctuary's full heal, Frost Nip's
-instant freeze, Stasis's 5 s and the boss's own 4 s protection. No shockwave.
+instant freeze, Stasis's 5 s and the boss's own 4 s protection. No shockwave and
+no screen warning.
 
 ## Not verified
 
@@ -206,6 +276,7 @@ instant freeze, Stasis's 5 s and the boss's own 4 s protection. No shockwave.
   arena edges.
 - That the shockwave helps against the bot: it stays 35–60 studs away, so a
   40-stud ring reaches only the near edge.
+- That 1.8 s is enough for a young player to notice, choose and raise Shield.
 - Anything between two people. The two-client duel check has never been run.
 
 ## Watch while tuning

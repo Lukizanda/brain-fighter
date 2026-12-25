@@ -60,10 +60,10 @@ BotDuelConstants.BUILD_WARN_INTERVAL_SEC = 30
 -- Handicap and persona
 ----------------------------------------------------------------------
 -- The declared handicap: what every hit on the bot is multiplied by.
--- Set for an Average player to win about 65% (wiki/design/bot-duel.md).
--- At 5 a Fireball and a Frost Nip destroy the bot; from 6.25 one Fireball
--- would.
-BotDuelConstants.DAMAGE_TAKEN_MULTIPLIER = 5
+-- A starting value for the duel damage numbers, to be measured
+-- (wiki/design/pvp-spells.md). Below 2 no single spell destroys a full-health
+-- bot: Inferno does 75.
+BotDuelConstants.DAMAGE_TAKEN_MULTIPLIER = 1.5
 -- Longer than any duel: the window carrying the handicap never expires.
 BotDuelConstants.HANDICAP_WINDOW_SEC = 1e9
 -- The one bot's PlaytestPersonas row, and the Studio-only workspace

@@ -81,6 +81,9 @@ function CastPipeline.cast(
 		return false, casterReason or "invalid caster", casterReason == "caster is dead"
 	end
 
+	-- Every check below judges the version this caster is casting.
+	spec = SpellRegistry.forCaster(spec, caster)
+
 	local casterName = if predictedBy then predictedBy.Name else caster.Name
 
 	-- Affordability — the ledger prices a cast from blocks the server

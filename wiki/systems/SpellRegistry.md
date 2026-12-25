@@ -106,6 +106,18 @@ These numbers are first-prototype starting points. Tuning is expected — see [[
 - `getSpell(color, tier)` — `error` if `color` is not `"red"|"green"|"blue"` or `tier` is outside `1..NUM_TIERS` (`1|2|3` while T4 is parked).
 - `listAffordableSpells(color, energy)` — `error` if `color` is invalid. Any non-negative `energy` is accepted; below-T1 returns `{}`.
 
+## Duel versions (2026-12-25)
+
+A spell may carry `duelSkill`, what it does when cast in a duel. Today only
+damage differs: Firebolt 17.5%, Fireball 40%, Inferno 50%, Frost Nip 12.5%
+([[design/pvp-spells]]); everything else is shared.
+
+`SpellRegistry.forCaster(spec, caster)` is the only chooser. It returns a clone
+with `duelSkill` as `skill` when the caster's arena is a duel
+(`Modes.isDuelArena`), else the original object; asking again gives the same
+Spec. Callers: `SpellExecutor`, `CastPipeline`, `SpellCastController`,
+`DuelBot`, `PlaytestBot`. Tests: `duel_spell_choice`, `duel_damage`.
+
 ## Cross-references
 
 - Pinned design source → [[design/gameplay-loop]] § "Spell roster (prototype)"

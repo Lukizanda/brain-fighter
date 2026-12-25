@@ -99,6 +99,12 @@ In-flight projectiles already on `RunService.Heartbeat` are independent of the t
 and server answer alike. An authoritative red cast calls `SkillEffects.melt`
 before delivering ([[systems/SkillPipeline]] § Chill and melt).
 
+## Duel versions (2026-12-25)
+
+`canCast` and `cast` take the skill from `SpellRegistry.forCaster(spec, caster)`,
+so a duel cast delivers the duel numbers on every side
+([[systems/SpellRegistry]] § Duel versions).
+
 ## Stub status — cleared (Phase 5.2, 2026-08-03)
 
 All effect kinds are real. The three former stubs resolved into two implementations and one deletion:

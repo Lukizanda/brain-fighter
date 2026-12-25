@@ -745,6 +745,12 @@ melting a real Stasis, the refund when a freeze lands mid-cast, how readable
 chilled and frozen are at duel distance, and the Wizard fight (the only boss that
 freezes players, 1.5 s; no arena uses it). Next changes: [[design/pvp-spells]].
 
+## Handicap with duel damage (2026-12-25)
+
+Duel spells hit harder ([[design/pvp-spells]] § Stage 1 as built), so
+`DAMAGE_TAKEN_MULTIPLIER` went from 5 back to 1.5. The tuning results above were
+measured at the old damage and no longer describe the bot.
+
 ## Pick up here
 
 The full list is [[design/build-plan]] § Pick up here. For this page:

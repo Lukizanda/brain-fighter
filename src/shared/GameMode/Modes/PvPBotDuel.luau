@@ -4,7 +4,7 @@
 -- PvPBotDuel
 ----------------------------------------------------------------------
 -- One human against the session's bot opponent. PvPDuel's clock,
--- countdown, respawn and spawn tag, with these differences — see
+-- countdown, respawn, spawn tag and `isDuel`, with these differences — see
 -- `wiki/design/bot-duel.md`:
 --
 --   - The first defeat ends it: `BOT_DUEL_KILL_LIMIT`, which the duel's

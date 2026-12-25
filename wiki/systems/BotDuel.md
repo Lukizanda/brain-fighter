@@ -55,8 +55,9 @@ It stands on the pad tagged `BotDuelSpawn`, falling back (with one warning) to
 the duel pad farthest from the human.
 
 **Declared handicap:** every hit on the bot is multiplied by
-`DAMAGE_TAKEN_MULTIPLIER` (5, raised from 1.5 on 2026-12-24: a Fireball and a
-Frost Nip now destroy the bot), granted through [[systems/Health]]'s
+`DAMAGE_TAKEN_MULTIPLIER` (1.5 since 2026-12-25; it was 5 for a day, before
+duel damage rose. A starting value: under 2, no single spell destroys a
+full-health bot, though Stasis then Inferno does 112.5), granted through [[systems/Health]]'s
 `Vulnerability`. A tuning value.
 
 ## The brain
@@ -120,8 +121,8 @@ median gap 27 s, the player slowed about 8% of the time. Test
 Not built: `bot_duel_rematch` (there is no rematch).
 
 **Kill limit 1** (`BOT_DUEL_KILL_LIMIT`, 2026-12-24): the first defeat ends the
-round; the `DuelKillLimit` attribute (3 in the place) now applies to human duels
-only. If both sides fall between two once-a-second win checks it is a draw, so a
+round; the `DuelKillLimit` attribute applies to human duels only (also 1 since
+2026-12-25). If both sides fall between two once-a-second win checks it is a draw, so a
 player who beats the bot and falls in the same second draws. `bot_duel_rules`
 covers it. **No live round has ended at one defeat yet.** By reasoning from the
 recorded rounds, not play: against a Novice about 93% still run the full 3

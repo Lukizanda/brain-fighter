@@ -28,7 +28,8 @@ local GameModeConstants = {
 	-- round start and falls back to the constants when they are absent or
 	-- not a positive number — same mechanism as "ActiveGameMode".
 	DUEL_KILL_LIMIT_ATTRIBUTE = "DuelKillLimit",
-	DUEL_KILL_LIMIT = 3,
+	-- The first defeat ends it.
+	DUEL_KILL_LIMIT = 1,
 	DUEL_TIME_LIMIT_ATTRIBUTE = "DuelTimeLimitMin",
 	DUEL_TIME_LIMIT_MIN = 3,
 	DUEL_COUNTDOWN_SEC = 5,
@@ -39,7 +40,8 @@ local GameModeConstants = {
 	----------------------------------------------------------------------
 	-- One human seat; the other side is the session's bot opponent.
 	BOT_DUEL_PLAYERS = 1,
-	-- The first defeat ends it. Its own number, not the duel's tunable.
+	-- The first defeat ends it. Its own number: the duel's Workspace
+	-- attribute does not touch it.
 	BOT_DUEL_KILL_LIMIT = 1,
 	-- The first bot's UserId; each later `Combatant` counts down from it.
 	-- Large and negative so it cannot collide with a real UserId or with

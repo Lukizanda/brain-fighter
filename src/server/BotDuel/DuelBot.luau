@@ -242,6 +242,11 @@ function DuelBot.mana(self: DuelBot): { [string]: number }
 	return mana
 end
 
+-- The spell as this rig casts it: the duel version, in a duel.
+local function spellFor(body: Body, color: string, tier: number): any
+	return SpellRegistry.forCaster(SpellRegistry.getSpell(color :: any, tier), body.model)
+end
+
 local function hasEffect(spec: any, kind: string): boolean
 	for _, effect in spec.skill.onImpact do
 		if effect.kind == kind then
@@ -322,7 +327,7 @@ end
 
 -- Release a spell, without a windup. Refused when `may` says no.
 function DuelBot.cast(self: DuelBot, body: Body, color: string, tier: number, now: number): boolean
-	local spec: any = SpellRegistry.getSpell(color :: any, tier)
+	local spec: any = spellFor(body, color, tier)
 	if not self:may(spec, body, now) then
 		return false
 	end
@@ -360,7 +365,7 @@ function DuelBot.choose(self: DuelBot, body: Body, now: number, ignoreRules: boo
 	local mana = self:mana()
 	local _, humanHumanoid = self:_human()
 	local function can(color: string, tier: number): boolean
-		local spec: any = SpellRegistry.getSpell(color :: any, tier)
+		local spec: any = spellFor(body, color, tier)
 		if mana[color] < spec.cost then
 			return false
 		end
@@ -559,7 +564,7 @@ function DuelBot._shouldHunt(
 	if now < self._noHuntUntil or now - self._humanRespawnedAt < C.HUNT_AFTER_RESPAWN_SEC then
 		return false
 	end
-	local spec: any = SpellRegistry.getSpell(wanted.color :: any, wanted.tier)
+	local spec: any = spellFor(body, wanted.color, wanted.tier)
 	return not self:_reaches(spec, body)
 end
 
@@ -584,7 +589,7 @@ function DuelBot._tickHunt(self: DuelBot, body: Body, now: number)
 		self:_think()
 		return
 	end
-	local spec: any = SpellRegistry.getSpell(wanted.color :: any, wanted.tier)
+	local spec: any = spellFor(body, wanted.color, wanted.tier)
 	if self:_reaches(spec, body) then
 		self._movement:stop(body)
 		self._hunted = true
@@ -622,7 +627,7 @@ function DuelBot._tickCharge(self: DuelBot, body: Body, now: number)
 		return
 	end
 
-	local spec: any = SpellRegistry.getSpell(charge.color :: any, charge.tier)
+	local spec: any = spellFor(body, charge.color, charge.tier)
 	-- An instant spell is never loosed at a human out of sight: the charge
 	-- collapses instead. The same holds for every other rule.
 	if not self:may(spec, body, now) then

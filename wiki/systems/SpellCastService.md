@@ -67,6 +67,10 @@ instant spells (Mend, Shield, Inferno, Frost Nip, Stasis); only projectiles were
 stopped, and those were still charged. Now only red goes out, so Stasis is
 stricter than it was ([[design/pvp-spells]] confirms the rule).
 
+**Duel casts (2026-12-25).** `CastPipeline.cast` swaps the Spec for
+`SpellRegistry.forCaster`'s before its checks, so each one judges the version
+this caster is casting.
+
 ### Server-side affordability
 
 > **Resolved 2026-09-08 (refactor chunk 6). The server-side affordability check exists and is ENFORCED.** `EnergyLedger.checkCast` prices every cast (in `CastPipeline` since 2026-12-24) from blocks the server watched that player take and words it validated them spelling (plus the word grant for a defused scramble bomb, `EnergyLedger.creditWordGrant`), and `EconomyConstants.ENFORCE = true` makes an unaffordable cast return rather than merely log. What follows is the record of how it got there; it is written in the present tense of 2026-08-10, when the server genuinely could not price a cast.

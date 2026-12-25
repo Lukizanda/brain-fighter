@@ -2416,8 +2416,12 @@ The user saw grey boxes in the bot arena: its six cover pieces and four pads, le
 
 ## [2026-12-25] ingest | Duel spells planned (Phase 14)
 
-The user asked whether PvP needs different spells after playing the bot duel. New page `design/pvp-spells`, with their decisions: one spell set; one defeat wins, target 60–90 s; duel damage 17.5 / 40 / 50 / 12.5 (Inferno held down so saving for it does not win); variants for Shield (real block cost, shockwave), Sanctuary, Stasis and Frost Nip; red only while frozen. `design/build-plan` gains Phase 14. Planned from the code and arithmetic: nothing built, played or simulated.
+The user asked whether PvP needs different spells after playing the bot duel. New page `design/pvp-spells`, with their decisions: one spell set; one defeat wins, target 60–90 s; duel damage 17.5 / 40 / 50 / 12.5 (Inferno held down so saving for it does not win); variants for Shield (real block cost, shockwave), Sanctuary, Stasis and Frost Nip; an on-screen warning for Inferno and Stasis; red only while frozen. `design/build-plan` gains Phase 14. Planned from the code and arithmetic: nothing built, played or simulated.
 
 ## [2026-12-25] ingest | Chill and melt
 
 The user found Frost Nip too punishing: it now slows duelists, red casts melt your own ice, and only red goes out while frozen. Gate 199/199. Updated SkillPipeline, SpellRegistry, SpellExecutor, SpellCastService, VisualEffects, BotDuel, ChargeCast, AudioSFX, Tests, gameplay-loop, bot-duel and index.
+
+## [2026-12-25] ingest | Duel spells stage 1
+
+Duel casts use `duelSkill` numbers, human duels end at one defeat (set in Studio 2026-12-25), bot handicap 1.5. Gate 201/201. Updated SpellRegistry, SpellExecutor, SpellCastService, GameMode, BotDuel, Tests, pvp-spells, bot-duel, build-plan and index. Scripted-duel results held back: cover did not block sight during that run.

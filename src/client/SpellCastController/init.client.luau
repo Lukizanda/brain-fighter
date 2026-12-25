@@ -91,7 +91,7 @@ local function castSpell(color: string, tier: number): CastRequestResult
 		log:warn(string.format("cast fizzle (%s t%d) — %s", color, tier, tostring(specOrErr)))
 		return { ok = false, reason = tostring(specOrErr) }
 	end
-	local spec = specOrErr :: SpellRegistry.Spec
+	local spec = SpellRegistry.forCaster(specOrErr :: SpellRegistry.Spec, character)
 
 	local target: Model? = nil
 	if SpellRegistry.needsEnemyTarget(spec) then
@@ -178,7 +178,7 @@ local sightConnection = RunService.Heartbeat:Connect(function(dt: number)
 		return
 	end
 	local blocked = false
-	if LineOfSight.requiresSight(spec :: SpellRegistry.Spec) then
+	if LineOfSight.requiresSight(SpellRegistry.forCaster(spec :: SpellRegistry.Spec, character)) then
 		local target, seen = findAutoTarget(character, true)
 		blocked = target ~= nil and not seen
 	end

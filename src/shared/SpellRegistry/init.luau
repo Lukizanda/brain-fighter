@@ -17,10 +17,18 @@
 -- The skill table is pure data — delivery kind, per-kind params, and
 -- onImpact effects. No behavior lives here; SpellExecutor delegates
 -- to SkillDelivery which delegates to SkillEffects.
+--
+-- A spell may also carry a `duelSkill`: what it does when cast in a duel
+-- (wiki/design/pvp-spells.md). `forCaster` is the only thing that chooses
+-- between the two; everyone else reads `skill` off the Spec it returns.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local Players = game:GetService("Players")
+
+local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
+local Modes = require(ReplicatedStorage.Shared.GameMode.Modes)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local SkillTypes = require(ReplicatedStorage.Shared.Skills.SkillTypes)
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
@@ -46,6 +54,9 @@ export type Spec = {
 	-- color anywhere.
 	selfTarget: boolean?,
 	skill: SkillTypes.SkillSpec,
+	-- What the spell does when its caster is in a duel; nil when it does the
+	-- same everywhere. Read it through `forCaster`.
+	duelSkill: SkillTypes.SkillSpec?,
 }
 
 -- Pinned from gameplay-loop.md § Spell tier thresholds.
@@ -115,6 +126,13 @@ local FIREBALL_COLOR = Color3.fromRGB(255, 90, 30)
 local INFERNO_DAMAGE_FRAC = 0.32
 local INFERNO_BURN_SEC = 3.0
 
+-- Damage in a duel, as a share of the duelist's 100 health. Inferno is held
+-- to half so that saving for it is not the best plan: it cannot be dodged.
+local FIREBOLT_DUEL_DAMAGE_FRAC = 0.175
+local FIREBALL_DUEL_DAMAGE_FRAC = 0.40
+local INFERNO_DUEL_DAMAGE_FRAC = 0.50
+local FROST_NIP_DUEL_DAMAGE_FRAC = 0.125
+
 -- Defensive tuning (Phase 5.2). The shield is a flat absorb pool with no
 -- expiry — it lasts until damage eats it or the holder dies (design call
 -- 2026-08-03; add a duration here if playtest says it overstays). 40
@@ -131,6 +149,7 @@ local STONE_WALL_COLOR = Color3.fromRGB(120, 118, 110)
 -- Frost Nip slows a duelist and freezes a boss or NPC, for this long either
 -- way (SkillEffects `chill`).
 local FROST_NIP_CHILL_SEC = 3
+local FROST_NIP_DAMAGE_FRAC = 0.05
 local STASIS_FREEZE_SEC = 5
 -- Stasis's payload is the amp, not the freeze: damage dealt to the frozen
 -- target is amplified (x1.5) for the duration. Delivered as a separate `buff`
@@ -327,7 +346,7 @@ local SPELLS: { [Color]: { Spec } } = {
 				name = "Frost Nip",
 				delivery = "instant",
 				deliveryParams = {},
-				onImpact = { { kind = "chill", durationSec = FROST_NIP_CHILL_SEC }, { kind = "damage", fractionOfMaxHP = 0.05 } },
+				onImpact = { { kind = "chill", durationSec = FROST_NIP_CHILL_SEC }, { kind = "damage", fractionOfMaxHP = FROST_NIP_DAMAGE_FRAC } },
 			},
 		},
 		{
@@ -367,6 +386,30 @@ local SPELLS: { [Color]: { Spec } } = {
 		},
 	} :: { Spec }),
 }
+
+-- `skill` with its damage changed and everything else shared.
+local function withDamage(skill: SkillTypes.SkillSpec, fractionOfMaxHP: number): SkillTypes.SkillSpec
+	local variant = table.clone(skill)
+	variant.onImpact = table.clone(skill.onImpact)
+	for index, effect in variant.onImpact do
+		if effect.kind == "damage" then
+			local changed: SkillTypes.EffectSpec = table.clone(effect)
+			changed.fractionOfMaxHP = fractionOfMaxHP
+			variant.onImpact[index] = changed
+		end
+	end
+	return variant
+end
+
+-- The duel versions. A spell not listed here is the same in a duel.
+do
+	local firebolt, fireball, inferno = SPELLS.red[1], SPELLS.red[2], SPELLS.red[3]
+	local frostNip = SPELLS.blue[1]
+	firebolt.duelSkill = withDamage(firebolt.skill, FIREBOLT_DUEL_DAMAGE_FRAC)
+	fireball.duelSkill = withDamage(fireball.skill, FIREBALL_DUEL_DAMAGE_FRAC)
+	inferno.duelSkill = withDamage(inferno.skill, INFERNO_DUEL_DAMAGE_FRAC)
+	frostNip.duelSkill = withDamage(frostNip.skill, FROST_NIP_DUEL_DAMAGE_FRAC)
+end
 
 -- Take the parked tiers out of play. Trimming here rather than deleting
 -- the spec literals keeps parking a tier a one-constant change, and means
@@ -438,6 +481,32 @@ function SpellRegistry.getSpell(color: Color, tier: number): Spec
 	assertValidColor(color, "getSpell")
 	assertValidTier(tier, "getSpell")
 	return SPELLS[color][tier]
+end
+
+-- The arena a caster stands in. A player's is on the Player, written by the
+-- server; a rig (the duel bot, a boss) carries its own.
+local function arenaIdOf(caster: Humanoid | Model): string
+	local character = if caster:IsA("Humanoid") then caster.Parent else caster
+	if not character then
+		return Arena.DEFAULT_ID
+	end
+	local player = if character:IsA("Model") then Players:GetPlayerFromCharacter(character) else nil
+	return Arena.idOf(player or character)
+end
+
+-- The Spec this caster casts: `spec` with its duel version as `skill` when
+-- their arena is a duel, else `spec` itself. The only place that decides, so
+-- the client's prediction, the server and the bot cannot disagree. Asking
+-- again about a Spec it returned gives the same Spec.
+function SpellRegistry.forCaster(spec: Spec, caster: Humanoid | Model): Spec
+	local duelSkill = spec.duelSkill
+	if not duelSkill or not Modes.isDuelArena(arenaIdOf(caster)) then
+		return spec
+	end
+	local chosen = table.clone(spec)
+	chosen.skill = duelSkill
+	chosen.duelSkill = nil
+	return chosen
 end
 
 -- Does casting this spell require an enemy locked in range?

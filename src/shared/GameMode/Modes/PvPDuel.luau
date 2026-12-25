@@ -27,6 +27,7 @@
 --     `Draw`.
 --   - `allowsPvP = true` is what lets `applyDamage` pass player-on-player
 --     hits for anyone whose session runs this mode.
+--   - `isDuel = true` gives every cast made here the duel spell numbers.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -65,6 +66,7 @@ function PvPDuel.getConfig()
 		spawnTag = Arena.SpawnTags.PvPArena,
 		runsRounds = true,
 		allowsPvP = true,
+		isDuel = true,
 		minPlayers = GameModeConstants.DUEL_PLAYERS,
 		maxPlayers = GameModeConstants.DUEL_PLAYERS,
 	}

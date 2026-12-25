@@ -11,8 +11,9 @@
 -- leader and draw — and the outcome id each one reports.
 --
 -- Also asserts the config shape the queue relies on: exactly two seats,
--- PvP on, and the tunables falling back to their constants when the
--- Workspace attributes are unset.
+-- PvP on, one defeat to win, and the tunables: each Workspace attribute
+-- wins when set and its constant applies when it is not. The attributes are
+-- set and put back here, without a yield, so the place's values never matter.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -23,6 +24,8 @@ local PvPDuel = require(ReplicatedStorage.Shared.GameMode.Modes.PvPDuel)
 local RoundOutcome = GameModeConstants.RoundOutcome
 
 local TEST_ARENA = "Stage6TestRules"
+local TUNED_KILL_LIMIT = 4
+local TUNED_TIME_LIMIT_MIN = 7
 
 type Entry = { kills: number, deaths: number, assists: number }
 
@@ -49,7 +52,20 @@ return {
 		local a = fakeDuellist(1001)
 		local b = fakeDuellist(1002)
 
+		local killLimitAttribute = GameModeConstants.DUEL_KILL_LIMIT_ATTRIBUTE
+		local timeLimitAttribute = GameModeConstants.DUEL_TIME_LIMIT_ATTRIBUTE
+		local placeKillLimit = workspace:GetAttribute(killLimitAttribute)
+		local placeTimeLimit = workspace:GetAttribute(timeLimitAttribute)
+		workspace:SetAttribute(killLimitAttribute, TUNED_KILL_LIMIT)
+		workspace:SetAttribute(timeLimitAttribute, TUNED_TIME_LIMIT_MIN)
+		local tuned = PvPDuel.getConfig()
+		workspace:SetAttribute(killLimitAttribute, nil)
+		workspace:SetAttribute(timeLimitAttribute, nil)
 		local config = PvPDuel.getConfig()
+		PvPDuel.onRoundStart(TEST_ARENA)
+		workspace:SetAttribute(killLimitAttribute, placeKillLimit)
+		workspace:SetAttribute(timeLimitAttribute, placeTimeLimit)
+
 		local limit = config.scoreLimit
 
 		-- Config shape the queue and the PvP gate depend on.
@@ -57,15 +73,14 @@ return {
 		expect("maxPlayers is not DUEL_PLAYERS", config.maxPlayers == GameModeConstants.DUEL_PLAYERS)
 		expect("allowsPvP is not true", config.allowsPvP == true)
 		expect("countdownSec missing", config.countdownSec == GameModeConstants.DUEL_COUNTDOWN_SEC)
-		if workspace:GetAttribute(GameModeConstants.DUEL_KILL_LIMIT_ATTRIBUTE) == nil then
-			expect("kill limit did not fall back to DUEL_KILL_LIMIT", limit == GameModeConstants.DUEL_KILL_LIMIT)
-		end
-		if workspace:GetAttribute(GameModeConstants.DUEL_TIME_LIMIT_ATTRIBUTE) == nil then
-			expect("time limit did not fall back to DUEL_TIME_LIMIT_MIN minutes",
-				config.timeLimit == GameModeConstants.DUEL_TIME_LIMIT_MIN * GameModeConstants.SECONDS_PER_MINUTE)
-		end
-
-		PvPDuel.onRoundStart(TEST_ARENA)
+		expect("isDuel is not true", config.isDuel == true)
+		expect("a duel does not end at one defeat", limit == 1)
+		expect("kill limit did not fall back to DUEL_KILL_LIMIT", limit == GameModeConstants.DUEL_KILL_LIMIT)
+		expect("time limit did not fall back to DUEL_TIME_LIMIT_MIN minutes",
+			config.timeLimit == GameModeConstants.DUEL_TIME_LIMIT_MIN * GameModeConstants.SECONDS_PER_MINUTE)
+		expect("the kill limit attribute was ignored", tuned.scoreLimit == TUNED_KILL_LIMIT)
+		expect("the time limit attribute was ignored",
+			tuned.timeLimit == TUNED_TIME_LIMIT_MIN * GameModeConstants.SECONDS_PER_MINUTE)
 
 		-- A fresh duel is not over.
 		local ended = PvPDuel.checkWinCondition({ [a] = entry(0), [b] = entry(0) } :: any, TEST_ARENA)

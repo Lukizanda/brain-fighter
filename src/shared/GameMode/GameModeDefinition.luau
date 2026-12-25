@@ -63,6 +63,12 @@ export type ModeConfig = {
 	-- Optional; absent means false.
 	allowsPvP: boolean?,
 
+	-- Whether a round here is a duel, against a player or the bot. Casts
+	-- made in a duel use each spell's duel version (`SpellRegistry.forCaster`).
+	-- Not the same as `allowsPvP`, which is false in the bot duel.
+	-- Optional; absent means false.
+	isDuel: boolean?,
+
 	-- Roster size the round waits for before its countdown. Absent means
 	-- `GameModeConstants.MIN_PLAYERS`. A duel says 2.
 	minPlayers: number?,

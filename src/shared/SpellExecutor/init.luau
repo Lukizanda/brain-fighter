@@ -4,7 +4,8 @@
 -- SpellExecutor
 ----------------------------------------------------------------------
 -- Resolves the caster's origin CFrame and dispatches to
--- SkillDelivery.deliver(spec.skill, ctx).
+-- SkillDelivery.deliver, with the duel version of the skill when the
+-- caster is in a duel (SpellRegistry.forCaster).
 --
 -- All spell effect logic now lives in SkillEffects (damage, heal,
 -- freeze, chill, knockup, shield, buff). All delivery logic lives in
@@ -111,7 +112,8 @@ function SpellExecutor.canCast(
 	if SpellExecutor.isHeldByFreeze(spec, caster) then
 		return { ok = false, reason = SkillConstants.FROZEN_REFUSAL_REASON }
 	end
-	return SkillDelivery.canDeliver(spec.skill, target, resolveSource(caster))
+	local chosen = SpellRegistry.forCaster(spec, caster)
+	return SkillDelivery.canDeliver(chosen.skill, target, resolveSource(caster))
 end
 
 -- `run` is required rather than defaulted. A default would mean a new call
@@ -160,7 +162,7 @@ function SpellExecutor.cast(
 		end
 	end
 
-	return SkillDelivery.deliver(spec.skill, ctx)
+	return SkillDelivery.deliver(SpellRegistry.forCaster(spec, caster).skill, ctx)
 end
 
 return SpellExecutor

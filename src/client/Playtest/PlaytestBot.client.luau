@@ -421,7 +421,7 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 			bossAmped = now < ampUntil,
 			bossHp = if bossHumanoid then bossHumanoid.Health / math.max(bossHumanoid.MaxHealth, 1) else 1,
 			can = function(color: string, tier: number): boolean
-				local spec: any = SpellRegistry.getSpell(color :: any, tier)
+				local spec: any = SpellRegistry.forCaster(SpellRegistry.getSpell(color :: any, tier), char)
 				return mana[color] >= spec.cost and spellReaches(spec, char, root)
 			end,
 		})
@@ -442,7 +442,7 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 		if not cast then
 			return
 		end
-		local spec: any = SpellRegistry.getSpell(cast.color :: any, cast.tier)
+		local spec: any = SpellRegistry.forCaster(SpellRegistry.getSpell(cast.color :: any, cast.tier), char)
 		if readMana()[cast.color] < spec.cost or not spellReaches(spec, char, root) then
 			nextCastAt = now + C.CAST_RETRY_SEC
 			return

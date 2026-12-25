@@ -11,6 +11,10 @@
 -- DEFAULT_MODE if unset or unknown.
 ----------------------------------------------------------------------
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
+
 local Modes = {
 	-- The shipped arena's mode: co-op boss fight with a clock, back to the
 	-- hub when it ends (Phase 6 stage 5). Also the default, so a place file
@@ -56,6 +60,14 @@ function Registry.find(key: any): (any?, string?)
 		return Modes[key], key
 	end
 	return nil, nil
+end
+
+-- Is `arenaId` a duel? Asked of the arena's scene slot, which both sides can
+-- read, so a client's prediction and the server get one answer. False for an
+-- arena with no slot (the hub, the Default arena).
+function Registry.isDuelArena(arenaId: string): boolean
+	local mode = Registry.find(Arena.slotModeOf(arenaId))
+	return mode ~= nil and mode.getConfig().isDuel == true
 end
 
 function Registry.list(): { string }

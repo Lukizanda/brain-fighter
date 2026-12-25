@@ -1,7 +1,7 @@
 ---
 type: system
 description: Game mode framework — SessionRegistry (the session tables, as a module) over per-session RoundManager instances that each own a ScoreTracker; per-arena SpawnManager scored against the session roster; mode config carries allowsPvP / timeLimit / countdownSec instead of global flags; BroadcastAudience scopes the remaining screen-space remotes. Registered modes are PvEBoss (default), PvPDuel, PvPBotDuel (one human against a scored bot, 2026-12-24), NoOp and Lobby. Rewritten 2026-09-09 (refactor chunk 8, the Phase 6 stage-7 rewrite).
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 
 # GameMode System
@@ -119,7 +119,7 @@ Audit F12: the tracker was one server-wide table, so any session's round start z
 
 | Field | Meaning | Lobby | NoOp | PvEBoss | PvPDuel |
 |---|---|---|---|---|---|
-| `scoreLimit` | kills that end the round | 0 | `math.huge` | `math.huge` | `workspace.DuelKillLimit`, fallback `DUEL_KILL_LIMIT` (3); snapshotted per arena on round start. `PvPBotDuel` uses its own `BOT_DUEL_KILL_LIMIT` (1) |
+| `scoreLimit` | kills that end the round | 0 | `math.huge` | `math.huge` | `workspace.DuelKillLimit`, fallback `DUEL_KILL_LIMIT` (1 since 2026-12-25; the place attribute was 3 and was set to 1, set in Studio 2026-12-25); snapshotted per arena on round start. `PvPBotDuel` uses its own `BOT_DUEL_KILL_LIMIT` (1) |
 | `timeLimit?` | seconds of Active before a time-out; **absent = unlimited** | absent | absent | 300 (`PVE_ROUND_TIME_LIMIT_SEC`) | `workspace.DuelTimeLimitMin` × 60, fallback `DUEL_TIME_LIMIT_MIN` (3) |
 | `countdownSec?` | pre-round countdown; **absent or 0 = skipped** | absent | absent | 5 (`PVE_COUNTDOWN_SEC`) | 5 (`DUEL_COUNTDOWN_SEC`) |
 | `respawnTime` | `GameModeConstants.RESPAWN_TIME` | 4 | 4 | 4 | 4 |
@@ -146,8 +146,8 @@ Three fields were added 2026-12-24: `botOpponent?` (absent = false), `countsForL
 | Lobby | Live (hub) | `runsRounds = false`; the session holds a roster and pads but its loop is never started, so `RoundManager` needs no notion of a lobby. |
 | PvEBoss | **Live (Default arena, registry default)** — Phase 6 stage 5, 2026-09-19 | Co-op boss fight. `countdownSec = 5`, `timeLimit = 300` (the fail state; players keep respawning), `scoreLimit = math.huge`. `checkWinCondition(scores, arenaId)` ends the round when `defeated[arenaId]` is set by the Boss domain's `BossDefeated` Bindable, or when the score table is empty (roster left — the stage-4a trap, closed here). No winner is ever credited (`getRoundLeader` → nil). `spawnTag` is `Default`'s pad tag because the PvE arena *is* the shipped slot. |
 | NoOp | Live (selectable) | `scoreLimit = math.huge`, no timer, no countdown: the session enters Active once and stays there. Selectable through `ActiveGameMode`; the Multiplayer suite's throwaway sessions run it. |
-| PvPDuel | **Live (two scene-authored duel pads)** — Phase 6 stage 6, 2026-09-19 | 1v1. `minPlayers = maxPlayers = 2`, `allowsPvP = true`, kill limit and clock from the `DuelKillLimit` / `DuelTimeLimitMin` Workspace attributes (fallback 3 / 3 min). Ends on the kill limit (`ScoreLimit`), on a roster below two (`Forfeit` — the survivor is credited; a disconnect and the return pad are the same event), on an empty roster (`Abandoned`), or on the clock (`TimeUp` to the kill leader, `Draw` on level kills). Never the arena default — bound to `Duel1`/`Duel2` by their `Mode` attribute. |
-| PvPBotDuel ("Bot Duel") | **Live (an arena cloned per player)** — 2026-12-24 | One human against the bot. `PvPDuel`'s clock, countdown and respawn; its own kill limit of 1, with a same-check trade a draw. No forfeit rule, since a roster of one is normal: no human in the score table ends it as `Abandoned`. No scene slot: each portal join clones an arena `BotDuel-<n>` ([[systems/ArenaInstancer]], [[design/bot-duel]]). |
+| PvPDuel | **Live (two scene-authored duel pads)** — Phase 6 stage 6, 2026-09-19 | 1v1. `minPlayers = maxPlayers = 2`, `allowsPvP = true`, kill limit and clock from the `DuelKillLimit` / `DuelTimeLimitMin` Workspace attributes (fallback 1 / 3 min; one defeat ends it since 2026-12-25). `isDuel = true`. Ends on the kill limit (`ScoreLimit`), on a roster below two (`Forfeit` — the survivor is credited; a disconnect and the return pad are the same event), on an empty roster (`Abandoned`), or on the clock (`TimeUp` to the kill leader, `Draw` on level kills). Never the arena default — bound to `Duel1`/`Duel2` by their `Mode` attribute. |
+| PvPBotDuel ("Bot Duel") | **Live (an arena cloned per player)** — 2026-12-24 | One human against the bot. `PvPDuel`'s clock, countdown and respawn; its own kill limit of 1, with a same-check trade a draw; `isDuel = true`. No forfeit rule, since a roster of one is normal: no human in the score table ends it as `Abandoned`. No scene slot: each portal join clones an arena `BotDuel-<n>` ([[systems/ArenaInstancer]], [[design/bot-duel]]). |
 | FFA Deathmatch / Team Deathmatch | **Deleted** `6610291` | Not recoverable by a flag flip; the modules and now the team plumbing are gone. |
 
 Mode resolution: `workspace:GetAttribute("ActiveGameMode")` looked up in `Modes/init.luau`; unset or unknown falls back to `DEFAULT_MODE = "PvEBoss"` (was `NoOp` until stage 5). The `.rbxl` said `TeamDeathmatch` from `6610291` until 2026-09-19 — every boot in between fell back silently — and now says `PvEBoss`. `LobbyMode` is required directly by `GameModeService` — whether there is a hub is not a configurable question.
@@ -214,6 +214,13 @@ src/shared/Tests/Suites/Multiplayer/
 - **Suite** (`RunTests = all`): 33 tests. `sessions_isolate_scores` seeds a death on the lobby tracker, starts a round in a second session whose roster also holds the one harness player, and asserts the lobby's deaths survive and `RoundStarted` carried exactly the test roster. `transfer_moves_roster_and_attributes` and `registry_views_agree` round-trip the real `transferPlayer` into a throwaway arena and back.
 - **Single-client playtest, real portal path:** death-zone kill while in the lobby → client received `KillFeed` + a **1-row** `ScoreUpdate` (`d1`, `ArenaId=Lobby`). `PortalRequest(join)` on the PvE pad → `Transferred Lobby → Default`, attributes flipped to `Default` / `InArena`, `[Default] Scores reset` + `Round started! Timer: none`, client received a **1-row** `ScoreUpdate` (`d0`, `ArenaId=Default`) and `GameStateChanged Active timeLimit=nil`; **no** `[Lobby] Scores reset` or `[Lobby] Round started` followed; `RoundTimerGui`'s container stayed `Visible = false` on the client; leaderstats mirror went Deaths 1 → 0 with the session.
 - **Two-client half** (each scoreboard lists only its own session's roster; a Default round start leaves the *other* player's lobby scores alone) is user-driven with `nimbalyst-local/chunk8-client-scoreboard.lua` — see the chunk's divergence note in [[design/refactor-plan-2026-09]] for whether it ran.
+
+## Duel switch (2026-12-25)
+
+`isDuel` in the mode config (true for `PvPDuel` and `PvPBotDuel`) makes casts
+use each spell's duel version. It is not `allowsPvP`, which is false in the bot
+duel. `Modes.isDuelArena(arenaId)` reads the arena slot's `Mode`, so client and
+server answer alike; the hub and Default are never duels.
 
 ## Cross-references
 

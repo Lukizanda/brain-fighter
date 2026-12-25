@@ -47,6 +47,7 @@ return {
 		expect("maxPlayers is not BOT_DUEL_PLAYERS", config.maxPlayers == GameModeConstants.BOT_DUEL_PLAYERS)
 		expect("botOpponent is not true", config.botOpponent == true)
 		expect("allowsPvP is not false", config.allowsPvP == false)
+		expect("isDuel is not true", config.isDuel == true)
 		expect("countsForLeaderstats is not false", config.countsForLeaderstats == false)
 		expect("spawn tag is not PvPArena", config.spawnTag == Arena.SpawnTags.PvPArena)
 		expect("kill limit is not BOT_DUEL_KILL_LIMIT", limit == GameModeConstants.BOT_DUEL_KILL_LIMIT)
