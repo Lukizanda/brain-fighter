@@ -251,3 +251,20 @@ Decided the same day: replacement files carry the colour in the name (`BF_Red_Fi
 **Uploaded and swapped in, same day.** The user chose to have the agent upload. Route: Studio MCP `open_cloud_invoke` `POST /assets/v1/assets` with `assetType: Audio`, the file as `fileContent`, scopes `asset:read` and `asset:write`; the upload folder first has to be approved in Studio under Assistant Settings, MCP Permissions. Twelve uploads took under a minute; each loaded in Studio at its local length while still in moderation review. The ids are in `chosen.json` and `VfxConfig.SFX` (the replaced ids stay under `replaces`). The Shield and Stasis casts play at 1.7 times volume (`QUIET_CAST_VOLUME_SCALE`) to make up their lower average level. Checked on one Studio client: all twelve effects carry the new id, play and load. Not checked: how they sound; and the assets were still in review, so other players may not hear them until moderation passes.
 
 Checked: 20 files render and lint with no failures; the page loads with all 20 waveforms drawn and no script errors. **Not checked: how any of it sounds.** No person has listened yet, and the recipes are a first pass written without hearing them. The chiptune kit is trimmed 5 dB so the two sit at about the same loudness.
+
+**Ice events for the spell VFX overhaul, 2026-12-25.** The art director of [[design/spell-vfx]] asked, for the user, whether the new looks need new sounds. The review found five gaps, and the user said: "you don't need to ask me, just do your best based on my taste so far, and you can ask the FX session for their opinion". Built in `cues/lane_ice.py` (`render.py --lane ice`; page `build/sfx/lanes/ice/audition.html`), all world layer, all director's picks that no person has heard:
+
+| Sound | Asset | Length | What it is | Moment |
+|---|---|---|---|---|
+| `BF_Blue_Ice_Melt` | 127518345919481 | 0.55 s | Ice melting off a rig that cast red: a dry crack, then steam | crack at 0 s |
+| `BF_Blue_FrostNip_Flight` | 136733784897336 | 1.24 s | The duel ice shot in flight: high, steady cold air and a few glass ticks | none; cut at the hit |
+| `BF_Blue_Shield_Shockwave` | 117755482929251 | 0.63 s | Shield's duel shockwave: a glass crack, air rushing outward | push at 0 s |
+| `BF_Blue_Stasis_Hit` | 89960361792242 | 0.93 s | Stasis lands: blue's two ticks on a low ice strike, the casing crackling shut, a low thunk | strike at 0 s, thunk at 0.30 s, about 8 dB under |
+| `BF_Blue_Ice_Shatter` | 114700906882378 | 0.40 s | A freeze ends: dry and brittle, pieces falling | break at 0 s |
+
+- Three things now break like glass. They are kept apart by ingredient: the shield break has a low air release, the shatter has no low end and no hiss, the melt has steam.
+- Measured: pitch clarity 0.11 to 0.21 for all five. The shockwave against the shield break: spectral centre 1025 Hz against 584 Hz, 26% of its energy under 450 Hz against 69%. The first shockwave measured almost the same as the shield break (454 Hz, 65%) and was rebuilt. The first Stasis hit had near-silence between strike and thunk; a bed of frost now fills it.
+- Weak spot: the shatter (0.18) and melt (0.20) are at the phone floor of 0.2.
+- Decided against: a Sanctuary landing sound (the cast, heal hit and shield form already play together); a separate buff sound (the user, 2026-11-28: "no sound wanted for now; keep the hook", so the placeholder should go silent). Proposed, code only: the duel slow (`impact_chill`) plays the freeze hit quieter and pitched up.
+- Uploaded by the agent through the Studio MCP; each loads in Studio at its local length, in moderation review. Timings were built to the director's defaults; the art director then matched the pictures to them (the Stasis casing closes at 0.30 s), so nothing was re-rendered.
+- **Wired by the spell VFX session (commit `dc5d8f1`)**, which owns `src/shared/Vfx/` during Phase 15; see [[systems/AudioSFX]]. All five reported loaded on a client. Still unheard.

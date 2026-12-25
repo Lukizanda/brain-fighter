@@ -635,6 +635,61 @@
       "game_hook": "BossConstants.HUNGER_HEAL_VFX = impact_heal. It borrows that effect today and needs its own VfxConfig.EFFECTS entry.",
       "sha256": "7ba7b7496eb3c25a13b93938b5e384a0c8e6fdd888914027fa05b324520c2267",
       "assetId": 92068123708895
+    },
+    {
+      "cue": "status_melt",
+      "lane": "ice",
+      "kit": "pick",
+      "name": "BF_Blue_Ice_Melt",
+      "chosen": "2026-12-25",
+      "plays_when": "Ice melts off a rig that cast red (ice lane; the director's pick on the user's go-ahead of 2026-12-25 ('just do your best based on my taste so far'); unheard.)",
+      "game_hook": "VfxConfig.EFFECTS.status_melt.",
+      "sha256": "c092e97f8105da07ce1f8c46301a51c502880d800138d46b44f8ac1f31eefe6a",
+      "assetId": 127518345919481
+    },
+    {
+      "cue": "projectile_ice",
+      "lane": "ice",
+      "kit": "pick",
+      "name": "BF_Blue_FrostNip_Flight",
+      "chosen": "2026-12-25",
+      "plays_when": "Frost Nip's shot in flight, duels; cut when it lands (ice lane; the director's pick on the user's go-ahead of 2026-12-25 ('just do your best based on my taste so far'); unheard.)",
+      "game_hook": "VfxConfig.EFFECTS.projectile_blue_t1 (used from pvp-spells stage 4).",
+      "sha256": "5ac1be2e21cd648d29f7ec0d5377832dd0fd607ff7dfa9e01c36822210d33f0e",
+      "assetId": 136733784897336
+    },
+    {
+      "cue": "shield_shove",
+      "lane": "ice",
+      "kit": "pick",
+      "name": "BF_Blue_Shield_Shockwave",
+      "chosen": "2026-12-25",
+      "plays_when": "Shield's shockwave pushes rivals back, duels (ice lane; the director's pick on the user's go-ahead of 2026-12-25 ('just do your best based on my taste so far'); unheard.)",
+      "game_hook": "VfxConfig.EFFECTS.shield_shockwave (used from pvp-spells stage 5).",
+      "sha256": "07f317ba49128d4d36428eec1778a2b86ee9dadbc67f1674af0c7ad39da1ae53",
+      "assetId": 117755482929251
+    },
+    {
+      "cue": "impact_stasis",
+      "lane": "ice",
+      "kit": "pick",
+      "name": "BF_Blue_Stasis_Hit",
+      "chosen": "2026-12-25",
+      "plays_when": "Stasis lands and the crystal casing closes (ice lane; the director's pick on the user's go-ahead of 2026-12-25 ('just do your best based on my taste so far'); unheard.)",
+      "game_hook": "VfxConfig.EFFECTS.impact_freeze_t3.",
+      "sha256": "e7dcf67d34361039beae41aef7ba56f5103a587105183d749b930c6f309ffa4d",
+      "assetId": 89960361792242
+    },
+    {
+      "cue": "ice_shatter",
+      "lane": "ice",
+      "kit": "pick",
+      "name": "BF_Blue_Ice_Shatter",
+      "chosen": "2026-12-25",
+      "plays_when": "A freeze ends and the ice shatters (ice lane; the director's pick on the user's go-ahead of 2026-12-25 ('just do your best based on my taste so far'); unheard.)",
+      "game_hook": "VfxConfig.EFFECTS.status_freeze_end and status_chill_end.",
+      "sha256": "3a593f14d4b32f3a75dc85a761263539a598b6d65a49c5d47238aebe3eb7f2f1",
+      "assetId": 114700906882378
     }
   ]
 }
