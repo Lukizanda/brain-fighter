@@ -35,6 +35,8 @@ updated: 2026-12-25
 
 `EffectSpec.solids` draws solid low-poly pieces through `Vfx/SolidBurst` (client only, refuses on the server like `spawnEffect`): shards, chunks, balls and leaves that burst, form a crown or rise, plus a growing ground ring. Pieces are anchored, never collide, are never queried and cast no shadow; `PERF.maxSolidPieces` (120) caps them per client. Types moved to `Vfx/VfxTypes` and are re-exported by `VfxConfig`. `Vfx/Effects/Red|Green|Blue.luau` return entries that replace the inline entry of the same id; `Effects/Probe.luau` holds Studio-only examples. Audition effects with the `VfxStage` dev tool. Direction, limits and measurements: [[design/spell-vfx]].
 
+> **2026-12-25:** the fire impacts, ice, shield and heal looks described further down this page were reworked in the Phase 15 first pass. Fire impact bodies are no longer additive (drawn on `FireSmoke` with `lightInfluence = 0`), the peak sizes quoted below are out of date, and blue and green hits are solid pieces. Current state: [[design/spell-vfx]] § First pass.
+
 ## VfxTemplates and the third-party texture trap
 
 `ReplicatedStorage.VfxTemplates` holds seven `ParticleEmitter` templates, Studio/MCP-managed and **not** Rojo-tracked — they live only in `BrainFighter.rbxl` and must be re-created after a fresh place open.

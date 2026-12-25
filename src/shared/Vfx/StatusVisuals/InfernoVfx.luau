@@ -73,6 +73,10 @@ local FLAME_RATE_MAX      = 30
 -- >1 so flames overhang the limb they come off. At 1.0 the fire sits
 -- exactly inside the silhouette and reads as a texture, not a fire.
 local FLAME_SIZE_FACTOR = 2.2
+-- The template is fully additive, which washes a burning rig out to pale
+-- peach against the gym's cream walls. Mostly alpha-blended keeps it orange
+-- and leaves a little glow on dark.
+local FLAME_LIGHT_EMISSION = 0.25
 
 -- Smoke and embers are per-rig, not per-limb: they read as coming off the
 -- whole burning mass, and thirteen copies of each would cost the frame
@@ -254,6 +258,7 @@ function InfernoVfx.start(humanoid: Humanoid)
 		local girth = girthOf(limb)
 		flame.Name  = "InfernoFlame"
 		flame.Color = VfxConfig.FIRE.flame
+		flame.LightEmission = FLAME_LIGHT_EMISSION
 		flame.Size  = NumberSequence.new({
 			NumberSequenceKeypoint.new(0.0, girth * FLAME_SIZE_FACTOR * 0.6),
 			NumberSequenceKeypoint.new(0.4, girth * FLAME_SIZE_FACTOR),

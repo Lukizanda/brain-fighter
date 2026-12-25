@@ -29,6 +29,9 @@ export type EmitterSpec = {
 	-- smudge, and it cannot be expressed as a palette.
 	colorSequence: ColorSequence?,
 	rate: number?,
+	-- 0 draws the particle at full colour whatever the scene's lighting; 1
+	-- (most templates) lets a dim arena darken it. Unset keeps the template's.
+	lightInfluence: number?,
 	lifetime: NumberRange?,
 	size: NumberSequence?,
 	speed: NumberRange?,

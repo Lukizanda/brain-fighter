@@ -2437,3 +2437,7 @@ Bot-duel cover breaks to spell shots and regrows; invisible cover blocks sight a
 ## [2026-12-25] ingest | Duel re-run with breakable cover
 
 208/208 on the second run. Scripted duels miss the length and win-rate targets; results and next order on `design/pvp-spells` § Measuring, pointers on BotDuel and build-plan.
+
+## [2026-12-25] ingest | Spell VFX first pass (Phase 15)
+
+Red, blue and green artists reworked hits and lasting effects: fire keeps its orange on cream walls, ice is shards and a Stasis casing, the shield is a faceted shell, Mend and Sanctuary are leaves and standing stones. Checked on the capture stage in the hub; no real cast yet. Five ice sounds uploaded by the audio session, unwired. Updated spell-vfx, VisualEffects, build-plan and index.

@@ -106,6 +106,7 @@ local function applyEmitterOverrides(emitter: ParticleEmitter, spec: VfxConfig.E
 	if spec.rotation     then emitter.Rotation     = spec.rotation     end
 	if spec.transparency then emitter.Transparency = spec.transparency end
 	if spec.rate         then emitter.Rate         = spec.rate         end
+	if spec.lightInfluence then emitter.LightInfluence = spec.lightInfluence end
 end
 
 -- A one-shot flash: full brightness on the frame the effect lands, decayed

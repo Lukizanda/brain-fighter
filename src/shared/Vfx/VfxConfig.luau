@@ -54,32 +54,33 @@ local C = VfxConfig.COLORS
 -- VfxTemplates) is greyscale. A flat orange over greyscale flame frames
 -- reads as an orange smudge; a gradient that cools from white-hot through
 -- orange to a dying red over the particle's life is what actually reads as
--- combustion. The emitters are additive (LightEmission 1, LightInfluence
--- 0), so these values are light being added, not surface colour — which is
--- why the early keypoints run brighter than a Color3 normally would.
+-- combustion. Graded for the bright gym (2026-12-25): the white-hot birth is
+-- short and yellow, because anything near white washes out on cream walls.
+-- The impacts draw the flame body alpha-blended (see Effects/Red); shots and
+-- the burn still draw it additively.
 VfxConfig.FIRE = {
 	-- The body of the flame.
 	flame = ColorSequence.new({
-		ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 246, 200)),
-		ColorSequenceKeypoint.new(0.25, Color3.fromRGB(255, 176, 44)),
-		ColorSequenceKeypoint.new(0.65, Color3.fromRGB(255, 88, 16)),
-		ColorSequenceKeypoint.new(1.00, Color3.fromRGB(122, 20, 8)),
+		ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 188, 40)),
+		ColorSequenceKeypoint.new(0.14, Color3.fromRGB(255, 118, 0)),
+		ColorSequenceKeypoint.new(0.55, Color3.fromRGB(232, 58, 0)),
+		ColorSequenceKeypoint.new(1.00, Color3.fromRGB(110, 18, 6)),
 	}),
 
 	-- Sparks thrown clear of the body. Stays hot longer than the flame —
 	-- an ember that cooled on the same curve would vanish into the smoke
 	-- instead of arcing away from it.
 	ember = ColorSequence.new({
-		ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 236, 170)),
-		ColorSequenceKeypoint.new(0.60, Color3.fromRGB(255, 140, 30)),
+		ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 208, 80)),
+		ColorSequenceKeypoint.new(0.60, Color3.fromRGB(255, 118, 10)),
 		ColorSequenceKeypoint.new(1.00, Color3.fromRGB(190, 46, 10)),
 	}),
 
 	-- Charcoal, not black: pure black smoke disappears against the arena's
 	-- dark geometry and silhouettes badly against the skybox.
 	smoke = ColorSequence.new({
-		ColorSequenceKeypoint.new(0.00, Color3.fromRGB(92, 68, 58)),
-		ColorSequenceKeypoint.new(1.00, Color3.fromRGB(38, 34, 34)),
+		ColorSequenceKeypoint.new(0.00, Color3.fromRGB(70, 48, 40)),
+		ColorSequenceKeypoint.new(1.00, Color3.fromRGB(34, 30, 30)),
 	}),
 
 	-- The glow Inferno casts on its surroundings, shared by the eruption's
@@ -580,279 +581,7 @@ VfxConfig.EFFECTS = {
 	charge_motes_blue  = chargeMotesEntry(C.blue),
 
 	-- ── Impact bursts ──────────────────────────────────────────────────
-	-- Red flavor; reused for any onImpact { kind = "damage" } entry.
-	impact_damage = {
-		emitters = {
-			{
-				template    = "ImpactBurst",
-				color       = C.red,
-				emitCount   = 22,
-				lifetime    = NumberRange.new(0.30, 0.55),
-				size        = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 0.5),
-					NumberSequenceKeypoint.new(1.0, 0.0),
-				}),
-				speed       = NumberRange.new(10, 18),
-				spreadAngle = Vector2.new(180, 180),
-			},
-		},
-		sound            = { soundId = SFX.damageHit, volume = 0.85, pitchRange = SFX_JITTER },
-		totalDurationSec = 0.65,
-		anchor           = "targetHumanoidRootPart",
-	},
-
-	-- Inferno (red T3) — the only *instant* damage spell, and at 50% of
-	-- max HP the biggest single hit a player has. It used to fall through
-	-- to the shared `impact_damage` burst above, so the game's heaviest
-	-- nuke landed with exactly the same 22-particle pop as a T1 Firebolt.
-	--
-	-- Resolved by resolveImpactId's tier lookup: "impact_damage_t3" wins
-	-- over "impact_damage" when the caster is T3. An eruption rather than
-	-- a splash — slower, taller particles thrown upward off the target,
-	-- with the explosion SFX instead of the dry percussive hit.
-	--
-	-- Rebuilt on the flipbook templates (2026-08-08). The previous version
-	-- was already the biggest entry in this table — 86 particles across two
-	-- layers — and still read as a firework, because every template in
-	-- VfxTemplates shared one soft round blob texture. Particle count was
-	-- never the problem: a hundred round dots is a hundred round dots. What
-	-- fixed it was `FireFlame`/`FireSmoke`, whose 8x8 sheet animates each
-	-- particle through a full flame birth-and-dissipate over its lifetime.
-	--
-	-- This is only half of Inferno's fire. It is the one-shot blast; the
-	-- flames that stay on the target afterwards are drawn by
-	-- StatusVisuals/InfernoVfx off the `_burning` attribute. Note there is
-	-- deliberately no `impact_burn` entry — `resolveImpactEffectIds` will
-	-- look one up for the skill's second onImpact kind and find nothing,
-	-- which is correct. A burst there would fire at cast time on the
-	-- caster's prediction and double the eruption.
-	impact_damage_t3 = {
-		emitters = {
-			-- The eruption body. Big, brief, and thrown upward off the hit.
-			{
-				template      = "FireFlame",
-				colorSequence = VfxConfig.FIRE.flame,
-				emitCount     = 34,
-				lifetime      = NumberRange.new(0.55, 1.00),
-				size          = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 3.0),
-					NumberSequenceKeypoint.new(0.4, 7.5),
-					NumberSequenceKeypoint.new(1.0, 5.0),
-				}),
-				speed         = NumberRange.new(14, 26),
-				-- Narrower than the 180-degree splash so the column reads
-				-- as rising out of the target rather than spraying past it.
-				spreadAngle   = Vector2.new(70, 70),
-			},
-			-- Sparks. The one layer that keeps the old blob texture, and
-			-- should: a spark IS a bright round dot, and swapping it for a
-			-- flipbook would only cost frames.
-			{
-				template      = "FireEmber",
-				colorSequence = VfxConfig.FIRE.ember,
-				emitCount     = 44,
-				lifetime      = NumberRange.new(0.9, 1.9),
-				size          = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 0.55),
-					NumberSequenceKeypoint.new(1.0, 0.00),
-				}),
-				speed         = NumberRange.new(20, 44),
-				spreadAngle   = Vector2.new(120, 120),
-			},
-			-- The tail. Outlives both layers above and is what makes the
-			-- blast read as having left something behind rather than
-			-- switching off — it sets `totalDurationSec` below.
-			{
-				template      = "FireSmoke",
-				colorSequence = VfxConfig.FIRE.smoke,
-				emitCount     = 20,
-				lifetime      = NumberRange.new(1.4, 2.4),
-				size          = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 4.0),
-					NumberSequenceKeypoint.new(1.0, 11.0),
-				}),
-				speed         = NumberRange.new(5, 13),
-				spreadAngle   = Vector2.new(100, 100),
-			},
-		},
-		-- First use of the `light` field, which the EffectSpec type has
-		-- always declared and spawnEffect never read. Short: it is the
-		-- flash of the detonation, not the burn's steady glow — that one
-		-- belongs to InfernoVfx and lasts as long as the flames do.
-		light            = { color = VfxConfig.FIRE.light, brightness = 6, durationSec = 0.45 },
-		sound            = { soundId = SFX.infernoEruption, volume = 1.0 },
-		-- Covers the longest emitter above (smoke, up to 2.4 s) plus the
-		-- frame it is emitted on. Cutting this short destroys the attachment
-		-- mid-plume and the smoke pops out of existence.
-		totalDurationSec = 2.5,
-		upward           = true,
-		anchor           = "targetHumanoidRootPart",
-	},
-
-	-- Fireball (red T2) — sits between the T1 pop and the T3 eruption.
-	-- Reached through the registry's explicit impactEffectId rather than
-	-- the tier lookup, because projectile spells fire their own impact
-	-- burst from SkillDelivery at the real hit position.
-	--
-	-- Built from the same three flipbook layers as `impact_damage_t3`
-	-- (2026-08-09), for the reason that entry's comment gives: the round
-	-- blob texture on `ImpactBurst` reads as a firework at any particle
-	-- count, and 38 of them was still a firework. A fire spell should look
-	-- like fire at every tier, and having T2 and T3 draw from one visual
-	-- vocabulary is what makes the tier ladder read as *more of the same
-	-- thing* rather than three unrelated effects.
-	--
-	-- What separates it from T3 is scale and, above all, **how long the
-	-- fire lasts**. T3 is a detonation that leaves the target alight for
-	-- three seconds (StatusVisuals/InfernoVfx); T2 has no burn lane at all,
-	-- so its flames must be gone almost as soon as they arrive or the hit
-	-- reads as a status that never applied. Every lifetime below is roughly
-	-- half its T3 counterpart, and the smoke tail — the layer that sets
-	-- totalDurationSec — is cut hardest.
-	--
-	-- Fireball also lands far more often than Inferno (T2 cost, and it is
-	-- the workhorse of the red school), which is the second reason to keep
-	-- it brief: a 2.5 s plume per cast would leave the arena permanently
-	-- hazed in a fight.
-	-- Scaled up and the ground disc dropped (2026-08-09, second pass).
-	-- These two go together: `impactRing = false` in the registry means the
-	-- neon shockwave no longer draws a 14-stud-wide circle under the hit,
-	-- so the fire is now the *only* thing communicating that this spell has
-	-- a blast radius at all. It has to be wide enough to imply the 7 studs
-	-- the damage query actually uses, which is why the growth here is as
-	-- much in `spreadAngle` as in `size`.
-	--
-	-- The flame peak sits at 7.0 against T3's 7.5 — deliberately close.
-	-- With the disc gone there was no room left to be subtle about scale,
-	-- and the tier separation now rests on duration, ember/smoke volume and
-	-- the light rather than on footprint. If Fireball starts reading as
-	-- interchangeable with Inferno, scale T3 up rather than pulling this
-	-- back down; the ladder wants headroom at the top, not a smaller T2.
-	impact_damage_t2 = {
-		emitters = {
-			-- The blast body. Sized to cover the impact radius, and still
-			-- gone inside ~0.6 s.
-			{
-				template      = "FireFlame",
-				colorSequence = VfxConfig.FIRE.flame,
-				emitCount     = 36,
-				-- Nudged up from 0.28–0.50 alongside the size increase.
-				-- Particles this large reaching full transparency in a
-				-- quarter second read as being switched off rather than
-				-- burning out.
-				lifetime      = NumberRange.new(0.32, 0.58),
-				size          = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 3.0),
-					NumberSequenceKeypoint.new(0.4, 7.0),
-					NumberSequenceKeypoint.new(1.0, 4.8),
-				}),
-				speed         = NumberRange.new(16, 30),
-				-- Much wider than T3's 70-degree column. That one is an
-				-- eruption climbing out of a target; this is a projectile
-				-- bursting on contact, and since it no longer has a disc
-				-- underneath it, spreading is what sells the radius.
-				spreadAngle   = Vector2.new(130, 130),
-			},
-			-- Sparks. Outlive the flame on purpose — embers arcing away
-			-- from a blast that has already gone out is the cheapest way to
-			-- keep a short effect from ending abruptly, and thrown wide
-			-- they also mark roughly where the splash stopped.
-			{
-				template      = "FireEmber",
-				colorSequence = VfxConfig.FIRE.ember,
-				emitCount     = 44,
-				lifetime      = NumberRange.new(0.55, 1.05),
-				size          = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 0.55),
-					NumberSequenceKeypoint.new(1.0, 0.00),
-				}),
-				speed         = NumberRange.new(24, 48),
-				spreadAngle   = Vector2.new(160, 160),
-			},
-			-- The tail, and the layer that sets totalDurationSec. Still
-			-- thin and short next to T3's 20 particles over 2.4 s — enough
-			-- to say something burned here, not enough to hang around.
-			{
-				template      = "FireSmoke",
-				colorSequence = VfxConfig.FIRE.smoke,
-				emitCount     = 14,
-				lifetime      = NumberRange.new(0.75, 1.15),
-				size          = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 3.5),
-					NumberSequenceKeypoint.new(1.0, 9.5),
-				}),
-				speed         = NumberRange.new(6, 13),
-				spreadAngle   = Vector2.new(140, 140),
-			},
-		},
-		-- Same flash as the eruption, dimmer and shorter. Honours
-		-- PERF.allowLights inside spawnEffect, so it goes first when that
-		-- switch is turned off (nothing does so at runtime yet).
-		light            = { color = VfxConfig.FIRE.light, brightness = 5.0, durationSec = 0.32 },
-		-- Its own explosion, smaller than Inferno's eruption. The visual
-		-- language is shared; the *weight* is not — a Fireball that booms
-		-- like the 50%-max-HP nuke would flatten the audio ladder the tiers
-		-- are supposed to climb.
-		sound            = { soundId = SFX.fireballExplosion, volume = 1.0 },
-		-- Covers the longest emitter above (smoke, up to 1.15 s) plus the
-		-- frame it is emitted on. Cutting this short destroys the
-		-- attachment mid-plume and the smoke pops out of existence.
-		totalDurationSec = 1.25,
-		upward           = true,
-		anchor           = "targetHumanoidRootPart",
-	},
-
-	impact_heal = {
-		emitters = {
-			{
-				template    = "HealBurst",
-				color       = C.green,
-				durationSec = 1.8,
-				rate        = 12,
-				lifetime    = NumberRange.new(1.2, 1.8),
-				size        = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0,  0.0),
-					NumberSequenceKeypoint.new(0.15, 0.35),
-					NumberSequenceKeypoint.new(1.0,  0.0),
-				}),
-				speed       = NumberRange.new(1, 3),
-				spreadAngle = Vector2.new(22, 22),
-				rotation    = NumberRange.new(-180, 180),
-				transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 0.2),
-					NumberSequenceKeypoint.new(0.5, 0.0),
-					NumberSequenceKeypoint.new(1.0, 1.0),
-				}),
-			},
-		},
-		sound            = { soundId = SFX.healHit, volume = 0.75 },
-		totalDurationSec = 2.3,
-		upward           = true,
-		anchor           = "targetHumanoidRootPart",
-	},
-
-	-- Frost shatter on the moment of freeze. The persistent ice shards
-	-- are handled by Vfx/StatusVisuals/FreezeVfx (welded geometry, not
-	-- a burst) — this entry just adds the visible "hit" feedback.
-	impact_freeze = {
-		emitters = {
-			{
-				template    = "ImpactBurst",
-				color       = C.blue,
-				emitCount   = 18,
-				lifetime    = NumberRange.new(0.35, 0.60),
-				size        = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 0.45),
-					NumberSequenceKeypoint.new(1.0, 0.0),
-				}),
-				speed       = NumberRange.new(8, 14),
-				spreadAngle = Vector2.new(180, 180),
-			},
-		},
-		sound            = { soundId = SFX.freezeHit, volume = 0.85 },
-		totalDurationSec = 0.70,
-		anchor           = "targetHumanoidRootPart",
-	},
+	-- The red impacts (impact_damage, _t2, _t3) are in Vfx/Effects/Red.
 
 	-- Ice melting off a rig that cast red: chips thrown clear and a puff of
 	-- steam. The shells dripping off the limbs are FreezeVfx's; this plays
@@ -894,101 +623,6 @@ VfxConfig.EFFECTS = {
 		},
 		totalDurationSec = 1.2,
 		upward           = true,
-		anchor           = "targetHumanoidRootPart",
-	},
-
-	-- Ward shimmer when a Shield / Sanctuary lands on a target.
-	impact_shield = {
-		emitters = {
-			{
-				template    = "ImpactBurst",
-				color       = C.blue,
-				emitCount   = 16,
-				lifetime    = NumberRange.new(0.5, 0.85),
-				size        = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 0.3),
-					NumberSequenceKeypoint.new(0.4, 0.6),
-					NumberSequenceKeypoint.new(1.0, 0.0),
-				}),
-				speed       = NumberRange.new(2, 5),
-				spreadAngle = Vector2.new(180, 180),
-			},
-		},
-		sound            = { soundId = SFX.shieldForm, volume = 0.7 },
-		totalDurationSec = 0.90,
-		anchor           = "targetHumanoidRootPart",
-	},
-
-	-- A projectile dying on a shield shell. Deliberately unlike the
-	-- `impact_shield` ward shimmer above, which marks the shield going
-	-- *up*: this one is a spark off glass, so it's faster and narrower.
-	-- Anchored at the contact point on the bubble's surface
-	-- rather than on the holder's HRP — the whole point of the shell is
-	-- that the shot never reached the body.
-	shield_block = {
-		emitters = {
-			{
-				template    = "ImpactBurst",
-				color       = C.blue,
-				emitCount   = 24,
-				lifetime    = NumberRange.new(0.18, 0.35),
-				size        = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 0.45),
-					NumberSequenceKeypoint.new(1.0, 0.0),
-				}),
-				speed       = NumberRange.new(12, 22),
-				spreadAngle = Vector2.new(140, 140),
-				rotation    = NumberRange.new(-180, 180),
-			},
-		},
-		sound            = { soundId = SFX.shieldBlock, volume = 0.9, pitchRange = SFX_JITTER },
-		totalDurationSec = 0.45,
-		anchor           = "worldPosition",
-	},
-
-	-- The shell failing under the last hit. Two layers so it reads as
-	-- glass rather than a puff: a fast outward spray of fragments that
-	-- clears the body in the first fraction of a second, and a slower
-	-- glitter that hangs in the air after the shell is already gone.
-	-- Emitted from the holder's root, so the fragments fly out through
-	-- where the bubble was.
-	shield_break = {
-		emitters = {
-			{
-				template    = "ImpactBurst",
-				color       = C.blue,
-				emitCount   = 40,
-				lifetime    = NumberRange.new(0.35, 0.70),
-				size        = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 0.55),
-					NumberSequenceKeypoint.new(1.0, 0.0),
-				}),
-				speed       = NumberRange.new(16, 30),
-				spreadAngle = Vector2.new(180, 180),
-				rotation    = NumberRange.new(-180, 180),
-			},
-			{
-				template    = "BurstSmall",
-				color       = C.blue,
-				emitCount   = 28,
-				lifetime    = NumberRange.new(0.7, 1.3),
-				size        = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 0.30),
-					NumberSequenceKeypoint.new(0.5, 0.18),
-					NumberSequenceKeypoint.new(1.0, 0.0),
-				}),
-				speed       = NumberRange.new(3, 9),
-				spreadAngle = Vector2.new(180, 180),
-				rotation    = NumberRange.new(-180, 180),
-				transparency = NumberSequence.new({
-					NumberSequenceKeypoint.new(0.0, 0.10),
-					NumberSequenceKeypoint.new(0.6, 0.35),
-					NumberSequenceKeypoint.new(1.0, 1.00),
-				}),
-			},
-		},
-		sound            = { soundId = SFX.shieldBreak, volume = 1.0 },
-		totalDurationSec = 1.5,
 		anchor           = "targetHumanoidRootPart",
 	},
 
@@ -1550,10 +1184,6 @@ end
 
 applySchoolEffects()
 
--- Frost Nip keeps the burst and sound it has always landed with; what tells
--- a chill from a freeze is the status visual that follows.
-EFFECTS.impact_chill = EFFECTS.impact_freeze
-
 -- `totalDurationSec` is only passed where the new sound outlasts the
 -- anchor a point effect gets by default (SkillVisuals keeps it 4 s).
 local function withSound(base: EffectSpec, sound: SoundSpec, totalDurationSec: number?): EffectSpec
@@ -1600,7 +1230,7 @@ EFFECTS.boss_ward_break     = withSound(EFFECTS.impact_wall, arenaSound(SFX.boss
 -- The rumble is 4 s long, the same as the default anchor; 4.5 lets it end.
 EFFECTS.boss_entrance_start = withSound(EFFECTS.wall_rise_rumble, arenaSound(SFX.bossEntranceStart, 1.0), 4.5)
 EFFECTS.boss_entrance_land  = soundOnly(arenaSound(SFX.bossEntranceLand, 1.0), "worldPosition")
-EFFECTS.boss_eat            = withSound(EFFECTS.impact_heal, arenaSound(SFX.bossEat, 0.9))
+EFFECTS.boss_eat            = withSound(EFFECTS.plain_heal, arenaSound(SFX.bossEat, 0.9))
 -- The warning before a Ground Slam: the boss rising, hanging and dropping.
 -- Played by the client's Telegraph pose layer, timed to end on the landing.
 EFFECTS.boss_slam_rise      = soundOnly(arenaSound(SFX.bossSlamRise, 0.9), "caster")
@@ -1609,7 +1239,7 @@ EFFECTS.boss_slam_rise      = soundOnly(arenaSound(SFX.bossSlamRise, 0.9), "cast
 EFFECTS.scramble_land   = withSound(EFFECTS.impact_wall, scrambleSound(SFX.scrambleLand, 0.9))
 EFFECTS.scramble_hatch  = withSound(EFFECTS.impact_wall, scrambleSound(SFX.scrambleHatch, 0.8, SFX_JITTER))
 EFFECTS.scramble_tap    = withSound(EFFECTS.impact_buff, scrambleSound(SFX.scrambleTap, 0.7))
-EFFECTS.scramble_defuse = withSound(EFFECTS.impact_heal, scrambleSound(SFX.scrambleDefuse, 0.9))
+EFFECTS.scramble_defuse = withSound(EFFECTS.plain_heal, scrambleSound(SFX.scrambleDefuse, 0.9))
 
 -- Arena teleporter.
 EFFECTS.teleport_depart = withSound(EFFECTS.impact_shield, { soundId = SFX.teleportDepart, volume = 0.8 })

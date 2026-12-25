@@ -1,6 +1,6 @@
 ---
 type: design
-description: Phase 15 plan (2026-12-25; direction decided by the user; capture stage and solid pieces built, no spell changed yet) — the spell VFX overhaul. An audit in the gym found effects wash out on bright walls, green and blue share one sparkle, and most impacts are specks. Direction is "chunky toy magic": solid low-poly shapes first, particles second, one material per school. Holds the audit, the rules, a target per spell, the team and file ownership, and the stages.
+description: Phase 15 plan (2026-12-25; direction decided by the user; capture stage, solid pieces and a first pass of all three schools built; unseen in a real cast) — the spell VFX overhaul. An audit in the gym found effects wash out on bright walls, green and blue share one sparkle, and most impacts are specks. Direction is "chunky toy magic": solid low-poly shapes first, particles second, one material per school. Holds the audit, the rules, a target per spell, the team and file ownership, and the stages.
 updated: 2026-12-25
 ---
 
@@ -10,9 +10,11 @@ How the nine spells should look, and how a team builds it. Companion to
 [[systems/VisualEffects]] (how effects are drawn), [[design/ArtDirection]] and
 [[design/pvp-spells]] (which needs two new looks from this work).
 
-**Status (2026-12-25): stages 0 and 1 built; no spell looks different yet.**
-The capture stage and solid pieces work on probe effects. The school artists
-(stages 2–6) are next.
+**Status (2026-12-25): stages 0–1 built; first pass of all three schools built
+(hits, lasting effects, fire grade). Seen on the capture stage in the hub only.**
+Not yet seen: a real cast, the boss or duel arena, the user's review. Cast
+moments, the ice shot, the shockwave and the five new sounds are not built or wired.
+See § First pass.
 
 ## The capture stage
 
@@ -178,6 +180,67 @@ Stage 1 waits for the chill-and-melt commit, because it edits `VfxConfig` and
 - Client-side instance counts return to zero after the effect ends.
 - Then once in a real cast, in the boss arena and in a duel arena.
 
+## First pass (2026-12-25)
+
+Three artists (agents), one school each, prototyped and captured on the stage
+at 20 and 50 studs, cream and dark. The director reviewed the captures and ran
+one playtest with all three schools loaded: they draw together, no pieces are
+left behind, no new console errors.
+
+### Red
+
+- **Why fire bleached:** the `FireFlame` template is fully additive, so on a
+  bright wall it summed to pale yellow. The flame body of all three impacts is
+  now drawn on the `FireSmoke` template (same flipbook, not additive), with a
+  small additive core, embers, darker smoke and solid flame drops.
+- `EmitterSpec.lightInfluence` (new) is 0 on the flame body, so a dusk arena
+  does not dim it. Seen in the hub only.
+- `VfxConfig.FIRE` is deeper: less white at birth, darker smoke. It also colours
+  boss fireballs, fire projectiles, the burn and the bomb visuals.
+- Firebolt's hit is a small fire burst. `impact_damage` is also the boss
+  fireball's impact and the bomb's refused-tap cue, so both show it.
+- Inferno adds a burning floor ring for 1.6 s. Burning limbs are less additive
+  (`LightEmission` 0.25) to match.
+
+### Blue
+
+- Frost Nip hit: a crown of 12 shards in three blues, 6 break off. Chill hit:
+  smaller, with `freezeHit` pitched up and quieter.
+- Stasis hit (`impact_freeze_t3`): floor ring at 0 s, a dark casing 7–8 studs
+  tall closed at 0.30 s. It hides the target for about 1.3 s.
+- Lasting ice: deeper blue body with a pale outline. Ice ending:
+  `status_freeze_end` (12 chunks) and `status_chill_end` (6), silent, played by
+  `FreezeVfxController` when ice ends without a melt.
+- Shield: a faceted shell of glass faces and blue struts (70 welded parts each,
+  outside the solid-piece cap). Form, block and break throw thin panes.
+- **Open:** the struts are heavy in front of the holder's own character; thin
+  them for the local player. Frost Nip's damage also plays the red
+  `impact_damage` burst, and Stasis's buff the green `impact_buff` sparkle
+  (cues are built per effect kind). `teleport_depart` copies `impact_shield` and
+  now throws glass panes. A rig still streaming in can get ice on only some limbs
+  (existing behaviour).
+
+### Green
+
+- Mend: a ground ring, 8 leaves and 2 seeds rising, gone in about 1.5 s. At 50
+  studs it is still a small knot.
+- Sanctuary (`impact_heal_t3`): a ring of 8 rounded stones with moss, a wide
+  ground ring and a few seeds. The artist's overhead leaf canopy was removed by
+  the director: it filled the caster's screen and read as a second effect.
+- `plain_heal` keeps the old sparkle for `boss_eat` and `scramble_defuse`.
+- Stone Wall unchanged: the wall reads; its dust, settle burst and break are
+  nearly invisible on the wooden floor, but `impact_wall` is also the boss's
+  spore landing and ward, so changing it is a separate decision.
+- **Open:** `CosmeticRing` draws level with the gym's painted floor, so these
+  rings are raised 0.2 studs; the boss's lob and spore markers use the same ring
+  and are unchecked in the gym. Rings are hidden on the lobby spawn circle.
+
+### Engine wants from the artists
+
+- `rise` with an inner radius, so leaves climb round a player.
+- A slow rise out of the floor for `crown` (stones can only pop in).
+- `lightEmission` on `EmitterSpec`.
+
 ## Sound
 
 Reviewed with the audio session on 2026-12-25 against [[design/AudioDirection]].
@@ -189,7 +252,7 @@ uploads need the user's yes as a separate batch.
 | Ice melting off a rig (`status_melt`) | **New**: dry crack, then a short high hiss, about 0.5 s |
 | Ice shot in flight (duels) | **New**, quiet. `castFrostNip` covers the launch |
 | Shield shockwave (duels) | **New**: a push of air with a glassy edge. In duels it should play in place of `shieldForm`, not on top |
-| Stasis landing | **New**, heavier than `freezeHit`: crackle that grows, then a low thunk. It also carries the damage-amp buff, so `impact_buff` goes silent and the foreign placeholder sound is retired (only Stasis plays it) |
+| Stasis landing | **New**, heavier than `freezeHit`: crackle that grows, then a low thunk. `impact_buff` goes silent and the foreign placeholder sound is retired (only Stasis plays it) |
 | Ice ending | **One new** dry shatter. Full size when a freeze ends; quieter and higher when a chill ends |
 | Chill landing (`impact_chill`) | `freezeHit` faster and quieter, in code; a sixth sound only if a playtest says so |
 | Sanctuary, Mend, Stone Wall, fire, all cast cues | Covered |
@@ -200,7 +263,7 @@ Timing rules the artists build to, so picture and sound stay in step:
   that grows in over 0.3 s looks late against its sound.
 - Cast shapes appear at 0 s: blue's shard ring snaps on the cast, red flares on
   it, and green shows something at once even if it then rises slowly.
-- Stasis: frost ring at 0 s, casing fully closed by 0.25 s (0.35 s at most).
+- Stasis: frost ring at 0 s, casing fully closed at 0.30 s, on the sound's thunk.
 - Melt: first chip at 0 s, shells gone by 0.8 s.
 - Shockwave: the ring reaches its 40 studs in about 0.3 s.
 - Ice ending has two effect ids, `status_freeze_end` and `status_chill_end`.
@@ -208,6 +271,24 @@ Timing rules the artists build to, so picture and sound stay in step:
   the shell bursts outward as thin panes with a puff of air, ice drops as
   thick chunks, melting ice slumps and steams.
 - No sound per solid piece.
+
+### Sounds built (2026-12-25, unheard, not wired)
+
+The audio session built and uploaded five sounds on the user's go-ahead. Nobody has
+heard them; volumes are first guesses; all were in moderation review when uploaded.
+Sources: `tools/sfx/cues/lane_ice.py`; listening page `build/sfx/lanes/ice/audition.html`.
+
+| Key | Asset id | Length | Lands on | Volume |
+|---|---|---|---|---|
+| `iceMelt` | `127518345919481` | 0.55 s | crack at 0 s | 0.7 |
+| `flightFrostNip` | `136733784897336` | 1.24 s | launch; stop at the hit | 0.4, with jitter |
+| `shieldShockwave` | `117755482929251` | 0.63 s | push at 0 s | 0.9; in duels in place of `shieldForm` |
+| `stasisHit` | `89960361792242` | 0.93 s | strike at 0 s, thunk at 0.30 s | 0.9 |
+| `iceShatter` | `114700906882378` | 0.40 s | break at 0 s | 0.8 freeze end; 0.45 at speed 1.2 for chill end |
+
+- The Stasis casing therefore closes at **0.30 s**, not 0.25: the picture moves to the sound.
+- `impact_buff` goes silent and nothing is folded in: the user ruled on 2026-11-28 "no sound wanted for now; keep the hook".
+- The shatter and the melt may be thin on phone speakers.
 
 Open: the ice shot's speed and range belong to [[design/pvp-spells]] stage 4,
 and whether the push lands at once or as the ring arrives to its stage 5.

@@ -4,8 +4,8 @@
 -- FreezeVfxController
 ----------------------------------------------------------------------
 -- Raises and drops the ice on every frozen or chilled rig, driven purely by
--- the `_frozen` and `_chilled` character attributes, and plays the melt when
--- `_meltedAt` changes.
+-- the `_frozen` and `_chilled` character attributes, plays the melt when
+-- `_meltedAt` changes, and drops chunks when a freeze or chill ends on its own.
 --
 -- The binding — which rigs, both exits, the first read for a late joiner
 -- — is CharacterAttributeWatcher's; read its header for why a replicated
@@ -38,17 +38,42 @@ local CHILLED_ATTRIBUTE   = SkillConstants.CHILLED_ATTRIBUTE
 local MELTED_AT_ATTRIBUTE = SkillConstants.MELTED_AT_ATTRIBUTE
 
 local MELT_EFFECT_ID = "status_melt"
+local FREEZE_END_EFFECT_ID = "status_freeze_end"
+local CHILL_END_EFFECT_ID = "status_chill_end"
+
+-- After a melt, the flags dropping is the melt and not an ending: the melt
+-- stamp and the flags arrive as separate attribute changes.
+local MELT_QUIET_SEC = 0.5
 
 -- The melt stamp last seen on each rig, so one melt is drawn once and a
 -- stamp already there when the rig is first seen is not drawn at all.
 local _meltSeen: { [Model]: any } = {}
 
-local function playMelt(rig: Model, humanoid: Humanoid)
-	FreezeVfx.stop(humanoid, true)
+-- The look last drawn on each rig, and when it last melted.
+local _lookSeen: { [Model]: FreezeVfx.Look } = {}
+local _meltedClock: { [Model]: number } = {}
+
+local function playOnRig(effectId: string, rig: Model)
 	local root = rig:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
-		spawnEffect(VfxConfig.EFFECTS[MELT_EFFECT_ID], root)
+		spawnEffect(VfxConfig.EFFECTS[effectId], root)
 	end
+end
+
+local function playMelt(rig: Model, humanoid: Humanoid)
+	_meltedClock[rig] = os.clock()
+	FreezeVfx.stop(humanoid, true)
+	playOnRig(MELT_EFFECT_ID, rig)
+end
+
+-- A freeze giving way (to nothing or to a chill), or a chill running out. A
+-- freeze drawn over a chill ends nothing.
+local function playEnding(rig: Model, humanoid: Humanoid, before: FreezeVfx.Look?, after: FreezeVfx.Look?)
+	if before == nil or before == after or after == "frozen" then return end
+	if humanoid.Health <= 0 then return end
+	local melted = _meltedClock[rig]
+	if melted and os.clock() - melted < MELT_QUIET_SEC then return end
+	playOnRig(if before == "frozen" then FREEZE_END_EFFECT_ID else CHILL_END_EFFECT_ID, rig)
 end
 
 local watcher = CharacterAttributeWatcher.new({
@@ -68,10 +93,18 @@ local watcher = CharacterAttributeWatcher.new({
 
 			-- The state itself is level-triggered: a first read and a change
 			-- are the same thing. A freeze is drawn over a chill.
+			local look: FreezeVfx.Look? = nil
 			if rig:GetAttribute(FROZEN_ATTRIBUTE) == true then
-				FreezeVfx.start(humanoid, "frozen")
+				look = "frozen"
 			elseif rig:GetAttribute(CHILLED_ATTRIBUTE) == true then
-				FreezeVfx.start(humanoid, "chilled")
+				look = "chilled"
+			end
+
+			playEnding(rig, humanoid, _lookSeen[rig], look)
+			_lookSeen[rig] = look
+
+			if look then
+				FreezeVfx.start(humanoid, look)
 			else
 				FreezeVfx.stop(humanoid)
 			end
@@ -81,10 +114,13 @@ local watcher = CharacterAttributeWatcher.new({
 		-- outlive their rig unless something takes them off it.
 		onDetach = function(rig: Model, humanoid: Humanoid)
 			_meltSeen[rig] = nil
+			_lookSeen[rig] = nil
+			_meltedClock[rig] = nil
 			FreezeVfx.stop(humanoid)
 		end,
 
-		onDied = function(_rig: Model, humanoid: Humanoid)
+		onDied = function(rig: Model, humanoid: Humanoid)
+			_lookSeen[rig] = nil
 			FreezeVfx.stop(humanoid)
 		end,
 	},

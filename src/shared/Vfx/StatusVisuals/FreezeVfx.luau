@@ -15,8 +15,9 @@
 -- seconds" semantics.
 --
 -- Two looks, told apart at a glance: "frozen" encases every limb in jagged
--- ice blocks; "chilled" is a thin frost on the legs and a cold tint over the
--- body, which stays readable as a player who can still act.
+-- ice blocks with a pale rim round the whole shape; "chilled" is a thin frost
+-- on the legs and a cold tint over the body, which stays readable as a player
+-- who can still act.
 --
 -- CLIENT ONLY, and driven by the `_frozen` attribute rather than called
 -- from the freeze handler. `client/Vfx/FreezeVfxController` is the sole
@@ -36,7 +37,6 @@ local RunService        = game:GetService("RunService")
 local TweenService      = game:GetService("TweenService")
 
 local Logger    = require(ReplicatedStorage.Shared.Core.Logger)
-local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 
 local log = Logger.new("FreezeVfx")
 
@@ -48,10 +48,11 @@ local log = Logger.new("FreezeVfx")
 local MIN_PART_VOLUME = 0.5      -- studs³; filter out attachment-only stubs
 
 local OVERSIZE       = 1.7
--- VfxConfig.COLORS.blue.glow is #80C0FF == (128, 192, 255) — same hue as
--- the previous hardcoded ICE_COLOR, now sourced from the single palette.
-local ICE_COLOR      = VfxConfig.COLORS.blue.glow
-local TRANSPARENCY   = 0.35
+-- Deeper than the blue ward palette: pale ice vanished on the gym's cream
+-- walls. The pale rim is what carries the shape on a dark one.
+local ICE_COLOR      = Color3.fromRGB(34, 112, 236)
+local TRANSPARENCY   = 0.25
+local RIM_COLOR      = Color3.fromRGB(226, 248, 255)
 local EXPAND_TIME    = 0.4
 local COLLAPSE_TIME  = 0.2
 local ROT_RANGE_XZ   = math.rad(35)
@@ -63,8 +64,8 @@ local CHILL_LIMBS: { [string]: true } = {
 	RightUpperLeg = true, RightLowerLeg = true, RightFoot = true,
 }
 local CHILL_OVERSIZE = 1.2
-local CHILL_TRANSPARENCY = 0.3
-local CHILL_TINT_TRANSPARENCY = 0.7
+local CHILL_TRANSPARENCY = 0.2
+local CHILL_TINT_TRANSPARENCY = 0.6
 
 -- Melt: each piece cracks loose, slides down and thins to a drip as it
 -- fades. Started a little apart so the ice comes off in pieces.
@@ -76,7 +77,8 @@ local MELT_END_SCALE = Vector3.new(0.15, 0.6, 0.15)
 
 export type Look = "frozen" | "chilled"
 
-type Active = { look: Look, parts: { Part }, tint: Highlight? }
+-- `shell` holds the frozen look's ice so one Highlight can outline all of it.
+type Active = { look: Look, parts: { Part }, tint: Highlight?, shell: Model?, rim: Highlight? }
 
 local _active: { [Humanoid]: Active } = {}
 
@@ -98,7 +100,13 @@ end
 
 -- A shell of ice around `limb`, growing in. `turn` skews it off the limb's
 -- own axes.
-local function spawnIce(limb: BasePart, oversize: number, transparency: number, turn: CFrame): Part
+local function spawnIce(
+	limb: BasePart,
+	oversize: number,
+	transparency: number,
+	turn: CFrame,
+	parent: Instance
+): Part
 	local icePart = Instance.new("Part")
 	icePart.Name        = "IceShard"
 	icePart.Material    = Enum.Material.Ice
@@ -109,7 +117,7 @@ local function spawnIce(limb: BasePart, oversize: number, transparency: number, 
 	icePart.CastShadow  = false
 	icePart.Size        = Vector3.new(0.1, 0.1, 0.1)
 	icePart.CFrame      = limb.CFrame * turn
-	icePart.Parent      = workspace
+	icePart.Parent      = parent
 
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0  = icePart
@@ -120,7 +128,7 @@ local function spawnIce(limb: BasePart, oversize: number, transparency: number, 
 	return icePart
 end
 
-local function encase(character: Instance): { Part }
+local function encase(character: Instance, shell: Model): { Part }
 	local parts: { Part } = {}
 	for _, desc in character:GetDescendants() do
 		if not desc:IsA("BasePart") then continue end
@@ -135,7 +143,7 @@ local function encase(character: Instance): { Part }
 		local rx = (math.random() * 2 - 1) * ROT_RANGE_XZ
 		local ry = math.random() * math.pi * 2
 		local rz = (math.random() * 2 - 1) * ROT_RANGE_XZ
-		table.insert(parts, spawnIce(limb, OVERSIZE, TRANSPARENCY, CFrame.Angles(rx, ry, rz)))
+		table.insert(parts, spawnIce(limb, OVERSIZE, TRANSPARENCY, CFrame.Angles(rx, ry, rz), shell))
 	end
 	return parts
 end
@@ -144,7 +152,7 @@ local function frostLegs(character: Instance): { Part }
 	local parts: { Part } = {}
 	for _, limb in character:GetChildren() do
 		if CHILL_LIMBS[limb.Name] and limb:IsA("BasePart") then
-			table.insert(parts, spawnIce(limb, CHILL_OVERSIZE, CHILL_TRANSPARENCY, CFrame.identity))
+			table.insert(parts, spawnIce(limb, CHILL_OVERSIZE, CHILL_TRANSPARENCY, CFrame.identity, workspace))
 		end
 	end
 	return parts
@@ -161,6 +169,18 @@ local function coldTint(character: Instance): Highlight
 	tint.Adornee             = character
 	tint.Parent              = character
 	return tint
+end
+
+local function outline(shell: Model): Highlight
+	local rim = Instance.new("Highlight")
+	rim.Name             = "IceRim"
+	rim.FillTransparency = 1
+	rim.OutlineColor     = RIM_COLOR
+	-- Not through walls, as for the tint.
+	rim.DepthMode        = Enum.HighlightDepthMode.Occluded
+	rim.Adornee          = shell
+	rim.Parent           = shell
+	return rim
 end
 
 local function collapse(p: Part)
@@ -207,9 +227,14 @@ function FreezeVfx.start(humanoid: Humanoid, look: Look)
 	local character = humanoid.Parent
 	if not character then return end
 
-	_active[humanoid] = if look == "frozen"
-		then { look = look, parts = encase(character), tint = nil }
-		else { look = look, parts = frostLegs(character), tint = coldTint(character) }
+	if look == "frozen" then
+		local shell = Instance.new("Model")
+		shell.Name = "IceShell"
+		shell.Parent = workspace
+		_active[humanoid] = { look = look, parts = encase(character, shell), shell = shell, rim = outline(shell) }
+	else
+		_active[humanoid] = { look = look, parts = frostLegs(character), tint = coldTint(character) }
+	end
 end
 
 -- Take the ice off: a quick collapse, or the melt when `melting`.
@@ -224,6 +249,13 @@ function FreezeVfx.stop(humanoid: Humanoid, melting: boolean?)
 	for _, p in active.parts do
 		if not p.Parent then continue end
 		if melting then drip(p) else collapse(p) end
+	end
+	-- The rim goes at once; the shell after its last piece has left.
+	if active.rim then
+		active.rim:Destroy()
+	end
+	if active.shell then
+		Debris:AddItem(active.shell, if melting then MELT_STAGGER_SEC + MELT_TIME else COLLAPSE_TIME)
 	end
 end
 

@@ -62,7 +62,7 @@ The soft-launch order below still stands.
 1d. **No waiting (Phase 12).** Added 2026-12-24: the user set the criterion "people should be able to start playing the game without waiting". Stages 1 (human duels fightable) and 2 (dead time) are built; no two-client play yet. See [[design/no-wait]].
 1e. **Boss scaling, join vote and rewards (Phase 13).** Added 2026-12-24. Stages 1 (damage base) and 2 (growth on join) are built; the vote is next. See [[design/boss-scaling]].
 1f. **Duel spells (Phase 14).** Added 2026-12-25: the user decided how spells differ in duels. Stages 0 (chill and melt) and 1 (duel damage, one defeat wins) are built; the re-run of the scripted duels with working cover (2026-12-25) misses the length and win-rate targets. Order: stage 2, stage 3, stage 4, then re-measure with mana recorded, then attack rate before damage, then the bot's search time; a person plays to judge cover. See [[design/pvp-spells]] § Measuring.
-1g. **Spell VFX overhaul (Phase 15).** Added 2026-12-25: the user asked for better spell visuals. Stages 0 and 1 (capture stage, solid pieces) are built; the school artists are next. See [[design/spell-vfx]].
+1g. **Spell VFX overhaul (Phase 15).** Added 2026-12-25: the user asked for better spell visuals. Stages 0 and 1 and a first pass of all three schools are built, seen on the capture stage only; next are a real-cast check, the user's review, cast moments and the duel looks. See [[design/spell-vfx]].
 2. **Unlisted publish, early.** This is the only way to check analytics delivery to the dashboard. It also gives the friends playtest a build, and that playtest feeds the tuning pass.
 3. **Tutorial (5.3), on a minimal `PlayerData`.** The user chose to pull the ProfileStore-backed `PlayerData` module forward from 5.5, with a schema holding only the tutorial-seen flag. 5.5 then extends that module instead of starting from nothing. The tutorial needs a design pass first: [[systems/Tutorial]] still assumes a raw DataStore flag.
 4. **Audio (5.2): decision deferred.** The stand-in SFX stay for the unlisted friends test. Buying a pack versus using free sources is decided before the public listing, because the milestone requires no placeholder audio.
@@ -498,13 +498,13 @@ Spells get solid low-poly shapes that read in the bright gym, one material per s
 |---|---|---|
 | 0 | Capture stage (`VfxStage`) | Built 2026-12-25 |
 | 1 | Solid pieces in the effect engine; one effects file per school | Built 2026-12-25, on probe effects only |
-| 2 | Readability pass on existing effects | Next |
-| 3 | Blue, with the ice shot and shockwave looks for Phase 14 | After 1 |
-| 4 | Green | After 1 |
-| 5 | Cast moments | After 3 and 4 |
-| 6 | Red polish | After 1 |
+| 2 | Readability pass on existing effects | First pass built 2026-12-25; stage captures only |
+| 3 | Blue, with the ice shot and shockwave looks for Phase 14 | Hits, ice and shield built; ice shot and shockwave next |
+| 4 | Green | Mend and Sanctuary built; Stone Wall dust open |
+| 5 | Cast moments | Not started |
+| 6 | Red polish | Fire grade and Firebolt hit built |
 
-Five new sounds (melt, ice flight, shockwave, Stasis hit, ice shatter) wait for the user's upload approval.
+Five new sounds (melt, ice flight, shockwave, Stasis hit, ice shatter) were built and uploaded by the audio session on 2026-12-25; unheard and not wired.
 
 ## Plan changelog
 
