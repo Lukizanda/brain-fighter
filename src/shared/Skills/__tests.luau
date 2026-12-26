@@ -22,6 +22,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CollectionService = game:GetService("CollectionService")
+local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SkillBuffs             = require(ReplicatedStorage.Shared.Skills.SkillBuffs)
 local SkillEffects           = require(ReplicatedStorage.Shared.Skills.SkillEffects)
@@ -34,6 +35,10 @@ local DIED_POLL_SEC = 0.05
 -- at the next resumption point, never synchronously. Every post-event
 -- assert must poll, briefly, rather than check inline.
 local PURGE_TIMEOUT_SEC = 1
+-- Two timed shield taps, and how long to wait for either to run out.
+local SHORT_TAP_SEC = 0.5
+local LONG_TAP_SEC = 1.2
+local TAP_TIMEOUT_SEC = 3
 
 local function pollUntil(predicate: () -> boolean, timeoutSec: number): boolean
 	local deadline = os.clock() + timeoutSec
@@ -227,8 +232,8 @@ function M.run()
 	print("[Skills.__tests] shield-absorb ok")
 
 	-- 9. Shield stacks additively (Sanctuary layered on Shield) and purges
-	-- on death. The pool has no expiry timer, so death cleanup is the only
-	-- thing standing between it and an indefinite leak.
+	-- on death. A pool granted without a duration has no timer, so death
+	-- cleanup is the only thing standing between it and an indefinite leak.
 	do
 		local model, humanoid = makeDummy()
 		SkillEffects.apply({ kind = "shield", amount = 40 } :: any, humanoid)
@@ -243,6 +248,42 @@ function M.run()
 		model:Destroy()
 	end
 	print("[Skills.__tests] shield-purge ok")
+
+	-- 9b. Timed taps add up and run out one by one. Damage comes off the
+	-- oldest first, and the part with no clock (Sanctuary) outlives them.
+	do
+		local model, humanoid = makeDummy()
+		humanoid.MaxHealth = 100
+		humanoid.Health = 100
+		local fadedAt = HealthConstants.SHIELD_FADED_AT_ATTRIBUTE
+		local function expectPool(want: number, when: string)
+			if not pollUntil(function() return SkillBuffs.getShield(humanoid) == want end, TAP_TIMEOUT_SEC) then
+				fail("shield-taps", `{when}: pool should be {want}, got {SkillBuffs.getShield(humanoid)}`)
+			end
+		end
+		local started = os.clock()
+		SkillEffects.apply({ kind = "shield", amount = 40 } :: any, humanoid)
+		SkillEffects.apply({ kind = "shield", amount = 25, durationSec = SHORT_TAP_SEC } :: any, humanoid)
+		SkillEffects.apply({ kind = "shield", amount = 25, durationSec = LONG_TAP_SEC } :: any, humanoid)
+		if SkillBuffs.getShield(humanoid) ~= 90 then
+			fail("shield-taps", "40 + 25 + 25 should be 90, got " .. tostring(SkillBuffs.getShield(humanoid)))
+		end
+		-- 10 off the first tap: 15 of it is left to fade.
+		SkillEffects.apply({ kind = "damage", amount = 10 } :: any, humanoid)
+		if model:GetAttribute(fadedAt) ~= nil then
+			fail("shield-taps", "a hit was stamped as a fade")
+		end
+		expectPool(65, "after the first tap")
+		if os.clock() - started < SHORT_TAP_SEC or model:GetAttribute(fadedAt) == nil then
+			fail("shield-taps", "the first tap went early, or without its stamp")
+		end
+		expectPool(40, "after the second tap")
+		if humanoid.Health ~= 100 then
+			fail("shield-taps", "health was touched")
+		end
+		model:Destroy()
+	end
+	print("[Skills.__tests] shield-taps ok")
 
 	-- 10. A damageAmp buff multiplies damage dealt TO the target — Stasis's
 	-- actual payload. Before 5.2 the registry declared the multiplier and

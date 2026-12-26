@@ -1,7 +1,7 @@
 ---
 type: system
 description: The duel bot — BotDuelService gives a session's bot opponent an R15 body and a DuelBot brain for one round; it pops, memorizes, charges and casts through the same server paths a player does (BlockConsume, EnergyLedger, CastPipeline) under a negative combatant id. Built 2026-12-24; each duel runs in an arena cloned for the player. A lost duel shows one tip and each duel is reported to analytics.
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Bot Duel
@@ -84,7 +84,9 @@ cancelled.
   after `REPLAN_SEC` (1). After `CLEAR_AFTER_MISSES` (3) searches that find
   nothing it pops one visible letter just to have it replaced.
 - **Spare shot:** when the persona would rather save, it casts Frost Nip as soon
-  as it can pay for it (`SPARE_SHOT`).
+  as it can pay for it (`SPARE_SHOT`). Since Frost Nip became tier 2 (10 mana,
+  1 s hold, 2026-12-26) `Average` does that on its own. The bot never taps Shield
+  until [[design/pvp-spells]] stage 6.
 - **Sight:** it plans only from blocks of its arena that its head can see, and
   never releases an instant spell the sight rule would refuse
   ([[systems/LineOfSight]]).
@@ -123,6 +125,15 @@ duels ([[design/pvp-spells]] § Measuring).
 
 **Cover breaks (2026-12-25).** The six cover boxes take spell damage and grow
 back after 15 s ([[systems/BreakableWalls]] § Spell damage). No bot code changed.
+
+**Charging Wall (2026-12-26).** When its persona has nothing better to cast, the
+bot raises one if it holds 15 green (`WALL_MIN_GREEN`, the price and a Mend), has
+a clear line within reach, and 15 s have passed since the last
+(`WALL_INTERVAL_SEC`). It never waits or hunts for one. Facing the human's wall,
+it asks `ChargingWall.threatTo` once the direction is locked, notices it at the
+persona's reaction chance (60%), and after its delay (0.7 s) steps off the lane
+by the nearer clear side, which outranks standing still for `EVADE_SEC`. It does
+not shoot walls down. Test `bot_casts_and_dodges_walls`.
 
 Not built: `bot_duel_rematch` (there is no rematch).
 

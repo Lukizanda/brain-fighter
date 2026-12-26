@@ -598,10 +598,12 @@ One spell set, with higher damage and a few variants when the enemy is a duelist
 |---|---|---|
 | 0 | Chill and melt (Frost Nip slows duelists, red melts ice) | Built (`5d2e43e`) |
 | 1 | Duel switch, duel damage, one defeat wins, bot handicap 1.5 | Built 2026-12-25; no person has played it |
-| 2 | Shield's block cost, Sanctuary's half heal, short Stasis with protection | After 1 |
+| 1b | Blue swap: Shield is the 5-mana tap (25 for 4 s, taps add up), Frost Nip the 10-mana hold, in duels and the boss fight; duel shots spend their damage on a shield | Built 2026-12-26; no person has played it |
+| 1c | Charging Wall: in a duel Stone Wall aims itself, stands 2 s, then slams at the rival for 25; the bot casts and dodges it | Built 2026-12-26; no person has played it |
+| 2 | Sanctuary's half heal, short Stasis with protection (Shield's part came with 1b) | After 1 |
 | 3 | On-screen warning for Inferno and Stasis; server checks the hold | After 2 |
 | 4 | Frost Nip as a dodgeable shot | After 3 |
-| 5 | Shield's shockwave | After 4 |
+| 5 | Shield's shockwave (15 studs since the blue swap) | After 4 |
 | 6 | Bot raises Shield, loss tips, portal panel text | After 5 |
 | 7 | Tuning, then the two-client duel | After 6 |
 
@@ -623,6 +625,7 @@ Five new sounds (melt, ice flight, shockwave, Stasis hit, ice shatter) were buil
 
 ## Plan changelog
 
+- **2026-12-26** (Charging Wall): **Phase 14 stage 1c added and built** — the user found Stone Wall lame against a thinking player and was open to a different spell. Decided: green in duels is "defence that bites back"; the wall launches by itself, hits for 25, and one Fireball breaks it. The boss fight keeps today's wall. A Letter Garden spell was set aside as its own project ([[design/pvp-spells]] § The Charging Wall).
 - **2026-12-25** (release plan): **Release-readiness review** — the user asked for the list of work before the game opens to the public. Four read-only reviewers reported; the merged list is § Release plan. Decided: target under-16s from the start (age check, rating, fee and Roblox's evaluation), first outside test on PC, no console, minimal saved data before the listing, the tutorial as contextual prompts, four achievement badges, and the join vote (Phase 13 stage 4) cut. Not taken: a feature freeze, and turning scramble-bomb defuse damage back on.
 
 - **2026-12-25** (spell VFX): **Phase 15 added** — the user asked for a session to improve spell visuals with an art director and a team. An audit in the gym found the effects wash out. Decided: "chunky toy magic", readability first then blue, green, casts and red; image uploads approved for this work; this team also makes the two duel looks ([[design/spell-vfx]]).

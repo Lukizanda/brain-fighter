@@ -550,8 +550,8 @@ VfxConfig.EFFECTS = {
 	-- Volley (T4) is parked and has no sound of its own; it is a burst of
 	-- firebolts, so it borrows Firebolt's.
 	cast_red_t4   = castEntry(C.red,   4, SFX.castFirebolt),
-	cast_blue_t1  = castEntry(C.blue,  1, SFX.castFrostNip),
-	cast_blue_t2  = castEntry(C.blue,  2, SFX.castShield, QUIET_CAST_VOLUME_SCALE),
+	cast_blue_t1  = castEntry(C.blue,  1, SFX.castShield, QUIET_CAST_VOLUME_SCALE),
+	cast_blue_t2  = castEntry(C.blue,  2, SFX.castFrostNip),
 	cast_blue_t3  = castEntry(C.blue,  3, SFX.castStasis, QUIET_CAST_VOLUME_SCALE),
 	-- Green was missing entirely until 2026-08-03: resolveCastId built
 	-- "cast_green_tN", found no entry, and VfxController silently skipped
@@ -1315,7 +1315,7 @@ local PROJECTILE_BODIES: { [string]: ProjectileBodySpec } = {
 	-- The duel Frost Nip shot: an ice needle with a short, solid dart of a
 	-- wake that narrows to a point. The dart is its hard edge (the head can
 	-- only be a sphere). No flame, no light.
-	projectile_blue_t1 = {
+	projectile_blue_t2 = {
 		shape     = "bolt",
 		stretch   = 7.5,
 		girth     = 1.5,

@@ -34,7 +34,7 @@ local WALK_SPEED_TOLERANCE = 0.01
 -- task.delay restore resolving after the duration elapses.
 local FREEZE_RESTORE_SLACK_SEC = 0.25
 local function frostNipFreezeSec(): number
-	for _, entry in SpellRegistry.getSpell("blue", 1).skill.onImpact do
+	for _, entry in SpellRegistry.getSpell("blue", 2).skill.onImpact do
 		if (entry :: any).kind == "chill" then
 			return (entry :: any).durationSec
 		end
@@ -201,7 +201,7 @@ local cases: { { any } } = {
 		"chill (Frost Nip) freezes a rig that is no duelist: WalkSpeed=0, restores after registry duration",
 		function()
 			local model, humanoid = makeDummy()
-			local res = SpellExecutor.cast(SpellRegistry.getSpell("blue", 1), humanoid, humanoid, { mode = "authoritative" })
+			local res = SpellExecutor.cast(SpellRegistry.getSpell("blue", 2), humanoid, humanoid, { mode = "authoritative" })
 			expectEq(res.ok, true, "ok")
 			expectEq(humanoid.WalkSpeed, 0, "WalkSpeed during freeze")
 			task.wait(frostNipFreezeSec() + FREEZE_RESTORE_SLACK_SEC)
@@ -212,10 +212,10 @@ local cases: { { any } } = {
 	-- Phase 5.2: shield / world_spawn / buff are real. These three were the
 	-- 5.1 "fails with unimplemented so the cast refunds" cases.
 	{
-		"shield (Blue T2 Shield) grants an absorb pool on the caster",
+		"shield (Blue T1 Shield) grants an absorb pool on the caster",
 		function()
 			local model, humanoid = makeDummy()
-			local res = SpellExecutor.cast(SpellRegistry.getSpell("blue", 2), humanoid, humanoid, { mode = "authoritative" })
+			local res = SpellExecutor.cast(SpellRegistry.getSpell("blue", 1), humanoid, humanoid, { mode = "authoritative" })
 			expectEq(res.ok, true, "ok")
 			if SkillBuffs.getShield(humanoid) <= 0 then
 				error("expected a positive shield pool after casting Shield", 2)

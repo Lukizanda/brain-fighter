@@ -19,6 +19,10 @@ local HealthConstants = {
 
 	ARMOR_ATTRIBUTE = "_armor",
 	SHIELD_ATTRIBUTE = "_shield",
+	-- GetServerTimeNow() of the last time part of the pool ran out of time.
+	-- Written by SkillBuffs just before it lowers `_shield`, so a client can
+	-- tell a shield that faded from one that took a hit.
+	SHIELD_FADED_AT_ATTRIBUTE = "_shieldFadedAt",
 	-- Hit points a character cannot be damaged below while set, owned by
 	-- Health (`shared/Health/HealthFloor`). The boss's word ward sets it.
 	HEALTH_FLOOR_ATTRIBUTE = "_healthFloor",

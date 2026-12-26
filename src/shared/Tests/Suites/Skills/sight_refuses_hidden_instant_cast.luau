@@ -98,7 +98,7 @@ return {
 		end
 
 		-- Inferno (red T3) instant, Fireball (red T2) projectile,
-		-- Shield (blue T2) self.
+		-- Shield (blue T1) self.
 		ctx.open = cast("red", 3, target, SETTLE_SEC)
 
 		local wall = Instance.new("Part")
@@ -111,7 +111,7 @@ return {
 
 		ctx.hidden = cast("red", 3, target, SETTLE_SEC)
 		ctx.projectile = cast("red", 2, target, FLIGHT_SEC)
-		ctx.selfCast = cast("blue", 2, nil, SETTLE_SEC)
+		ctx.selfCast = cast("blue", 1, nil, SETTLE_SEC)
 	end,
 
 	verify = function(ctx: Ctx): (boolean, string?)

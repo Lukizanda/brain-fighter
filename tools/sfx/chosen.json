@@ -18,7 +18,7 @@
       "name": "BF_Blue_FrostNip_Cast",
       "chosen": "2026-12-04",
       "plays_when": "Frost Nip (blue tier 1) is cast. Take B, blast: a cold rush into a clashing ice strike and crackle. Colour version (material signature): heard by the user only in the shuffled row; not picked on its own.",
-      "game_hook": "VfxConfig.EFFECTS.cast_blue_t1. It currently uses SFX.cast, which every cast shares, so it gets its own SFX entry when wired.",
+      "game_hook": "VfxConfig.EFFECTS.cast_blue_t2 (tier 2 since 2026-12-26; the cue keeps its old name). It currently uses SFX.cast, which every cast shares, so it gets its own SFX entry when wired.",
       "sha256": "0ba020296aa0661fb48cbbfc0564cbcb5c4d2a8ebaa4d790d8db77683acfab2b",
       "assetId": 95000335486037,
       "replaces": {
@@ -287,7 +287,7 @@
       "name": "BF_Blue_Shield_Cast",
       "chosen": "2026-12-04",
       "plays_when": "Shield cast (blue T2) (nature lane, take A; the lane's pick, NOT yet heard by the user (user: 'make your best recommendation, i want to hear the sounds in game first'; revised after the director's review, still unheard). Colour version (material signature): heard by the user only in the shuffled row; not picked on its own.",
-      "game_hook": "VfxConfig.EFFECTS.cast_blue_t2.",
+      "game_hook": "VfxConfig.EFFECTS.cast_blue_t1 (tier 1 since 2026-12-26; the cue keeps its old name).",
       "sha256": "d19e9ece159678fa6296b8ecc56e28cb27907eb45bfe4f2091da7ea21c403c99",
       "assetId": 71030331348752,
       "replaces": {
@@ -654,7 +654,7 @@
       "name": "BF_Blue_FrostNip_Flight",
       "chosen": "2026-12-25",
       "plays_when": "Frost Nip's shot in flight, duels; cut when it lands (ice lane; the director's pick on the user's go-ahead of 2026-12-25 ('just do your best based on my taste so far'); unheard.)",
-      "game_hook": "VfxConfig.EFFECTS.projectile_blue_t1 (used from pvp-spells stage 4).",
+      "game_hook": "VfxConfig.EFFECTS.projectile_blue_t2 (used from pvp-spells stage 4).",
       "sha256": "5ac1be2e21cd648d29f7ec0d5377832dd0fd607ff7dfa9e01c36822210d33f0e",
       "assetId": 136733784897336
     },

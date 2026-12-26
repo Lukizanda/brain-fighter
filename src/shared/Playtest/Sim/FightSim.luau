@@ -803,6 +803,7 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		vel = Vector3.zero,
 		hp = HealthConstants.DEFAULT_MAX_HEALTH,
 		shield = 0,
+		shieldTaps = {}, -- { amount, endsAt }, oldest first; `shield` is their sum
 		mana = { red = 0, green = 0, blue = 0 },
 		wilds = 0,
 		alive = false,
@@ -894,6 +895,12 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		end
 		local absorbed = math.min(p.shield, amount)
 		p.shield -= absorbed
+		local owed = absorbed
+		for _, tap in p.shieldTaps do
+			local taken = math.min(tap.amount, owed)
+			tap.amount -= taken
+			owed -= taken
+		end
 		p.hp -= amount - absorbed
 		emit("player_damage", { amount = amount, absorbed = absorbed, source = source, hp = math.max(p.hp, 0), solving = p.bomb ~= nil })
 		if p.hp <= 0 then
@@ -1220,7 +1227,8 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 				p.hp = math.min(HealthConstants.DEFAULT_MAX_HEALTH, p.hp + effect.fractionOfMaxHP * HealthConstants.DEFAULT_MAX_HEALTH)
 				emit("player_heal", { amount = p.hp - before, spell = spec.name })
 			elseif effect.kind == "shield" then
-				p.shield = math.max(p.shield, effect.amount)
+				p.shield += effect.amount
+				table.insert(p.shieldTaps, { amount = effect.amount, endsAt = now + (effect.durationSec or math.huge) })
 				emit("player_shield", { amount = effect.amount, spell = spec.name })
 			end
 		end
@@ -1984,11 +1992,19 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 	end
 
 	local function stepPlayer(dt: number)
+		for index = #p.shieldTaps, 1, -1 do
+			local tap = p.shieldTaps[index]
+			if tap.amount <= 0 or now >= tap.endsAt then
+				p.shield -= tap.amount
+				table.remove(p.shieldTaps, index)
+			end
+		end
 		if not p.alive then
 			if now >= p.returnAt then
 				p.alive = true
 				p.hp = HealthConstants.DEFAULT_MAX_HEALTH
 				p.shield = 0
+				table.clear(p.shieldTaps)
 				p.pos = ground(level.arrival)
 				p.goal = nil
 				p.protectedUntil = now + HealthConstants.ARRIVAL_PROTECTION_SEC

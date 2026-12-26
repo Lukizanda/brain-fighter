@@ -92,11 +92,20 @@ BotDuelConstants.CLEAR_AFTER_MISSES = 3
 -- Ticks a wanted block may stay out of sight before the word is dropped.
 BotDuelConstants.MAX_BLIND_TRIES = 20
 BotDuelConstants.MEMORIZE_SEC = 0.6
--- Cast when the persona would rather save up: Frost Nip at its own price.
--- The Average persona holds blue to 10 for the boss fight, and waiting for
--- that put the bot's first shot 45 to 103 s into a duel. FROST_NIP_INTERVAL_SEC
--- spaces them.
-BotDuelConstants.SPARE_SHOT = { color = "blue", tier = 1 }
+-- Cast when the persona would rather save up: Frost Nip as soon as it is
+-- paid for. FROST_NIP_INTERVAL_SEC spaces them. Average casts it at the same
+-- price on its own since Frost Nip became tier 2 (2026-12-26), so this only
+-- matters to personas that save blue for Stasis.
+BotDuelConstants.SPARE_SHOT = { color = "blue", tier = 2 }
+-- Its Charging Wall, cast when the persona has nothing better: the green it
+-- needs first (the price, and a Mend kept back) and the gap between two.
+BotDuelConstants.WALL_SHOT = { color = "green", tier = 2 }
+BotDuelConstants.WALL_MIN_GREEN = 15
+BotDuelConstants.WALL_INTERVAL_SEC = 15
+-- How far past the edge of a charging wall's lane it steps.
+BotDuelConstants.EVADE_MARGIN_STUDS = 1.5
+-- How long a step out of the lane outranks standing still.
+BotDuelConstants.EVADE_SEC = 1.5
 -- How long it holds affordable mana for a shot it may not take yet.
 BotDuelConstants.DECIDE_WAIT_SEC = 5
 BotDuelConstants.CAST_GAP_SEC = 1

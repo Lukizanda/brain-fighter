@@ -19,6 +19,10 @@
 -- that already has it. So ownership splits: Skills *grants* the pool,
 -- Health *drains* it. Nothing else writes the attribute.
 --
+-- A grant may have a duration. Those are tracked here as taps, and the drain
+-- sites do not know about them: what damage took is worked out from the pool
+-- when a tap is granted or runs out.
+--
 -- Buffs have no such consumer, so they live in a plain per-Humanoid
 -- table read by SkillEffects.damage at apply time.
 --
@@ -42,6 +46,13 @@ type BuffEntry = {
 local NO_AMP = 1.0
 
 local _buffs: { [Humanoid]: { [string]: BuffEntry } } = {}
+
+-- What is left of one timed grant.
+type ShieldTap = { amount: number }
+-- `lasting` is the part of the pool with no clock. Taps are oldest first.
+type ShieldState = { lasting: number, taps: { ShieldTap } }
+
+local _shields: { [Humanoid]: ShieldState } = {}
 
 -- One-shot Died/HealthChanged/Destroying connections, hooked the first
 -- time a humanoid gains a buff or a shield. Mirrors SkillInterrupt: the
@@ -72,6 +83,7 @@ local function purge(h: Humanoid)
 		end
 	end
 	_buffs[h] = nil
+	_shields[h] = nil
 	local character = resolveCharacter(h)
 	if character then
 		character:SetAttribute(HealthConstants.SHIELD_ATTRIBUTE, nil)
@@ -223,19 +235,63 @@ end
 -- Shield
 ----------------------------------------------------------------------
 
--- Add `amount` to the target's absorb pool. Pools are additive so a
--- Sanctuary layered on a Shield is worth both, and they carry no expiry
--- — the pool lasts until damage drains it or the holder dies (design
--- call 2026-08-03; give it a duration here if playtest says otherwise).
-function SkillBuffs.grantShield(target: any, amount: number): boolean
+local function poolOf(character: Model): number
+	local value = character:GetAttribute(HealthConstants.SHIELD_ATTRIBUTE)
+	return if typeof(value) == "number" then value :: number else 0
+end
+
+-- Bring the taps in line with the pool. Damage since the last look comes off
+-- the oldest tap first, so the time a shield has left is not wasted on it.
+local function settleShield(state: ShieldState, pool: number)
+	local spent = state.lasting - pool
+	for _, tap in state.taps do
+		spent += tap.amount
+	end
+	for _, tap in state.taps do
+		local taken = math.clamp(spent, 0, tap.amount)
+		tap.amount -= taken
+		spent -= taken
+	end
+	-- Below zero when something else raised the pool: that part has no clock.
+	state.lasting = math.max(0, state.lasting - spent)
+end
+
+-- One tap has run out: whatever damage left of it goes.
+local function expireTap(h: Humanoid, tap: ShieldTap)
+	local state = _shields[h]
+	local index = state and table.find(state.taps, tap)
+	local character = resolveCharacter(h)
+	if not state or not index or not character then return end
+	local pool = poolOf(character)
+	settleShield(state, pool)
+	table.remove(state.taps, index)
+	if tap.amount > 0 then
+		character:SetAttribute(HealthConstants.SHIELD_FADED_AT_ATTRIBUTE, workspace:GetServerTimeNow())
+		character:SetAttribute(HealthConstants.SHIELD_ATTRIBUTE, pool - tap.amount)
+	end
+end
+
+-- Add `amount` to the target's absorb pool. Grants add up, each lasting its
+-- own `durationSec`; without one it lasts until damage drains it or the
+-- holder dies (Sanctuary).
+function SkillBuffs.grantShield(target: any, amount: number, durationSec: number?): boolean
 	local h = resolveHumanoid(target)
 	if not h then return false end
 	local character = resolveCharacter(h)
 	if not character then return false end
 	ensureCleanupHook(h)
-	local existing = character:GetAttribute(HealthConstants.SHIELD_ATTRIBUTE)
-	local current = typeof(existing) == "number" and (existing :: number) or 0
-	character:SetAttribute(HealthConstants.SHIELD_ATTRIBUTE, current + amount)
+	local pool = poolOf(character)
+	local state: ShieldState = _shields[h] or { lasting = 0, taps = {} }
+	_shields[h] = state
+	settleShield(state, pool)
+	if durationSec then
+		local tap: ShieldTap = { amount = amount }
+		table.insert(state.taps, tap)
+		task.delay(durationSec, expireTap, h, tap)
+	else
+		state.lasting += amount
+	end
+	character:SetAttribute(HealthConstants.SHIELD_ATTRIBUTE, pool + amount)
 	return true
 end
 

@@ -1,7 +1,7 @@
 ---
 type: system
 description: Pure-Luau config layer for the spell roster (R/G/B × T1–T3; T4 parked 2026-09-23) — name, color, tier, cost, targeting mode, skill:SkillSpec. Single source of truth consumed by SpellExecutor and the cast-menu HUD.
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # SpellRegistry
@@ -93,8 +93,8 @@ Declared as `TIER_COSTS = { 5, 10, 20, 40 }` in `init.luau`; the fourth rung is 
 | Green | T1 | Mend | self | `instant` | `heal fractionOfMaxHP=0.15` |
 | Green | T2 | Stone Wall | `placement` | `world_spawn` | _(none; the barrier Part is the effect — `durationSec=6`)_ |
 | Green | T3 | Sanctuary | self | `instant` | `heal fractionOfMaxHP=1.0 + shield amount=40` |
-| Blue | T1 | Frost Nip | `auto` | `instant` | `chill durationSec=3 (FROST_NIP_CHILL_SEC) + damage fractionOfMaxHP=0.05` |
-| Blue | T2 | Shield | self | `instant` | `shield amount=40` (no expiry) |
+| Blue | T1 | Shield | self | `instant` | `shield amount=25 durationSec=4` (`SHIELD_TAP_ABSORB`, `SHIELD_TAP_SEC`) |
+| Blue | T2 | Frost Nip | `auto` | `instant` | `chill durationSec=3 (FROST_NIP_CHILL_SEC) + damage fractionOfMaxHP=0.10` |
 | Blue | T3 | Stasis | `auto` | `instant` | `freeze durationSec=5 + buff damageAmp ×1.5 for 5s` |
 
 `chill` slows a duelist and freezes a boss or NPC ([[systems/SkillPipeline]] § Chill and melt).
@@ -109,8 +109,15 @@ These numbers are first-prototype starting points. Tuning is expected — see [[
 ## Duel versions (2026-12-25)
 
 A spell may carry `duelSkill`, what it does when cast in a duel. Today only
-damage differs: Firebolt 17.5%, Fireball 40%, Inferno 50%, Frost Nip 12.5%
+damage differs: Firebolt 17.5%, Fireball 40%, Inferno 50%, Frost Nip 25%
 ([[design/pvp-spells]]); everything else is shared.
+
+Firebolt and Fireball also carry `shellTakesDamage` (`wearingShields`): they
+spend their damage on a shield instead of the flat 5 (2026-12-26).
+
+Since 2026-12-26 Stone Wall changes more than damage: its duel version is the
+Charging Wall, a `charging_wall` delivery that hits for 25% (tunables
+`CHARGING_WALL_*`; [[systems/SkillPipeline]] § The Charging Wall).
 
 `SpellRegistry.forCaster(spec, caster)` is the only chooser. It returns a clone
 with `duelSkill` as `skill` when the caster's arena is a duel

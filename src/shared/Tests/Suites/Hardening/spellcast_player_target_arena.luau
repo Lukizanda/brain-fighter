@@ -28,7 +28,7 @@ local TARGET_OFFSET = Vector3.new(0, 0, 20)
 local FLIGHT_SEC = 1
 
 -- Frost Nip freezes without the damage path's gate; Firebolt is a projectile.
-local SPELLS = { { color = "blue", tier = 1 }, { color = "red", tier = 1 } }
+local SPELLS = { { color = "blue", tier = 2 }, { color = "red", tier = 1 } }
 
 local DUEL = "TargetGateDuel"
 local OTHER_DUEL = "TargetGateOtherDuel"

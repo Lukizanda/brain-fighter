@@ -110,7 +110,7 @@ return {
 			local model, hum = rig(BotDuelTags.RIG_TAG)
 			CollectionService:AddTag(model, NPC_TAG)
 			local pending = SkillInterrupt.begin(hum)
-			castOn("blue", 1, enemy, model)
+			castOn("blue", 2, enemy, model)
 			check(hum.WalkSpeed == SLOWED, "Frost Nip on the bot: speed " .. hum.WalkSpeed)
 			check(flag(model, CHILLED) and not flag(model, FROZEN), "Frost Nip on the bot: wrong flags")
 			check(not pending.cancelled, "Frost Nip cancelled a pending cast")
@@ -118,7 +118,7 @@ return {
 
 			-- Casting while chilled: blue and green neither blocked nor a melt.
 			for _, color in { "blue", "green" } do
-				local ok, reason = cast(color, if color == "blue" then 2 else 1, model, nil)
+				local ok, reason = cast(color, 1, model, nil)
 				check(ok, color .. " refused while chilled: " .. tostring(reason))
 				check(SkillEffects.isChilled(model), color .. " melted the slow")
 			end
@@ -130,7 +130,7 @@ return {
 		end
 		for _, tag in { SkillConstants.BOSS_TAG, NPC_TAG } do
 			local model, hum = rig(tag)
-			castOn("blue", 1, enemy, model)
+			castOn("blue", 2, enemy, model)
 			check(hum.WalkSpeed == 0 and flag(model, FROZEN), "Frost Nip did not freeze a " .. tag)
 			check(not flag(model, CHILLED), "Frost Nip chilled a " .. tag)
 			check(SkillInterrupt.begin(hum).cancelled, "Frost Nip did not silence a " .. tag)
@@ -139,7 +139,7 @@ return {
 		local human = character and character:FindFirstChildOfClass("Humanoid")
 		if character and human then
 			local before = human.WalkSpeed
-			castOn("blue", 1, enemy, character)
+			castOn("blue", 2, enemy, character)
 			check(human.WalkSpeed == before * SkillConstants.CHILL_WALK_SPEED_FACTOR,
 				"Frost Nip on a player: speed " .. human.WalkSpeed)
 			check(not flag(character, FROZEN), "Frost Nip froze a player")
@@ -152,11 +152,11 @@ return {
 		-- Stasis: only red goes out, and it ends the whole spell.
 		do
 			local model, hum = rig(BotDuelTags.RIG_TAG)
-			castOn("blue", 1, enemy, model)
+			castOn("blue", 2, enemy, model)
 			castOn("blue", 3, enemy, model)
 			check(hum.WalkSpeed == 0 and flag(model, FROZEN), "Stasis did not freeze the bot")
 			check(SkillBuffs.hasBuff(model, "damageAmp"), "Stasis did not amplify")
-			for _, spell in { { "blue", 2 }, { "green", 1 } } do
+			for _, spell in { { "blue", 1 }, { "green", 1 } } do
 				local color, tier = spell[1] :: any, spell[2] :: any
 				local spec = SpellRegistry.getSpell(color, tier)
 				local ok, reason, banked = cast(color, tier, model, nil)

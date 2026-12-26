@@ -12,8 +12,9 @@ local BotDuelTips = {}
 local TIPS: { [string]: string } = {
 	["Firebolt"] = "Firebolts stop at walls. Keep moving, and duck behind cover.",
 	["Fireball"] = "A Fireball splashes. Get fully behind a wall when the orb appears.",
-	["Inferno"] = "Inferno needs to see you. When the orb grows, hide behind cover.",
-	["Frost Nip"] = "Frost Nip needs to see you. Stay near cover between words.",
+	["Inferno"] = "When the orb grows, hide behind cover, or tap blue twice to Shield.",
+	["Frost Nip"] = "Frost Nip needs to see you. Hide when the orb appears, or tap blue to block the damage.",
+	["Stone Wall"] = "When the wall shakes, step off the orange lane. A Fireball breaks it.",
 	["Stasis"] = "Stasis needs to see you. Break sight while it is charging.",
 }
 

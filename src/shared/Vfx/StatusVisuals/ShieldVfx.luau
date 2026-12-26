@@ -10,7 +10,8 @@
 -- A faceted glass shell: a faint ForceField ball (it keeps the echo of the
 -- spawn-protection ForceField), twenty thin panes, and a strut along every
 -- edge. The struts are the rim that reads on a cream wall; the panes are
--- faint enough to see out through. All of it thins as the pool drains.
+-- faint enough to see out through. All of it thins as the pool drains, and a
+-- pool of more than one Shield tap has thicker, paler struts.
 --
 -- Driven entirely by the `_shield` character attribute, from
 -- client/Vfx/ShieldVfxController. Nothing here reads or writes gameplay
@@ -76,6 +77,13 @@ local CLEAR_FLARE: Opacity = { ball = 0.6, pane = 0.82, strut = 0.4 }
 -- bubble that's one hit from popping looks like it.
 local DEPLETION_CURVE = 0.7
 
+-- The struts of a pool worth `strength` taps: this much thicker per tap past
+-- the first, and STRUT_COLOR turning to STRONG_STRUT_COLOR, up to
+-- MAX_STRENGTH. The bubble never grows: it is the size of the gameplay shell.
+local STRUT_GROWTH_PER_TAP = 0.7
+local MAX_STRENGTH = 4
+local STRONG_STRUT_COLOR = Color3.fromRGB(214, 242, 255)
+
 local FLARE_IN_TIME      = 0.06
 local FLARE_OUT_TIME     = 0.22
 
@@ -92,11 +100,8 @@ type ActiveBubble = {
 	bubble: Part,
 	panes: { BasePart },
 	struts: { BasePart },
-	-- Largest pool this bubble has held. The absorb pool has no declared
-	-- maximum (Sanctuary layers on top of Shield), so "how full is it"
-	-- can only be measured against its own high-water mark.
-	peak: number,
-	amount: number,
+	-- The pool in Shield taps, supplied by the caller.
+	strength: number,
 	seeThrough: boolean,
 	-- The hum, looping for as long as the bubble is up.
 	hum: Sound,
@@ -104,9 +109,9 @@ type ActiveBubble = {
 
 local _active: { [Model]: ActiveBubble } = {}
 
-local function opacityFor(amount: number, peak: number, seeThrough: boolean): Opacity
-	local remaining = if peak > 0 then math.clamp(amount / peak, 0, 1) else 0
-	local alpha = remaining ^ DEPLETION_CURVE
+-- Solid from one tap up; past that the struts carry the rest.
+local function opacityFor(strength: number, seeThrough: boolean): Opacity
+	local alpha = math.clamp(strength, 0, 1) ^ DEPLETION_CURVE
 	local function ramp(empty: number, full: number): number
 		return empty + (full - empty) * alpha
 	end
@@ -250,6 +255,20 @@ local function fadeTo(entry: ActiveBubble, opacity: Opacity, seconds: number)
 	end
 end
 
+-- Thicken and pale the struts to `strength` taps.
+local function thicken(entry: ActiveBubble, seconds: number)
+	local extra = math.clamp(entry.strength, 1, MAX_STRENGTH) - 1
+	local thickness = STRUT_THICKNESS * (1 + extra * STRUT_GROWTH_PER_TAP)
+	local color = STRUT_COLOR:Lerp(STRONG_STRUT_COLOR, extra / (MAX_STRENGTH - 1))
+	local info = TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	for _, strut in entry.struts do
+		TweenService:Create(strut, info, {
+			Size = Vector3.new(thickness, thickness, strut.Size.Z),
+			Color = color,
+		}):Play()
+	end
+end
+
 local function resolveRoot(character: Model): BasePart?
 	local hrp = character:FindFirstChild("HumanoidRootPart")
 	return if hrp and hrp:IsA("BasePart") then hrp :: BasePart else nil
@@ -260,10 +279,11 @@ local ShieldVfx = {}
 -- Raise the bubble on `character`. No-op if one is already up — use
 -- `update` to re-tune an existing bubble to a new pool value.
 --
+-- `strength` is the pool in Shield taps: 1 is one fresh Shield.
 -- `diameterStuds` is the gameplay shell's diameter, supplied by the
 -- caller: this module draws the shield, it does not define it.
 -- `seeThrough` draws it faint, for a viewer looking out from inside.
-function ShieldVfx.start(character: Model, amount: number, diameterStuds: number, seeThrough: boolean?)
+function ShieldVfx.start(character: Model, strength: number, diameterStuds: number, seeThrough: boolean?)
 	if _active[character] then return end
 
 	local root = resolveRoot(character)
@@ -314,33 +334,41 @@ function ShieldVfx.start(character: Model, amount: number, diameterStuds: number
 		bubble = bubble,
 		panes = panes,
 		struts = struts,
-		peak = amount,
-		amount = amount,
+		strength = strength,
 		seeThrough = seeThrough == true,
 		hum = hum,
 	}
 	_active[character] = entry
 	-- The faces fill in while `impact_shield`'s panes snap round them.
-	fadeTo(entry, opacityFor(amount, amount, entry.seeThrough), EXPAND_TIME)
+	fadeTo(entry, opacityFor(strength, entry.seeThrough), EXPAND_TIME)
+	thicken(entry, EXPAND_TIME)
 end
 
 -- Re-tune an existing bubble to a new pool value: thinner as the pool
--- drains, with a flare on any decrease. Raises the bubble if none is up.
-function ShieldVfx.update(character: Model, amount: number, diameterStuds: number, seeThrough: boolean?)
+-- drains, with a flare when it takes a hit or gains a tap. `faded` says a
+-- decrease was time running out, which only thins it. Raises the bubble if
+-- none is up.
+function ShieldVfx.update(
+	character: Model,
+	strength: number,
+	diameterStuds: number,
+	seeThrough: boolean?,
+	faded: boolean?
+)
 	local entry = _active[character]
 	if not entry then
-		ShieldVfx.start(character, amount, diameterStuds, seeThrough)
+		ShieldVfx.start(character, strength, diameterStuds, seeThrough)
 		return
 	end
 	if not entry.bubble.Parent then return end
 
-	local absorbed = amount < entry.amount
-	entry.peak   = math.max(entry.peak, amount)
-	entry.amount = amount
+	local flares = strength > entry.strength or (strength < entry.strength and not faded)
+	entry.strength = strength
 
-	local settled = opacityFor(amount, entry.peak, entry.seeThrough)
+	local settled = opacityFor(strength, entry.seeThrough)
+	thicken(entry, FADE_TIME)
 
-	if absorbed then
+	if flares then
 		fadeTo(entry, if entry.seeThrough then CLEAR_FLARE else FLARE, FLARE_IN_TIME)
 		task.delay(FLARE_IN_TIME, function()
 			-- The bubble may have been popped by a killing blow during the flare.

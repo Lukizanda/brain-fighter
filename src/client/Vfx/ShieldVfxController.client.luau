@@ -35,6 +35,7 @@ local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
 local Logger          = require(ReplicatedStorage.Shared.Core.Logger)
 local ShieldVfx       = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.ShieldVfx)
 local SkillBuffs      = require(ReplicatedStorage.Shared.Skills.SkillBuffs)
+local SpellRegistry   = require(ReplicatedStorage.Shared.SpellRegistry)
 
 local log = Logger.new("ShieldVfxController")
 
@@ -43,6 +44,19 @@ local SHIELD_ATTRIBUTE = HealthConstants.SHIELD_ATTRIBUTE
 -- The gameplay shell, drawn at its true size. `SkillBuffs.SHELL_RADIUS_STUDS`
 -- is what SkillDelivery measures a deflection against.
 local SHELL_DIAMETER_STUDS = SkillBuffs.SHELL_RADIUS_STUDS * 2
+
+-- The fade stamp last seen on each character: a new one means the change now
+-- being read is a tap running out of time, not a hit.
+local seenFade: { [Model]: number } = setmetatable({}, { __mode = "k" }) :: any
+
+local function justFaded(character: Model, initial: boolean): boolean
+	local stamp = character:GetAttribute(HealthConstants.SHIELD_FADED_AT_ATTRIBUTE)
+	if typeof(stamp) ~= "number" or stamp == seenFade[character] then
+		return false
+	end
+	seenFade[character] = stamp :: number
+	return not initial
+end
 
 local function readPool(character: Model): number
 	local value = character:GetAttribute(SHIELD_ATTRIBUTE)
@@ -56,21 +70,24 @@ local watcher = CharacterAttributeWatcher.new({
 	includeLocalPlayer = true,
 
 	handlers = {
-		onRefresh = function(character: Model, humanoid: Humanoid, _initial: boolean)
+		onRefresh = function(character: Model, humanoid: Humanoid, initial: boolean)
 			local pool = readPool(character)
+			local faded = justFaded(character, initial)
 			if pool > 0 then
 				-- Faint on our own character only: we aim at letter
 				-- blocks out through it.
 				local own = character == Players.LocalPlayer.Character
-				ShieldVfx.update(character, pool, SHELL_DIAMETER_STUDS, own)
-			elseif ShieldVfx.isActive(character) and humanoid.Health > 0 then
-				-- Separates the two ways a pool reaches zero. Damage draining
+				local strength = pool / SpellRegistry.SHIELD_TAP_ABSORB
+				ShieldVfx.update(character, strength, SHELL_DIAMETER_STUDS, own, faded)
+			elseif ShieldVfx.isActive(character) and humanoid.Health > 0 and not faded then
+				-- Separates the ways a pool reaches zero. Damage draining
 				-- it is a break the player should see and hear; SkillBuffs
 				-- clearing it on death is bookkeeping, and popping a bubble
-				-- over a corpse reads as a reward.
+				-- over a corpse reads as a reward. Time running out stopped
+				-- nothing, so it goes quietly too.
 				ShieldVfx.shatter(character)
 			else
-				-- Nothing was up, or the holder is already dead — quiet teardown.
+				-- Nothing was up, it faded, or the holder is dead — quiet teardown.
 				ShieldVfx.stop(character)
 			end
 		end,

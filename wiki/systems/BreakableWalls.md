@@ -1,7 +1,7 @@
 ---
 type: system
 description: Walls that break: boss attacks in the boss arena and, since 2026-12-25, spell shots on the bot duel's cover (Phase 8 stage 1, 2026-11-13). A BasePart tagged BreakableWall has health; boss fireballs that stop on it and Ground Slams that reach it wear it through intact / cracked / critical / broken. The server owns health and collision and publishes WallHealth / WallState; the client owns the look. RegenSec walls re-seal, the rest stay broken until the arena's next round. Fed by two new SkillDelivery Bindables, WorldImpact and AoeImpact. Suite 7/7; real boss fire against a wall is not yet verified.
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # BreakableWalls
@@ -113,6 +113,11 @@ judge in play.
   (builder recommends repainting them pale, the "it breaks" colour); two
   Fireballs and 15 s; the break effect reuses the stone wall's dust and sound
   and looks small for a cabinet.
+
+**A duel's Charging Wall** also damages cover it runs into, by a Fireball's worth
+(`SPELL_WALL_DAMAGE["Stone Wall"]` 2). It is not a BreakableWall itself:
+`Skills/ChargingWall` counts the shots that break it, from the same table
+([[systems/SkillPipeline]] § The Charging Wall).
 
 ## Key letters: the `OpenGate` event (2026-11-18)
 

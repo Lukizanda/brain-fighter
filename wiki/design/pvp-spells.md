@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 14 plan (2026-12-25; decided by the user, nothing built or played) — one spell set, with higher damage and a few duel variants in PvP. One defeat wins, target 60–90 s. Inferno is held to 50 so nobody wins by saving for it; Shield gains a shockwave; Stasis is short and cannot chain; Inferno and Stasis warn the player they are aimed at. Holds the rule, the numbers, how a variant is expressed in code, seven stages and what is unverified.
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Duel Spells
@@ -77,12 +77,15 @@ Against a 100-health duelist.
 | Firebolt | 5 | 7% | **17.5** | 6 | 30 |
 | Fireball | 10 | 16% | **40** | 3 | 30 |
 | Inferno | 20 | 32% | **50** | 2 | 40 |
-| Frost Nip | 5 | 5%, 3 s freeze, instant | **12.5**, 3 s slow, **a shot** | 8 | 40 |
+| Frost Nip | 10 (was 5) | 10%, 3 s freeze, instant | **25** (was 12.5), 3 s slow, **a shot** (stage 4) | 4 | 40 |
 | Mend | 5 | heals 15% | unchanged | | |
-| Stone Wall | 10 | 6 s barrier | unchanged | | |
+| Stone Wall | 10 | 6 s barrier | **charges the rival: 25** (2026-12-26, § The Charging Wall) | 4 | 40 |
 | Sanctuary | 20 | full heal + 40 shield | **half heal** + 40 shield | | |
-| Shield | 10 | absorbs 40; a blocked shot costs 5 | absorbs 40; **a blocked shot costs its damage; shockwave** | | |
+| Shield | 5 (was 10) | absorbs 25 for 4 s, taps add up; a blocked shot costs 5 | the same, but **a shot spends its damage, and what is left gets through; shockwave** (stage 5) | | |
 | Stasis | 20 | 5 s freeze, 1.5× damage | **2.5 s**, 1.5× damage, **no refreeze for 4 s** | | |
+
+Shield and Frost Nip changed places on 2026-12-26 (§ The blue swap), which replaces
+the two Shield points below.
 
 What the numbers are meant to do:
 
@@ -163,7 +166,8 @@ victim's client to apply the push, and the server to apply it to the bot.
 
 ### Defaults set by this plan, not asked
 
-- A shot stopped by a Shield is fully stopped, even if the pool had less left
+- *(Replaced 2026-12-26: the damage a shield cannot hold gets through.)* A shot
+  stopped by a Shield is fully stopped, even if the pool had less left
   than its damage. Frost Nip's slow does not land either.
 - A second Stasis neither extends a running freeze nor adds its 1.5× damage
   during the protection.
@@ -208,12 +212,15 @@ this plan builds on and does not change.
 | Stage | Work | Test |
 |---|---|---|
 | 1 | `isDuel`, `duelSkill` and the one chooser; duel damage; human duels end at one defeat (`DUEL_KILL_LIMIT` and the place's `DuelKillLimit` attribute, then save the place); bot handicap 1.5 | Each spell's damage in both duel modes and in a boss arena; no spell takes a full-health duelist or bot to 0; client and server choose the same skill |
-| 2 | Shield's block cost, Sanctuary's half heal, Stasis's length and protection | One Fireball empties a Shield; a boss shot still costs 5; a second Stasis neither extends nor amplifies; Sanctuary heals fully in a boss arena |
+| 2 | Sanctuary's half heal, Stasis's length and protection (**Shield's block cost was built with the blue swap, 2026-12-26**) | A Fireball leaves 15 through one Shield tap; a boss shot still costs 5; a second Stasis neither extends nor amplifies; Sanctuary heals fully in a boss arena |
 | 3 | The warning for Inferno and Stasis, and the server's hold check | The receiver is warned about 1.8 s before release; not when the caster lacks 20 mana; not in a boss arena; it fades behind cover; an early release is refused and refunded, a laggy honest one is not |
 | 4 | Frost Nip as a shot: ice projectile look, sight rule no longer applied to it in duels | It misses a target that moves, slows one it hits, stops at a wall; still instant in a boss arena |
 | 5 | Shield's shockwave: `shove`, the ring, a sound | Pushes an opponent in reach and in sight; never a boss-fight teammate; nobody is pushed out of the arena |
 | 6 | Bot raises Shield, new loss tips, panel text | The bot shields a charged Inferno when it has the mana, and not when it lacks it |
 | 7 | Tuning, then the two-client duel | § Measuring |
+
+The blue swap changes stages 2 to 6: see § The blue swap, *What it changes in the
+stages*.
 
 Stages 2, 4 and 5 all edit `SpellRegistry` and the Skills modules, so build them
 one at a time. New sounds need the user's yes before any upload.
@@ -253,6 +260,86 @@ the bot (again ×1.5 under Stasis):
   Draw", through `PvPDuel.limitReached`, shared with the bot duel.
 - **Unverified:** a live human duel, two clients, and anything played by a person
   at the new damage.
+
+## The blue swap (decided by the user, built 2026-12-26)
+
+The user: *"Should shield be swapped for frost nip? It seems shield needs to be a
+skill that needs to be more twitch then frost nip."* In play they had felt Shield
+too slow to stop a spell they saw coming, and the bot's Frost Nip coming out of
+nowhere too often.
+
+**The reason it was right.** A Fireball lands 1.6 to 2.1 s after its orb appears
+(1 s hold, then 35 to 60 studs at 55 studs/s). With 0.7 s to react, a Shield held
+for 1 s is up at 1.7 s. A tap is up at 0.7 s. A tap always casts tier 1, so an
+instant Shield has to be tier 1.
+
+| Question | Decision |
+|---|---|
+| Where | Duels and the boss fight alike, so one set to learn. Rule 4 (the boss fight does not change) gives way for these two spells |
+| Shield | Tier 1, 5 mana, instant. Absorbs **25** for **4 s** |
+| Tapping again | **Adds** another 25 (the user's change to a proposed refill), so a big spell can be blocked by someone who sees it coming |
+| Feedback | The user asked for it: a stronger shield must look stronger |
+| Frost Nip | Tier 2, 10 mana, 1 s hold. Damage doubled: **25** in a duel, **10%** on a boss; the 3 s slow or freeze is unchanged |
+| Shockwave (stage 5) | Stays on Shield, but reaches **15 studs**, not 40 |
+
+**Set by the builder, not asked:** each tap has its own 4 s, so a shield cannot
+be kept up or stored; damage takes the oldest tap first; there is no cap on taps
+(the cost is the cap: 60 mana buys 12). Sanctuary keeps its 40 with no clock.
+
+**What a duel spell costs to block:**
+
+| Spell | Its mana | Damage | Through one tap (5) | Through two taps (10) |
+|---|---|---|---|---|
+| Firebolt | 5 | 17.5 | 0 | 0 |
+| Fireball | 10 | 40 | 15 | 0 |
+| Frost Nip | 10 | 25 | 0, but the slow lands | 0, but the slow lands |
+| Charging Wall | 10 | 25 | 0 | 0 |
+| Inferno | 20 | 50 | 25 | 0 |
+
+Red's small spells trade evenly. Inferno, Frost Nip and the wall are blocked for
+half their price, if the player times it. **Watch whether that makes duels
+longer**; the first lever is the 4 s, then the 25.
+
+**Not chosen:** swapping in duels only (the same tap would do different things,
+and the buttons, orb names, prices and ledger would all need the mode, because
+`forCaster` swaps a spell's skill, not its tier); a 40-absorb parry of 2 s; a
+20-absorb shield with no clock.
+
+**What it changes in the stages**
+
+| Stage | Change |
+|---|---|
+| 2 | Shield's part is built. Sanctuary and Stasis remain |
+| 3 | The warning keeps its 1.8 s, now with about 1 s to spare instead of none. The hold check covers Frost Nip and not Shield. A blue charge past 1 s is no longer a Shield |
+| 4 | The look is `projectile_blue_t2`. Frost Nip now shows an orb for 1 s first, so check that a shot is still wanted. **Open:** a shot whose damage a shield holds should not slow either; today `onImpact` runs whole |
+| 5 | 15 studs, and the `shield_shockwave` look is drawn for 40, so it must shrink. **Open:** taps can repeat, so push only on the first tap of a shield, or add a wait |
+| 6 | The bot needs 5 blue for a Fireball or Frost Nip and 10 for an Inferno. The Inferno and Frost Nip tips are already rewritten |
+
+**The boss fight** (simulator, 200 fights each, same mode and level state for both):
+
+| Persona | Win, old → new | Time to kill | Deaths |
+|---|---|---|---|
+| Average | 99% → 99% | 155 → 153 s | 2.1 → 2.0 |
+| Turtle | 99% → 99% | 137 → 138 s | 0.7 → 0.8 |
+| Strong, Combo | unchanged (they cast neither) | | |
+| **Novice, taps only** | **89% → 70%** | 189 → 218 s | 4.3 → 4.6 |
+| **Rusher, taps only** | **93% → 73%** | 180 → 224 s | 7.0 → 7.8 |
+| Novice, holds for Frost Nip | 86% | 191 s | 4.5 |
+| Rusher, holds for Frost Nip | 92% | 185 s | 7.1 |
+
+A player who only taps loses Frost Nip's damage and freeze, and gets Shields at
+random moments. Those who learn the 1 s hold lose almost nothing, so the tutorial
+prompt for holding matters more than it did. The simulator never times a Shield,
+so it cannot show what a well-timed one is worth.
+
+**Duels** (Average script against the bot, 4 full rounds, too few to tune from):
+1 won, 3 drawn on the clock, about 176 to 182 s. The bot's first attack came
+37 to 69 s in. Neither side taps Shield, so this only shows nothing broke and that
+**duels are still too long**.
+
+**Not verified:** any person playing it; whether 4 s and 25 feel right; the
+swapped casts by ear (Shield's cast is about 20% quieter as a tier 1 cast, Frost
+Nip's louder as a tier 2).
 
 ## Measuring
 
@@ -330,6 +417,72 @@ raw per-hit data not kept, console not checked for errors.
 6. If the bot still wins too often, its search time, one change at a time.
 
 Also: a person should play a few bot duels to judge cover.
+
+## The Charging Wall (decided by the user, 2026-12-26)
+
+The user found Stone Wall lame against a thinking player: nothing exciting
+happens, the rival walks around it or waits, it lands in the wrong place, other
+spells are better value, and there was never a reason to cast it. The code
+agreed: a spell stopped by it is refused for free, so it cost the rival nothing.
+
+**Green's identity in duels: defence that bites back.** This adds a fourth
+reason to § The rule: a spell may also get a duel variant when **a thinking
+rival can simply ignore it**.
+
+**Decision.** In a duel, Stone Wall rises facing the rival, stands about 2 s as
+cover, shakes, then slams straight at them. Same name, colour, 10 mana and 1 s
+hold. The boss fight keeps today's wall.
+
+| Question | Decision |
+|---|---|
+| When it launches | By itself. A second press was offered and not taken |
+| Damage | 25 (a Fireball does 40 for the same mana) |
+| Breaking it | One Fireball, or two Firebolts |
+
+Not chosen: a wall that reflects shots and a thorns aura (waiting beats both),
+and a Letter Garden (letters for a word sprout near you), which is the largest
+build and worth its own project. A rooting trap was not offered, because the
+user dislikes being unable to act.
+
+**Defaults set by the builder, not asked**
+
+- It rises between the two duelists, nearer the caster than 12 studs when the
+  rival is close, so it never lands behind them.
+- Its direction locks when the shake starts (0.6 s) and a lane is drawn on the
+  floor. It then travels 40 studs/s for up to 70 studs in a straight line.
+- Cover stops it and takes a Fireball's worth of damage. Cover also protects
+  anyone behind it. Two charging walls break each other.
+- The caster's own shots stop on it but do not damage it.
+- It deals damage only; a push can follow once `shove` (stage 5) exists.
+- It crumbles if its caster dies.
+
+| Thing | Owner |
+|---|---|
+| Numbers and the duel version | `SpellRegistry` |
+| The wall's life: aim, shake, travel, hits, breaking | `Skills/ChargingWall`, through a `charging_wall` delivery |
+| What a client draws | `BarrierCrumbleController`, with `ChargingWallVfx` |
+| The bot casting it and stepping out of its way | `DuelBot`, `BotMovement` |
+
+**Built 2026-12-26.** Tests `charging_wall` and `bot_casts_and_dodges_walls`.
+The full run gave 209/210; the failure was the new test checking 0.35 s too
+early, and it passed in a 17/17 Skills re-run. In a real bot duel, one cast sent
+through the player's remote hit the standing bot for 37.5 (25 with its 1.5×
+handicap). On that client the lane, the shake and the travel drew as intended,
+at most 0.8 studs a frame.
+
+Arithmetic, not play: from the start of the shake a rival 45 studs off has about
+1.4 s, and one 20 studs off about 0.8 s. Leaving the lane's middle takes 0.6 s
+at walking speed, longer when slowed by Frost Nip. One Shield tap (25) absorbs
+the hit exactly.
+
+**Unverified:** anything between two people; the bot raising a wall in a live
+duel (its choice and its gap are tested, not seen); how duel length and win rate
+move; the sounds, which are the reused stone cues; a wall breaking on the real
+cabinets.
+
+**For the user to judge:** whether 0.6 s of shaking is enough warning, whether 2 s
+of cover feels too short, whether the orange lane is too loud, and whether the
+bot walls too often (at most once in 15 s).
 
 ## What must not change in the boss fight
 

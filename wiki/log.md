@@ -2453,3 +2453,15 @@ Melt, Frost Nip's flight, Shield's shockwave, the Stasis hit and the ice shatter
 ## [2026-12-25] ingest | Release-readiness review and release plan
 
 Four read-only reviewers (game director, technical, Roblox platform, mobile and UX) audited the build for a public release. The merged list and the user's decisions are in design/build-plan § Release plan: under-16 audience from the start, first outside test on PC, minimal saved data and four badges before the listing, the join vote cut. No code changed.
+
+## [2026-12-26] ingest | Shield and Frost Nip change places
+
+The user's call: Shield is blue's 5-mana tap (25 for 4 s, taps add up, a stronger shield looks stronger), Frost Nip the 10-mana hold (damage doubled), in duels and the boss fight. Duel shots now spend their damage on a shield. In the simulator an Average player is unaffected; a player who only taps wins less. Updated pvp-spells, gameplay-loop, SpellRegistry, SkillPipeline, BotDuel, ai-playtest, spell-vfx, AudioSFX and build-plan.
+
+## [2026-12-26] ingest | Stone Wall becomes the Charging Wall in duels
+
+The user found Stone Wall lame against a thinking player. In a duel it now rises facing the rival, stands 2 s, shakes, then slams at them for 25; one Fireball breaks it; the boss fight is unchanged. New `Skills/ChargingWall` and `client/Vfx/ChargingWallVfx`; the bot casts and dodges it. All 210 tests have passed, across two runs. Updated pvp-spells, gameplay-loop, build-plan, SkillPipeline, SpellRegistry, BotDuel, BreakableWalls, Tests and index.
+
+## [2026-12-26] ingest | One clean run over both duel spell changes
+
+The Charging Wall and the blue swap together: 210/210 in one run, 210 results for 210 files. The earlier combined run was 209/210 on `bot_state_is_forgotten_on_removal`, a fault in the test: it waited on a body read before the bot respawned, so the wait returned before the service ended the duel. It now waits for the ledger row to clear, and `botDuelFixture`'s floor matches the real arena (136 x 96) so the test bot cannot walk off an edge. That the bot fell off the old 120 x 80 floor is inferred from its movement limits, not seen.

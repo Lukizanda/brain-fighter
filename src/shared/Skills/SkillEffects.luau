@@ -464,7 +464,7 @@ SkillEffects.handlers = {
 		return { ok = true }
 	end,
 
-	-- Grants a flat absorb pool. Falls back to the source the same way
+	-- Grants a flat absorb pool, for `durationSec` if it has one. Falls back to the source the same way
 	-- heal does, so a self-cast Shield (target=nil) lands on the caster.
 	--
 	-- The pool is only authoritative where `applyDamage` runs — the
@@ -476,7 +476,7 @@ SkillEffects.handlers = {
 		if not h then return { ok = false, reason = "shield requires a Humanoid" } end
 		local amount: number = spec.amount or 0
 		if amount <= 0 then return { ok = false, reason = "shield requires a positive amount" } end
-		if not SkillBuffs.grantShield(h, amount) then
+		if not SkillBuffs.grantShield(h, amount, spec.durationSec) then
 			return { ok = false, reason = "shield target has no character Model" }
 		end
 		return { ok = true }

@@ -131,25 +131,41 @@ local INFERNO_BURN_SEC = 3.0
 local FIREBOLT_DUEL_DAMAGE_FRAC = 0.175
 local FIREBALL_DUEL_DAMAGE_FRAC = 0.40
 local INFERNO_DUEL_DAMAGE_FRAC = 0.50
-local FROST_NIP_DUEL_DAMAGE_FRAC = 0.125
+local FROST_NIP_DUEL_DAMAGE_FRAC = 0.25
 
--- Defensive tuning (Phase 5.2). The shield is a flat absorb pool with no
--- expiry — it lasts until damage eats it or the holder dies (design call
--- 2026-08-03; add a duration here if playtest says it overstays). 40
--- absorbs roughly two boss hits (Slam 25, projectile 15). Sanctuary
--- reuses the pool size: its T3 premium over Shield is the full heal, not
--- a bigger bubble.
-local SHIELD_ABSORB_POOL = 40
+-- Defensive tuning. Shield is the reaction spell (user, 2026-12-26,
+-- wiki/design/pvp-spells.md): one tap absorbs one Ground Slam (25) and lasts
+-- a few seconds. Taps add up, each with its own clock, so a player who sees
+-- a big spell coming can stack two, but nobody can store shields up for later.
+local SHIELD_TAP_ABSORB = 25
+local SHIELD_TAP_SEC = 4
+-- Sanctuary's shield has no clock: it lasts until damage or death ends it.
+local SANCTUARY_SHIELD_ABSORB = 40
 local SANCTUARY_HEAL_FRAC = 1.0
 
 local STONE_WALL_DURATION_SEC = 6
 local STONE_WALL_SIZE = Vector3.new(16, 10, 2)
 local STONE_WALL_COLOR = Color3.fromRGB(120, 118, 110)
 
+-- Stone Wall in a duel: the Charging Wall (user, 2026-12-26,
+-- wiki/design/pvp-spells.md). A wall a thinking rival could wait out or walk
+-- around now slams at them. 25 is under Fireball's 40 for the same mana,
+-- because the caster also gets the cover.
+local CHARGING_WALL_DAMAGE_FRAC = 0.25
+local CHARGING_WALL_PLACE_STUDS = 12
+-- From the cast to the shake, its rise (about 0.7 s) included.
+local CHARGING_WALL_STAND_SEC = 2
+-- The warning. Its direction is locked throughout, so moving aside works.
+local CHARGING_WALL_SHAKE_SEC = 0.6
+local CHARGING_WALL_SPEED = 40
+local CHARGING_WALL_TRAVEL_STUDS = 70
+-- In BreakableWallConstants.SPELL_WALL_DAMAGE points: one Fireball.
+local CHARGING_WALL_HEALTH = 2
+
 -- Frost Nip slows a duelist and freezes a boss or NPC, for this long either
 -- way (SkillEffects `chill`).
 local FROST_NIP_CHILL_SEC = 3
-local FROST_NIP_DAMAGE_FRAC = 0.05
+local FROST_NIP_DAMAGE_FRAC = 0.10
 local STASIS_FREEZE_SEC = 5
 -- Stasis's payload is the amp, not the freeze: damage dealt to the frozen
 -- target is amplified (x1.5) for the duration. Delivered as a separate `buff`
@@ -330,37 +346,37 @@ local SPELLS: { [Color]: { Spec } } = {
 				-- still landed; restored now that `shield` is real.
 				onImpact = {
 					{ kind = "heal", fractionOfMaxHP = SANCTUARY_HEAL_FRAC },
-					{ kind = "shield", amount = SHIELD_ABSORB_POOL },
+					{ kind = "shield", amount = SANCTUARY_SHIELD_ABSORB },
 				},
 			},
 		},
 	} :: { Spec }),
 	blue = ({
 		{
-			name = "Frost Nip",
+			name = "Shield",
 			color = "blue",
 			tier = 1,
 			cost = TIER_COSTS[1],
-			targetingMode = "auto",
-			skill = {
-				name = "Frost Nip",
-				delivery = "instant",
-				deliveryParams = {},
-				onImpact = { { kind = "chill", durationSec = FROST_NIP_CHILL_SEC }, { kind = "damage", fractionOfMaxHP = FROST_NIP_DAMAGE_FRAC } },
-			},
-		},
-		{
-			name = "Shield",
-			color = "blue",
-			tier = 2,
-			cost = TIER_COSTS[2],
 			targetingMode = "auto",
 			selfTarget = true,
 			skill = {
 				name = "Shield",
 				delivery = "instant",
 				deliveryParams = {},
-				onImpact = { { kind = "shield", amount = SHIELD_ABSORB_POOL } },
+				onImpact = { { kind = "shield", amount = SHIELD_TAP_ABSORB, durationSec = SHIELD_TAP_SEC } },
+			},
+		},
+		{
+			name = "Frost Nip",
+			color = "blue",
+			tier = 2,
+			cost = TIER_COSTS[2],
+			targetingMode = "auto",
+			skill = {
+				name = "Frost Nip",
+				delivery = "instant",
+				deliveryParams = {},
+				onImpact = { { kind = "chill", durationSec = FROST_NIP_CHILL_SEC }, { kind = "damage", fractionOfMaxHP = FROST_NIP_DAMAGE_FRAC } },
 			},
 		},
 		{
@@ -401,12 +417,39 @@ local function withDamage(skill: SkillTypes.SkillSpec, fractionOfMaxHP: number):
 	return variant
 end
 
+-- `skill`, a shot, spending its real damage on a shield it meets instead of
+-- the flat cost a boss's volley pays (SkillDelivery `shellTakesDamage`).
+local function wearingShields(skill: SkillTypes.SkillSpec): SkillTypes.SkillSpec
+	local variant = table.clone(skill)
+	variant.deliveryParams = table.clone(skill.deliveryParams)
+	variant.deliveryParams.shellTakesDamage = true
+	return variant
+end
+
 -- The duel versions. A spell not listed here is the same in a duel.
 do
+	local stoneWall = SPELLS.green[2]
+	stoneWall.duelSkill = {
+		name = stoneWall.skill.name,
+		delivery = "charging_wall",
+		deliveryParams = {
+			size = STONE_WALL_SIZE,
+			color = STONE_WALL_COLOR,
+			cosmeticEffectId = stoneWall.skill.deliveryParams.cosmeticEffectId,
+			placeDistanceStuds = CHARGING_WALL_PLACE_STUDS,
+			rivalRangeStuds = AUTO_TARGET_RANGE_STUDS,
+			standSec = CHARGING_WALL_STAND_SEC,
+			shakeSec = CHARGING_WALL_SHAKE_SEC,
+			speed = CHARGING_WALL_SPEED,
+			maxTravelStuds = CHARGING_WALL_TRAVEL_STUDS,
+			health = CHARGING_WALL_HEALTH,
+		},
+		onImpact = { { kind = "damage", fractionOfMaxHP = CHARGING_WALL_DAMAGE_FRAC } },
+	}
 	local firebolt, fireball, inferno = SPELLS.red[1], SPELLS.red[2], SPELLS.red[3]
-	local frostNip = SPELLS.blue[1]
-	firebolt.duelSkill = withDamage(firebolt.skill, FIREBOLT_DUEL_DAMAGE_FRAC)
-	fireball.duelSkill = withDamage(fireball.skill, FIREBALL_DUEL_DAMAGE_FRAC)
+	local frostNip = SPELLS.blue[2]
+	firebolt.duelSkill = wearingShields(withDamage(firebolt.skill, FIREBOLT_DUEL_DAMAGE_FRAC))
+	fireball.duelSkill = wearingShields(withDamage(fireball.skill, FIREBALL_DUEL_DAMAGE_FRAC))
 	inferno.duelSkill = withDamage(inferno.skill, INFERNO_DUEL_DAMAGE_FRAC)
 	frostNip.duelSkill = withDamage(frostNip.skill, FROST_NIP_DUEL_DAMAGE_FRAC)
 end
@@ -455,6 +498,8 @@ SpellRegistry.TIER_COSTS = TIER_COSTS
 SpellRegistry.NUM_TIERS = NUM_TIERS
 SpellRegistry.MANA_FLOW_PER_SEC = MANA_FLOW_PER_SEC
 SpellRegistry.AUTO_TARGET_RANGE_STUDS = AUTO_TARGET_RANGE_STUDS
+-- One Shield tap, the unit the bubble is drawn in (ShieldVfxController).
+SpellRegistry.SHIELD_TAP_ABSORB = SHIELD_TAP_ABSORB
 
 -- How long a colour panel must be held before `tier` is reachable.
 --

@@ -2,7 +2,7 @@
 ----------------------------------------------------------------------
 -- Effects/Blue
 ----------------------------------------------------------------------
--- Blue school, ice and glass: Frost Nip, Shield, Stasis.
+-- Blue school, ice and glass: Shield, Frost Nip, Stasis.
 -- An entry here replaces the inline VfxConfig.EFFECTS entry of the same
 -- id. Move an entry here when you rework it. This file cannot require
 -- VfxConfig; take what you need from `context` (VfxTypes.EffectContext).
@@ -146,7 +146,7 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 		-- The duel Frost Nip shot in flight. Its solid is
 		-- VfxConfig.PROJECTILE_BODIES under the same id; on a hit it uses
 		-- impact_chill.
-		projectile_blue_t1 = {
+		projectile_blue_t2 = {
 			emitters = {
 				shotFrost(34, 0.8, NumberRange.new(0.2, 0.35), MID),
 				shotFrost(18, 0.55, NumberRange.new(0.3, 0.5), PALE),

@@ -24,7 +24,7 @@
 -- ever silently stopped running, the old assertion would still pass while
 -- players quietly lost mana; this one fails.
 --
--- Frost Nip (blue T1) drives it: a targeted spell whose `chill` effect
+-- Frost Nip (blue T2) drives it: a targeted spell whose `chill` effect
 -- has no self-fallback, cast with no target.
 ----------------------------------------------------------------------
 
@@ -34,9 +34,9 @@ local CastAction       = require(ReplicatedStorage.Shared.CastAction)
 local EnergyReservoirs = require(ReplicatedStorage.Shared.EnergyReservoirs)
 
 local INITIAL_BLUE = 30
--- Blue T1 (Frost Nip). Its onImpact leads with `chill`, which requires a
+-- Blue T2 (Frost Nip). Its onImpact leads with `chill`, which requires a
 -- Humanoid target and has no self-fallback.
-local TARGETED_TIER = 1
+local TARGETED_TIER = 2
 -- `.changed` is a BindableEvent and this place runs them Deferred, so
 -- handlers land on the next resumption cycle rather than inline. Give them
 -- one before counting, or a fire that DID happen would be missed and the

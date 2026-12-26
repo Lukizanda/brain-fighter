@@ -51,11 +51,11 @@ return {
 		brain._castThrough = function()
 			return true
 		end
-		local nip = SpellRegistry.getSpell("blue", 1)
+		local nip = SpellRegistry.getSpell("blue", 2)
 		local stasis = SpellRegistry.getSpell("blue", 3)
 		local nipGap, iceGap = C.FROST_NIP_INTERVAL_SEC, C.FREEZE_INTERVAL_SEC
 
-		check(brain:cast(body, "blue", 1, START), "the first Frost Nip was refused")
+		check(brain:cast(body, "blue", 2, START), "the first Frost Nip was refused")
 		check(not brain:may(nip, body, START + nipGap - MARGIN_SEC), "second Frost Nip inside its gap")
 		check(brain:may(nip, body, START + nipGap + MARGIN_SEC), "Frost Nip refused after its gap")
 		check(not brain:may(stasis, body, START + iceGap - MARGIN_SEC), "Stasis on the heels of a Frost Nip")

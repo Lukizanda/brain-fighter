@@ -5,8 +5,8 @@
 ----------------------------------------------------------------------
 -- Real casts through `CastPipeline`, one lane each, in a slot of every mode:
 -- at a duelist, at the duel bot with its handicap, and in a boss arena, each
--- also with Stasis's amplification. The numbers are the plan's
--- (wiki/design/pvp-spells.md), written out here on purpose.
+-- also with Stasis's amplification and behind one Shield tap. The numbers
+-- are the plan's (wiki/design/pvp-spells.md), written out here on purpose.
 --
 -- No spell may take a full-health duelist or bot to 0. One pair does, and is
 -- named below so that a second one fails the test.
@@ -42,7 +42,8 @@ local FLIGHT_SEC = 2
 local FULL_HEALTH = 100
 local HEALTH_SCALE = 10
 local TOLERANCE = 0.01
-local SHIELD_POOL = 40
+-- One Shield tap.
+local SHIELD_POOL = 25
 
 type Spell = { name: string, color: string, tier: number, duel: number, boss: number }
 
@@ -50,7 +51,7 @@ local SPELLS: { Spell } = {
 	{ name = "Firebolt", color = "red", tier = 1, duel = 17.5, boss = 7 },
 	{ name = "Fireball", color = "red", tier = 2, duel = 40, boss = 16 },
 	{ name = "Inferno", color = "red", tier = 3, duel = 50, boss = 32 },
-	{ name = "Frost Nip", color = "blue", tier = 1, duel = 12.5, boss = 5 },
+	{ name = "Frost Nip", color = "blue", tier = 2, duel = 25, boss = 10 },
 }
 
 type Case = { label: string, mode: string?, bot: boolean, amped: boolean, shielded: boolean }
@@ -68,12 +69,13 @@ local CASES: { Case } = {
 	{ label = "no slot", mode = nil, bot = false, amped = false, shielded = false },
 	{ label = "human duel, shielded", mode = "PvPDuel", bot = false, amped = false, shielded = true },
 	{ label = "bot, shielded", mode = "PvPBotDuel", bot = true, amped = false, shielded = true },
+	{ label = "boss arena, shielded", mode = "PvEBoss", bot = false, amped = false, shielded = true },
 }
 
 -- Two spells, 40 mana. Possible only while a freeze outlasts Inferno's hold.
 local KNOWN_LETHAL = { ["Inferno on bot, amped"] = true }
 
-type Shot = { what: string, expected: number, duel: boolean, humanoid: Humanoid, before: number }
+type Shot = { what: string, expected: number, shieldLeft: number, duel: boolean, humanoid: Humanoid, before: number }
 
 type Ctx = {
 	made: { Instance },
@@ -145,10 +147,6 @@ return {
 				table.insert(ctx.made, slot)
 			end
 			for _, spell in SPELLS do
-				-- A shot stopped on a shield's shell deals no damage to measure.
-				if case.shielded and SpellRegistry.getSpell(spell.color :: any, spell.tier).skill.delivery ~= "instant" then
-					continue
-				end
 				local at = ORIGIN + Vector3.new(#lanes * LANE_STUDS, 0, 0)
 				local caster = rig("DuelDamageCaster", at, arenaId)
 				local target, humanoid = rig("DuelDamageTarget", at + TARGET_OFFSET, arenaId)
@@ -162,6 +160,7 @@ return {
 		for _, lane in lanes do
 			local case, spell = lane.case, lane.spell
 			local expected = if case.mode == "PvPDuel" or case.mode == "PvPBotDuel" then spell.duel else spell.boss
+			local shieldLeft = 0
 			if case.bot then
 				Vulnerability.grant(lane.target, BotDuelConstants.HANDICAP_WINDOW_SEC, BotDuelConstants.DAMAGE_TAKEN_MULTIPLIER)
 				expected *= BotDuelConstants.DAMAGE_TAKEN_MULTIPLIER
@@ -172,7 +171,16 @@ return {
 			end
 			if case.shielded then
 				SkillBuffs.grantShield(lane.humanoid, SHIELD_POOL)
-				expected = math.max(0, expected - SHIELD_POOL)
+				local isShot = SpellRegistry.getSpell(spell.color :: any, spell.tier).skill.delivery == "projectile"
+				if isShot and case.mode == "PvEBoss" then
+					-- Outside a duel the shell stops a shot whole, for a flat cost.
+					shieldLeft = SHIELD_POOL - SkillBuffs.SHELL_BLOCK_COST
+					expected = 0
+				else
+					-- In one, what the shield cannot hold gets through.
+					shieldLeft = math.max(0, SHIELD_POOL - expected)
+					expected = math.max(0, expected - SHIELD_POOL)
+				end
 			end
 			local what = string.format("%s on %s", spell.name, case.label)
 			local before = lane.humanoid.Health
@@ -183,6 +191,7 @@ return {
 			table.insert(shots, {
 				what = what,
 				expected = expected,
+				shieldLeft = shieldLeft,
 				duel = case.mode ~= nil and case.mode ~= "PvEBoss",
 				humanoid = lane.humanoid,
 				before = before,
@@ -195,6 +204,9 @@ return {
 			table.insert(ctx.table, string.format("%s=%.2f", shot.what, dealt))
 			check(math.abs(dealt - shot.expected) <= TOLERANCE,
 				string.format("%s: expected %.2f, dealt %.2f", shot.what, shot.expected, dealt))
+			local left = SkillBuffs.getShield(shot.humanoid)
+			check(math.abs(left - shot.shieldLeft) <= TOLERANCE,
+				string.format("%s: expected %.2f shield left, got %.2f", shot.what, shot.shieldLeft, left))
 			if shot.duel then
 				local lethal = dealt >= FULL_HEALTH
 				check(lethal == (KNOWN_LETHAL[shot.what] == true),

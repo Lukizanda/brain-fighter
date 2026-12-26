@@ -83,7 +83,7 @@ return {
 		check(offCentre, "every shot was dead centre")
 
 		brainFixture.energy().devSetCeiling(duel.combatant.UserId, "blue", ENERGY)
-		check(opened.brain:cast(body, "blue", 1, os.clock()), "instant refused")
+		check(opened.brain:cast(body, "blue", 2, os.clock()), "instant refused")
 		check(aims[count] == false, "an instant spell was given an aim point")
 	end,
 

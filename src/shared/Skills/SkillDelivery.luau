@@ -17,6 +17,8 @@
 --                 lifetime expiry (see the handler's impactRadius notes)
 --   aoe         — after windup, scan ctx.aoeCenter for humanoids; onImpact each
 --   world_spawn — place a solid barrier in the world (Stone Wall)
+--   charging_wall — a barrier that then slams at the rival (Stone Wall in a
+--                 duel); its life is Skills/ChargingWall
 --
 -- EVERY handler is authoritative-only (Phase 5.6 Stage 4). A run with
 -- ctx.mode == "predicted" returns ok immediately, having spawned nothing,
@@ -41,6 +43,7 @@ local RunService        = game:GetService("RunService")
 
 local Arena             = require(ReplicatedStorage.Shared.GameMode.Arena)
 local BroadcastAudience = require(ReplicatedStorage.Shared.GameMode.BroadcastAudience)
+local ChargingWall      = require(ReplicatedStorage.Shared.Skills.ChargingWall)
 local Hittables         = require(ReplicatedStorage.Shared.Skills.Hittables)
 local Logger         = require(ReplicatedStorage.Shared.Core.Logger)
 local SkillBuffs     = require(ReplicatedStorage.Shared.Skills.SkillBuffs)
@@ -119,6 +122,31 @@ local function applyImpactEffects(
 		end
 	end
 	return firstFailure or { ok = true }
+end
+
+-- A barrier's foot dropped onto whatever is underneath, keeping its facing.
+-- Placements derive their height from a rig's HumanoidRootPart or a reticle
+-- hit, either of which can sit well above the floor — without this the wall
+-- hovers and the boss walks under it.
+local function settleOnGround(footCFrame: CFrame, source: Instance?): CFrame
+	local groundParams = RaycastParams.new()
+	groundParams.FilterType = Enum.RaycastFilterType.Exclude
+	groundParams.FilterDescendantsInstances = source and { source } or {}
+	groundParams.IgnoreWater = true
+	-- Non-negotiable: the arena is full of non-collidable trigger volumes
+	-- (SpawnZoneBox, block spawn volumes) that sit metres above the floor.
+	-- Without this the probe stops on one of them and the wall hovers in
+	-- mid-air with a gap the boss walks straight under.
+	groundParams.RespectCanCollide = true
+	local groundHit = workspace:Raycast(
+		footCFrame.Position + Vector3.new(0, WALL_GROUND_PROBE_UP_STUDS, 0),
+		Vector3.new(0, -WALL_GROUND_PROBE_DOWN_STUDS, 0),
+		groundParams
+	)
+	if groundHit then
+		return CFrame.lookAt(groundHit.Position, groundHit.Position + footCFrame.LookVector)
+	end
+	return footCFrame
 end
 
 -- VfxConfig entry played where a projectile dies on a shield shell.
@@ -360,6 +388,10 @@ SkillDelivery.handlers = {
 		local consumeOnHit: boolean = if impactRadius > 0
 			then true
 			else params.consumeOnHit ~= false
+		-- What a shield does to this shot. False: it is destroyed for a flat
+		-- SHELL_BLOCK_COST. True (duel spells): it spends its real damage on
+		-- the pool, and what the pool could not hold reaches the holder.
+		local shellTakesDamage: boolean = params.shellTakesDamage == true
 		-- Splash projectiles fire their impact burst on *every* detonation
 		-- cause — wall, expiry, direct hit alike — so they already announce
 		-- their own death and want no second cue. True whether or not the
@@ -502,8 +534,27 @@ SkillDelivery.handlers = {
 		-- the shot's damage. Deflecting is a barrier doing its job; only
 		-- damage that actually lands on the body drains the pool at full
 		-- value, and that path still runs through applyDamage's
-		-- shieldModifier untouched.
+		-- shieldModifier untouched. A `shellTakesDamage` shot takes that path
+		-- from here: shieldModifier is still the one place that charges the
+		-- pool for damage. The shell keeps its blast off everyone else.
 		local function blockOnShell(part: BasePart, victim: Hittable, contact: Vector3)
+			if shellTakesDamage then
+				local healthBefore = victim.hum.Health
+				applyImpactEffects(skill, victim.hum, source, mode)
+				SkillVisuals.spawnEffectAtPoint(contact, SHIELD_BLOCK_EFFECT_ID)
+				local leaked = healthBefore - victim.hum.Health
+				if leaked > 0 and impactEffectId then
+					SkillVisuals.spawnEffectOn(impactEffectId, victim.hrp)
+				end
+				log:info(("SkillProjectile met the shield on %s leaked=%.1f left=%.1f (skill=%s)"):format(
+					victim.hum.Parent and victim.hum.Parent.Name or "?",
+					leaked,
+					SkillBuffs.getShield(victim.hum),
+					skill.name
+				))
+				part:Destroy()
+				return
+			end
 			local absorbed = SkillBuffs.consumeShield(victim.hum, SkillBuffs.SHELL_BLOCK_COST)
 			-- The spark that proves the bubble worked. Boss fire is
 			-- server-only, so before the broadcast existed this burst was
@@ -942,27 +993,7 @@ SkillDelivery.handlers = {
 			footCFrame = CFrame.lookAt(footPos, footPos - flatLook)
 		end
 
-		-- Drop the foot onto whatever's underneath. Both branches above
-		-- derive their height from a rig's HumanoidRootPart or a reticle
-		-- hit, either of which can sit well above the floor — without this
-		-- the wall hovers and the boss walks under it.
-		local groundParams = RaycastParams.new()
-		groundParams.FilterType = Enum.RaycastFilterType.Exclude
-		groundParams.FilterDescendantsInstances = ctx.source and { ctx.source :: Instance } or {}
-		groundParams.IgnoreWater = true
-		-- Non-negotiable: the arena is full of non-collidable trigger volumes
-		-- (SpawnZoneBox, block spawn volumes) that sit metres above the floor.
-		-- Without this the probe stops on one of them and the wall hovers in
-		-- mid-air with a gap the boss walks straight under.
-		groundParams.RespectCanCollide = true
-		local groundHit = workspace:Raycast(
-			footCFrame.Position + Vector3.new(0, WALL_GROUND_PROBE_UP_STUDS, 0),
-			Vector3.new(0, -WALL_GROUND_PROBE_DOWN_STUDS, 0),
-			groundParams
-		)
-		if groundHit then
-			footCFrame = CFrame.lookAt(groundHit.Position, groundHit.Position + footCFrame.LookVector)
-		end
+		footCFrame = settleOnGround(footCFrame, ctx.source)
 
 		SkillVisuals.spawnBarrier(footCFrame, {
 			size             = params.size,
@@ -988,6 +1019,32 @@ SkillDelivery.handlers = {
 		if onComplete then onComplete() end
 		return result
 	end,
+
+	-- "charging_wall": a barrier that rises facing the nearest rival, stands,
+	-- then slams at them; onImpact lands on whoever it hits. Everything after
+	-- this call is ChargingWall's.
+	--
+	-- deliveryParams: size, color, cosmeticEffectId, placeDistanceStuds,
+	--                 rivalRangeStuds, standSec, shakeSec, speed,
+	--                 maxTravelStuds, health.
+	charging_wall = function(skill: SkillSpec, ctx: DeliveryCtx): Result
+		if ctx.mode ~= "authoritative" then
+			if ctx.onComplete then ctx.onComplete() end
+			return { ok = true }
+		end
+		ChargingWall.launch(skill, ctx, {
+			hittables = function(): { Hittable }
+				return collectHittables(ctx.source)
+			end,
+			applyImpact = function(humanoid: Humanoid)
+				applyImpactEffects(skill, humanoid, ctx.source, ctx.mode)
+			end,
+			settle = function(foot: CFrame): CFrame
+				return settleOnGround(foot, ctx.source)
+			end,
+		})
+		return { ok = true }
+	end,
 }
 
 ----------------------------------------------------------------------
@@ -1002,7 +1059,8 @@ SkillDelivery.handlers = {
 --   instant / world_spawn — against ctx.target, synchronously. So their
 --     effects can be checked here, and their handler's return value is the
 --     effect result.
---   projectile / aoe      — against whatever the shot or the scan finds at
+--   projectile / aoe /
+--   charging_wall         — against whatever the shot or the scan finds at
 --     impact, which is not known yet and is usually not ctx.target at all.
 --     Pre-checking their effects against ctx.target would refuse a Fireball
 --     aimed at a point in space, which is legal. So they check only their
@@ -1033,6 +1091,11 @@ SkillDelivery.preconditions = {
 	-- Falls back to ctx.origin.Position when no centre is given, so there is
 	-- nothing it can be missing.
 	aoe = function(_skill: SkillSpec, _target: any, _source: any?): Result
+		return { ok = true }
+	end,
+
+	-- Aims itself, and goes ahead of the caster when nobody is there.
+	charging_wall = function(_skill: SkillSpec, _target: any, _source: any?): Result
 		return { ok = true }
 	end,
 

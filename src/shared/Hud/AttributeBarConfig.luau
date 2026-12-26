@@ -43,6 +43,17 @@ local AttributeBarConfig = {
 	NUMERIC_FORMAT = "%d",
 	NUMERIC_PLACEHOLDER = "0",
 
+	-- Shield strip: laid over the top edge of the fill, as long as the shield
+	-- is worth on this bar, with its amount on the left.
+	SHIELD_COLOR = Color3.fromRGB(96, 190, 255),
+	SHIELD_STRIP_HEIGHT = 9,
+	SHIELD_TEXT_SIZE = 16,
+	SHIELD_TEXT_LEFT_INSET = 8,
+	SHIELD_NUMERIC_FORMAT = "SHIELD %d",
+	-- The amount jumps to this scale when the shield grows, then settles.
+	SHIELD_POP_SCALE = 1.5,
+	SHIELD_POP_TWEEN = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+
 	-- Fill tween
 	FILL_TWEEN = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 

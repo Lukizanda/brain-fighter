@@ -1,7 +1,7 @@
 ---
 type: system
 description: Unified data + dispatch pipeline shared by player spells and boss attacks. SkillSpec (data) + SkillEffects (effects) + SkillDelivery (deliveries), with caller-resolved origin so any caster (player, boss, future NPC) plugs in the same way.
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # Skill Pipeline
@@ -206,7 +206,9 @@ So ownership splits deliberately, and this is the one place it's allowed to:
 
 The two drain sites never both fire for one hit. A projectile stopped at the shell is destroyed there and never runs an effect handler, so `consumeShield` is its only charge; anything that reaches the body is charged once, in `shieldModifier`. (Until 2026-09-08 the split was load-bearing for a worse reason — player spells wrote `Humanoid.Health` directly and never entered `applyDamage`; see § Damage paths.) `Skills/__tests` scenario 8 pins the once-only drain.
 
-The pool has **no expiry** (design call 2026-08-03): it lasts until damage eats it or the holder dies. That makes death cleanup the only thing standing between it and an indefinite leak, so `SkillBuffs` installs the same `Died` / `HealthChanged<=0` / `Destroying` hooks the other registries use. Give it a duration in `SpellRegistry` if playtest says it overstays.
+**Timed grants (2026-12-26).** `grantShield(target, amount, durationSec?)`: Shield's taps carry 4 s, each on its own clock; Sanctuary's 40 has none. The drain sites know nothing of taps. `SkillBuffs` works out what damage took by comparing the pool with its own list when a tap is granted or runs out, and takes it from the oldest tap first. When a tap fades it stamps `_shieldFadedAt` just before lowering `_shield`, so clients can tell fading from a hit.
+
+A grant with no duration lasts until damage eats it or the holder dies. That makes death cleanup the only thing standing between it and an indefinite leak, so `SkillBuffs` installs the same `Died` / `HealthChanged<=0` / `Destroying` hooks the other registries use. Give it a duration in `SpellRegistry` if playtest says it overstays.
 
 **The shield only works where `applyDamage` runs — the server.** A client-set attribute never replicates upward, so an unrelayed shield protects nothing. See [Self-cast relay](#self-cast-relay) below.
 
@@ -220,6 +222,7 @@ The pool projects a **spherical shell**, `SkillBuffs.SHELL_RADIUS_STUDS` (4.2) c
 - The shell is **inflated by the projectile's half-extent**, so contact is measured surface-to-surface rather than centre-to-centre. Without this, Brain's 2-stud fireballs whose bodies visibly clipped the bubble but whose centres passed outside it flew straight through — on screen, a shot hitting the shield and not being destroyed.
 - A blocked shot is **destroyed outright**. No splash, no effect handlers — which means a shielded player also covers whoever is standing next to them.
 - The pool is charged a **flat `SkillBuffs.SHELL_BLOCK_COST`** (5) per deflection, *not* the shot's damage. The shell is a barrier that destroys projectiles, not a damage sponge that happens to stop them — charging full damage made a 40 pool worth 2.6 of Brain's fireballs, which inside a 30-shot volley is indistinguishable from having no shield. At 5 a shield is worth **8 deflections**, tunable by that constant alone. (The 2.6 figure used Brain's fireball damage at the time; `BossConfig` now has Brain's fireball at 5 and Wizard's at 10, so for Brain the flat cost equals the shot's damage and only the Wizard's shot is still cheaper to deflect than to absorb.)
+- **Duel shots are different (2026-12-26).** With `deliveryParams.shellTakesDamage` (Firebolt and Fireball in a duel) the shot still ends at the shell, but its effects land on the holder through `applyDamage`: the shield takes the real damage and the rest gets through. Nobody else is splashed.
 - The asymmetry is the point: **deflection is cheap, absorption is not.** Damage that actually reaches the body — GroundSlam, melee, anything non-projectile — still drains the pool at full value through `shieldModifier`, untouched.
 
 ### Shield — why projectiles are server-simulated
@@ -293,6 +296,8 @@ Earlier single-shot checks still hold: an unshielded rig takes the normal body i
 
 `Vfx/StatusVisuals/ShieldVfx` raises a ForceField-material ball around the holder — deliberately the same shader as the spawn-protection ForceField `GameModeService` grants on respawn, so "damage is being eaten right now" reads identically from either source. Its diameter is `SkillBuffs.SHELL_RADIUS_STUDS * 2`, centred on the HumanoidRootPart, so the bubble drawn is the volume that blocks.
 
+**A bigger shield looks bigger (2026-12-26).** The controller passes the pool in Shield taps (`SpellRegistry.SHIELD_TAP_ABSORB`). Up to one tap the shell fades with the pool; past one its struts thicken and pale, up to four. It never grows, because its size is the gameplay shell. It flares on a hit and on a new tap, and only thins when a tap fades. The local player also gets a blue strip and "SHIELD 50" on the health bar (`AttributeBarBuilder:setShield`). A shield that runs out of time uses `stop`, not `shatter`. The next paragraph's high-water mark is history.
+
 **Alpha is the shield's health bar** — the only readout the player gets for a pool with no HUD element. Transparency ramps from 0.35 at full to 0.90 at empty, measured against the bubble's own high-water mark (no declared maximum exists — Sanctuary layers on top of Shield). A `DEPLETION_CURVE` exponent below 1 bends the ramp so the shell keeps its body through the early hits and then thins hard over the last sliver, and a brief opaque flare fires on every absorb so chip damage is legible even when it barely moves the ramp.
 
 **Breaking and clearing are different teardowns.** `ShieldVfx` exposes two:
@@ -347,6 +352,37 @@ Three points worth keeping about how it's driven:
 - **The CFrame is set before parenting.** A Part that replicates once at its settled position and *then* jumps underground is the same pop, reintroduced one frame earlier.
 
 Ground dust (`wall_rise_rumble` + `wall_rise_dust`) is broadcast at three points across the base, not one: a single emitter under a 16-stud slab puts the whole plume at the centre and leaves both ends rising out of nothing. Only the centre point carries the rumble audio — three copies of one sample started on the same frame phase against each other rather than getting louder. The plume lives in `SkillVisuals.barrierGroundDust`, shared by both ends of the wall's life, since it is the same stone at the same spot either way. The settle burst (`impact_wall`) now fires **when the slab lands, at the foot**, where it used to fire on creation at the wall's mid-air centre.
+
+### The Charging Wall — Stone Wall in a duel (2026-12-26)
+
+In a duel, Stone Wall's `duelSkill` uses a fourth kind of placement, the
+`charging_wall` delivery. The decision and its reasons:
+[[design/pvp-spells]] § The Charging Wall. The boss fight and the hub keep
+`world_spawn`.
+
+`Skills/ChargingWall` runs one wall's life, on the server only:
+
+1. **Rise** through `SkillVisuals.spawnBarrier`, facing the nearest rival, 12
+   studs out or half the distance if that is less.
+2. **Stand** until 2 s after the cast.
+3. **Lock and shake** for 0.6 s. The direction is fixed at the start, so moving
+   aside works. Bodies stop colliding with the slab from here, because an
+   anchored part driven into a character throws it.
+4. **Travel** at 40 studs/s for up to 70 studs. `onImpact` lands on the first
+   rival it reaches.
+
+It ends on a hit, on cover (which takes `WorldImpact` damage as from a
+Fireball), at full reach, when rival shots spend its 2 health, or when its
+caster dies. Only the middle 4 studs have to meet cover to stop it; anyone
+behind any part of the cover is safe, by a ray along the lane.
+
+**The slab is hidden while it travels.** A part moved by the server steps on a
+client. `ChargingWall` publishes direction, speed, reach and launch time as
+attributes, and `client/Vfx/ChargingWallVfx` draws a local copy on the shared
+clock, with an orange lane on the floor. `BarrierCrumbleController` still owns
+the wall's look and drops the rubble where the copy was last seen. Names and look
+constants: `Skills/ChargingWallConstants`; its `Vfx` table is where a sound of
+its own would go (it reuses the stone cues).
 
 ### Stone Wall — cracks and the crumble
 

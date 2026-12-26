@@ -153,8 +153,8 @@ Bar cap per color: **60** (3×T3). Energy above the cap is discarded. (Rebalance
 | Green | T1 | Mend | ~15% self-heal | instant | `auto` |
 | Green | T2 | Stone Wall | 6 s solid barrier, blocks everything | world_spawn | `placement` |
 | Green | T3 | Sanctuary | Full heal + 40 absorb | instant | self |
-| Blue | T1 | Frost Nip | 3 s slow on a duelist, freeze on a boss or NPC + 5% damage | instant | `auto` |
-| Blue | T2 | Shield | 40 damage absorbed on self, no expiry | instant | self |
+| Blue | T1 | Shield | 25 damage absorbed on self for 4 s; taps add up | instant | self |
+| Blue | T2 | Frost Nip | 3 s slow on a duelist, freeze on a boss or NPC + 10% damage | instant | `auto` |
 | Blue | T3 | Stasis | 5 s freeze + 1.5× damage amp | instant | `auto` |
 
 Since 2026-12-25: while frozen only red spells can be cast, and casting red melts your own ice ([[systems/SkillPipeline]] § Chill and melt).
@@ -163,8 +163,11 @@ Numbers are starting points for first-prototype tuning, not final balance. **Ret
 
 All ten are implemented as of Phase 5.2 (2026-08-03). Two notes where the shipped behavior differs from the original sketch:
 
-- **The shield is an absorb pool, not a timed bubble** — 40 damage soaked, with *no* expiry; it lasts until damage eats it or you die. Sanctuary's pool is the same size, so its T3 premium over Shield is the full heal rather than a bigger bubble.
+- **Shield is a reaction** (user, 2026-12-26; it was tier 2, 40 damage and no expiry): one tap absorbs 25 for 4 s, and each further tap adds 25 with its own 4 s. It swapped tiers with Frost Nip ([[design/pvp-spells]] § The blue swap). Sanctuary's shield is still 40 with no expiry.
 - **Self-cast spells are marked in the registry** (`selfTarget`), not inferred from colour. Mend, Shield and Sanctuary are self-resolving and never need an enemy in range; the table's `targeting` column reads "self" for those.
+
+**In a duel Stone Wall is the Charging Wall** (2026-12-26): it aims itself at the
+rival and slams at them for 25 ([[design/pvp-spells]] § The Charging Wall).
 
 **Stone Wall has no placement reticle yet** — it currently drops 12 studs ahead of where the caster is facing. The ⌖ marker and second aim step described under Targeting are still outstanding (Phase 5.3).
 

@@ -70,10 +70,10 @@ local cases: { { any } } = {
 		end,
 	},
 	{
-		"getSpell blue T1 = Frost Nip",
+		"getSpell blue T1 = Shield, T2 = Frost Nip",
 		function()
-			local s = SpellRegistry.getSpell("blue", 1)
-			expectEq(s.name, "Frost Nip", "FrostNip.name")
+			expectEq(SpellRegistry.getSpell("blue", 1).name, "Shield", "blue T1 name")
+			expectEq(SpellRegistry.getSpell("blue", 2).name, "Frost Nip", "blue T2 name")
 		end,
 	},
 	{

@@ -61,6 +61,7 @@ export type Persona = {
 	chooseCast: (ctx: CastContext) -> CastChoice?,
 }
 
+-- Blue's T1 is Shield and its T2 Frost Nip.
 local T1, T2, T3 = 1, 2, 3
 local MEND_AT_HP = 40
 local SANCTUARY_AT_HP_AVERAGE = 25
@@ -93,7 +94,7 @@ local function healIfHurt(ctx: CastContext, sanctuaryAt: number?): CastChoice?
 	return nil
 end
 
--- Taps the first thing that lights up.
+-- Taps the first thing that lights up, Shield included.
 local function castNovice(ctx: CastContext): CastChoice?
 	local heal = healIfHurt(ctx, nil)
 	if heal then
@@ -121,8 +122,8 @@ local function castAverage(ctx: CastContext): CastChoice?
 		return { color = "red", tier = T2 }
 	end
 	-- Standing where a Fireball cannot reach: hold out for the Inferno.
-	if ctx.can("blue", T1) and ctx.mana.blue >= 10 then
-		return { color = "blue", tier = T1 }
+	if ctx.can("blue", T2) then
+		return { color = "blue", tier = T2 }
 	end
 	return nil
 end
@@ -145,6 +146,7 @@ local function castStrong(ctx: CastContext): CastChoice?
 	return nil
 end
 
+-- Taps only, so its blue is Shield.
 local function castRusher(ctx: CastContext): CastChoice?
 	if ctx.can("red", T1) then
 		return { color = "red", tier = T1 }

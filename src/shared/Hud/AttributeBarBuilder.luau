@@ -8,6 +8,7 @@
 -- Returned handle:
 --   .gui              Frame to register with HudLayoutManager
 --   :setValue(cur, m) update fill + numeric readout (tweens to new)
+--   :setShield(n)     show a shield of n over the fill; 0 hides it
 --   :setColor(c3)     override fill color
 --   :destroy()        clean up frame + tweens
 --
@@ -34,6 +35,7 @@ export type Config = {
 export type Handle = {
 	gui: Frame,
 	setValue: (self: Handle, current: number, max: number) -> (),
+	setShield: (self: Handle, amount: number) -> (),
 	setColor: (self: Handle, c: Color3) -> (),
 	playGainSweep: (self: Handle) -> (),
 	playDrainRipple: (self: Handle) -> (),
@@ -145,7 +147,40 @@ function AttributeBarBuilder.build(config: Config): Handle
 		numericText.Parent = track
 	end
 
+	local shieldStrip = Instance.new("Frame")
+	shieldStrip.Name = "ShieldStrip"
+	shieldStrip.Size = UDim2.new(0, 0, 0, Defaults.SHIELD_STRIP_HEIGHT)
+	shieldStrip.BackgroundColor3 = Defaults.SHIELD_COLOR
+	shieldStrip.BorderSizePixel = 0
+	shieldStrip.ZIndex = fill.ZIndex + 1
+	shieldStrip.Visible = false
+	shieldStrip.Parent = track
+
+	local shieldCorner = Instance.new("UICorner")
+	shieldCorner.CornerRadius = UDim.new(0, Defaults.CORNER_RADIUS)
+	shieldCorner.Parent = shieldStrip
+
+	local shieldText = Instance.new("TextLabel")
+	shieldText.Name = "ShieldNumeric"
+	shieldText.AnchorPoint = Vector2.new(0, 1)
+	shieldText.Position = UDim2.new(0, Defaults.SHIELD_TEXT_LEFT_INSET, 1, 0)
+	shieldText.Size = UDim2.new(Defaults.NUMERIC_WIDTH_FRACTION, 0, 1, -Defaults.SHIELD_STRIP_HEIGHT)
+	shieldText.BackgroundTransparency = 1
+	shieldText.Font = Defaults.LABEL_FONT
+	shieldText.TextSize = Defaults.SHIELD_TEXT_SIZE
+	shieldText.TextColor3 = Defaults.TEXT_COLOR
+	shieldText.TextStrokeTransparency = Defaults.TEXT_STROKE_TRANSPARENCY
+	shieldText.TextXAlignment = Enum.TextXAlignment.Left
+	shieldText.ZIndex = fill.ZIndex + 1
+	shieldText.Visible = false
+	shieldText.Parent = track
+
+	local shieldScale = Instance.new("UIScale")
+	shieldScale.Parent = shieldText
+
 	-- Mutable handle state
+	local lastMax = 1
+	local lastShield = 0
 	local lastTweens: { Tween } = {}
 	local lastFraction = 0
 	local capGlowTween: Tween? = nil
@@ -166,6 +201,7 @@ function AttributeBarBuilder.build(config: Config): Handle
 		local safeMax = math.max(max, 1)
 		local fraction = math.clamp(current / safeMax, 0, 1)
 		lastFraction = fraction
+		lastMax = safeMax
 
 		local fillTween = TweenService:Create(fill, Defaults.FILL_TWEEN,
 			{ Size = UDim2.new(fraction, 0, 1, 0) })
@@ -185,6 +221,21 @@ function AttributeBarBuilder.build(config: Config): Handle
 
 		if numericText then
 			numericText.Text = string.format(Defaults.NUMERIC_FORMAT, math.ceil(current))
+		end
+	end
+
+	function handle:setShield(amount: number)
+		local grew = amount > lastShield
+		lastShield = amount
+		shieldStrip.Visible = amount > 0
+		shieldText.Visible = amount > 0
+		shieldText.Text = string.format(Defaults.SHIELD_NUMERIC_FORMAT, math.ceil(amount))
+		TweenService:Create(shieldStrip, Defaults.FILL_TWEEN, {
+			Size = UDim2.new(math.clamp(amount / lastMax, 0, 1), 0, 0, Defaults.SHIELD_STRIP_HEIGHT),
+		}):Play()
+		if grew then
+			shieldScale.Scale = Defaults.SHIELD_POP_SCALE
+			TweenService:Create(shieldScale, Defaults.SHIELD_POP_TWEEN, { Scale = 1 }):Play()
 		end
 	end
 

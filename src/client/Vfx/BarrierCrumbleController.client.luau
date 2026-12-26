@@ -12,6 +12,9 @@
 --   rubble  — the slab breaks into falling chunks when it finally goes,
 --             instead of blinking out of existence
 --
+-- A duel's Stone Wall also travels before it goes; ChargingWallVfx draws
+-- that and hands back where the slab was last seen, so the rubble falls there.
+--
 -- One controller rather than two because both write the same object's
 -- appearance on the same frames, and two systems doing that is the fight
 -- wiki/concepts/SingleOwnership.md exists to prevent. They are also one
@@ -43,9 +46,12 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService        = game:GetService("RunService")
 
+local ChargingWallConstants = require(ReplicatedStorage.Shared.Skills.ChargingWallConstants)
 local Logger         = require(ReplicatedStorage.Shared.Core.Logger)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SkillVisuals   = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
+
+local ChargingWallVfx = require(script.Parent.ChargingWallVfx)
 
 local log = Logger.new("BarrierCrumble")
 
@@ -758,9 +764,15 @@ local function stepCracks(barrier: BasePart, state: CrackState)
 	if typeof(expiresAt) ~= "number" then return end
 
 	local remaining = expiresAt - workspace:GetServerTimeNow()
-	if remaining > CRACK_LEAD_SEC then return end
+	-- A charging wall also cracks from the shots it has taken.
+	local damage = barrier:GetAttribute(ChargingWallConstants.Attribute.DAMAGE)
+	local damaged: number = if typeof(damage) == "number" then damage else 0
+	if remaining > CRACK_LEAD_SEC and damaged <= 0 then return end
 
-	local progress = math.clamp(1 - remaining / CRACK_LEAD_SEC, 0, 1) ^ CRACK_PROGRESS_EXPONENT
+	local progress = math.max(
+		math.clamp(1 - remaining / CRACK_LEAD_SEC, 0, 1) ^ CRACK_PROGRESS_EXPONENT,
+		damaged
+	)
 
 	-- On or off, nothing in between. The wall's decay is gradual because
 	-- these moments are spread out, not because any one of them is.
@@ -923,6 +935,8 @@ local function stepCrumble(crumble: Crumble, dt: number): boolean
 end
 
 RunService.Heartbeat:Connect(function(dt: number)
+	ChargingWallVfx.step(dt)
+
 	for barrier, state in pairs(cracking) do
 		-- A barrier removed some way other than Destroy (a round reset
 		-- reparenting it, say) would otherwise be walked forever.
@@ -960,7 +974,10 @@ for _, tagged in ipairs(CollectionService:GetTagged(SkillConstants.BARRIER_TAG))
 	local slab = isUsableSlab(tagged)
 	-- Walls already standing when this client joined. The deadline is
 	-- absolute, so a late joiner picks up mid-life cracking correctly.
-	if slab then buildCracks(slab) end
+	if slab then
+		buildCracks(slab)
+		ChargingWallVfx.watch(slab)
+	end
 end
 
 CollectionService:GetInstanceAddedSignal(SkillConstants.BARRIER_TAG):Connect(function(instance: Instance)
@@ -970,6 +987,7 @@ CollectionService:GetInstanceAddedSignal(SkillConstants.BARRIER_TAG):Connect(fun
 		return
 	end
 	buildCracks(slab)
+	ChargingWallVfx.watch(slab)
 end)
 
 CollectionService:GetInstanceRemovedSignal(SkillConstants.BARRIER_TAG):Connect(function(instance: Instance)
@@ -980,7 +998,7 @@ CollectionService:GetInstanceRemovedSignal(SkillConstants.BARRIER_TAG):Connect(f
 	end
 
 	cracking[slab] = nil
-	startCrumble(slab.CFrame, slab.Size, slab.Color)
+	startCrumble(ChargingWallVfx.release(slab) or slab.CFrame, slab.Size, slab.Color)
 end)
 
 log:info("ready")

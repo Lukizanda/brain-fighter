@@ -247,7 +247,7 @@ left behind, no new console errors.
 - **Own shield:** the holder sees their own shell far thinner (struts 0.76
   transparent against 0.05 for everyone else); it still thins as the pool
   drains. `ShieldVfxController` decides and passes `seeThrough`.
-- **Ice shot look, `projectile_blue_t1`:** a long blue needle with a solid
+- **Ice shot look, `projectile_blue_t2`:** a long blue needle with a solid
   triangular wake and frost sparks. Weakest piece of the pass: the head is a
   smooth glowing ellipse, so it reads as a blue disc, not ice. A real ice bolt
   needs a hard-edged body shape in `CosmeticProjectile`.
@@ -258,7 +258,8 @@ left behind, no new console errors.
 
 **For [[design/pvp-spells]]:**
 
-- Stage 4 (Frost Nip as a shot): set `cosmeticEffectId = "projectile_blue_t1"`
+- Stage 4 (Frost Nip as a shot): set `cosmeticEffectId = "projectile_blue_t2"`
+  (renamed from `_t1` on 2026-12-26, when Frost Nip became tier 2)
   and `impactEffectId = "impact_chill"`. The look assumed size 0.5 and speed 80.
   The flight sound plays out in full after a hit, as Firebolt's does;
   stopping it needs `CosmeticProjectile.retire()` to stop its sounds.

@@ -275,7 +275,9 @@ every 3 s and walks at 9.
 - Agents walk straight lines; the boss has no pathfinding and never gets stuck.
 - Knock-up, falling off, and the Spit / Stones / Overhang hazards.
 - Nobody baits a gate on purpose, so gate and cave use is a floor, not an estimate.
-- Stone Wall and Shield are never chosen by a persona.
+- Stone Wall and Shield are never chosen by a persona. (Since 2026-12-26 Shield is
+  blue's tap, so Novice and Rusher do cast it, at random moments; Average and
+  Turtle hold for Frost Nip. Results: [[design/pvp-spells]] § The blue swap.)
 - A frozen boss keeps attacking (read from the code, unverified).
 - Words are drawn from the dictionary at random, so "1,000 words" is 1,000 random
   short words and not the 1,000 a child knows. Letter supply is what limits a word,

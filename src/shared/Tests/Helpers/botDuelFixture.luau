@@ -20,7 +20,10 @@ local PvPBotDuel = require(ReplicatedStorage.Shared.GameMode.Modes.PvPBotDuel)
 
 local MODE_KEY = "PvPBotDuel"
 local ORIGIN = Vector3.new(0, 600, 3000)
-local FLOOR_SIZE = Vector3.new(120, 2, 80)
+-- The real arena's inner floor (design/bot-duel § Footprint). The bot's
+-- movement limits reach X 62 and Z ±42 from the centre, so a smaller floor
+-- with no walls lets it walk off the edge mid-test.
+local FLOOR_SIZE = Vector3.new(136, 2, 96)
 local PAD_SIZE = Vector3.new(6, 1, 6)
 local BOT_PAD_OFFSET = Vector3.new(25, 1.5, 0)
 -- The second is the farther one from a human standing on the first.

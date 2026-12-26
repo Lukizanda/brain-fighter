@@ -71,7 +71,7 @@ Roblox cannot replace an audio asset in place. Shipping a re-render means a new 
 | `iceMelt` | `status_melt` | 0.7 |
 | `stasisHit` | `impact_freeze_t3`, in place of `freezeHit` | 0.9 |
 | `iceShatter` | `status_freeze_end`; `status_chill_end` quieter and pitched up | 0.8; 0.45 at speed 1.17–1.23 |
-| `flightFrostNip` | `projectile_blue_t1` | 0.4, jittered |
+| `flightFrostNip` | `projectile_blue_t2` | 0.4, jittered |
 | `shieldShockwave` | `shield_shockwave` | 0.9 |
 
 - The last two are heard only once [[design/pvp-spells]] stages 4 and 5 use those looks. In duels the shockwave is meant to play in place of `shieldForm`, not on top.

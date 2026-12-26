@@ -10,6 +10,7 @@ local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService      = game:GetService("SoundService")
 
+local HealthConstants       = require(ReplicatedStorage.Shared.Health.HealthConstants)
 local Logger                = require(ReplicatedStorage.Shared.Core.Logger)
 local HudLayoutManager      = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local BufferDisplayBuilder  = require(ReplicatedStorage.Shared.Hud.BufferDisplayBuilder)
@@ -67,7 +68,8 @@ HudLayoutManager:register("BottomCenter", display.gui, HudGate.Policy.Always)
 HudLayoutManager:register("BottomCenter", healthBar.gui, HudGate.Policy.ArenaOnly)
 HudLayoutManager:register("BottomCenter", btn.gui, HudGate.Policy.Always)
 
--- Health adapter: subscribe Humanoid properties → bar, torn down on respawn
+-- Health adapter: subscribe Humanoid properties and the shield pool → bar,
+-- torn down on respawn
 local player = Players.LocalPlayer
 local healthConnections: { RBXScriptConnection } = {}
 
@@ -82,7 +84,13 @@ local function attachHealth(character: Model)
 	local function push() healthBar:setValue(humanoid.Health, humanoid.MaxHealth) end
 	table.insert(healthConnections, humanoid:GetPropertyChangedSignal("Health"):Connect(push))
 	table.insert(healthConnections, humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(push))
+	local function pushShield()
+		local pool = character:GetAttribute(HealthConstants.SHIELD_ATTRIBUTE)
+		healthBar:setShield(if typeof(pool) == "number" then pool else 0)
+	end
+	table.insert(healthConnections, character:GetAttributeChangedSignal(HealthConstants.SHIELD_ATTRIBUTE):Connect(pushShield))
 	push()
+	pushShield()
 end
 
 if player.Character then

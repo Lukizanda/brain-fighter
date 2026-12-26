@@ -139,11 +139,11 @@ local function runTrial(mode: string, ctx: Ctx): Snapshot
 	-- which is far longer than SETTLE_SEC, so it is still up when the
 	-- snapshot is taken.
 	SpellExecutor.cast(SpellRegistry.getSpell("red", 3), casterHum, targetHum, run)
-	-- Frost Nip (blue T1): instant, chill — which freezes these rigs, no
+	-- Frost Nip (blue T2): instant, chill — which freezes these rigs, no
 	-- duelists: WalkSpeed 0 + `_frozen` flag.
-	SpellExecutor.cast(SpellRegistry.getSpell("blue", 1), casterHum, targetHum, run)
-	-- Shield (blue T2): self-cast, grants the absorb pool on the caster.
-	SpellExecutor.cast(SpellRegistry.getSpell("blue", 2), casterHum, nil, run)
+	SpellExecutor.cast(SpellRegistry.getSpell("blue", 2), casterHum, targetHum, run)
+	-- Shield (blue T1): self-cast, grants the absorb pool on the caster.
+	SpellExecutor.cast(SpellRegistry.getSpell("blue", 1), casterHum, nil, run)
 	-- Fireball (red T2): projectile — does it put a Part in the world?
 	SpellExecutor.cast(SpellRegistry.getSpell("red", 2), casterHum, targetHum, run)
 

@@ -23,6 +23,7 @@ local Dictionary = require(ReplicatedStorage.Shared.Dictionary)
 local BlockShoot = require(ReplicatedStorage.Shared.BlockShoot)
 local BotDuelTags = require(ReplicatedStorage.Shared.BotDuel.BotDuelTags)
 local BotVocabulary = require(ReplicatedStorage.Shared.Playtest.BotVocabulary)
+local ChargingWall = require(ReplicatedStorage.Shared.Skills.ChargingWall)
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local Combatant = require(ReplicatedStorage.Shared.GameMode.Combatant)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
@@ -109,6 +110,12 @@ export type DuelBot = typeof(setmetatable(
 		-- The dodge: when to flip, once the human has been seen charging.
 		_humanCharging: boolean,
 		_dodgeAt: number?,
+		-- Its last Charging Wall; the human's wall it has noticed, when it
+		-- will step aside, and until when that outranks standing still.
+		_lastWallAt: number,
+		_seenWall: BasePart?,
+		_evadeAt: number?,
+		_evadeUntil: number,
 	},
 	DuelBot
 ))
@@ -147,6 +154,10 @@ function DuelBot.new(params: Params): DuelBot
 		_lastOpenerAt = -math.huge,
 		_humanCharging = false,
 		_dodgeAt = nil :: number?,
+		_lastWallAt = -math.huge,
+		_seenWall = nil :: BasePart?,
+		_evadeAt = nil :: number?,
+		_evadeUntil = -math.huge,
 	}, DuelBot)
 end
 
@@ -256,6 +267,11 @@ local function hasEffect(spec: any, kind: string): boolean
 	return false
 end
 
+-- Stone Wall as a duel casts it: no target to pass, but aimed all the same.
+local function isChargingWall(spec: any): boolean
+	return spec.skill.delivery == "charging_wall"
+end
+
 -- Seconds until the fairness gaps let it cast this again; 0 or less is now.
 function DuelBot._iceWait(self: DuelBot, spec: any, now: number): number
 	local chills = hasEffect(spec, "chill")
@@ -268,7 +284,7 @@ end
 
 -- Can the spell reach the human from here: range, and nothing solid between.
 function DuelBot._reaches(self: DuelBot, spec: any, body: Body): boolean
-	if not SpellRegistry.needsEnemyTarget(spec) then
+	if not SpellRegistry.needsEnemyTarget(spec) and not isChargingWall(spec) then
 		return true
 	end
 	local character, humanoid, root = self:_human()
@@ -291,13 +307,22 @@ function DuelBot._reaches(self: DuelBot, spec: any, body: Body): boolean
 			return false
 		end
 	end
+	if isChargingWall(spec) then
+		local params = spec.skill.deliveryParams
+		if distance > params.placeDistanceStuds + params.maxTravelStuds then
+			return false
+		end
+	end
 	return BotSenses.hasLine(body.root.Position, root.Position, { body.model, character })
 end
 
 -- May the bot cast this now: reach, sight and the fairness rules. Says
 -- nothing about the price.
 function DuelBot.may(self: DuelBot, spec: any, body: Body, now: number): boolean
-	if SpellRegistry.needsEnemyTarget(spec) then
+	if isChargingWall(spec) and now - self._lastWallAt < C.WALL_INTERVAL_SEC then
+		return false
+	end
+	if SpellRegistry.needsEnemyTarget(spec) or isChargingWall(spec) then
 		if now - self._humanRespawnedAt < C.RESPAWN_MERCY_SEC then
 			return false
 		end
@@ -350,6 +375,9 @@ function DuelBot.cast(self: DuelBot, body: Body, color: string, tier: number, no
 	if spec.name == C.COMBO_OPENER then
 		self._lastOpenerAt = now
 	end
+	if isChargingWall(spec) then
+		self._lastWallAt = now
+	end
 	-- One shot it went looking for buys the human some peace.
 	if self._hunted and target then
 		self._hunted = false
@@ -383,6 +411,11 @@ function DuelBot.choose(self: DuelBot, body: Body, now: number, ignoreRules: boo
 		bossHp = if humanHumanoid then humanHumanoid.Health / math.max(humanHumanoid.MaxHealth, 1) else 1,
 		can = can,
 	})
+	-- Not something to hold out or go hunting for, so never under `ignoreRules`.
+	if not choice and not ignoreRules and mana[C.WALL_SHOT.color] >= C.WALL_MIN_GREEN
+		and can(C.WALL_SHOT.color, C.WALL_SHOT.tier) then
+		return C.WALL_SHOT
+	end
 	if not choice and can(C.SPARE_SHOT.color, C.SPARE_SHOT.tier) then
 		return C.SPARE_SHOT
 	end
@@ -656,6 +689,39 @@ function DuelBot._tickDodge(self: DuelBot, now: number)
 	end
 end
 
+-- The same reaction to a wall about to run it over: notice it or not, and
+-- after the persona's delay step off the lane by the nearer side.
+function DuelBot._watchWall(self: DuelBot, body: Body, now: number)
+	local threat = ChargingWall.threatTo(body.model, body.root.Position)
+	if not threat then
+		self._evadeAt = nil
+		return
+	end
+	if threat.wall ~= self._seenWall then
+		self._seenWall = threat.wall
+		self._evadeAt = if self._rng:NextNumber() < self._persona.reactChance
+			then now + self._persona.reactDelaySec
+			else nil
+	end
+	local evadeAt = self._evadeAt
+	if not evadeAt or now < evadeAt then
+		return
+	end
+	self._evadeAt = nil
+	local clear = threat.clearAt + C.EVADE_MARGIN_STUDS
+	local side = if threat.across < 0 then -1 else 1
+	local near = threat.right * side * (clear - math.abs(threat.across))
+	local far = -threat.right * side * (clear + math.abs(threat.across))
+	local character = self:_human()
+	local ignore: { Instance } = { body.model, threat.wall }
+	if character then
+		table.insert(ignore, character)
+	end
+	if self._movement:sidestep(body.root.Position, near, far, ignore, now) then
+		self._evadeUntil = now + C.EVADE_SEC
+	end
+end
+
 ----------------------------------------------------------------------
 -- Tick
 ----------------------------------------------------------------------
@@ -688,10 +754,12 @@ function DuelBot._advance(self: DuelBot, body: Body?, now: number)
 		return
 	end
 
+	self:_watchWall(body, now)
+	local evading = now < self._evadeUntil
 	if self.state == "think" then
 		self:_tickThink(body, now)
 		-- It stands still while it thinks: the human's opening.
-		if self.state == "think" and not self._roaming then
+		if self.state == "think" and not self._roaming and not evading then
 			self._movement:stop(body)
 			return
 		end
@@ -707,13 +775,15 @@ function DuelBot._advance(self: DuelBot, body: Body?, now: number)
 		self:_tickDecide(body, now)
 	elseif self.state == "charge" then
 		self:_tickCharge(body, now)
-	elseif self.state == "hunt" then
+	elseif self.state == "hunt" and not evading then
 		self:_tickHunt(body, now)
 	end
 
 	self:_tickDodge(now)
 	local character, _, humanRoot = self:_human()
-	if self.state == "hunt" then
+	if evading and humanRoot then
+		self._movement:update(body, humanRoot.Position, { body.model, character :: Model }, now)
+	elseif self.state == "hunt" then
 		return
 	elseif self.state == "pop" or (self.state == "charge" and self._hunted) then
 		-- Stay where the letters it wants, or the vantage it walked to, are

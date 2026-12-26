@@ -62,8 +62,12 @@ return {
 
 		fixture.close(duel)
 		ctx.duel = nil
+		-- Wait on the thing checked, not on `rig`: the bot may have respawned
+		-- since `rig` was read, and a dead body's Parent is already nil, so
+		-- that wait returned before the service had ended the duel.
 		fixture.waitUntil(function()
-			return rig.Parent == nil
+			local row = ledger.snapshot(id)
+			return row.heldCount == 0 and next(row.ceiling) == nil
 		end, ACT_TIMEOUT_SEC)
 		local snapshot = ledger.snapshot(id)
 		check(snapshot.heldCount == 0 and next(snapshot.ceiling) == nil, "the bot's ledger row survived")

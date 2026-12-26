@@ -73,7 +73,9 @@ BreakableWallConstants.SLAM_WALL_DAMAGE = 10
 BreakableWallConstants.SPELL_WALL_DAMAGE = {
 	["Firebolt"]  = 1,
 	["Fireball"]  = 2,
-	["Frost Nip"] = 1,
+	["Frost Nip"] = 2,
+	-- The duel version, running into cover or another such wall.
+	["Stone Wall"] = 2,
 } :: { [string]: number }
 
 -- Brain's FireballVolley is 20 shots (BossConfig, `count = 20`). A wall

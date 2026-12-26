@@ -248,6 +248,28 @@ function BotMovement.dodge(self: BotMovement, now: number)
 	self._nextGoalAt = now
 end
 
+-- Make for a point `offset` away, or `other` when something is in the way.
+-- `update` walks it. False when neither is clear.
+function BotMovement.sidestep(
+	self: BotMovement,
+	from: Vector3,
+	offset: Vector3,
+	other: Vector3,
+	ignore: { Instance },
+	now: number
+): boolean
+	for _, step in { offset, other } do
+		local goal = self:clamp(from + step)
+		-- A goal the clamp pulled back would leave it in the lane.
+		if (goal - (from + step)).Magnitude <= C.GOAL_CHANGE_STUDS and BotMovement.isClear(from, goal, ignore) then
+			self:_takeDetour(goal, now)
+			self._nextGoalAt = now
+			return true
+		end
+	end
+	return false
+end
+
 function BotMovement.update(self: BotMovement, mover: Mover, threat: Vector3, ignore: { Instance }, now: number)
 	if now < self._nextGoalAt then
 		return
