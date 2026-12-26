@@ -1,7 +1,7 @@
 ---
 type: reference
 description: Roblox Open Cloud as tested here — API keys stop working without notice (regenerate), and uploaded Decals only resolve through rbxthumb:// URLs
-updated: 2026-10-15
+updated: 2026-12-26
 ---
 
 # Roblox Open Cloud
@@ -31,7 +31,7 @@ rbxthumb://type=Asset&id=<id>&w=420&h=420
 - `w`/`h` set the thumbnail resolution to fetch. 420 is a safe size for HUD icons.
 - Likely cause: Open Cloud creates the Decal record (Approved, Active) almost at once, but the underlying Image asset that `rbxassetid://` needs takes much longer to become reachable, or never does. The thumbnail service reads the Decal directly.
 - Images uploaded through Studio's Asset Manager use a different pipeline and work fine as `rbxassetid://`.
-- The experience icon and thumbnails don't go through Open Cloud at all; they are uploaded in the Creator Dashboard ([[design/game-page]]).
+- The experience icon and thumbnails are normally uploaded by hand in the Creator Dashboard ([[design/game-page]]). An Open Cloud route exists as well (Creator Hub docs, read 2026-12-26, not tried here): upload the image as an asset, then `PATCH assets/v1/assets/{PlaceId}` with `updateMask=icon` or `updateMask=previews`.
 
 ## History
 

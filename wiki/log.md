@@ -2465,3 +2465,7 @@ The user found Stone Wall lame against a thinking player. In a duel it now rises
 ## [2026-12-26] ingest | One clean run over both duel spell changes
 
 The Charging Wall and the blue swap together: 210/210 in one run, 210 results for 210 files. The earlier combined run was 209/210 on `bot_state_is_forgotten_on_removal`, a fault in the test: it waited on a body read before the bot respawned, so the wait returned before the service ended the duel. It now waits for the ledger row to clear, and `botDuelFixture`'s floor matches the real arena (136 x 96) so the test bot cannot walk off an edge. That the bot fell off the old 120 x 80 floor is inferred from its movement limits, not seen.
+
+## [2026-12-26] ingest | Game page copy and images
+
+Everything for the Roblox game page is in `marketing/game-page/` as files to upload by hand: description (952 of 1000 characters), icon, three thumbnails, four badge icons, a copy sheet with alt text, and the scripts that rebuild them. Genre Puzzle > Word. The images show a polished Brain (professor's cap, white mustache) that is not the boss in the game yet. Nothing uploaded. Rewrote design/game-page; updated build-plan, index and reference/open-cloud (an Open Cloud route for icon and thumbnails exists).

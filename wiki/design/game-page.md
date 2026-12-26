@@ -1,107 +1,147 @@
 ---
 type: design
-description: Phase 5.4 release-gate item "game page assets" — draft store description (short + long), icon concept, a three-shot thumbnail list with Studio camera positions, and the upload path (Creator Dashboard; no Open Cloud route for icon/thumbnails). Drafts written 2026-09-20; nothing uploaded yet.
-updated: 2026-10-15
+description: The Roblox game page — name, genre (Puzzle > Word), description, icon, three thumbnails and four badge icons, all in marketing/game-page/ as files to upload by hand. Made 2026-12-26 from Studio captures; nothing uploaded yet. Also the polished Brain model the images show (not yet the boss in the game), the upload checklist and how to rebuild the images.
+updated: 2026-12-26
 ---
 
-# Game Page — icon, thumbnails, description
+# Game Page — copy, icon, thumbnails, badges
 
-Phase 5.4 ([[design/build-plan]]) lists "game page assets" as a release-gate
-item with no content behind it. This page holds the drafts so the upload is a
-paste, not a writing session. Nothing here is uploaded; the user picks a
-description variant and shoots or approves the thumbnails.
+Release-plan item 7 in [[design/build-plan]]. The page's copy and images are
+finished and sit in `marketing/game-page/`. **Nothing is uploaded.** The user
+uploads by hand, or approves each upload first.
 
-## Description
+The text to paste is in `marketing/game-page/copy-sheet.md`. This page records
+what was decided, why, and how to upload and rebuild.
 
-Roblox caps the description at 1000 characters and shows the first ~150 in
-search. The first sentence has to carry the premise on its own.
+## What was decided
 
-### Short (search snippet, ≤ 150 chars)
+| Item | Decision |
+|---|---|
+| Name | **Brain Fighter**, unchanged. The user still has to search Roblox for name clashes; fallback `Brain Fighter: Spelling Battles`. |
+| Genre | **Puzzle > Word** (user, 2026-12-26). Education also fits but has no subgenres and children seldom browse it. Changeable once every 30 days. |
+| Description | 952 of 1000 characters, `copy/description.txt`. The first line (145 characters) is the search snippet. Says plainly it is an English spelling game; has a line for parents. |
+| Icon | The **polished Brain** on gold (user, 2026-12-26): the boss as a professor, with a mortarboard, a silver-white mustache and a dark outline. `icon/icon.png`. Five options without the Brain were made and not picked (`icon/options/`). |
+| Thumbnails | Three (user, 2026-12-26): boss fight, duel, how to play. The first two are the home-page pair. The lobby shot was not picked and is kept as `thumbnails/spare-lobby.jpg`. |
+| Badges | Brain Beater, Duel Winner, Seven Letters, Team Brainstorm (user approved names and icons, 2026-12-26). The badge code does not exist yet. |
+| Video | Not for the first listing. Make one after the Phase 15 effects are seen in a real fight and the sounds are heard. Shot list in the copy sheet. |
 
-> Shoot letter blocks, spell words, cast the spell. Fight the boss with
-> friends or duel 1v1 — the better speller wins.
+The 2026-09-20 drafts are gone. They said "shoot letter blocks" (blocks are
+tapped), "first to 3 kills" (one defeat wins, and the page avoids "kills"),
+left out the bot duel, and named genres that were wrong.
 
-### Long (≤ 1000 chars) — variant A, verb-first ✅ **chosen (user, 2026-09-20)**
+## Rules the images follow
 
-> **Spell it to cast it.**
->
-> Pop floating letter blocks to fill your word buffer, memorize a real word
-> to turn it into energy, then cast colour-typed spells — fire, frost, heal,
-> shields, stone walls. Longer and rarer words hit harder.
->
-> **Boss Fight** — team up in the arena and bring down the boss before the
-> clock runs out.
-> **Duel** — step onto a pad, first to 3 kills wins. The pool of words is the
-> same for both of you.
->
-> Practice in the hub, then walk through a portal. No menus, no loadouts, no
-> pay-to-win: your vocabulary is the weapon.
+The audience is under 16 from the start, so the images follow Roblox's
+guidelines for icons and thumbnails shown to everyone:
 
-### Long — variant B, hook-first (not chosen; first line available as a thumbnail caption)
+- No avatar attacks another. Casters hold a glowing orb; no spell is in flight
+  toward an avatar.
+- No weapons. This matters twice over because the boss arena is a school
+  sports hall, and the guidelines name weapons in or near schools.
+- Captions sit near the top. Roblox draws the player count over the bottom.
+- The Brain is the one risk: the guidelines rule out "horrifying characters",
+  with exposed organs as an example. It is a cartoon with big eyes and no gore.
+  If an image is rejected, change the Brain image first.
 
-> **Your vocabulary is the weapon.**
->
-> Brain Fighter is a third-person spelling shooter. Letter blocks drift
-> through the arena — pop them, arrange them into a word, memorize it for
-> energy, and cast. Every word is a spell; every spell has a colour; the
-> bigger the word, the bigger the blast.
->
-> Fight the boss co-op, or queue for a 1v1 duel where the faster speller
-> wins. Walk to a portal to pick — the hub is a practice range with live
-> blocks and a target dummy, so you learn by doing.
->
-> Made for players who like words as much as winning.
+## The polished Brain
 
-Variant A is the one to paste. "Your vocabulary is the weapon" from B is free for thumbnail 2's caption.
+The user plans to rework the boss, so the icon could not rest on the boss as it
+is. They asked for a polished Brain that the boss polish pass can reuse.
+`tools/polished_brain.luau` builds it from primitives, on BrainBody's layout
+(two lobes, core, cerebellum, stem, two eyes, facing -Z):
 
-## Icon (512 × 512)
+- Wrinkles all the way round each lobe, so the halves close into one brain. A
+  first version left the inner and lower faces bare and read as hollowed out.
+- White eyes with dark pupils and a glint, in place of the yellow neon balls.
+- Silver-white brows and a big mustache. A smile was tried and dropped: it did
+  not read small, and a curve that dips and comes back up reads as a smile, so
+  the mustache sweeps down from the middle. Navy hair was rejected.
+- A navy mortarboard with a gold tassel hung from the raised corner, clear of
+  the lobes.
+- A dark outline round the face features and round the body, from two
+  `Highlight`s. The user asked for it because the white had no framing.
 
-Concept: a single oversized letter block in the [[design/ArtDirection]]
-chunky-lowpoly style — one face showing a letter, cracked, with the colour of
-its spell type glowing from the crack. Reads at 64 px because it is one shape
-and one accent colour. Avoid text beyond the letter; the title sits under the
-icon on the page.
+**A second opinion, not adopted.** A senior-artist session reviewed the icon
+the same day and built an alternative: tube-shaped folds, the cap tipped to
+show its top, a groove between two lobes, a two-part mustache, and a heavy
+outline cut from a second flat-colour ("matte") capture. The user compared the
+three versions and kept the first icon. The alternative is in
+`marketing/game-page/review/` (`polished_brain_artist.luau`,
+`make_candidate.py`, `compare.png`) for the boss polish pass to draw on. Its
+critique of the kept icon still stands as known weaknesses: the folds are
+chains of beads, the outline is about 2 px, and the gold tassel sits on gold.
 
-Two routes:
+**It is not the boss in the game.** `BrainBody.build` is unchanged. The icon,
+thumbnail 1, panel 3 of thumbnail 3, and badges 1 and 4 show the polished
+model. Before the public listing, either carry the look over to the boss or
+reshoot with whatever the boss becomes: Roblox expects the page to show the
+game as it is. Two things to solve when porting: it is about 300 anchored parts
+(the boss needs fewer ridge segments, or a mesh per lobe, on its Motor6Ds), and
+Roblox skips `Highlight`s at low graphics quality.
 
-1. **Studio render.** Isolate one `LetterBlock` prefab, neutral backdrop,
-   `screen_capture` at a 3/4 angle, then crop and upscale. Cheapest and on
-   brand by construction.
-2. **Meshy / image model** from the render as reference, the way
-   the deleted `tools/weapon_icon.py` produced weapon icons (in git history). Use only if route 1 reads
-   muddy at 64 px.
+## How the images were made
 
-## Thumbnails (1920 × 1080, up to 5; three planned)
+Every block and room is a Studio capture of the real game: blocks from
+`LetterBlocks.spawn`, the lobby, the boss gym and a clone of the bot duel
+arena. The Brain is the polished model above. Scenes are posed in Edit mode in a
+temporary `workspace.__MarketingTemp` folder, which is removed afterwards. The
+place is never saved with it.
 
-All three from Studio in Edit mode with `screen_capture(camera_position,
-look_at_position)`, blocks spawned (run a playtest first if the volumes are
-empty in Edit). Coordinates are the scene's authored origins.
+| File in `marketing/game-page/tools/` | Does |
+|---|---|
+| `polished_brain.luau` | Paste into `execute_luau` (Edit) first. Builds `__MarketingTemp.BrainMaster` and returns the icon shot. |
+| `studio_scenes.luau` | Paste into `execute_luau` (Edit). Builds the scenes and booths, with a copy of `BrainMaster` wherever the Brain appears, and returns each shot's camera and look-at point. Not synced by Rojo. |
+| `stitch.py` | The viewport is 934×631, so a 1920×1080 frame is four narrow tiles from one camera position. `plan` prints the tile look-at points; `build` joins them. |
+| `compose.py` | Crops, grades, adds captions, frames and badge rings. Writes `icon/`, `thumbnails/`, `badges/` and the `previews/` sheets, and fails if a thumbnail is not 1920×1080 or is 3 MB or more. |
 
-| # | Subject | Camera → look at | Caption |
-|---|---|---|---|
-| 1 | **Arena, mid-cast** — player character facing the boss with a projectile or wall in flight, letter blocks in the air | from `(300, 225, 70)` → `(257, 206, 26)` (arena spawn / bridge) | "Spell it to cast it" |
-| 2 | **The hub** — both portal arches with signs lit, practice blocks, target dummy | from `(-600, 240, 120)` → `(-600, 205, 28)` | "Walk to a portal. Boss fight or duel." |
-| 3 | **Duel pad** — two characters at opposite spawn pads, blocks between them | from `(-1000, 235, -90)` → `(-1000, 205, -150)` (`Duel1`) | "First to 3 kills" |
+What a reshoot needs to know:
 
-Shots 1 and 3 need two characters posed; do them in a **Start (2 Players)**
-local server and capture from the client window, or pose R15 dummies in Edit
-mode. Server-side VFX do not render, so any spell effect in frame must be
-captured from a client ([[design/client-server-boundary]]).
+- **Block faces draw one frame late.** Capture each scene once before the
+  capture that counts ([[reference/studio-mcp]]).
+- **Never capture while Studio is in Play**, and take the playtest lock.
+- **Check for other sessions' preview models.** A `PREVIEW_BotDuel` with
+  visible letter zones sat on the template's position during the shoot, so the
+  duel scene was moved 3000 studs along Z.
+- R15 rigs from `CreateHumanoidModelFromDescriptionAsync` have
+  `AnimationConstraint` joints with no writable `C0`. Arms are posed by turning
+  the anchored arm parts about the shoulder.
+- The images show no HUD and no spell effects. The orbs stand in for the
+  charge orb. The "7" on the Seven Letters badge is set by hand; the game has
+  no digit blocks.
 
-## Upload path
+## Upload checklist
 
-Icon, thumbnails and description are set in **Creator Dashboard → the
-experience → Basic Settings**. There is no Open Cloud endpoint for the icon or
-thumbnails; the Decal upload in the deleted `tools/weapon_icon.py` was for in-game
-assets and does not apply here. If the dashboard rejects an image, the usual causes
-are aspect ratio (thumbnails must be exactly 16:9) and text that moderation
-reads as a link.
+Paths are from the Creator Hub docs as read on 2026-12-26. All of it is in the
+Creator Dashboard, under the game.
 
-## Checklist
+- [ ] **Search Roblox for the name** and decide whether to keep it as is.
+- [ ] **Description**: the game's description field (in Studio, Publish
+      Settings → Game Details) → paste `copy/description.txt`.
+- [ ] **Icon**: Configure → Places → the start place → Icon → upload the
+      512×512 file.
+- [ ] **Thumbnails**: Configure → Places → the start place → Thumbnails.
+      Upload the three in order on the Experience Detail Page tab, with the alt
+      text from the copy sheet. Add 1 and 2 on the Home Page tab.
+- [ ] **Genre**: Publish Settings → Game Details → Puzzle > Word.
+- [ ] **Audience**: Publish Settings → Manage Audience. Needs a verified
+      account with 2-Step Verification, the full content questionnaire, and the
+      fee or a qualifying subscription. Answer the questionnaire from the game
+      as it is: cartoon magic, no blood.
+- [ ] **Badges**, once the badge code exists: the game's ⋯ menu → Create
+      Badge, four times, with the names and descriptions from the copy sheet.
+      Five a day are free. Put the ids where the badge code reads them.
+- [ ] **Devices**: computer, phone and tablet on; console and VR off.
 
-- [x] Description variant chosen (A) · [ ] pasted, saved
-- [ ] Icon captured or generated, 512 × 512, uploaded
-- [ ] Thumbnails 1–3 captured from a client, 1920 × 1080, uploaded with captions
-- [ ] Genre set (Fighting or Shooter — Roblox has no "word game")
-- [ ] Age recommendation questionnaire answered (mild fantasy violence)
-- [ ] Row in [[design/build-plan]] Phase 5.4 ticked
+Icon and thumbnails can also be set through Open Cloud
+([[reference/open-cloud]]). The rule stands either way: no upload without the
+user's approval of that upload.
+
+## Still open
+
+- The description says nothing about blocked rude words, saved progress or
+  badges. Add a line for each when it ships.
+- "Seven Letters": make the description match the code (exactly 7, or 7 and
+  more).
+- The video, after the effects and sound passes.
+- The boss still looks like the old Brain. Port the polished look or reshoot
+  the five images that show it (§ The polished Brain).
