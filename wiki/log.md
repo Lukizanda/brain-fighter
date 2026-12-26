@@ -2449,3 +2449,7 @@ Five ice sounds wired (melt, Stasis hit, ice shatter, ice flight, shockwave), un
 ## [2026-12-25] ingest | Five ice sounds for the spell VFX overhaul
 
 Melt, Frost Nip's flight, Shield's shockwave, the Stasis hit and the ice shatter were synthesized (`lane_ice.py`), uploaded and, by the spell VFX session, wired. `design/audio-sfx-synthesis` holds the review, measurements and ids; `systems/AudioSFX` holds the wiring. No one has listened yet.
+
+## [2026-12-25] ingest | Release-readiness review and release plan
+
+Four read-only reviewers (game director, technical, Roblox platform, mobile and UX) audited the build for a public release. The merged list and the user's decisions are in design/build-plan § Release plan: under-16 audience from the start, first outside test on PC, minimal saved data and four badges before the listing, the join vote cut. No code changed.

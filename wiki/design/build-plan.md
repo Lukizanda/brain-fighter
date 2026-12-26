@@ -20,6 +20,121 @@ The plan is a living doc — update it as systems land or discover new dependenc
 
 ## Current focus (set 2026-11-04)
 
+### Release plan (agreed 2026-12-25)
+
+A release-readiness review by four read-only reviewers (game director, technical,
+Roblox platform and compliance, mobile and UX). Everything below was read from code
+and the current Roblox docs. Nothing was played, and phone sizes are arithmetic.
+This list is the gate for the outside playtest and the public listing; the
+soft-launch order further down still gives the overall sequence.
+
+**The user's decisions (2026-12-25):**
+
+- **Audience: under-16s from the start.** A public release reaches only
+  age-checked 16+ users and Trusted Friends by default. Reaching younger players
+  needs an age-checked account with 2-Step Verification, the full content
+  questionnaire, a 1,000 Robux fee or a subscription, and Roblox's evaluation
+  (the docs say 100 plays by engaged 16+ users within 60 days; the threshold is
+  unconfirmed).
+- **First outside test on PC**, as soon as the safety fixes land. The phone test
+  follows the compact HUD.
+- **Launch devices: computer, phone and tablet.** Console and VR are off; nothing
+  can be operated with a gamepad.
+- **Minimal saved data before the public listing:** the tutorial-seen flag and
+  three personal bests (best word, fastest Brain kill, Brain kills). This pulls
+  those fields forward from Phase 5.5; the rest of 5.5 stays post-launch.
+- **Tutorial as contextual prompts**, built after the first outside playtest. It
+  replaces the scripted six-step overlay on [[systems/Tutorial]].
+- **The boss join vote (Phase 13 stage 4) is cut.** Joining stays open, with scaling.
+- **Four achievement badges** replace the five team-size ones: beat the Brain, win
+  a duel (the bot counts), spell a 7-letter word, beat the Brain with four or more.
+- **No feature freeze.** The director recommended stopping new phases until
+  outsiders have played; the user did not take that, so Phases 12 to 15 continue.
+- **Scramble-bomb switches stay as they are.** The director recommended turning
+  defuse damage back on; the user did not take that. A novice's solo win is
+  therefore unproven and needs a real fight or a simulator re-run.
+
+**Before anyone else plays:**
+
+1. Build safety.
+   - Gate `DevDebug.client.luau`, the `;` boss debug label and `TestAutoRunner` to
+     Studio.
+   - `GameModeService` connects `PlayerAdded` before it spawns existing players. A
+     player joining during server boot can get no character today.
+   - A cast's target must be in the caster's arena, and a self-only spell takes no
+     target (`SpellCastValidation.checkTarget`).
+   - A `pcall` for each pass of the round loop, the portal queue flush and the bot
+     watchdog.
+   - `TestAutoRunner` counts a test file that fails to load as a failure.
+   - Commit the open work from the other sessions and run the full suite.
+2. Half-built states that are unsafe to leave.
+   - `BlocksSight` on the 76 invisible parts on `IslandReview`.
+   - Remove the old `Default` arena, `IslandGreybox` and `LevelArtShowcase` from
+     the place, after a backup save.
+   - Phase 14 stage 2 (Shield, Sanctuary and Stasis numbers). Without it,
+     one-defeat duels are likely to stall to the clock.
+   - The blocklist review. Also reject kit and bomb shuffles that contain a blocked
+     word; 20 of the 225 kit and key words hold the letters of a shorter one.
+   - Two touch bugs: lifting any other finger cancels a charge or hijacks a buffer
+     drag, and a camera swipe that starts on a block pops it.
+3. The user's checks.
+   - One boss fight on the island and one bot duel at the current numbers.
+   - The two-client checks under § Pick up here.
+   - The place in Edit mode: no saved `RunTests`, remove the `CamProbeLog`
+     attribute, `MaxPlayers` 20 (it reads 60).
+4. Platform.
+   - Account age check and 2-Step Verification, then publish.
+   - Console and VR off.
+   - Voice chat on or off; the questionnaire answer has to match.
+   - Invite up to 10 early testers. An unlisted link may not admit under-16 friends.
+
+**Before the public listing:**
+
+1. Teach the loop.
+   - Short failure messages (not a word, need more mana, no one in range, too far).
+   - Rename "ABSORB" and fix stale copy ("MIND FULL — can't shoot").
+   - An icon for each colour, so hue is not the only cue.
+   - Contextual prompts at the hub dummy, then a pointer to the Boss Fight door.
+   - A mode description on each portal panel, and a line for a lone duel queuer.
+2. Phone layout.
+   - A compact HUD: every phone lands on the 0.35 scale floor today (26 pt tiles,
+     4 pt text).
+   - Tap forgiveness for small blocks.
+   - No overlap with Roblox's thumbstick and jump button.
+   - Reduced effects on by default for touch.
+   - Then a device test on a real phone.
+3. A reason to return.
+   - A result card with boss health left and a personal readout.
+   - Play again (Phase 12 stage 5).
+   - The four badges.
+   - The minimal `PlayerData`, keyed by user id with the erasure template set up.
+4. Balance.
+   - A novice can sometimes beat the boss and the bot.
+   - Letter supply in a real group fight: boss health grows 75% for each joiner and
+     the letters do not.
+5. Polish.
+   - VFX stage 2, the readability pass.
+   - The listening pass on the unheard sounds.
+   - Replace audio `17682723174`, which another user owns.
+   - Hub spawns nearer the doors.
+6. Server hygiene.
+   - A `Logger` level, with info off outside Studio.
+   - Rate-limit `PortalRequest` before it logs a refusal.
+   - Global effect caps if the phone test needs them.
+   - Fire the analytics "joined" step once `Presence` is connected.
+7. Game page ([[design/game-page]]).
+   - Icon and thumbnails that show no character attacking another.
+   - A rewritten description: the drafts still say "shoot" and "first to 3 kills".
+   - Genre Puzzle > Word or Education.
+   - The content questionnaire and the fee.
+
+**After launch:** cloned human duel arenas (Phase 12 stage 3), the queue place kept
+through a bot duel, gamepad support, music, the rest of Phase 5.5 and leaderboards.
+
+**Not checked:** dev-only content saved in the place file (Studio was in Play
+mode), anything at runtime (20-player load, phone frame rate), and the exact
+evaluation threshold.
+
 ### Pick up here (end of 2026-12-24)
 
 1. **The user's two-client checks.**
@@ -507,6 +622,8 @@ Spells get solid low-poly shapes that read in the bright gym, one material per s
 Five new sounds (melt, ice flight, shockwave, Stasis hit, ice shatter) were built and uploaded by the audio session on 2026-12-25 and wired the same day; unheard.
 
 ## Plan changelog
+
+- **2026-12-25** (release plan): **Release-readiness review** — the user asked for the list of work before the game opens to the public. Four read-only reviewers reported; the merged list is § Release plan. Decided: target under-16s from the start (age check, rating, fee and Roblox's evaluation), first outside test on PC, no console, minimal saved data before the listing, the tutorial as contextual prompts, four achievement badges, and the join vote (Phase 13 stage 4) cut. Not taken: a feature freeze, and turning scramble-bomb defuse damage back on.
 
 - **2026-12-25** (spell VFX): **Phase 15 added** — the user asked for a session to improve spell visuals with an art director and a team. An audit in the gym found the effects wash out. Decided: "chunky toy magic", readability first then blue, green, casts and red; image uploads approved for this work; this team also makes the two duel looks ([[design/spell-vfx]]).
 
