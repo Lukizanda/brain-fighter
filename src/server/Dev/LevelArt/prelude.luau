@@ -127,6 +127,9 @@ ART.PAL = {
 	-- Lobby only: the Boss Fight door's surround. A muted brick, well under the
 	-- boss's own orange and letter red in chroma.
 	GymBrick = { M.Brick, Color3.fromRGB(150, 96, 78) },
+	-- Lobby only: training cones, traffic orange because a teal cone did not read
+	-- as a cone (user, 2026-12-29). Small floor props only, never a surface.
+	GymCone = { M.SmoothPlastic, Color3.fromRGB(226, 104, 36) },
 	-- Stage only.
 	Stage = { M.SmoothPlastic, Color3.fromRGB(40, 42, 48) },
 	StageSign = { M.SmoothPlastic, Color3.fromRGB(24, 25, 30) },

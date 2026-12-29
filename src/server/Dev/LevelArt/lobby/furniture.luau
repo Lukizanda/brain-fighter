@@ -1,5 +1,5 @@
 -- Lobby_Furniture: the free-standing pieces of the entrance hall west of x -584
--- (lobby/README.md): the spawn spot, the front-entrance foyer, the kit along the
+-- (lobby/README.md): the front-entrance foyer, the kit along the
 -- north and south walls and the practice bays' corner cones. Run:
 --   return require(game.ServerStorage.LevelArtRun:Clone())("lobby/furniture.luau")
 --
@@ -91,22 +91,8 @@ local function piece(folder: Instance, name: string, x: number, z: number, yaw: 
 end
 
 ----------------------------------------------------------------------
--- Spawn spot
+-- Entrance
 ----------------------------------------------------------------------
--- Concentric with the shell's painted circle, on its navy band.
-local RING_X, RING_Z = -655, 28
-local RING_RADIUS = 12.2
-local RING_MARKS = 16
-
-local function spawnRing(model, o: CFrame)
-	for i = 0, RING_MARKS - 1 do
-		local a = rad(360 / RING_MARKS * i)
-		local x, z = math.cos(a) * RING_RADIUS, math.sin(a) * RING_RADIUS
-		drum(model, o, if i % 2 == 0 then "GymPaint" else "GymWainscot", x, z, 1.9, 0, 0.24, "Marker")
-		drum(model, o, "GymLine", x, z, 0.8, 0.1, 0.3, "MarkerDot")
-	end
-end
-
 -- Nested borders: a doormat, not a sign.
 local function welcomeMat(model, o: CFrame)
 	box(model, o, "GymTimberDark", -5.5, 5.5, -0.05, 0.05, -7, 7, "Edge")
@@ -418,33 +404,45 @@ local function ropePile(model, o: CFrame)
 	coil(model, flat * CFrame.Angles(0, 0, rad(17)), 0.3, 0.2, -0.75, 1.45, "GymWallLight", 0.04)
 end
 
--- A training cone: square base and two steps, `s` scales it.
-local function cone(model, o: CFrame, x, z, y, role, s)
-	box(model, o, role, x - 0.9 * s, x + 0.9 * s, y, y + 0.25 * s, z - 0.9 * s, z + 0.9 * s, "ConeBase")
-	drum(model, o, role, x, z, 1.3 * s, y + 0.25 * s, y + 1.05 * s, "ConeLow")
-	drum(model, o, "GymLine", x, z, 0.95 * s, y + 1.05 * s, y + 1.35 * s, "ConeBand")
-	drum(model, o, role, x, z, 0.65 * s, y + 1.35 * s, y + 2 * s, "ConeTip")
+-- A training cone: a square base and a stepped taper with one white band, `s`
+-- scales it. Each step is { diameter, bottom, top, role, name }.
+local CONE_STEPS = {
+	{ 1.4, 0.25, 0.65, "GymCone", "ConeLow" },
+	{ 1.2, 0.65, 1.05, "GymCone", "ConeLow" },
+	{ 1, 1.05, 1.45, "GymLine", "ConeBand" },
+	{ 0.8, 1.45, 1.8, "GymCone", "ConeTip" },
+	{ 0.6, 1.8, 2.15, "GymCone", "ConeTip" },
+	{ 0.42, 2.15, 2.45, "GymCone", "ConeTip" },
+}
+
+local function cone(model, o: CFrame, x, z, y, s)
+	box(model, o, "GymCone", x - 0.9 * s, x + 0.9 * s, y, y + 0.25 * s, z - 0.9 * s, z + 0.9 * s, "ConeBase")
+	for _, step in CONE_STEPS do
+		drum(model, o, step[4], x, z, step[1] * s, y + step[2] * s, y + step[3] * s, step[5])
+	end
 end
 
 -- Stacked cones show as their bases piled under the top one (whole cones nested
 -- in each other would share surfaces and flicker).
 local STACK_STEP = 0.45
+local STACK_SHADE = 0.04 -- every other base a little darker, so the pile reads as separate cones
 
 local function coneStack(model, o: CFrame, x, z, count: number)
 	for i = 0, count - 2 do
 		local plate = o * CFrame.new(x, i * STACK_STEP, z) * CFrame.Angles(0, rad(i * 9 - 9), 0)
-		box(model, plate, if i % 2 == 0 then "GymVinyl" else "GymWainscot", -1.08, 1.08, 0, 0.3, -1.08, 1.08, "StackBase")
+		local color = ART.shade("GymCone", if i % 2 == 0 then -STACK_SHADE else 0)
+		box(model, plate, "GymCone", -1.08, 1.08, 0, 0.3, -1.08, 1.08, "StackBase", color)
 	end
 	local top = (count - 1) * STACK_STEP
-	drum(model, o, "GymVinylLight", x, z, 1.4, 0.15, top + 0.15, "StackCore")
-	cone(model, o, x, z, top, "GymWainscot", 1.2)
+	drum(model, o, "GymCone", x, z, 1.4, 0.15, top + 0.15, "StackCore")
+	cone(model, o, x, z, top, 1.2)
 end
 
 local function coneStacks(model, o: CFrame)
 	coneStack(model, o, -1.6, 0, 4)
 	coneStack(model, o, 1.3, 0.4, 2)
-	cone(model, o, 3.8, -0.8, 0, "GymVinyl", 1.2)
-	collider(model, o, -2.7, 2.4, 0, 3.8, -1.1, 1.5)
+	cone(model, o, 3.8, -0.8, 0, 1.2)
+	collider(model, o, -2.7, 2.4, 0, 4.3, -1.1, 1.5)
 end
 
 local function pommelHorse(model, o: CFrame)
@@ -508,7 +506,7 @@ local function bayCones(zs)
 					drum(model, o, "GymVinyl", x, z, 2.2, 0, 0.2, "Spot")
 					drum(model, o, "GymLine", x, z, 1, 0.1, 0.26, "SpotDot")
 				else
-					cone(model, o, x, z, 0, "GymWainscot", BAY_CONE_SCALE)
+					cone(model, o, x, z, 0, BAY_CONE_SCALE)
 				end
 			end
 		end
@@ -523,13 +521,12 @@ return ART.lobbyPass(PASS, function(folder)
 		piece(folder, name, x, z, yaw, build)
 	end
 
-	-- spawn spot: the pads keep working, unseen
+	-- the spawn pads keep working, unseen: the shell paints the circle they stand on
 	for _, spawnPart in ART.lobby():WaitForChild("Spawns"):GetChildren() do
 		if spawnPart:IsA("BasePart") then
 			ART.lobbyHide(spawnPart)
 		end
 	end
-	place("SpawnRing", RING_X, RING_Z, 0, spawnRing)
 	place("WelcomeMat", -682.5, 28, 0, welcomeMat)
 
 	-- foyer, north of the entrance doors

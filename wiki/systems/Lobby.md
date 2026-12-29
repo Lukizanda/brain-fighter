@@ -1,7 +1,7 @@
 ---
 type: system
 description: The hub and the portals — LobbyService owns who may use a portal, the per-portal queue that fills sessions (one session by TargetArenaId, or every session running a TargetMode), and the Occupancy/Capacity/Waiting counts the signs read; instanced portals (an arena of your own, no queue) and their refusal messages since 2026-12-24; PortalGui draws the signs and the confirm panel client-side and decides nothing. Player state (InLobby/Queued/InArena) is published by SessionRegistry; HUD suppression is HudGate. Written 2026-09-20 as Phase 6 stage 7.
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 # Lobby System
@@ -217,7 +217,10 @@ Reworked 2026-12-25 from the stage-4b test box into a school entrance hall
   `Lobby_Furniture`): non-colliding primitives on the gym palette, plus
   invisible `Collide_*` boxes for furniture and the door bays. The passes hide
   the greybox parts; `layout.luau` shows them again, so the run order is
-  layout, shell, doors, furniture.
+  layout, shell, doors, furniture. Since 2026-12-29 the spawn stands on a
+  basketball centre circle (thin lines on bare boards; the old nested discs and
+  rim dots read as a flying saucer) and the training cones are traffic orange,
+  palette role `GymCone` (both user).
 
 **`Portal_PvE` leads to the gym island (`TargetArenaId = IslandReview`) since
 2026-12-25** (user). The old flat arena (`Default`) is still in the place and

@@ -44,9 +44,9 @@ Run order: `layout.luau`, then the passes in the order below.
 
 | File | Pass | Owns |
 |---|---|---|
-| `shell.luau` | `Lobby_Shell` | Floor boards and painted lines, the north, south and west walls, the four corners, the roof trusses, lamps and their lights |
+| `shell.luau` | `Lobby_Shell` | Floor boards and painted lines (the centre circle under the spawn too), the north, south and west walls, the four corners, the roof trusses, lamps and their lights |
 | `doors.luau` | `Lobby_Doors` | Everything east of x -584: the east wall, the three doors, the dummy stations |
-| `furniture.luau` | `Lobby_Furniture` | Free-standing pieces west of x -584: the spawn spot, the front-entrance side, things along the north and south walls |
+| `furniture.luau` | `Lobby_Furniture` | Free-standing pieces west of x -584: the front-entrance side, things along the north and south walls |
 
 What a pass may do:
 
@@ -68,7 +68,11 @@ What a pass may do:
   floating in it. Boards and signs are blank; the door names are drawn by the game
   as floating signs over each door.
 - **Reserved colours stay out:** letter red, green and blue (both palettes),
-  wildcard gold, the boss's orange and violet.
+  wildcard gold, the boss's orange and violet. One exception: training cones are
+  `GymCone`, traffic orange (user, 2026-12-29). Nothing else uses that role.
+- **The spawn is a basketball centre circle**: a thin white ring and halfway line on
+  bare boards, with a small navy jump circle. No nested discs filling it and no dots
+  round the rim: that version read as a flying saucer (user, 2026-12-29).
 - **Glow means "way in".** `GateSeam` neon only on the three doors. `GymLamp` neon
   only on roof lamps at +30 or higher. Nothing else glows.
 - **Padding means practice, and it is navy or teal vinyl with white seams.** Crash

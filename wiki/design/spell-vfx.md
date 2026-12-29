@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 15 plan (2026-12-25; direction decided by the user; capture stage, solid pieces and a first pass of all three schools built; unseen in a real cast) — the spell VFX overhaul. An audit in the gym found effects wash out on bright walls, green and blue share one sparkle, and most impacts are specks. Direction is "chunky toy magic": solid low-poly shapes first, particles second, one material per school. Holds the audit, the rules, a target per spell, the team and file ownership, and the stages.
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 # Spell VFX Overhaul
@@ -235,7 +235,9 @@ left behind, no new console errors.
   spore landing and ward, so changing it is a separate decision.
 - **Open:** `CosmeticRing` draws level with the gym's painted floor, so these
   rings are raised 0.2 studs; the boss's lob and spore markers use the same ring
-  and are unchecked in the gym. Rings are hidden on the lobby spawn circle.
+  and are unchecked in the gym. Rings are hidden on the lobby spawn
+  circle (since 2026-12-29 its art is bare boards apart from the 9-stud middle disc;
+  not re-checked).
 
 ### Second blue pass (2026-12-25)
 

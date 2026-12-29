@@ -27,9 +27,12 @@ local LINE_W = 0.6
 local BAYS = { { x0 = -654, x1 = -590, z0 = 44, z1 = 84 }, { x0 = -654, x1 = -590, z0 = -28, z1 = 12 } }
 local KEY_DEPTH, KEY_HALF = 10, 8
 local SPAWN_X, SPAWN_Z = -655, 28
-local RING_OUTER, RING_W = 31, 0.7
-local RING_INNER = 20
-local DOT = 3
+-- The spawn stands on a basketball centre circle: thin lines on bare boards. No
+-- nested discs or studs round the rim: that read as a flying saucer (user, 2026-12-29).
+local CIRCLE_DIA = 31 -- outside edge of the painted ring
+local CIRCLE_CHORDS = 72
+local CHORD_LIFT = 0.01 -- every other chord, so overlapping ends never share a plane
+local JUMP_DIA = 9 -- the solid circle in the middle, over its own white line
 local AISLE_Z = { 16, 40 }
 local AISLE_X0 = -643
 local AISLE_BAND = 1.6
@@ -195,18 +198,32 @@ local function buildFloor(folder: Instance)
 		line(AISLE_X0, LINE_END_X, math.min(za, zb), math.max(za, zb), "Aisle_Line_" .. i)
 	end
 
-	-- the circle under the spawn: discs, each a step higher than the one under it
-	local rings = {
-		{ "GymLine", RING_OUTER },
-		{ "GymPaint", RING_OUTER - 2 * RING_W },
-		{ "GymLine", RING_INNER },
-		{ "GymPaint", RING_INNER - 2 * RING_W },
-		{ "GymLine", DOT },
-	}
-	for i, ring in rings do
-		local top = LINE_TOP + 0.05 * (i - 1)
-		disc(lines, ring[1], SPAWN_X, SPAWN_Z, ring[2], top - INLAY, top, "SpawnCircle_" .. i, false)
+	-- the centre circle under the spawn. The ring is chords, not a disc, so the
+	-- boards show inside it.
+	local mid = CIRCLE_DIA / 2 - LINE_W / 2
+	local chord = CIRCLE_DIA * math.tan(math.pi / CIRCLE_CHORDS)
+	for i = 0, CIRCLE_CHORDS - 1 do
+		local top = LINE_TOP + if i % 2 == 0 then 0 else CHORD_LIFT
+		ART.prim(lines, {
+			role = "GymLine",
+			name = "CentreCircle_Ring",
+			size = V3(LINE_W, INLAY, chord),
+			cf = CFrame.new(SPAWN_X, FY + top - INLAY / 2, SPAWN_Z)
+				* CFrame.Angles(0, 2 * math.pi * i / CIRCLE_CHORDS, 0)
+				* CFrame.new(mid, 0, 0),
+			shadow = false,
+		})
 	end
+	-- the halfway line, from the ring to the jump circle on both sides
+	local jump = JUMP_DIA / 2
+	for _, s in { -1, 1 } do
+		local za, zb = SPAWN_Z + s * (jump - LINE_W / 2), SPAWN_Z + s * (CIRCLE_DIA / 2 - LINE_W)
+		line(SPAWN_X - LINE_W / 2, SPAWN_X + LINE_W / 2, math.min(za, zb), math.max(za, zb), "CentreCircle_Halfway")
+	end
+	local lineTop = LINE_TOP + 0.05
+	local paintTop = lineTop + 0.05
+	disc(lines, "GymLine", SPAWN_X, SPAWN_Z, JUMP_DIA, lineTop - INLAY, lineTop, "CentreCircle_JumpLine", false)
+	disc(lines, "GymPaint", SPAWN_X, SPAWN_Z, JUMP_DIA - 2 * LINE_W, paintTop - INLAY, paintTop, "CentreCircle_Jump", false)
 end
 
 ----------------------------------------------------------------------

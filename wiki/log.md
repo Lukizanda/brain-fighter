@@ -2493,3 +2493,7 @@ The user saw that the eyes looked sunk into the brain from the side. Three depth
 ## [2026-12-29] ingest | Background music: sketches picked, full tracks built
 
 Phase 16 added. A music sequencer on the effects' chip model (`tools/sfx/music/`), six sketches, and the user's picks: lobby "Warm and curious", versus "Playful rivalry", boss a mix of both. Full-length tracks are built (two boss takes) and unheard; nothing is uploaded or in the game. New page design/music; updated AudioDirection (rule 7), build-plan, index and docs/agents/audio-sfx.
+
+## [2026-12-29] update | Lobby: spawn circle and cones
+
+The user saw a UFO in the lobby's spawn circle and asked for orange cones. The circle is now a basketball centre circle on bare boards, and the lobby cones are tapered and traffic orange (`GymCone`), a user exception to the reserved-orange rule. Checked in a playtest, place saved. The boss island's cones are still teal and slate. Updated systems/Lobby, design/spell-vfx and the lobby art README.
