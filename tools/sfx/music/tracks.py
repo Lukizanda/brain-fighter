@@ -2,14 +2,16 @@
 
 Lobby "Warm and curious" and versus "Playful rivalry" open with the approved
 sketch, bar for bar, then go on. The user asked for a "mix of both" boss
-sketches; both takes (in turns, blended) were rejected and stay only as a record.
+sketches; neither take (in turns, blended) was chosen, and both are kept in RESERVE.
 The boss track is round 3's "Closing in", extended the same way.
 """
 
 from music import voices as v
 from music.seq import DrumTrack, Song, Track
 from music.boss_round3 import nag, song_closing_in
-from music.sketches import NO_HITS, REST, song_boss_heroic, song_boss_looming, song_lobby_warm, song_versus_playful
+from music.boss_round3 import song_relentless as song_boss_relentless, song_stomp as song_boss_stomp
+from music.sketches import NO_HITS, REST, song_boss_heroic, song_boss_looming, song_lobby_town, song_lobby_warm, song_versus_playful
+from music.sketches import song_versus_tense
 
 
 def bars_of(song: Song) -> dict[str, list[str]]:
@@ -217,4 +219,8 @@ def song_boss() -> Song:
 
 
 TRACKS = [song_lobby, song_boss, song_versus]
-REJECTED = [song_boss_turns, song_boss_blend]
+
+# Not chosen, but the user wants to be able to revisit them ("i didnt think
+# they were bad", 2026-12-30). Don't delete these or their builders.
+RESERVE = [song_lobby_town, song_boss_relentless, song_boss_stomp, song_boss_looming, song_boss_heroic,
+           song_boss_turns, song_boss_blend, song_versus_tense]

@@ -1,5 +1,5 @@
 {
-  "about": "Songs the user approved by ear. music_render.py fails if a render no longer matches; remove an entry only when a change is meant to ship.",
+  "about": "Fingerprints of songs the user approved or keeps in reserve. music_render.py fails if a render no longer matches; remove an entry only when a change is meant to ship. An entry with `use: reserve...` is a backup, not in the game.",
   "songs": {
     "lobby": {
       "approved": "2026-12-29",
@@ -29,6 +29,26 @@
       "approved": "2026-12-30",
       "use": "reserve: a 16-bar sketch the user keeps for a future boss",
       "sha256": "2f17df863460c5dc588b96e94f664750817a06283d87f706c1f35236a5d609b3"
+    },
+    "lobby_town": {
+      "use": "reserve: not chosen, kept to revisit (2026-12-30)",
+      "sha256": "aa617f064e15e91232d570fd181304a211cbc00ec72cfe59ec44f982a4cf5fd2"
+    },
+    "versus_tense": {
+      "use": "reserve: not chosen, kept to revisit (2026-12-30)",
+      "sha256": "e7d6ab1635aff6d703d6d3f36bcfe73668bd6a20ce1d9318b4da9a59b4ee7743"
+    },
+    "boss_heroic": {
+      "use": "reserve: not chosen, kept to revisit (2026-12-30)",
+      "sha256": "43b4ab9de57a0594572ad8d22122ff5559f984f5adb60f514d0ee6cfb8a446e7"
+    },
+    "boss_turns": {
+      "use": "reserve: not chosen, kept to revisit (2026-12-30)",
+      "sha256": "8ba83c1b24bd8bc8cd00748add20de7f111b486d5125c5f676414b889a5549fd"
+    },
+    "boss_blend": {
+      "use": "reserve: not chosen, kept to revisit (2026-12-30)",
+      "sha256": "9750ee1c29b06b807cb8b6de09b53c960fbaa4b6ad71a4aecbb79fcd3577f808"
     }
   }
 }

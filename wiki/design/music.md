@@ -44,8 +44,9 @@ Tune measurements (a proxy, not proof). Half steps are the clearest difference: 
 
 - The full boss track (`song_boss` in `tracks.py`, 75 s) opens with the sketch bar for bar, goes quiet and stalks, returns higher, then piles up to a dead stop. Unheard. The ward going up is its least clear effect (6 dB).
 - **Reserve for future bosses:** Relentless, Stomping giant, Heavy and looming. They are 16-bar sketches and need extending before use.
+- **Nothing unchosen is thrown away** (user, 2026-12-30: "keep a backup so we can revisit them if needed, i didnt think they were bad"). All eight unchosen songs are in `RESERVE` in `tracks.py`: those three, plus RPG town, Tense showdown, Heroic battle, Taking turns and Blended. `music_render.py --set reserve` rebuilds them on their own page, `music_reserve.html`.
 
-`music/approved.json` holds a fingerprint of each approved song; `music_render.py` fails if a later change alters it.
+`music/approved.json` holds a fingerprint of each approved and reserve song; `music_render.py` fails if a later change alters it.
 
 ## Tools
 

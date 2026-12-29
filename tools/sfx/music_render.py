@@ -3,7 +3,7 @@
 
     python tools/sfx/render.py        (once, so the effects exist)
     python tools/sfx/music_render.py  -> build/sfx/music/*.wav, music.html
-    python tools/sfx/music_render.py --set sketches   (round 1; boss3 = boss round 3)
+    python tools/sfx/music_render.py --set sketches   (round 1; boss3 = boss round 3; reserve = kept backups)
 
 Music has its own checks because the effects' lint is about one-shots (6 s cap,
 edge clicks). What is checked here, per song:
@@ -36,7 +36,7 @@ from kit import SAMPLE_RATE  # noqa: E402
 from music import seq  # noqa: E402
 from music.boss_round3 import BOSS_ROUND_3  # noqa: E402
 from music.sketches import SKETCHES  # noqa: E402
-from music.tracks import TRACKS  # noqa: E402
+from music.tracks import RESERVE, TRACKS  # noqa: E402
 
 BUILD = Path("build/sfx")
 OUT = BUILD / "music"
@@ -47,6 +47,7 @@ INT16_MAX = 32767
 SETS = {
     "sketches": (SKETCHES, "Music sketches, round 1"),
     "tracks": (TRACKS, "Full-length music, round 4"),
+    "reserve": (RESERVE, "Music in reserve: not chosen, kept to revisit"),
     "boss3": (BOSS_ROUND_3, "Boss music, round 3"),
 }
 
