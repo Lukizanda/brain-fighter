@@ -484,9 +484,11 @@ Added after the user found Frost Nip too punishing in a bot duel.
   lands; two taps stop it.
 - Test: `Suites/Skills/shield_stops_slow`.
 
-**Known bug (from code, not seen):** impact effects are picked by tier, and since
-the blue swap Frost Nip is tier 2, so a hit draws `impact_damage_t2`, Fireball's
-explosion.
+**Impact effects follow the colour (2026-12-29).** They were picked by kind and
+tier only, so after the blue swap a Frost Nip hit also drew Fireball's explosion.
+The `damage` impacts are fire: `SkillVisuals.impactEffectIds` draws them for red
+(`DAMAGE_IMPACT_COLOR`) and for boss and NPC skills, which have no colour; other
+spells show only their own effect. Test: `Suites/Skills/impact_effect_choice`.
 
 ## Sight for instant spells (2026-12-24)
 

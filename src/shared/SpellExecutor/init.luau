@@ -139,6 +139,7 @@ function SpellExecutor.cast(
 		mode = run.mode,
 		predictedBy = run.predictedBy,
 		tier = spec.tier,
+		color = spec.color,
 	}
 
 	-- Casting red thaws the caster. Before the delivery, which would

@@ -2481,3 +2481,7 @@ Both built the same day. A duel Frost Nip that a shield fully holds does not slo
 ## [2026-12-29] ingest | The boss wears the game-page look
 
 The professor Brain of the game-page images is now the boss in the game: folded red lobes, white eyes, mustache, mortarboard, dark outline. The server keeps a small jointed skeleton (`BrainBody`); each client welds on the look (`client/Vfx/BrainDress`), driven by `BossPuppet`. Also: neurons orbit above the cap (user's choice), the BOSS label stands higher, the core light is dimmer, and exposed eyes no longer roll out of sight while the boss eats. The images need no reshoot. Slam, exposed, burning and frozen were seen only by setting client attributes; no phone check. Rewrote systems/Boss § Boss Model and design/game-page; added nested Highlights to reference/roblox-engine; updated build-plan, index and design/boss-movement.
+
+## [2026-12-29] ingest | Frost Nip no longer draws Fireball's explosion
+
+Confirmed on a client, then fixed: impact effects now follow the spell's colour, so only red and boss skills draw the fire hit. 213/213. Updated systems/SkillPipeline, Tests and design/spell-vfx.

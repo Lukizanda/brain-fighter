@@ -303,7 +303,7 @@ SkillDelivery.handlers = {
 					SHIELD_BLOCK_EFFECT_ID
 				)
 			elseif root then
-				SkillVisuals.spawnImpactCues(skill.onImpact, root, ctx.tier)
+				SkillVisuals.spawnImpactCues(skill.onImpact, root, ctx.tier, ctx.color)
 			end
 		end
 

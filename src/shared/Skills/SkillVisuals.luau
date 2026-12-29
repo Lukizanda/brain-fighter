@@ -322,27 +322,46 @@ function SkillVisuals.spawnCastCue(
 	SkillVisuals.spawnEffectOn(effectId, casterRoot, drawnLocallyBy)
 end
 
--- One burst per unique effect kind in a skill's `onImpact`, on the struck
--- rig. Deduped by kind so a "damage + damage" entry can't double-emit;
--- kinds with no authored EFFECTS entry are dropped silently.
+-- Which impact effects a skill draws: one per unique effect kind in its
+-- `onImpact`. Deduped by kind so a "damage + damage" entry can't
+-- double-emit; kinds with no authored EFFECTS entry are dropped silently.
+--
+-- The `damage` impacts are fire, and their tiers are Fireball and Inferno.
+-- So a spell of another colour draws none of them and shows its own effect
+-- instead (Frost Nip: the ice). Boss and NPC skills have no colour and keep
+-- the plain one.
+function SkillVisuals.impactEffectIds(
+	onImpact: { SkillTypes.EffectSpec },
+	tier: number?,
+	color: string?
+): { string }
+	local ids: { string } = {}
+	local seen: { [string]: true } = {}
+	for _, entry in onImpact do
+		local kind = entry.kind
+		if not kind or seen[kind] then continue end
+		seen[kind] = true
+		if kind == "damage" and color and color ~= SkillConstants.DAMAGE_IMPACT_COLOR then continue end
+		local effectId = VfxConfig.resolveImpactId(kind, tier)
+		if VfxConfig.EFFECTS[effectId] then
+			table.insert(ids, effectId)
+		end
+	end
+	return ids
+end
+
+-- Those effects, on the struck rig.
 --
 -- Takes no `drawnLocallyBy` on purpose: nothing predicts an impact, so
 -- every client — the caster included — gets it from the server.
 function SkillVisuals.spawnImpactCues(
 	onImpact: { SkillTypes.EffectSpec },
 	targetRoot: BasePart | Attachment,
-	tier: number?
+	tier: number?,
+	color: string?
 )
-	local seen: { [string]: true } = {}
-	for _, entry in onImpact do
-		local kind = entry.kind
-		if kind and not seen[kind] then
-			seen[kind] = true
-			local effectId = VfxConfig.resolveImpactId(kind, tier)
-			if VfxConfig.EFFECTS[effectId] then
-				SkillVisuals.spawnEffectOn(effectId, targetRoot)
-			end
-		end
+	for _, effectId in SkillVisuals.impactEffectIds(onImpact, tier, color) do
+		SkillVisuals.spawnEffectOn(effectId, targetRoot)
 	end
 end
 

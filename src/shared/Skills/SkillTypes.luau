@@ -65,6 +65,7 @@ export type DeliveryCtx = {
 	predictedBy: number?,   -- UserId that already drew this locally; see RunContext
 	tier: number?,          -- the spell tier, for tier-keyed impact cues (Inferno's T3
 	                        -- eruption); nil for boss/NPC skills, which have none
+	color: string?,         -- the spell colour, for the same cues; nil for boss/NPC skills
 	onComplete: (() -> ())?, -- called when the delivery fully resolves (async attacks)
 }
 

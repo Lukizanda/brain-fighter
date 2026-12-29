@@ -37,6 +37,9 @@ local MELTED_AT_ATTRIBUTE = "_meltedAt"
 -- the only colour a frozen caster may cast.
 local MELT_COLOR = "red"
 
+-- The colour whose spells draw the `damage` impact effects: they are fire.
+local DAMAGE_IMPACT_COLOR = "red"
+
 -- Walk speed while chilled, as a share of the rig's base speed.
 local CHILL_WALK_SPEED_FACTOR = 0.5
 
@@ -220,6 +223,7 @@ return {
 	CHILLED_ATTRIBUTE  = CHILLED_ATTRIBUTE,
 	MELTED_AT_ATTRIBUTE = MELTED_AT_ATTRIBUTE,
 	MELT_COLOR         = MELT_COLOR,
+	DAMAGE_IMPACT_COLOR = DAMAGE_IMPACT_COLOR,
 	CHILL_WALK_SPEED_FACTOR = CHILL_WALK_SPEED_FACTOR,
 	BURNING_ATTRIBUTE  = BURNING_ATTRIBUTE,
 	BASE_WALK_SPEED_ATTRIBUTE = BASE_WALK_SPEED_ATTRIBUTE,

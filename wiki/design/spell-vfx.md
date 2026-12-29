@@ -215,9 +215,10 @@ left behind, no new console errors.
 - Shield: a faceted shell of glass faces and blue struts (70 welded parts each,
   outside the solid-piece cap). Form, block and break throw thin panes.
 - **Open:** the struts are heavy in front of the holder's own character; thin
-  them for the local player. Frost Nip's damage also plays the red
-  `impact_damage` burst, and Stasis's buff the green `impact_buff` sparkle
-  (cues are built per effect kind). `teleport_depart` copies `impact_shield` and
+  them for the local player. Stasis's buff plays the green
+  `impact_buff` sparkle (cues are built per effect kind; Frost Nip's red burst
+  was fixed 2026-12-29). Frost Nip freezes a boss but shows the smaller
+  `impact_chill`; no code was found that plays `impact_freeze`. `teleport_depart` copies `impact_shield` and
   now throws glass panes. A rig still streaming in can get ice on only some limbs
   (existing behaviour).
 
