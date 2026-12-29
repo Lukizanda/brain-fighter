@@ -19,7 +19,8 @@
 --
 -- This module is pure: no LocalPlayer at module scope, no SoundService,
 -- no palette switching. What a setting *does* belongs to the system it
--- tunes (`SettingsController`, `spawnEffect`, `Colors`). See
+-- tunes (`SettingsController`, `MusicController`, `spawnEffect`,
+-- `Colors`). See
 -- wiki/systems/Settings.md.
 ----------------------------------------------------------------------
 
@@ -37,6 +38,8 @@ local Settings = {}
 Settings.Keys = {
 	-- 0–100, integer. Master volume for every sound effect.
 	SfxVolume = "Settings_SfxVolume",
+	-- 0–100, integer. Volume of the background music.
+	MusicVolume = "Settings_MusicVolume",
 	-- true = skip screen shake / tint / flash and thin particle bursts.
 	ReducedVfx = "Settings_ReducedVfx",
 	-- A `Colors.Palette` name: which colours the letter blocks, buffer
@@ -44,14 +47,18 @@ Settings.Keys = {
 	Palette = "Settings_Palette",
 }
 
-Settings.SFX_VOLUME_MIN = 0
-Settings.SFX_VOLUME_MAX = 100
+-- Both volume settings share one range and step.
+Settings.VOLUME_MIN = 0
+Settings.VOLUME_MAX = 100
 -- The slider snaps to this so "80" is reachable by dragging and reads as
 -- a round number rather than 79.
-Settings.SFX_VOLUME_STEP = 5
+Settings.VOLUME_STEP = 5
 
 local DEFAULTS: { [string]: any } = {
 	[Settings.Keys.SfxVolume] = 80,
+	-- Same as the effects: MusicConstants sets how far the music sits under
+	-- them, and equal sliders keep that distance.
+	[Settings.Keys.MusicVolume] = 80,
 	[Settings.Keys.ReducedVfx] = false,
 	[Settings.Keys.Palette] = Colors.Palette.Default,
 }
@@ -60,6 +67,7 @@ Settings.DEFAULTS = DEFAULTS
 -- Every key, in the order the panel lists them.
 local ORDERED_KEYS: { string } = {
 	Settings.Keys.SfxVolume,
+	Settings.Keys.MusicVolume,
 	Settings.Keys.ReducedVfx,
 	Settings.Keys.Palette,
 }
@@ -77,12 +85,12 @@ function Settings.normalize(key: string, value: any): any
 	local default = DEFAULTS[key]
 	assert(default ~= nil, "Settings.normalize: unknown key " .. tostring(key))
 
-	if key == Settings.Keys.SfxVolume then
+	if key == Settings.Keys.SfxVolume or key == Settings.Keys.MusicVolume then
 		if type(value) ~= "number" or value ~= value then
 			return default
 		end
-		local clamped = math.clamp(value, Settings.SFX_VOLUME_MIN, Settings.SFX_VOLUME_MAX)
-		return snap(clamped, Settings.SFX_VOLUME_STEP)
+		local clamped = math.clamp(value, Settings.VOLUME_MIN, Settings.VOLUME_MAX)
+		return snap(clamped, Settings.VOLUME_STEP)
 	elseif key == Settings.Keys.ReducedVfx then
 		if type(value) ~= "boolean" then
 			return default
@@ -137,9 +145,9 @@ function Settings.localHolderIfAny(): Instance?
 	return Players.LocalPlayer
 end
 
--- 0–100 → the 0–1 gain a SoundGroup takes.
+-- 0–100 → the 0–1 gain a SoundGroup or AudioFader takes.
 function Settings.volumeToGain(volume: number): number
-	return volume / Settings.SFX_VOLUME_MAX
+	return volume / Settings.VOLUME_MAX
 end
 
 return Settings

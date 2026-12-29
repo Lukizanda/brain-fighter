@@ -1,7 +1,7 @@
 ---
 type: system
-description: Client-side player preferences (2026-09-20, BRA.21) — SFX volume, Reduced effects, letter palette. `Settings` (pure module: keys, defaults, normalize, attribute read/write on a holder), `SettingsController` (one SoundGroup every Sound is routed into; palette applied through Colors + LetterBlock repaint), `SettingsGui` + `SettingsBuilder`/`SettingsConfig` (gear button + panel, LobbyOnly). `Colors` owns the palettes; `spawnEffect`/`ScreenImpact` read the reduced flag at draw time. Not persisted until Phase 5.5.
-updated: 2026-12-24
+description: Client-side player preferences (2026-09-20, BRA.21) — SFX volume, music volume (2026-12-30), Reduced effects, letter palette. `Settings` (pure module: keys, defaults, normalize, attribute read/write on a holder), `SettingsController` (one SoundGroup every Sound is routed into; palette applied through Colors + LetterBlock repaint), `SettingsGui` + `SettingsBuilder`/`SettingsConfig` (gear button + panel, LobbyOnly). `Colors` owns the palettes; `spawnEffect`/`ScreenImpact` read the reduced flag at draw time. Not persisted until Phase 5.5.
+updated: 2026-12-30
 ---
 
 # Settings
@@ -17,6 +17,7 @@ colour-typed core verb each had a real complaint waiting.
 | Setting | Attribute | Range / default | Read by |
 |---|---|---|---|
 | Sound effects | `Settings_SfxVolume` | 0–100 in steps of 5, default 80 | `SettingsController` → `SoundGroup.Volume` |
+| Music | `Settings_MusicVolume` | 0–100 in steps of 5, default 80 | `MusicController` → its `Setting` `AudioFader` ([[systems/Music]]) |
 | Reduced effects | `Settings_ReducedVfx` | boolean, default false | `spawnEffect` (no lights, bursts thinned by `VfxConfig.PERF.reducedVfxEmitScale`), `ScreenImpact` (skipped outright) |
 | Letter colours | `Settings_Palette` | `default` \| `high_contrast`, default `default` | `SettingsController` → `Colors.setPalette`; block faces, buffer tiles and spell-menu discs draw through `Colors.tint` |
 
@@ -57,7 +58,8 @@ anchor parts, and Sounds the server authored on replicated parts. A Sound's
 ([[concepts/SingleOwnership]]); no play site knows the group exists.
 
 Roblox has no master SFX volume without a SoundGroup, and a group with one
-volume knob is also where a future music bus would sit beside it.
+volume knob leaves music alone: that plays through `AudioPlayer`, which a SoundGroup
+does not touch ([[systems/Music]]).
 
 ## Reduced effects — read at the moment of drawing
 
@@ -127,7 +129,7 @@ the knob snaps with it. Any other writer (a debug hotkey, a future
 persistence load) shows on the panel through `Settings.changed` without the
 panel knowing who.
 
-Controls: a slider (drag anywhere on the track, mouse or touch), an On/Off
+Controls: two volume sliders (drag anywhere on the track, mouse or touch), an On/Off
 toggle, a two-way palette choice with a four-swatch strip under it drawn
 from the chosen palette so the colours are visible before they land on a
 block, and Done.
@@ -183,8 +185,6 @@ fixed, re-run).
 
 - **Persistence.** Phase 5.5 (`PlayerData.settings`). The attributes are
   the hand-off: persist by reading them, restore by writing them.
-- **Music volume.** No music yet; a second SoundGroup beside `Sfx` when
-  there is.
 - **Reduced effects on the charge orb / status visuals.** Sustained
   emitters (`ChargeOrbVfx`, `StatusVisuals`) budget themselves and are not
   thinned; only bursts and the screen lane honour the flag today.

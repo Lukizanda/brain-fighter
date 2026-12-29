@@ -9,9 +9,9 @@
 -- `Settings.write`. The one domain fact it borrows is the volume range,
 -- so the slider's ends mean the same thing as the stored number.
 --
--- Three controls, one per setting:
---   * a slider for SFX volume (drag anywhere on the track; fires the raw
---     0–100 value, the coordinator snaps and echoes it back);
+-- Four controls, one per setting:
+--   * a slider each for SFX and music volume (drag anywhere on the track;
+--     fires the raw 0–100 value, the coordinator snaps and echoes it back);
 --   * a toggle for Reduced effects;
 --   * a two-way choice for the letter palette, with a swatch strip drawn
 --     from the chosen palette so the player sees the colours before they
@@ -31,9 +31,11 @@ export type Panel = {
 	gui: Frame,
 	closed: RBXScriptSignal,
 	sfxVolumeChanged: RBXScriptSignal,
+	musicVolumeChanged: RBXScriptSignal,
 	reducedVfxChanged: RBXScriptSignal,
 	paletteChanged: RBXScriptSignal,
 	setSfxVolume: (self: Panel, volume: number) -> (),
+	setMusicVolume: (self: Panel, volume: number) -> (),
 	setReducedVfx: (self: Panel, enabled: boolean) -> (),
 	setPalette: (self: Panel, name: string) -> (),
 	setShown: (self: Panel, shown: boolean) -> (),
@@ -106,6 +108,115 @@ local function makeRow(parent: Frame, name: string, labelText: string, order: nu
 	control.Parent = row
 
 	return control
+end
+
+-- A 0–100 volume slider filling `control`. `onDrag` gets the raw value while
+-- the pointer moves; the returned function paints a stored one.
+local function makeVolumeSlider(
+	control: Frame,
+	connections: { RBXScriptConnection },
+	onDrag: (volume: number) -> ()
+): (volume: number) -> ()
+	local valueLabel = Instance.new("TextLabel")
+	valueLabel.Name = "Value"
+	valueLabel.AnchorPoint = Vector2.new(1, 0.5)
+	valueLabel.Position = UDim2.new(1, 0, 0.5, 0)
+	valueLabel.Size = UDim2.new(0, SettingsConfig.SLIDER_VALUE_WIDTH, 1, 0)
+	valueLabel.BackgroundTransparency = 1
+	valueLabel.Font = SettingsConfig.SLIDER_VALUE_FONT
+	valueLabel.TextSize = SettingsConfig.SLIDER_VALUE_TEXT_SIZE
+	valueLabel.TextColor3 = SettingsConfig.SLIDER_VALUE_COLOR
+	valueLabel.TextXAlignment = Enum.TextXAlignment.Right
+	valueLabel.Parent = control
+
+	-- A TextButton so it takes mouse and touch input on every platform.
+	local track = Instance.new("TextButton")
+	track.Name = "Track"
+	track.AnchorPoint = Vector2.new(0, 0.5)
+	track.Position = UDim2.new(0, 0, 0.5, 0)
+	track.Size = UDim2.new(1, -(SettingsConfig.SLIDER_VALUE_WIDTH + SettingsConfig.OPTION_GAP), 0, SettingsConfig.SLIDER_TRACK_HEIGHT)
+	track.BackgroundColor3 = SettingsConfig.SLIDER_TRACK_COLOR
+	track.BorderSizePixel = 0
+	track.AutoButtonColor = false
+	track.Text = ""
+	track.Parent = control
+
+	local trackCorner = Instance.new("UICorner")
+	trackCorner.CornerRadius = UDim.new(0.5, 0)
+	trackCorner.Parent = track
+
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.Size = UDim2.fromScale(0, 1)
+	fill.BackgroundColor3 = SettingsConfig.SLIDER_FILL_COLOR
+	fill.BorderSizePixel = 0
+	fill.Parent = track
+
+	local fillCorner = Instance.new("UICorner")
+	fillCorner.CornerRadius = UDim.new(0.5, 0)
+	fillCorner.Parent = fill
+
+	local knob = Instance.new("Frame")
+	knob.Name = "Knob"
+	knob.AnchorPoint = Vector2.new(0.5, 0.5)
+	knob.Position = UDim2.fromScale(0, 0.5)
+	knob.Size = UDim2.fromOffset(SettingsConfig.SLIDER_KNOB_SIZE, SettingsConfig.SLIDER_KNOB_SIZE)
+	knob.BackgroundColor3 = SettingsConfig.SLIDER_KNOB_COLOR
+	knob.BorderSizePixel = 0
+	knob.ZIndex = 2
+	knob.Parent = track
+
+	local knobCorner = Instance.new("UICorner")
+	knobCorner.CornerRadius = UDim.new(0.5, 0)
+	knobCorner.Parent = knob
+
+	local volumeRange = Settings.VOLUME_MAX - Settings.VOLUME_MIN
+
+	local function paintVolume(volume: number)
+		local fraction = (volume - Settings.VOLUME_MIN) / volumeRange
+		fill.Size = UDim2.fromScale(fraction, 1)
+		knob.Position = UDim2.fromScale(fraction, 0.5)
+		valueLabel.Text = string.format(SettingsConfig.SLIDER_VALUE_FORMAT, volume)
+	end
+
+	local function volumeAtX(x: number): number
+		local width = math.max(track.AbsoluteSize.X, 1)
+		local fraction = math.clamp((x - track.AbsolutePosition.X) / width, 0, 1)
+		return Settings.VOLUME_MIN + fraction * volumeRange
+	end
+
+	local dragging = false
+
+	local function isPointer(input: InputObject): boolean
+		return input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch
+	end
+
+	table.insert(connections, track.InputBegan:Connect(function(input: InputObject)
+		if not isPointer(input) then
+			return
+		end
+		dragging = true
+		onDrag(volumeAtX(input.Position.X))
+	end))
+
+	table.insert(connections, UserInputService.InputChanged:Connect(function(input: InputObject)
+		if not dragging then
+			return
+		end
+		if input.UserInputType == Enum.UserInputType.MouseMovement
+			or input.UserInputType == Enum.UserInputType.Touch then
+			onDrag(volumeAtX(input.Position.X))
+		end
+	end))
+
+	table.insert(connections, UserInputService.InputEnded:Connect(function(input: InputObject)
+		if dragging and isPointer(input) then
+			dragging = false
+		end
+	end))
+
+	return paintVolume
 end
 
 function SettingsBuilder.buildGear(): Gear
@@ -185,113 +296,28 @@ function SettingsBuilder.build(): Panel
 
 	local closedEvent = Instance.new("BindableEvent")
 	local sfxEvent = Instance.new("BindableEvent")
+	local musicEvent = Instance.new("BindableEvent")
 	local reducedEvent = Instance.new("BindableEvent")
 	local paletteEvent = Instance.new("BindableEvent")
 	local connections: { RBXScriptConnection } = {}
 
 	----------------------------------------------------------------
-	-- SFX volume slider
+	-- Volume sliders
 	----------------------------------------------------------------
-	local sfxControl = makeRow(container, "SfxRow", SettingsConfig.LABELS.SfxVolume, SettingsConfig.ORDER.SFX)
-
-	local valueLabel = Instance.new("TextLabel")
-	valueLabel.Name = "Value"
-	valueLabel.AnchorPoint = Vector2.new(1, 0.5)
-	valueLabel.Position = UDim2.new(1, 0, 0.5, 0)
-	valueLabel.Size = UDim2.new(0, SettingsConfig.SLIDER_VALUE_WIDTH, 1, 0)
-	valueLabel.BackgroundTransparency = 1
-	valueLabel.Font = SettingsConfig.SLIDER_VALUE_FONT
-	valueLabel.TextSize = SettingsConfig.SLIDER_VALUE_TEXT_SIZE
-	valueLabel.TextColor3 = SettingsConfig.SLIDER_VALUE_COLOR
-	valueLabel.TextXAlignment = Enum.TextXAlignment.Right
-	valueLabel.Parent = sfxControl
-
-	-- A TextButton so it takes mouse and touch input on every platform.
-	local track = Instance.new("TextButton")
-	track.Name = "Track"
-	track.AnchorPoint = Vector2.new(0, 0.5)
-	track.Position = UDim2.new(0, 0, 0.5, 0)
-	track.Size = UDim2.new(1, -(SettingsConfig.SLIDER_VALUE_WIDTH + SettingsConfig.OPTION_GAP), 0, SettingsConfig.SLIDER_TRACK_HEIGHT)
-	track.BackgroundColor3 = SettingsConfig.SLIDER_TRACK_COLOR
-	track.BorderSizePixel = 0
-	track.AutoButtonColor = false
-	track.Text = ""
-	track.Parent = sfxControl
-
-	local trackCorner = Instance.new("UICorner")
-	trackCorner.CornerRadius = UDim.new(0.5, 0)
-	trackCorner.Parent = track
-
-	local fill = Instance.new("Frame")
-	fill.Name = "Fill"
-	fill.Size = UDim2.fromScale(0, 1)
-	fill.BackgroundColor3 = SettingsConfig.SLIDER_FILL_COLOR
-	fill.BorderSizePixel = 0
-	fill.Parent = track
-
-	local fillCorner = Instance.new("UICorner")
-	fillCorner.CornerRadius = UDim.new(0.5, 0)
-	fillCorner.Parent = fill
-
-	local knob = Instance.new("Frame")
-	knob.Name = "Knob"
-	knob.AnchorPoint = Vector2.new(0.5, 0.5)
-	knob.Position = UDim2.fromScale(0, 0.5)
-	knob.Size = UDim2.fromOffset(SettingsConfig.SLIDER_KNOB_SIZE, SettingsConfig.SLIDER_KNOB_SIZE)
-	knob.BackgroundColor3 = SettingsConfig.SLIDER_KNOB_COLOR
-	knob.BorderSizePixel = 0
-	knob.ZIndex = 2
-	knob.Parent = track
-
-	local knobCorner = Instance.new("UICorner")
-	knobCorner.CornerRadius = UDim.new(0.5, 0)
-	knobCorner.Parent = knob
-
-	local volumeRange = Settings.SFX_VOLUME_MAX - Settings.SFX_VOLUME_MIN
-
-	local function paintVolume(volume: number)
-		local fraction = (volume - Settings.SFX_VOLUME_MIN) / volumeRange
-		fill.Size = UDim2.fromScale(fraction, 1)
-		knob.Position = UDim2.fromScale(fraction, 0.5)
-		valueLabel.Text = string.format(SettingsConfig.SLIDER_VALUE_FORMAT, volume)
-	end
-
-	local function volumeAtX(x: number): number
-		local width = math.max(track.AbsoluteSize.X, 1)
-		local fraction = math.clamp((x - track.AbsolutePosition.X) / width, 0, 1)
-		return Settings.SFX_VOLUME_MIN + fraction * volumeRange
-	end
-
-	local dragging = false
-
-	local function isPointer(input: InputObject): boolean
-		return input.UserInputType == Enum.UserInputType.MouseButton1
-			or input.UserInputType == Enum.UserInputType.Touch
-	end
-
-	table.insert(connections, track.InputBegan:Connect(function(input: InputObject)
-		if not isPointer(input) then
-			return
+	local paintSfxVolume = makeVolumeSlider(
+		makeRow(container, "SfxRow", SettingsConfig.LABELS.SfxVolume, SettingsConfig.ORDER.SFX),
+		connections,
+		function(volume: number)
+			sfxEvent:Fire(volume)
 		end
-		dragging = true
-		sfxEvent:Fire(volumeAtX(input.Position.X))
-	end))
-
-	table.insert(connections, UserInputService.InputChanged:Connect(function(input: InputObject)
-		if not dragging then
-			return
+	)
+	local paintMusicVolume = makeVolumeSlider(
+		makeRow(container, "MusicRow", SettingsConfig.LABELS.MusicVolume, SettingsConfig.ORDER.MUSIC),
+		connections,
+		function(volume: number)
+			musicEvent:Fire(volume)
 		end
-		if input.UserInputType == Enum.UserInputType.MouseMovement
-			or input.UserInputType == Enum.UserInputType.Touch then
-			sfxEvent:Fire(volumeAtX(input.Position.X))
-		end
-	end))
-
-	table.insert(connections, UserInputService.InputEnded:Connect(function(input: InputObject)
-		if dragging and isPointer(input) then
-			dragging = false
-		end
-	end))
+	)
 
 	----------------------------------------------------------------
 	-- Reduced effects toggle
@@ -412,11 +438,16 @@ function SettingsBuilder.build(): Panel
 	panel.gui = container
 	panel.closed = closedEvent.Event
 	panel.sfxVolumeChanged = sfxEvent.Event
+	panel.musicVolumeChanged = musicEvent.Event
 	panel.reducedVfxChanged = reducedEvent.Event
 	panel.paletteChanged = paletteEvent.Event
 
 	function panel:setSfxVolume(volume: number)
-		paintVolume(volume)
+		paintSfxVolume(volume)
+	end
+
+	function panel:setMusicVolume(volume: number)
+		paintMusicVolume(volume)
 	end
 
 	function panel:setReducedVfx(enabled: boolean)
@@ -442,12 +473,14 @@ function SettingsBuilder.build(): Panel
 		table.clear(connections)
 		closedEvent:Destroy()
 		sfxEvent:Destroy()
+		musicEvent:Destroy()
 		reducedEvent:Destroy()
 		paletteEvent:Destroy()
 		container:Destroy()
 	end
 
-	paintVolume(Settings.SFX_VOLUME_MIN)
+	paintSfxVolume(Settings.VOLUME_MIN)
+	paintMusicVolume(Settings.VOLUME_MIN)
 	paintReduced(false)
 	paintPalette(Colors.Palette.Default)
 

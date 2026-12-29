@@ -2,7 +2,7 @@
 type: system
 title: Audio SFX
 description: Sound effect inventory and wiring — since 2026-11-28 every played sound is a synthesized one (VfxConfig.SFX, one entry per uploaded file); loops, timed sounds, preloading, and the list of still-silent events
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 
 # Audio SFX
@@ -13,7 +13,7 @@ Central reference for all in-game sound effects: what exists, where it's wired, 
 
 ## Audio Backend
 
-Every live sound uses the old `Sound` class (`Instance.new("Sound")`): BlockTapController, SpellMenuGui, GameplayHudGui, BombTapController, `Vfx/spawnEffect`, `Vfx/LoopSound` and `Vfx/SfxPreloader`. The new `AudioPlayer` + `Wire` + `AudioEmitter` API had two consumers, the firearm and melee replication scripts, and both were deleted with the weapon stack ([[systems/Weapon]]). Its wrappers `playSoundFromSource` / `playRandomSoundFromSource` went with them. Nothing in `src/` uses `AudioPlayer` as of 2026-11-04.
+Every live sound effect uses the old `Sound` class (`Instance.new("Sound")`): BlockTapController, SpellMenuGui, GameplayHudGui, BombTapController, `Vfx/spawnEffect`, `Vfx/LoopSound` and `Vfx/SfxPreloader`. The new `AudioPlayer` + `Wire` + `AudioEmitter` API had two consumers, the firearm and melee replication scripts, and both were deleted with the weapon stack ([[systems/Weapon]]). Its wrappers `playSoundFromSource` / `playRandomSoundFromSource` went with them. Since 2026-12-30 the background music is the only user of `AudioPlayer` ([[systems/Music]]).
 
 All `Sound`s that appear under `SoundService` or `workspace` on a client (`SettingsController`'s `DescendantAdded` hook) are routed into one `Sfx` `SoundGroup` under `SoundService`, which is how the SFX volume setting applies ([[systems/Settings]]).
 

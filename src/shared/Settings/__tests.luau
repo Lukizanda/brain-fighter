@@ -36,14 +36,23 @@ local function runTests(): boolean
 	assert(Settings.read(holder, K.Palette) == Colors.Palette.Default, "empty holder: palette default")
 
 	-- Volume: clamp, snap, garbage.
-	assert(Settings.normalize(K.SfxVolume, 150) == Settings.SFX_VOLUME_MAX, "volume clamps high")
-	assert(Settings.normalize(K.SfxVolume, -5) == Settings.SFX_VOLUME_MIN, "volume clamps low")
+	assert(Settings.normalize(K.SfxVolume, 150) == Settings.VOLUME_MAX, "volume clamps high")
+	assert(Settings.normalize(K.SfxVolume, -5) == Settings.VOLUME_MIN, "volume clamps low")
 	assert(Settings.normalize(K.SfxVolume, 42) == 40, "volume snaps to the step (42 → 40)")
 	assert(Settings.normalize(K.SfxVolume, 43) == 45, "volume snaps to the step (43 → 45)")
 	assert(Settings.normalize(K.SfxVolume, "loud") == Settings.DEFAULTS[K.SfxVolume], "volume: string → default")
 	assert(Settings.normalize(K.SfxVolume, 0 / 0) == Settings.DEFAULTS[K.SfxVolume], "volume: NaN → default")
-	assert(Settings.volumeToGain(Settings.SFX_VOLUME_MAX) == 1, "max volume is unity gain")
+	assert(Settings.volumeToGain(Settings.VOLUME_MAX) == 1, "max volume is unity gain")
 	assert(Settings.volumeToGain(0) == 0, "zero volume is silence")
+
+	-- Music volume follows the same rule and is stored separately.
+	assert(Settings.read(holder, K.MusicVolume) == Settings.DEFAULTS[K.MusicVolume], "empty holder: music default")
+	assert(Settings.normalize(K.MusicVolume, 150) == Settings.VOLUME_MAX, "music clamps high")
+	assert(Settings.normalize(K.MusicVolume, 42) == 40, "music snaps to the step (42 → 40)")
+	assert(Settings.normalize(K.MusicVolume, "loud") == Settings.DEFAULTS[K.MusicVolume], "music: string → default")
+	Settings.write(holder, K.MusicVolume, 25)
+	assert(Settings.read(holder, K.MusicVolume) == 25, "music write is read back")
+	assert(Settings.read(holder, K.SfxVolume) == Settings.DEFAULTS[K.SfxVolume], "music write leaves the effects alone")
 
 	-- Reduced VFX: only booleans.
 	assert(Settings.normalize(K.ReducedVfx, true) == true, "reduced: true kept")
@@ -57,9 +66,9 @@ local function runTests(): boolean
 
 	-- Write stores the normalized value and returns it.
 	local stored = Settings.write(holder, K.SfxVolume, 999)
-	assert(stored == Settings.SFX_VOLUME_MAX, "write returns the stored (clamped) value")
-	assert(holder:GetAttribute(K.SfxVolume) == Settings.SFX_VOLUME_MAX, "write lands on the attribute")
-	assert(Settings.read(holder, K.SfxVolume) == Settings.SFX_VOLUME_MAX, "read sees the write")
+	assert(stored == Settings.VOLUME_MAX, "write returns the stored (clamped) value")
+	assert(holder:GetAttribute(K.SfxVolume) == Settings.VOLUME_MAX, "write lands on the attribute")
+	assert(Settings.read(holder, K.SfxVolume) == Settings.VOLUME_MAX, "read sees the write")
 
 	-- A hand-edited illegal attribute is normalized on read.
 	holder:SetAttribute(K.Palette, "neon")

@@ -1,6 +1,6 @@
 ---
 type: design
-description: Phase 16 plan (2026-12-29, sketches picked, lobby and versus approved at full length; boss sketch picked, its full length unheard) — background music for the lobby, boss fight and versus, synthesized with the effects' chip model. Direction per mode, the shared key, how a loop is made seamless, the game-side design, verified Roblox limits, and the stages.
+description: Phase 16 (2026-12-29; all three tracks approved by ear, uploaded and playing in the game since 2026-12-30, in-game listening left) — background music for the lobby, boss fight and versus, synthesized with the effects' chip model. Direction per mode, the shared key, the rounds of sketches, how a loop is made seamless, uploads, Roblox limits, stages.
 updated: 2026-12-30
 ---
 
@@ -42,7 +42,7 @@ Tune measurements (a proxy, not proof). Half steps are the clearest difference: 
 
 **The user picked "Closing in" (2026-12-30)** and keeps the other three for later: "the other 3 we can keep to reuse for other bosses when we add them".
 
-- The full boss track (`song_boss` in `tracks.py`, 75 s) opens with the sketch bar for bar, goes quiet and stalks, returns higher, then piles up to a dead stop. Unheard. The ward going up is its least clear effect (6 dB).
+- The full boss track (`song_boss` in `tracks.py`, 75 s) opens with the sketch bar for bar, goes quiet and stalks, returns higher, then piles up to a dead stop. The user approved it at full length on 2026-12-30. The ward going up is its least clear effect (6 dB).
 - **Reserve for future bosses:** Relentless, Stomping giant, Heavy and looming. They are 16-bar sketches and need extending before use.
 - **Nothing unchosen is thrown away** (user, 2026-12-30: "keep a backup so we can revisit them if needed, i didnt think they were bad"). All eight unchosen songs are in `RESERVE` in `tracks.py`: those three, plus RPG town, Tense showdown, Heroic battle, Taking turns and Blended. `music_render.py --set reserve` rebuilds them on their own page, `music_reserve.html`.
 
@@ -57,19 +57,24 @@ Tune measurements (a proxy, not proof). Half steps are the clearest difference: 
 - **Under spells:** each song is measured against a run of real effects at in-game volume, with music 8 dB down. In round 1 every effect but two stands at least 6 dB above the music in at least one of its main bands. The two are the ward going up over "heroic battle" (5 dB) and one red hit over "tense showdown" (1 dB). The thump of the letter cracks is often covered by the bass; their bright part is not.
 - Songs have their own checks. The effects' 6 s lint is unchanged.
 
-## Game side (not built)
+## Game side
 
-- **Owner:** a new client `MusicController`, with volumes and fades in its own constants file. Nothing else plays music.
-- **Mode:** read from the player's `PlayerState` / `ArenaId` attributes and `Arena.slotModeOf`, as `ArenaLighting` does.
-- **API:** `AudioPlayer` wired to an `AudioDeviceOutput` (Roblox's recommendation for new audio). A loop region inside a slightly longer file keeps any silence added by Roblox's re-encoding out of the loop. Tested, see § Upload test.
-- **Settings:** a Music slider beside Sound effects. `SettingsController` only routes `Sound` objects, so the two stay separate.
-- **Boss:** the track starts when the Brain lands. Music dips only for a few big moments.
+Built 2026-12-30: [[systems/Music]]. Two choices made while building:
+
+- The boss track also stops when the boss is defeated, so the win is not played over fight music.
+- Only the ward going up dips the music. The entrance plays before the track starts, and the slam repeats too often to dip for.
 
 ## Upload test (2026-12-30)
 
-`python tools/sfx/music_package.py <song>` writes the upload file: the approved loop with 1 s of itself on each side. The game must set `LoopRegion` to 1 s .. 1 s + loop length and start at `TimePosition = 1`. The user approved uploading the lobby track only: asset `111523506623685`, moderation state "Reviewing" just after upload. It already played for its owner in Studio.
+`python tools/sfx/music_package.py <song>` writes the upload file: the approved loop with 1 s of itself on each side. The game must set `LoopRegion` to 1 s .. 1 s + loop length and start at `TimePosition = 1`. The user approved each upload.
 
-Measured in Edit mode with an `AudioPlayer` wired to an `AudioAnalyzer` (no speaker, no playtest):
+| Track | Asset | Loop region | Roblox review |
+|---|---|---|---|
+| Lobby | `111523506623685` | 1–65 s | Approved |
+| Boss | `80893342773836` | 1–75.667 s | Approved |
+| Versus | `88857833155490` | 1–65 s | Approved |
+
+Boss and versus: lengths match their files, and 0.4 s of sound one loop apart correlates above 0.999 after re-encoding. Lobby, measured in Edit mode with an `AudioPlayer` wired to an `AudioAnalyzer` (no speaker, no playtest):
 
 - The asset is 66 s, the same as the file. Matching moments 64 s apart still line up after re-encoding.
 - Over 5 s of playback across the join, mixer time and song position agree to about 1 ms, so nothing is inserted at the loop.
@@ -88,6 +93,6 @@ Measured in Edit mode with an `AudioPlayer` wired to an `AudioAnalyzer` (no spea
 |---|---|---|
 | 1 | Sequencer, voices, checks, listening page, six sketches | Built 2026-12-29; heard by the user |
 | 2 | The user picks | Done 2026-12-29 |
-| 3 | Full-length tracks, approved by ear | Lobby and versus approved 2026-12-29; boss built 2026-12-30, **nobody has listened** |
-| 4 | Test upload, then the three tracks (ask before each) | Lobby uploaded 2026-12-30 and loops without a gap; boss and versus not uploaded |
-| 5 | `MusicController`, Music slider, playtest | After 4 |
+| 3 | Full-length tracks, approved by ear | Done: lobby and versus 2026-12-29, boss 2026-12-30 |
+| 4 | Test upload, then the three tracks (ask before each) | Done 2026-12-30, all three passed Roblox's review |
+| 5 | `MusicController`, Music slider, playtest | Built 2026-12-30 and measured in a playtest; **the user has not listened in the game** |

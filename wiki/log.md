@@ -2517,3 +2517,7 @@ Everyone landed and respawned on one spot in the boss's fire. The island now has
 ## [2026-12-30] ingest | Letter blocks are glass orbs, with a hover glow and sticky aim
 
 The user asked to try spheres because the cubes were jarring and too big, then for a less prototype-looking surface, then for a glow in place of the hover outline that also made orbs easier to hit. The cube stays behind `GameConfig.BLOCK_STYLE`. A blind reader got 54/54 letters and colours; Phase3 31/31; near-miss click checked in the lobby. Not seen in a boss fight, a duel or on a phone. Updated systems/LetterBlock, BlockShoot, design/build-plan and index.
+
+## [2026-12-30] ingest | Background music is in the game
+
+The user picked "Closing in" for the boss, approved it at full length, asked to keep every unchosen song as a backup, and approved the boss and versus uploads. All three passed Roblox's review. `MusicController` plays lobby, boss (from the landing to the defeat) and versus, with a Music slider. Unit 12/12; one playtest measured every transition. Not yet heard in the game by the user. New page systems/Music; updated design/music, build-plan, index, systems/Settings, AudioSFX and Tests.

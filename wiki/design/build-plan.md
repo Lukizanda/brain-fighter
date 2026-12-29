@@ -134,7 +134,7 @@ soft-launch order further down still gives the overall sequence.
    - The uploads, the content questionnaire and the fee.
 
 **After launch:** cloned human duel arenas (Phase 12 stage 3), the queue place kept
-through a bot duel, gamepad support, music, the rest of Phase 5.5 and leaderboards.
+through a bot duel, gamepad support, the rest of Phase 5.5 and leaderboards.
 
 **Not checked:** dev-only content saved in the place file (Studio was in Play
 mode), anything at runtime (20-player load, phone frame rate), and the exact
@@ -628,20 +628,21 @@ Spells get solid low-poly shapes that read in the bright gym, one material per s
 
 Five new sounds (melt, ice flight, shockwave, Stasis hit, ice shatter) were built and uploaded by the audio session on 2026-12-25 and wired the same day; unheard.
 
-## Phase 16 — Background music (decided 2026-12-29; lobby and versus approved, boss in round 3)
+## Phase 16 — Background music (decided 2026-12-29; in the game since 2026-12-30, in-game listening left)
 
-One looping track each for the lobby, the boss fight and versus, synthesized with the effects' chip model. Direction, tools, game-side design and limits: [[design/music]].
+One looping track each for the lobby, the boss fight and versus, synthesized with the effects' chip model. Songs, tools and limits: [[design/music]]. In the game: [[systems/Music]].
 
 | Stage | Work | Status |
 |---|---|---|
 | 1 | Sequencer, checks, listening page, six sketches | Built 2026-12-29 |
 | 2 | The user picks a sketch per mode | Done 2026-12-29 |
-| 3 | Full-length tracks, approved by ear | Lobby and versus approved 2026-12-29; boss mixes rejected, three new sketches unheard |
-| 4 | Test upload, then the three tracks (ask before each) | After 3 |
-| 5 | `MusicController`, Music slider, playtest | After 4 |
+| 3 | Full-length tracks, approved by ear | Done 2026-12-30; eight unchosen songs kept in reserve |
+| 4 | Test upload, then the three tracks (ask before each) | Done 2026-12-30 |
+| 5 | `MusicController`, Music slider, playtest | Built and measured 2026-12-30; the user has not listened in the game |
 
 ## Plan changelog
 
+- **2026-12-30** (music): **Phase 16 built to stage 5** — the user picked "Closing in" for the boss, approved it at full length and approved the uploads. The three tracks play in their modes with a Music slider. Left: the user listens in the game ([[systems/Music]]).
 - **2026-12-30** (polish): **Letter blocks became glass orbs** — the user found the cubes jarring and too large on screen. Orbs with a glowing core and one upright letter, a soft hover glow in place of the outline, and sticky aim to make up for the smaller target. Still to see: a boss fight, a duel, a phone ([[systems/LetterBlock]] § The orb, [[systems/BlockShoot]] § Sticky aim).
 - **2026-12-30** (polish): **Boss ready room removed** — the user asked for it to go unless it had a good design reason. Decided: land and respawn on the island, a quiet Leave button in place of the return pad's pop-up, mana and letters cleared on every arena change. A party system was raised as the right home for group waiting; it is not planned ([[systems/ArenaEntry]], [[systems/Lobby]] § Leaving an arena).
 - **2026-12-29** (music): **Phase 16 added** — the user asked for background music for the lobby, boss fight and versus. Decided: short tunes with gaps, one boss track for now, "Warm and curious" for the lobby, "Playful rivalry" for versus, a mix of "Heavy and looming" and "Heroic battle" for the boss ([[design/music]]).

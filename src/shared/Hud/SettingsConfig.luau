@@ -26,7 +26,7 @@ local SettingsConfig = {
 	----------------------------------------------------------------------
 	-- Panel
 	----------------------------------------------------------------------
-	SIZE                = UDim2.fromOffset(620, 440),
+	SIZE                = UDim2.fromOffset(620, 546),
 	POSITION            = UDim2.fromScale(0.5, 0.5),
 	ANCHOR              = Vector2.new(0.5, 0.5),
 	CORNER_RADIUS       = UDim.new(0, 18),
@@ -53,11 +53,12 @@ local SettingsConfig = {
 
 	LABELS = {
 		SfxVolume  = "Sound effects",
+		MusicVolume = "Music",
 		ReducedVfx = "Reduced effects",
 		Palette    = "Letter colours",
 	},
 
-	-- Slider (SFX volume)
+	-- Sliders (SFX and music volume)
 	SLIDER_TRACK_HEIGHT     = 14,
 	SLIDER_TRACK_COLOR      = Color3.fromRGB(52, 56, 66),
 	SLIDER_FILL_COLOR       = Color3.fromRGB(216, 128, 52),
@@ -104,10 +105,11 @@ local SettingsConfig = {
 	ORDER = {
 		TITLE      = 1,
 		SFX        = 2,
-		REDUCED    = 3,
-		PALETTE    = 4,
-		SWATCHES   = 5,
-		CLOSE      = 6,
+		MUSIC      = 3,
+		REDUCED    = 4,
+		PALETTE    = 5,
+		SWATCHES   = 6,
+		CLOSE      = 7,
 	},
 }
 

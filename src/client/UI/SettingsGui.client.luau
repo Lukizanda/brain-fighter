@@ -59,6 +59,7 @@ panel.gui.Parent = screenGui
 
 local function paintFromStore()
 	panel:setSfxVolume(Settings.read(holder, K.SfxVolume))
+	panel:setMusicVolume(Settings.read(holder, K.MusicVolume))
 	panel:setReducedVfx(Settings.read(holder, K.ReducedVfx))
 	panel:setPalette(Settings.read(holder, K.Palette))
 end
@@ -80,6 +81,10 @@ panel.sfxVolumeChanged:Connect(function(volume: number)
 	-- Paint from the stored value even when the write was a no-op, so
 	-- the knob snaps to the step while the pointer is still moving.
 	panel:setSfxVolume(stored)
+end)
+
+panel.musicVolumeChanged:Connect(function(volume: number)
+	panel:setMusicVolume(Settings.write(holder, K.MusicVolume, volume))
 end)
 
 panel.reducedVfxChanged:Connect(function(enabled: boolean)
@@ -109,6 +114,6 @@ HudGate.stateChanged:Connect(function()
 	panel:setShown(false)
 end)
 
-log:info(string.format("ready — sfx=%d reduced=%s palette=%s",
-	Settings.read(holder, K.SfxVolume), tostring(Settings.read(holder, K.ReducedVfx)),
+log:info(string.format("ready — sfx=%d music=%d reduced=%s palette=%s",
+	Settings.read(holder, K.SfxVolume), Settings.read(holder, K.MusicVolume), tostring(Settings.read(holder, K.ReducedVfx)),
 	tostring(Settings.read(holder, K.Palette))))

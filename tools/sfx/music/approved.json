@@ -13,7 +13,13 @@
     },
     "versus": {
       "approved": "2026-12-29",
-      "sha256": "51c112c7cf5c90afaa50943509ff109a251d8df826467fa4aad4dffc126e7820"
+      "sha256": "51c112c7cf5c90afaa50943509ff109a251d8df826467fa4aad4dffc126e7820",
+      "assetId": 88857833155490,
+      "uploaded": "2026-12-30",
+      "loopRegionSec": [
+        1.0,
+        65.0
+      ]
     },
     "boss_relentless": {
       "approved": "2026-12-30",
@@ -49,6 +55,16 @@
     "boss_blend": {
       "use": "reserve: not chosen, kept to revisit (2026-12-30)",
       "sha256": "9750ee1c29b06b807cb8b6de09b53c960fbaa4b6ad71a4aecbb79fcd3577f808"
+    },
+    "boss": {
+      "approved": "2026-12-30",
+      "sha256": "1d84a1e0ee683b178505032e0611e475120c587283bf9fbd3faa40d21e90ddff",
+      "assetId": 80893342773836,
+      "uploaded": "2026-12-30",
+      "loopRegionSec": [
+        1.0,
+        75.667
+      ]
     }
   }
 }
