@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 6 plan (2026-08-20) — a welcome lobby and PvE/PvP mode selection. The finding is that mode choice is a session-container problem, not a menu problem; GameModeService and RoundManager are server-wide singletons. Decision = hub place with in-place arena zones, co-op queued PvE, 1v1 queued duels on a pad pool. Records what PvP needs that the lobby does not provide. Stage 6 (duels) shipped 2026-09-19.
-updated: 2026-09-20
+updated: 2026-12-30
 ---
 
 # Lobby & Mode Selection
@@ -644,6 +644,13 @@ Every part carries `ArenaId`. Authored via MCP under a `ChangeHistoryService`
 waypoint that, as in stage 5, returned nil from the bridge — so no undo, and
 the `.rbxl` needs saving. Lobby and Default stay code-created: whether they
 exist is not configurable.
+
+**Dressed 2026-12-30** as the school's match court (`Dev/LevelArt/duel/dress.luau`;
+art in each pad's `Dressing` folder): navy end west, teal end east, tall windows,
+trusses, a double door in place of the neon marker. The greybox parts, tags and
+collision are unchanged. The art on the wall line **collides on purpose**: the
+player's camera only stops at visible colliding parts, and without it a duel
+opened with the camera behind a crest board.
 
 The payoff of stages 2, 9 and 11 showed here: block pools, the boss and NPC
 sets are all scene-gated (a tagged volume, a `BossPoint`, patrol markers in

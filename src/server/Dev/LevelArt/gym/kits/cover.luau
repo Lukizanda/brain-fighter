@@ -14,6 +14,7 @@ local GAP = 14 -- air between assets
 local PAIR_GAP = 6 -- Core_A beside Cover_Low_A
 local LANE2_DZ = 30 -- the second showcase lane, behind the first (signs need the room)
 local GLYPH_GAP = 0.25 -- air between the glyph square and the nearest child
+local FULL_CLEAR = 0.1 -- over the glyph square: the dress pass may grow a flush face by 0.05
 local SEAM_W = 0.32
 local LEAF_JOINT_W = 0.25 -- the dark line where the two door leaves meet
 local NARROW_ALLOW = 0.55 -- extra air for a variant that is squeezed in X on the island
@@ -22,13 +23,14 @@ local V = Vector3.new
 local MAT, LIGHT, DARK = "GymMat", "GymMatLight", "GymMatDark"
 
 -- Part helper: position and rotation (degrees) are local to the asset origin.
-local function pr(parent, origin, role, shape, name, size, pos, rot)
+local function pr(parent, origin, role, shape, name, size, pos, rot, color)
 	rot = rot or Vector3.zero
 	return ART.prim(parent, {
 		role = role,
 		shape = shape,
 		name = name,
 		size = size,
+		color = color,
 		cf = origin * CFrame.new(pos) * CFrame.Angles(math.rad(rot.X), math.rad(rot.Y), math.rad(rot.Z)),
 	})
 end
@@ -36,9 +38,9 @@ end
 -- Deco_<n> / Seam_<n> adders bound to a body.
 local function adder(body, origin, prefix)
 	local n = 0
-	return function(role, shape, size, pos, rot)
+	return function(role, shape, size, pos, rot, color)
 		n += 1
-		return pr(body, origin, role, shape, prefix .. n, size, pos, rot)
+		return pr(body, origin, role, shape, prefix .. n, size, pos, rot, color)
 	end
 end
 
@@ -48,90 +50,161 @@ local function span(deco, role, x0, x1, y0, y1, depth)
 end
 
 ----------------------------------------------------------------------
--- Low cover: crash mats. The Body is the stack; children draw the layers as
--- horizontal bands beside and above the glyph square. Top stays flat.
+-- Low cover: crash mats. The Body is the middle of the stack; children are the
+-- rounded edges of the mats beside and above the glyph square. Softness comes
+-- from cylinders: no hard corner sticks out. Top stays flat.
 ----------------------------------------------------------------------
 -- half side of the glyph square (plus air) and the lowest y a full-width piece may have
 local function glyphLimits(W, H)
 	local half = 0.35 * math.min(W, H)
-	return half + GLYPH_GAP, H / 2 - SINK + half + 0.03
+	-- low covers also dress walls narrower for their height than the asset, so the
+	-- side pieces stand well off the square
+	return half + GLYPH_GAP + NARROW_ALLOW, H / 2 - SINK + half + FULL_CLEAR
 end
 
--- The top mat, in layers: a dark binding edge under two pale pads with a gap between
--- them and a step in height, so the top and the ends read as stacked padding.
-local function topMats(deco, x0, x1, y0, y1, depth, gapX)
-	span(deco, DARK, x0, x1, y0, y0 + 0.35, depth)
-	span(deco, LIGHT, x0 + 0.25, gapX - 0.15, y0 + 0.35, y1, depth - 0.3)
-	span(deco, LIGHT, gapX + 0.15, x1 - 0.25, y0 + 0.35, y1 - 0.15, depth - 0.3)
+local LAYER_GAP = 0.2 -- the crease between two mats
+local END_INSET = 0.06 -- keeps two end caps out of one plane
+local PIPE_SHADE = -0.06 -- piping and webbing, a step under GymMatDark
+
+-- A cylinder lying along local X, along Z, or standing.
+local function cylX(deco, role, len, dia, pos)
+	return deco(role, "Cylinder", V(len, dia, dia), pos)
+end
+local function cylZ(deco, role, len, dia, pos)
+	return deco(role, "Cylinder", V(len, dia, dia), pos, V(0, 90, 0))
+end
+local function cylY(deco, role, len, dia, pos)
+	return deco(role, "Cylinder", V(len, dia, dia), pos, V(0, 0, 90))
 end
 
--- Three thick mats, two strap bands, a layered top mat.
+-- A dark webbing piece: piping, carry handle, hook-and-loop strip.
+local function webbing(deco, size, pos, rot)
+	return deco(DARK, "Block", size, pos, rot, ART.shade(DARK, PIPE_SHADE))
+end
+
+-- One side of a thick mat: from |x| = xIn out to xOut, its end a half round.
+-- It runs through the Body, so the same two parts show on both broad faces.
+local function matEnd(deco, role, side, xIn, xOut, y0, y1, depth)
+	local r = (y1 - y0) / 2
+	local xc = xOut - r
+	deco(role, "Block", V(xc - xIn, y1 - y0, depth), V(side * (xIn + xc) / 2, y0 + r, 0))
+	cylZ(deco, role, depth - END_INSET, y1 - y0, V(side * xc, y0 + r, 0))
+end
+
+-- A whole mat with every top edge round. `out` is how far it bulges past D / 2.
+local function softMat(deco, role, x0, x1, y0, y1, D, out)
+	local h = y1 - y0
+	local r = h / 2
+	local zc = D / 2 + out - r
+	local mid, ym = (x0 + x1) / 2, y0 + r
+	deco(role, "Block", V(x1 - x0 - h, h, zc * 2), V(mid, ym, 0))
+	for _, z in { -zc, zc } do
+		cylX(deco, role, x1 - x0 - r, h, V(mid, ym, z))
+	end
+	for _, x in { x0 + r, x1 - r } do
+		cylZ(deco, role, zc * 2 + r, h, V(x, ym, 0))
+	end
+end
+
+-- The dark piping line along the seam under a top mat.
+local function piping(deco, x0, x1, y, D)
+	webbing(deco, V(x1 - x0, 0.28, D + 1.3), V((x0 + x1) / 2, y + 0.14, 0))
+end
+
+-- A webbing carry handle on a short end; `x` is the end it is sewn to. Never on a
+-- broad face: beside the letter it reads as a drawer pull.
+local function endHandle(deco, side, x, y)
+	webbing(deco, V(0.3, 0.5, 2.6), V(side * (x + 0.1), y, 0))
+end
+
+local FLUSH_D = 0.25 -- the mats beside the letter are this much deeper than the Body
+local TOP_OUT = 0.25 -- a top mat's edge past a broad face: more reads as a desk top
+local SEAM_H = 0.24
+
+-- The piping between the two layers on one side, at the same height on both.
+local function seamLine(deco, side, xIn, xOut, y, D)
+	webbing(deco, V(xOut - xIn, SEAM_H, D + FLUSH_D + 0.15), V(side * (xIn + xOut) / 2, y, 0))
+end
+
+-- One side of a two-mat stack in the Body's own canvas, so the face reads as one
+-- continuous pile: a square-ended foot mat and a round-ended upper mat.
+local function sideStack(deco, side, sx, foot, upper, h1, full, D)
+	deco(MAT, "Block", V(foot - sx, h1, D + FLUSH_D), V(side * (sx + foot) / 2, h1 / 2, 0))
+	matEnd(deco, MAT, side, sx, upper, h1, full, D + FLUSH_D)
+	seamLine(deco, side, sx, math.min(foot, upper) - 0.3, h1, D)
+end
+
+-- A stack of three thick mats with carry handles on its ends.
 local function stackA(deco, W, H, D)
 	local sx, full = glyphLimits(W, H)
 	local top = H - SINK
-	local layers = { { 0, 1.5, LIGHT, 0.7 }, { 1.75, 3.25, DARK, 0.35 }, { 3.5, full - 0.02, LIGHT, 0.75 } }
-	for _, l in layers do
-		span(deco, l[3], -W / 2 - l[4], -sx, l[1], l[2], D + l[4])
-		span(deco, l[3], sx, W / 2 + l[4], l[1], l[2], D + l[4])
-	end
-	topMats(deco, -W / 2 - 0.5, W / 2 + 0.5, full, top + 0.3, D + 1.1, 0.6)
+	local h1 = full / 2
 	for _, side in { -1, 1 } do
-		local x = side * W * 0.31
-		span(deco, DARK, x - 0.55, x + 0.55, -0.2, top + 0.45, D + 1.4)
+		local upper = W / 2 + (if side < 0 then 0.25 else 0.7)
+		sideStack(deco, side, sx, W / 2 + (if side < 0 then 0.65 else 0.35), upper, h1, full, D)
+		endHandle(deco, side, upper, (h1 + full) / 2)
 	end
+	piping(deco, -W / 2 + 0.4, W / 2 - 0.2, full, D)
+	softMat(deco, LIGHT, -W / 2 - 0.4, W / 2 + 0.6, full, top + 0.45, D, TOP_OUT)
 end
 
--- Folded panel mat: panels step in and out in plan (the accordion), dark folds.
+-- A folded mat: big half rounds where the layers turn back on themselves, low on
+-- one end and high on the other.
 local function accordionB(deco, W, H, D)
-	local sx = glyphLimits(W, H)
+	local sx, full = glyphLimits(W, H)
 	local top = H - SINK
-	local fold1, fold2 = sx + 0.35, W * 0.33
-	for _, side in { -1, 1 } do
-		-- proud middle panel, flatter end panel
-		local a, b = side * fold1, side * fold2
-		span(deco, LIGHT, math.min(a, b), math.max(a, b), -0.2, top + 0.3, D + 1.8)
-		local c, e = side * fold2, side * (W / 2 + 0.6)
-		span(deco, DARK, math.min(c, e), math.max(c, e), -0.2, top + 0.15, D + 0.3)
-		-- the folds
-		span(deco, DARK, a - 0.3, a + 0.3, -0.2, top + 0.4, D + 0.6)
-		span(deco, LIGHT, b - 0.3, b + 0.3, -0.2, top + 0.45, D + 2)
-		-- carry handle on the end panel
-		local h = side * (W * 0.42)
-		span(deco, LIGHT, h - 1.1, h + 1.1, 3.3, 3.9, D + 1.1)
-	end
+	local h1 = full / 2
+	local depth = D + FLUSH_D
+	local xc = W / 2 + 0.8 - h1
+	cylZ(deco, MAT, depth - END_INSET, full, V(-xc, h1, 0))
+	deco(MAT, "Block", V(xc - sx, full, depth), V(-(sx + xc) / 2, h1, 0))
+	seamLine(deco, -1, sx, xc + 0.6, h1, D)
+	local r = (top + 0.3 - h1) / 2
+	local xc2 = W / 2 + 0.85 - r
+	cylZ(deco, MAT, depth - END_INSET, r * 2, V(xc2, h1 + r, 0))
+	deco(MAT, "Block", V(xc2 - sx, full - h1, depth), V((sx + xc2) / 2, (h1 + full) / 2, 0))
+	deco(MAT, "Block", V(W / 2 + 0.3 - sx, h1, depth - END_INSET), V((sx + W / 2 + 0.3) / 2, h1 / 2, 0))
+	seamLine(deco, 1, sx, W / 2, h1, D)
+	endHandle(deco, -1, W / 2 + 0.75, h1)
+	endHandle(deco, 1, W / 2 + 0.8, h1 + r)
+	piping(deco, -W / 2 + 0.4, W / 2 - 0.4, full, D)
+	softMat(deco, LIGHT, -W / 2 - 0.3, W / 2 + 0.3, full, top + 0.45, D, TOP_OUT)
 end
 
--- Two stacks side by side: a full-height one on the left, a short proud one on the right.
+-- Two stacks side by side: a tall one on the left, a lower one on the right.
 local function twinC(deco, W, H, D)
 	local sx, full = glyphLimits(W, H)
 	local top = H - SINK
-	local xe = W / 2 + 0.9
-	span(deco, DARK, -xe, -sx, 0, 1.8, D + 1.2)
-	span(deco, LIGHT, -xe + 0.3, -sx, 2.05, 3.85, D + 0.8)
-	span(deco, DARK, -xe, -sx, 4.1, full - 0.02, D + 1.2)
-	topMats(deco, -xe + 0.2, 0.9, full, top + 0.4, D + 1.5, -2.2)
-	span(deco, DARK, sx, xe, 0, 1.6, D + 1.8)
-	span(deco, LIGHT, sx, xe - 0.3, 1.8, 3.4, D + 1.5)
-	span(deco, DARK, -4.6, -3.7, -0.2, top + 0.5, D + 1.7)
-	span(deco, DARK, 3.6, 4.5, -0.2, 3.6, D + 2)
+	local h1 = full / 2
+	local xe = W / 2 + 0.85
+	sideStack(deco, -1, sx, xe, xe - 0.45, h1, full, D)
+	sideStack(deco, 1, sx, xe - 0.6, xe, h1, full, D)
+	piping(deco, -W / 2 + 0.2, W / 2 - 0.2, full, D)
+	softMat(deco, LIGHT, -xe + 0.15, 0.8, full, top + 0.45, D, TOP_OUT)
+	matEnd(deco, LIGHT, 1, 1, xe - 0.5, full, top - 0.35, D + FLUSH_D)
 end
 
--- A landing wedge leaning on a stack: its triangle reads on both broad faces and
--- its slope closes one end.
+-- A landing wedge leaning on a stack: the incline is one whole end of the piece,
+-- with piping down its slope.
 local function wedgeD(deco, W, H, D)
 	local sx, full = glyphLimits(W, H)
-	-- this one also dresses walls that are narrower and taller than it is, so its end
-	-- pieces stand further off the square
-	sx += NARROW_ALLOW
 	local top = H - SINK
-	for _, z in { -1, 1 } do
-		deco(DARK, "Wedge", V(0.7, full, W / 2 - sx + 0.5), V((sx + W / 2 + 0.5) / 2, full / 2, z * D / 2), V(0, -90, 0))
-	end
-	deco(DARK, "Wedge", V(D + 0.4, full, 1), V(-W / 2 - 0.45, full / 2, 0), V(0, 90, 0))
-	span(deco, DARK, -W / 2 - 0.2, -sx, 1.7, 2.05, D + 0.4)
-	span(deco, DARK, -W / 2 - 0.2, -sx, 3.5, 3.85, D + 0.4)
-	topMats(deco, -W / 2 - 0.5, W / 2 + 0.5, full, top + 0.4, D + 1.1, 0.8)
-	span(deco, LIGHT, -4.8, -3.9, -0.2, top + 0.5, D + 1.3)
+	local run = W / 2 + 0.6 - sx
+	local h = full - 0.15
+	deco(LIGHT, "Wedge", V(D + 0.5, h, run), V(-(sx + run / 2), h / 2, 0), V(0, 90, 0))
+	local slope = math.atan2(h, run)
+	webbing(
+		deco,
+		V(math.sqrt(run * run + h * h) - 1.3, 0.35, D + 0.7),
+		V(-(sx + run / 2), h / 2 + 0.1, 0),
+		V(0, 0, math.deg(slope))
+	)
+	cylZ(deco, LIGHT, D + 0.5, 0.9, V(-(sx + run) + 0.25, 0.45, 0))
+	local h1 = full / 2
+	sideStack(deco, 1, sx, W / 2 + 0.55, W / 2 + 0.2, h1, full, D)
+	endHandle(deco, 1, W / 2 + 0.2, (h1 + full) / 2)
+	piping(deco, -W / 2 + 0.3, W / 2 - 0.3, full, D)
+	softMat(deco, LIGHT, -W / 2 - 0.4, W / 2 + 0.5, full, top + 0.45, D, TOP_OUT)
 end
 
 -- Rolled mats stacked at both ends under a flat top mat.
@@ -141,32 +214,36 @@ local function rollsE(deco, W, H, D)
 	local dia = 2.7
 	for _, side in { -1, 1 } do
 		for _, y in { 1.35, 4.05 } do
-			local pos = V(side * (W / 2 - 0.4), y, 0)
-			deco(LIGHT, "Cylinder", V(D + 1.4, dia, dia), pos, V(0, 90, 0))
-			deco(DARK, "Cylinder", V(D + 1.7, 1.1, 1.1), pos, V(0, 90, 0))
+			local x = side * (W / 2 - 0.4)
+			cylZ(deco, LIGHT, D + 1.4, dia, V(x, y, 0))
+			cylZ(deco, DARK, D + 1.7, 1.1, V(x, y, 0))
 		end
 	end
-	span(deco, DARK, -W / 2 + 1.5, W / 2 - 1.5, full, full + 0.35, D + 1.1)
-	span(deco, LIGHT, -W / 2 + 1.75, W / 2 - 1.75, full + 0.35, top + 0.35, D + 0.8)
-	for _, side in { -1, 1 } do
-		local x = side * 4.6
-		span(deco, DARK, x - 0.5, x + 0.5, -0.2, top + 0.5, D + 1.3)
-	end
+	piping(deco, -W / 2 + 2, W / 2 - 2, full, D)
+	softMat(deco, LIGHT, -W / 2 + 1.2, W / 2 - 1.2, full, top + 0.45, D, TOP_OUT)
 end
 
--- One fat crash mat overhanging a narrower pile, with carry handles.
+-- Very fat mats, each pushed a little off the one below, with two hook-and-loop
+-- strips across the top.
 local function crashF(deco, W, H, D)
 	local sx, full = glyphLimits(W, H)
 	local top = H - SINK
-	topMats(deco, -W / 2 - 0.95, W / 2 + 0.95, full, top + 0.48, D + 1.9, -0.7)
+	local h1 = full / 2
 	for _, side in { -1, 1 } do
-		local a, b = side * sx, side * (W / 2 + 0.6)
-		span(deco, DARK, math.min(a, b), math.max(a, b), 0, 1.9, D + 1.2)
-		local c = side * (W / 2 + 0.25)
-		span(deco, LIGHT, math.min(a, c), math.max(a, c), 2.15, 3.1, D + 0.6)
-		local x = side * (sx + W / 2) / 2
-		span(deco, DARK, x - 0.7, x + 0.7, 3.3, 3.85, D + 0.9)
+		sideStack(
+			deco,
+			side,
+			sx,
+			W / 2 + (if side < 0 then 0.15 else 0.85),
+			W / 2 + (if side < 0 then 0.85 else 0.2),
+			h1,
+			full,
+			D
+		)
+		webbing(deco, V(1.1, 0.2, D + 2 * TOP_OUT + 0.2), V(side * (sx + 0.85), top + 0.38, 0))
 	end
+	piping(deco, -W / 2 + 0.3, W / 2 - 0.3, full, D)
+	softMat(deco, LIGHT, -W / 2 - 0.5, W / 2 + 0.8, full, top + 0.4, D, TOP_OUT)
 end
 
 local function cover(name, at, W, H, D, build, note)
@@ -186,116 +263,81 @@ local function cover(name, at, W, H, D, build, note)
 end
 
 ----------------------------------------------------------------------
--- Tall cover: mats stood on end.
+-- Tall cover and spires: one continuous padded post, as round goalpost padding.
+-- A bolster stands full height at each corner, teal straps wrap the whole post,
+-- a dark foot band at the floor and a soft cap on top. No ledges.
 ----------------------------------------------------------------------
--- An upright folded mat: three rounded folds on top, two straps with buckles.
+local BOLSTER_OUT = 0.4 -- a bolster's outer tangent past the Body
+local STRAP_H = 1.3
+local STRAP_PROUD = 0.08 -- past the bolsters: snug, never a ledge
+-- School teal, so the bands read from across the arena (canvas straps faded into
+-- the pads). Not slate-blue: that means permanent cover.
+local STRAP_ROLE = "GymWainscot"
+local CAP_H = 1.6
+
+-- The fattest bolster that stays off the letter's square: the part of it standing
+-- in front of a broad face may not reach inside the square. (A fatter one would
+-- also leave the Body's square corner poking out past it.)
+local function bolsterDia(W, H)
+	local room = W / 2 - 0.35 * math.min(W, H) - 0.05
+	local a = room + BOLSTER_OUT
+	return 2 * (a + BOLSTER_OUT - math.sqrt(2 * a * BOLSTER_OUT))
+end
+
+local function post(deco, W, H, D, bolster, footH, straps)
+	local top = H - SINK
+	local dia = bolsterDia(W, H)
+	local high = top + 0.45 - CAP_H / 2
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			local at = V(x * (W / 2 + BOLSTER_OUT - dia / 2), high / 2, z * (D / 2 + BOLSTER_OUT - dia / 2))
+			cylY(deco, bolster, high, dia, at)
+		end
+	end
+	deco(DARK, "Block", V(W + 0.3, footH, D + 0.3), V(0, footH / 2, 0))
+	-- each strap is one band round the whole post, just proud of the bolsters
+	local wrap = 2 * (BOLSTER_OUT + STRAP_PROUD)
+	for _, y in straps do
+		deco(STRAP_ROLE, "Block", V(W + wrap, STRAP_H, D + wrap), V(0, y, 0))
+	end
+	softMat(deco, bolster, -W / 2 - 0.1, W / 2 + 0.1, top + 0.45 - CAP_H, top + 0.45, D, 0.1)
+end
+
+-- The rows the letter's square takes, over the floor.
+local function glyphRows(W, H)
+	local half = 0.35 * math.min(W, H) + GLYPH_GAP
+	local mid = H / 2 - SINK
+	return mid - half, mid + half
+end
+
 local function tallFolded(deco, W, H, D)
-	local sx = glyphLimits(W, H)
-	local top = H - SINK
-	for _, x in { -4.35, 0, 4.35 } do
-		deco(LIGHT, "Cylinder", V(D + 0.8, 4, 4), V(x, top, 0), V(0, 90, 0))
-	end
-	for _, side in { -1, 1 } do
-		local a, b = side * sx, side * (W / 2 + 0.7)
-		span(deco, LIGHT, math.min(a, b), math.max(a, b), -0.2, top - 0.2, D + 0.7)
-		local f = side * (sx + 0.15)
-		span(deco, DARK, f - 0.2, f + 0.2, -0.2, top, D + 1)
-	end
-	for _, y in { 1.7, 14 } do
-		span(deco, DARK, -W / 2 - 0.95, W / 2 + 0.95, y - 0.75, y + 0.75, D + 1.6)
-		span(deco, "GymSteelLight", -1.2, 1.2, y - 0.55, y + 0.55, D + 1.9)
-	end
+	local lo, hi = glyphRows(W, H)
+	post(deco, W, H, D, MAT, lo - 1, { lo - STRAP_H / 2, hi + 1.2 })
 end
 
--- A rack of mats on edge: uneven mat tops, light steel posts and rails.
 local function tallRack(deco, W, H, D)
+	local lo, hi = glyphRows(W, H)
+	post(deco, W, H, D, LIGHT, lo - 1, { lo - STRAP_H / 2, hi + 1.2 })
+end
+
+local function spireStraps(W, H)
+	local lo, hi = glyphRows(W, H)
 	local top = H - SINK
-	-- { z, width, x, height over the box top }
-	for _, m in { { -3.3, 11.4, -0.5, 0.9 }, { 0, 9.6, 1.0, 1.95 }, { 3.3, 10.4, -0.9, 1.4 } } do
-		deco(LIGHT, "Block", V(m[2], m[4] + 0.2, 2.7), V(m[3], top + m[4] / 2 - 0.1, m[1]))
-	end
-	for _, z in { -1.67, 1.67 } do
-		deco(DARK, "Block", V(W + 0.3, top - 0.3, 0.4), V(0, (top - 0.3) / 2, z))
-	end
-	for _, x in { -1, 1 } do
-		for _, z in { -1, 1 } do
-			deco(
-				"GymSteelLight",
-				"Block",
-				V(0.8, 15, 0.8),
-				V(x * (W / 2 + 0.4), 7.5, z * (D / 2 + 0.4))
-			)
-		end
-	end
-	for _, y in { 1.6, 13.7 } do
-		span(deco, "GymSteelLight", -W / 2 - 0.6, W / 2 + 0.6, y - 0.3, y + 0.3, D + 1.2)
-	end
-end
-
-----------------------------------------------------------------------
--- Spires: padded columns. Glyph square is 9.8 wide: everything on the broad
--- faces stays outside |x| 4.9 at that height.
-----------------------------------------------------------------------
-local ROLL_DIA = 2.6
-
-local function cornerRolls(deco, W, H, D)
-	local len = H - 0.4
-	for _, x in { -1, 1 } do
-		for _, z in { -1, 1 } do
-			deco(
-				LIGHT,
-				"Cylinder",
-				V(len, ROLL_DIA, ROLL_DIA),
-				V(x * (W / 2 - 0.6), -SINK + len / 2, z * (D / 2 - 0.35)),
-				V(0, 0, 90)
-			)
-		end
-	end
-end
-
-local function strap(deco, W, D, y, h)
-	span(deco, DARK, -W / 2 - 1, W / 2 + 1, y - h / 2, y + h / 2, D + 2)
+	return { lo - 1, hi + 1, hi + (top - hi) * 0.5, top - CAP_H - 0.8 }
 end
 
 local function spireA(deco, W, H, D)
-	local top = H - SINK
-	cornerRolls(deco, W, H, D)
-	for _, y in { 3.5, 8.5, 13.1, 25.5, 30.5, 35.5 } do
-		strap(deco, W, D, y, 1.2)
-	end
-	span(deco, LIGHT, -W / 2 - 1.8, W / 2 + 1.8, top - 1.2, top + 1, D + 3)
-	span(deco, MAT, -W / 2 + 0.5, W / 2 - 0.5, top + 1, top + 2, D)
+	post(deco, W, H, D, MAT, 2.4, spireStraps(W, H))
 end
 
--- Stacked end pads and two rounded bolsters for a cap.
+-- Two-tone: pale bolsters on the canvas Body.
 local function spireB(deco, W, H, D)
-	local top = H - SINK
-	for _, side in { -1, 1 } do
-		for _, p in { { -0.2, 12.6 }, { 14.6, 26.6 }, { 28.6, top - 0.6 } } do
-			local a, b = side * (W / 2 - 1.3), side * (W / 2 + 1)
-			span(deco, LIGHT, math.min(a, b), math.max(a, b), p[1], p[2], D + 1.6)
-		end
-	end
-	for _, y in { 13.6, 27.6 } do
-		strap(deco, W, D, y, 1.6)
-	end
-	span(deco, DARK, -W / 2 - 1, W / 2 + 1, top - 1.2, top, D + 2)
-	for _, z in { -2.3, 2.3 } do
-		deco(LIGHT, "Cylinder", V(W + 3, 4, 4), V(0, top, z))
-	end
+	post(deco, W, H, D, LIGHT, 2.4, spireStraps(W, H))
 end
 
--- The wide padded base.
+-- A tall dark foot.
 local function spireC(deco, W, H, D)
-	local top = H - SINK
-	cornerRolls(deco, W, H, D)
-	span(deco, LIGHT, -W / 2 - 1, W / 2 + 1, -0.2, 5.5, D + 2)
-	strap(deco, W, D, 5.9, 0.8)
-	for _, y in { 10.5, 24, 29.5 } do
-		strap(deco, W, D, y, 1.4)
-	end
-	span(deco, LIGHT, -W / 2 - 1.2, W / 2 + 1.2, top - 1.4, top + 0.6, D + 2.6)
-	span(deco, DARK, -W / 2 + 0.8, W / 2 - 0.8, top + 0.6, top + 2, D - 0.6)
+	post(deco, W, H, D, MAT, 6, spireStraps(W, H))
 end
 
 ----------------------------------------------------------------------
@@ -456,7 +498,7 @@ ART.run("LevelArt: gym cover kit", function()
 	local slot = lane(0)
 	local slot2 = lane(LANE2_DZ)
 
-	cover("Cover_Low_A", slot(16, PAIR_GAP), 16, 7, 9, stackA, "mat stack with straps; core beside it")
+	cover("Cover_Low_A", slot(16, PAIR_GAP), 16, 7, 9, stackA, "mat stack, end handles; core beside it")
 	core("Core_A", slot(20), V(20, 7, 10), corePlinths, "vinyl plinths: never breaks")
 
 	-- Damage states of the hero build
@@ -473,9 +515,9 @@ ART.run("LevelArt: gym cover kit", function()
 	cover("Cover_Low_C", slot(11), 11, 7, 8.5, twinC, "two stacks, two heights")
 	core("Core_B", slot(14), V(14, 6.5, 10), coreCage, "ball cage")
 
-	cover("Cover_Tall_A", slot(12.5), 12.5, 17.5, 10.5, tallFolded, "upright folded mat, strapped")
+	cover("Cover_Tall_A", slot(12.5), 12.5, 17.5, 10.5, tallFolded, "padded post: corner bolsters, straps")
 
-	cover("Spire_A", slot(14), 14, 40, 9.5, spireA, "padded column")
+	cover("Spire_A", slot(14), 14, 40, 9.5, spireA, "padded column: plain")
 	local sc = cover("Spire_A_Cracked", slot(14), 14, 40, 9.5, spireA, "wild gold glyph test")
 	ART.glyph(sc.Body, "★", "wild")
 
@@ -483,12 +525,12 @@ ART.run("LevelArt: gym cover kit", function()
 	gate("Gate_Ridge", slot(20), 90, V(4, 18, 20), gateRidge, "double doors, 14x14 carving field")
 	gate("Gate_CavePlug", slot(17), 0, V(17, 14, 3), cavePlug, "roller shutter, 10x10 carving field")
 
-	cover("Cover_Low_D", slot2(12.5), 12.5, 7.5, 10.5, wedgeD, "landing wedge on a stack")
+	cover("Cover_Low_D", slot2(12.5), 12.5, 7.5, 10.5, wedgeD, "landing wedge against a stack")
 	cover("Cover_Low_E", slot2(18), 18, 6.5, 8.5, rollsE, "rolled mats at the ends")
-	cover("Cover_Low_F", slot2(10), 10, 7, 8.5, crashF, "fat crash mat on a pile")
+	cover("Cover_Low_F", slot2(10), 10, 7, 8.5, crashF, "fat crash mats, hook-and-loop strips on top")
 	core("Core_C", slot2(18), V(18, 7.5, 10), coreBench, "scorer's bench")
-	cover("Cover_Tall_B", slot2(12), 12, 17.4, 10, tallRack, "rack of mats on edge")
-	cover("Spire_B", slot2(14), 14, 44, 9, spireB, "end pads, bolster cap")
-	cover("Spire_C", slot2(14), 14, 36, 9.5, spireC, "wide padded base")
+	cover("Cover_Tall_B", slot2(12), 12, 17.4, 10, tallRack, "padded post, two-tone")
+	cover("Spire_B", slot2(14), 14, 44, 9, spireB, "padded column: two-tone")
+	cover("Spire_C", slot2(14), 14, 36, 9.5, spireC, "padded column: tall dark foot")
 end)
 return ART.report(KIT)

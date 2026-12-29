@@ -127,8 +127,9 @@ ART.PAL = {
 	-- Lobby only: the Boss Fight door's surround. A muted brick, well under the
 	-- boss's own orange and letter red in chroma.
 	GymBrick = { M.Brick, Color3.fromRGB(150, 96, 78) },
-	-- Lobby only: training cones, traffic orange because a teal cone did not read
-	-- as a cone (user, 2026-12-29). Small floor props only, never a surface.
+	-- Training cones, in the lobby and the arena: traffic orange because a teal
+	-- cone did not read as a cone (user, 2026-12-29; arena added by the art
+	-- director for the polish pass). Small floor props only, never a surface.
 	GymCone = { M.SmoothPlastic, Color3.fromRGB(226, 104, 36) },
 	-- Stage only.
 	Stage = { M.SmoothPlastic, Color3.fromRGB(40, 42, 48) },
@@ -254,6 +255,70 @@ function ART.wedge(parent: Instance, spec: WedgeSpec): BasePart
 		size = Vector3.new(spec.width, spec.height, spec.run),
 		cf = cf,
 		color = spec.color,
+	})
+end
+
+-- A thin flat right triangle: the right angle at `corner`, its two legs the
+-- vectors `legA` and `legB` (world space, perpendicular).
+function ART.tri(parent: Instance, role: string, corner: Vector3, legA: Vector3, legB: Vector3, thick: number, name: string?, color: Color3?): BasePart
+	local y, z = legA.Unit, -legB.Unit
+	return ART.prim(parent, {
+		role = role,
+		name = name,
+		shape = "Wedge",
+		size = Vector3.new(thick, legA.Magnitude, legB.Magnitude),
+		cf = CFrame.fromMatrix(corner + (legA + legB) / 2, y:Cross(z), y, z),
+		color = color,
+	})
+end
+
+----------------------------------------------------------------------
+-- Training cone
+----------------------------------------------------------------------
+-- The one cone of the game, 1.7 wide and 2.4 tall at scale 1: a thin square
+-- base, a narrower second lip, a taper of cylinder slices too fine to read as
+-- stairs, one white band and a rounded tip. Sizes are in studs at scale 1.
+local CONE_BASE_W, CONE_BASE_H = 1.68, 0.16
+local CONE_LIP_W, CONE_LIP_H = 1.38, 0.14
+local CONE_BODY_TOP = 2.24
+local CONE_FOOT_DIA, CONE_TIP_DIA = 1.16, 0.32
+local CONE_SLICES = 17
+local CONE_BAND_FIRST, CONE_BAND_LAST = 7, 11 -- slices that are white, from 0
+local CONE_LIP_SHADE = -0.04
+
+-- `origin` is the middle of the base's underside. Part names start with "Cone".
+function ART.cone(parent: Instance, origin: CFrame, scale: number)
+	local s = scale
+	local function plate(name: string, width: number, y0: number, height: number, color: Color3?)
+		ART.prim(parent, {
+			role = "GymCone",
+			name = name,
+			size = Vector3.new(width * s, height * s, width * s),
+			cf = origin * CFrame.new(0, (y0 + height / 2) * s, 0),
+			color = color,
+		})
+	end
+	plate("ConeBase", CONE_BASE_W, 0, CONE_BASE_H)
+	plate("ConeLip", CONE_LIP_W, CONE_BASE_H, CONE_LIP_H, ART.shade("GymCone", CONE_LIP_SHADE))
+	local foot = CONE_BASE_H + CONE_LIP_H
+	local height = (CONE_BODY_TOP - foot) / CONE_SLICES
+	for i = 0, CONE_SLICES - 1 do
+		local dia = CONE_FOOT_DIA + (CONE_TIP_DIA - CONE_FOOT_DIA) * i / (CONE_SLICES - 1)
+		local band = i >= CONE_BAND_FIRST and i <= CONE_BAND_LAST
+		ART.prim(parent, {
+			role = if band then "GymLine" else "GymCone",
+			name = if band then "ConeBand" else "ConeSlice",
+			shape = "Cylinder",
+			size = Vector3.new(height * s, dia * s, dia * s),
+			cf = origin * CFrame.new(0, (foot + (i + 0.5) * height) * s, 0) * CFrame.Angles(0, 0, math.pi / 2),
+		})
+	end
+	ART.prim(parent, {
+		role = "GymCone",
+		name = "ConeTip",
+		shape = "Ball",
+		size = Vector3.one * CONE_TIP_DIA * s,
+		cf = origin * CFrame.new(0, CONE_BODY_TOP * s, 0),
 	})
 end
 

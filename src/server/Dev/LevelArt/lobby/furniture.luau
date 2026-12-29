@@ -214,20 +214,55 @@ local function cubbies(model, o: CFrame)
 	collider(model, o, -9.3, 9.3, 0, 9.55, -1.55, 1.65)
 end
 
-local function plant(leafShift: number)
+-- A potted plant: broad leaves on short stalks, each a flat diamond made of
+-- four wedges. Leaf rows are { yaw, lean from upright, stalk foot height, blade
+-- length, blade width, role, shade }.
+local LEAVES = {
+	{ 0, 46, 3.3, 3.1, 2, "GymWainscot", -0.05 },
+	{ 51, 40, 3.7, 3, 1.9, "GymLampShade", 0 },
+	{ 103, 50, 3.2, 3.1, 2, "GymWainscot", 0 },
+	{ 154, 42, 3.6, 3, 1.9, "GymLampShade", -0.04 },
+	{ 206, 48, 3.3, 3.1, 2, "GymWainscot", -0.02 },
+	{ 257, 39, 3.8, 2.9, 1.9, "GymLampShade", 0.02 },
+	{ 309, 49, 3.4, 3, 2, "GymWainscot", -0.04 },
+	{ 25, 20, 4.3, 3.1, 1.8, "GymWainscot", 0.04 },
+	{ 115, 24, 4.1, 3, 1.8, "GymLampShade", 0.04 },
+	{ 205, 18, 4.5, 3, 1.7, "GymWainscot", 0.02 },
+	{ 295, 23, 4.2, 3, 1.8, "GymLampShade", 0.02 },
+	{ 90, 3, 4.9, 2.8, 1.5, "GymWainscot", 0.06 },
+}
+local LEAF_THICK = 0.1
+local LEAF_WIDEST = 0.4 -- along the blade from its foot
+local STALK_DIA = 0.3
+local SOIL_TOP = 3.05
+
+local function leaf(model, o: CFrame, l, turn: number, shift: number)
+	local yaw, lean = rad(l[1] + turn), rad(l[2])
+	local flat = V3(math.cos(yaw), 0, math.sin(yaw))
+	local along = flat * math.sin(lean) + Vector3.yAxis * math.cos(lean)
+	local side = V3(-flat.Z, 0, flat.X)
+	local foot = flat * 0.35 + V3(0, l[3], 0)
+	local length, half, role = l[4], l[5] / 2, l[6]
+	local color = ART.shade(role, math.clamp(l[7] + shift, -0.06, 0.06))
+	rod(model, o, role, V3(0, SOIL_TOP - 0.2, 0), foot + along * 0.2, STALK_DIA, "Stalk", color)
+	local widest = foot + along * (length * LEAF_WIDEST)
+	local corner = o:PointToWorldSpace(widest)
+	for _, endPoint in { foot, foot + along * length } do
+		local toEnd = o:VectorToWorldSpace(endPoint - widest)
+		for _, s in { -1, 1 } do
+			ART.tri(model, role, corner, toEnd, o:VectorToWorldSpace(side * (s * half)), LEAF_THICK, "Leaf", color)
+		end
+	end
+end
+
+local function plant(leafShift: number, turn: number)
 	return function(model, o: CFrame)
 		drum(model, o, "GymTimberDark", 0, 0, 2.4, 0, 0.5, "PotFoot")
 		drum(model, o, "GymDoorDark", 0, 0, 2.9, 0.5, 2.4, "Pot")
 		drum(model, o, "GymDoor", 0, 0, 3.3, 2.4, 2.9, "PotRim")
-		drum(model, o, "GymTimberDark", 0, 0, 2.6, 2.6, 3.05, "Soil")
-		rod(model, o, "GymTimber", V3(0, 2.9, 0), V3(0, 5, 0), 0.5, "Stem")
-		for _, l in {
-			{ 0, 4.6, 0, 3.2, "GymWainscot", -0.06 },
-			{ 0.8, 5.8, 0.3, 2.4, "GymLampShade", 0 },
-			{ -0.8, 5.9, -0.3, 2.2, "GymWainscot", 0 },
-			{ 0.1, 7, -0.1, 2, "GymWainscot", 0.04 },
-		} do
-			ball(model, o, l[5], l[1], l[2], l[3], l[4], "Leaves", ART.shade(l[5], math.clamp(l[6] + leafShift, -0.06, 0.06)))
+		drum(model, o, "GymTimberDark", 0, 0, 2.6, 2.6, SOIL_TOP, "Soil")
+		for _, l in LEAVES do
+			leaf(model, o, l, turn, leafShift)
 		end
 		collider(model, o, -1.65, 1.65, 0, 8, -1.65, 1.65)
 	end
@@ -371,15 +406,17 @@ end
 
 -- A hanging loop of rope: chords round a circle in the local XY plane.
 local COIL_SIDES = 10
+local COIL_DIA, COIL_SAG = 0.6, 1.15 -- the hanging coils' rope, and how far they stretch down
 
-local function coil(model, o: CFrame, x, y, z, radius, role, shift)
+local function coil(model, o: CFrame, x, y, z, radius, role, shift, dia: number?, sag: number?, sides: number?)
 	local color = ART.shade(role, shift)
-	for i = 0, COIL_SIDES - 1 do
-		local a, b = rad(360 / COIL_SIDES * i), rad(360 / COIL_SIDES * (i + 1))
-		local p = V3(x + math.cos(a) * radius, y + math.sin(a) * radius * 1.15, z)
-		local q = V3(x + math.cos(b) * radius, y + math.sin(b) * radius * 1.15, z)
-		local over = (q - p).Unit * 0.15
-		rod(model, o, role, p - over, q + over, 0.6, "Rope", color)
+	local n, thick, stretch = sides or COIL_SIDES, dia or COIL_DIA, sag or COIL_SAG
+	for i = 0, n - 1 do
+		local a, b = rad(360 / n * i), rad(360 / n * (i + 1))
+		local p = V3(x + math.cos(a) * radius, y + math.sin(a) * radius * stretch, z)
+		local q = V3(x + math.cos(b) * radius, y + math.sin(b) * radius * stretch, z)
+		local over = (q - p).Unit * (thick / 4)
+		rod(model, o, role, p - over, q + over, thick, "Rope", color)
 	end
 end
 
@@ -397,33 +434,42 @@ local function ropeStand(model, o: CFrame)
 	collider(model, o, -3.9, 3.9, 0, 7.6, -1.4, 1.4)
 end
 
--- Two rope loops dropped flat on the floor, one on the other.
-local function ropePile(model, o: CFrame)
-	local flat = o * CFrame.Angles(rad(90), 0, 0)
-	coil(model, flat, 0, 0, -0.3, 1.9, "GymWallLight", -0.02)
-	coil(model, flat * CFrame.Angles(0, 0, rad(17)), 0.3, 0.2, -0.75, 1.45, "GymWallLight", 0.04)
-end
-
--- A training cone: a square base and a stepped taper with one white band, `s`
--- scales it. Each step is { diameter, bottom, top, role, name }.
-local CONE_STEPS = {
-	{ 1.4, 0.25, 0.65, "GymCone", "ConeLow" },
-	{ 1.2, 0.65, 1.05, "GymCone", "ConeLow" },
-	{ 1, 1.05, 1.45, "GymLine", "ConeBand" },
-	{ 0.8, 1.45, 1.8, "GymCone", "ConeTip" },
-	{ 0.6, 1.8, 2.15, "GymCone", "ConeTip" },
-	{ 0.42, 2.15, 2.45, "GymCone", "ConeTip" },
+-- A coil of rope laid on the floor: three loops, each a little off the one
+-- under it, and a loose tail with a whipped end. Loops are { x, z, height of
+-- the rope's middle, radius, shade }; the tail's points are { x, z }.
+local PILE_DIA, PILE_SIDES = 0.38, 16
+local PILE_ROLE = "GymMatDark" -- the woven texture reads as hemp
+local PILE_LOOPS = {
+	{ 0, 0, 0.19, 1.65, -0.04 },
+	{ 0.25, 0.12, 0.47, 1.4, 0.02 },
+	{ -0.12, -0.08, 0.73, 1.15, -0.01 },
 }
+local PILE_TAIL = { { 1.62, 0 }, { 2.35, 0.45 }, { 2.55, 1.25 }, { 3.15, 1.85 }, { 3.95, 1.9 } }
 
-local function cone(model, o: CFrame, x, z, y, s)
-	box(model, o, "GymCone", x - 0.9 * s, x + 0.9 * s, y, y + 0.25 * s, z - 0.9 * s, z + 0.9 * s, "ConeBase")
-	for _, step in CONE_STEPS do
-		drum(model, o, step[4], x, z, step[1] * s, y + step[2] * s, y + step[3] * s, step[5])
+local function ropePile(model, o: CFrame)
+	-- turned so the coil's local XY lies on the floor, local Z pointing down
+	local flat = o * CFrame.Angles(rad(90), 0, 0)
+	for _, l in PILE_LOOPS do
+		coil(model, flat, l[1], l[2], -l[3], l[4], PILE_ROLE, l[5], PILE_DIA, 1, PILE_SIDES)
 	end
+	local y = PILE_DIA / 2
+	for i = 1, #PILE_TAIL - 1 do
+		local p = V3(PILE_TAIL[i][1], y, PILE_TAIL[i][2])
+		local q = V3(PILE_TAIL[i + 1][1], y, PILE_TAIL[i + 1][2])
+		local over = (q - p).Unit * (PILE_DIA / 4)
+		rod(model, o, PILE_ROLE, p - over, q + over, PILE_DIA, "Tail", ART.shade(PILE_ROLE, -0.04))
+	end
+	local last, prev = PILE_TAIL[#PILE_TAIL], PILE_TAIL[#PILE_TAIL - 1]
+	local tip = V3(last[1], y, last[2])
+	local dir = (tip - V3(prev[1], y, prev[2])).Unit
+	rod(model, o, "GymTimberDark", tip - dir * 0.15, tip + dir * 0.35, PILE_DIA + 0.04, "Whipping")
 end
 
 -- Stacked cones show as their bases piled under the top one (whole cones nested
--- in each other would share surfaces and flicker).
+-- in each other would share surfaces and flicker). The cone is ART.cone.
+local STACK_SCALE = 1.2
+local STACK_BASE_HALF, STACK_BASE_H = 1.0, 0.24
+local STACK_CORE_DIA = 1.3
 local STACK_STEP = 0.45
 local STACK_SHADE = 0.04 -- every other base a little darker, so the pile reads as separate cones
 
@@ -431,17 +477,18 @@ local function coneStack(model, o: CFrame, x, z, count: number)
 	for i = 0, count - 2 do
 		local plate = o * CFrame.new(x, i * STACK_STEP, z) * CFrame.Angles(0, rad(i * 9 - 9), 0)
 		local color = ART.shade("GymCone", if i % 2 == 0 then -STACK_SHADE else 0)
-		box(model, plate, "GymCone", -1.08, 1.08, 0, 0.3, -1.08, 1.08, "StackBase", color)
+		box(model, plate, "GymCone", -STACK_BASE_HALF, STACK_BASE_HALF, 0, STACK_BASE_H,
+			-STACK_BASE_HALF, STACK_BASE_HALF, "StackBase", color)
 	end
 	local top = (count - 1) * STACK_STEP
-	drum(model, o, "GymCone", x, z, 1.4, 0.15, top + 0.15, "StackCore")
-	cone(model, o, x, z, top, 1.2)
+	drum(model, o, "GymCone", x, z, STACK_CORE_DIA, 0.1, top + 0.1, "StackCore")
+	ART.cone(model, o * CFrame.new(x, top, z), STACK_SCALE)
 end
 
 local function coneStacks(model, o: CFrame)
 	coneStack(model, o, -1.6, 0, 4)
 	coneStack(model, o, 1.3, 0.4, 2)
-	cone(model, o, 3.8, -0.8, 0, 1.2)
+	ART.cone(model, o * CFrame.new(3.8, 0, -0.8), STACK_SCALE)
 	collider(model, o, -2.7, 2.4, 0, 4.3, -1.1, 1.5)
 end
 
@@ -506,7 +553,7 @@ local function bayCones(zs)
 					drum(model, o, "GymVinyl", x, z, 2.2, 0, 0.2, "Spot")
 					drum(model, o, "GymLine", x, z, 1, 0.1, 0.26, "SpotDot")
 				else
-					cone(model, o, x, z, 0, BAY_CONE_SCALE)
+					ART.cone(model, o * CFrame.new(x, 0, z), BAY_CONE_SCALE)
 				end
 			end
 		end
@@ -530,18 +577,18 @@ return ART.lobbyPass(PASS, function(folder)
 	place("WelcomeMat", -682.5, 28, 0, welcomeMat)
 
 	-- foyer, north of the entrance doors
-	place("Plant_DoorNorth", -698, 47, 0, plant(0))
+	place("Plant_DoorNorth", -698, 47, 0, plant(0, 0))
 	place("TrophyCabinet", -698.4, 59, FACE_EAST, trophyCabinet)
 	place("CoatCubbies", -698.6, 79, FACE_EAST, cubbies)
 	place("CubbyBench", -693.5, 79, FACE_EAST, bench(13))
 	place("Noticeboard", -687, 63, -40, noticeboard)
 
 	-- foyer, south of the entrance doors
-	place("Plant_DoorSouth", -698, 9, 0, plant(0.03))
+	place("Plant_DoorSouth", -698, 9, 0, plant(0.01, 37))
 	place("FoyerBench", -699, -0.5, FACE_EAST, bench(11))
 	place("Reception", -689, -11, FACE_EAST, reception)
 	place("ReceptionChair", -693.6, -10, FACE_EAST, chair)
-	place("Plant_Corner", -696.5, -24, 0, plant(-0.03))
+	place("Plant_Corner", -696.5, -24, 0, plant(-0.01, 71))
 
 	-- north wall, west to east
 	place("Lockers", -679, 93.6, FACE_SOUTH, lockers)

@@ -18,6 +18,8 @@ local SCATTER_CLUSTER_GAP = 20
 local SCATTER_LANE_CLEAR = 9
 local SCATTER_BLOCKER_MARGIN = 3.5
 local SCATTER_TRIES = 6000
+local SCATTER_SEED = 4127 -- its own stream, so earlier steps cannot move the scatter
+local PIECE_REACH = 1.8 -- kit parts this close (flat) to a piece's first part belong to it
 local SCATTER_LIFT = 0.05 -- over the floor top, so bases are not flush with the court boards
 local FLOOR_TOLERANCE = 0.2
 
@@ -588,8 +590,9 @@ local function panels(folder: Folder)
 end
 
 ----------------------------------------------------------------------
--- Floor scatter: cones and beanbags cloned from Dressing_Floor. Its painted
--- lines are left out, the court has its own.
+-- Floor scatter: cones and dumbbells cloned from Dressing_Floor. Its painted
+-- lines are left out, the court has its own. Scatter may stand up to 2.5 over the
+-- floor (was 1.5; raised so a cone can be a cone): cover starts well above that.
 ----------------------------------------------------------------------
 -- The kit's pieces, each a list of parts with their offset from the piece's foot.
 local function pieces(prefix: string): { { { part: BasePart, rel: CFrame } } }
@@ -602,7 +605,7 @@ local function pieces(prefix: string): { { { part: BasePart, rel: CFrame } } }
 			local rel = origin:ToObjectSpace(d.CFrame)
 			local piece
 			for _, q in found do
-				if (flat(rel.Position) - q.at).Magnitude < 1.2 then
+				if (flat(rel.Position) - q.at).Magnitude < PIECE_REACH then
 					piece = q
 					break
 				end
@@ -649,7 +652,8 @@ local function scatter(folder: Folder)
 	params.FilterType = Enum.RaycastFilterType.Include
 	params.FilterDescendantsInstances = { ART.island() }
 
-	local cones, bags = pieces("Cone"), pieces("Bag")
+	local cones, bells = pieces("Cone"), pieces("Bell")
+	local rng = Random.new(SCATTER_SEED)
 	local accepted: { Vector3 } = {}
 	local rejected = 0
 	for _ = 1, SCATTER_TRIES do
@@ -678,7 +682,7 @@ local function scatter(folder: Folder)
 		end
 		local at = Vector3.new(p.X, hit.Position.Y, p.Z)
 		local i = #accepted + 1
-		local list = if i % 3 == 0 then bags else cones
+		local list = if i % 3 == 0 then bells else cones
 		local count = if i % 3 == 0 then 1 else rng:NextInteger(1, 2)
 		local first = rng:NextInteger(1, #list)
 		local cluster = unitModel(folder, "Scatter_" .. i)

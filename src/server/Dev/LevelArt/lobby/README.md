@@ -69,7 +69,8 @@ What a pass may do:
   as floating signs over each door.
 - **Reserved colours stay out:** letter red, green and blue (both palettes),
   wildcard gold, the boss's orange and violet. One exception: training cones are
-  `GymCone`, traffic orange (user, 2026-12-29). Nothing else uses that role.
+  `GymCone`, traffic orange (user, 2026-12-29). Since 2026-12-30 the
+  arena's cones use it too; both come from `ART.cone` in the prelude.
 - **The spawn is a basketball centre circle**: a thin white ring and halfway line on
   bare boards, with a small navy jump circle. No nested discs filling it and no dots
   round the rim: that version read as a flying saucer (user, 2026-12-29).

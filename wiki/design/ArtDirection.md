@@ -1,7 +1,7 @@
 ---
 type: design
 description: Visual direction — chunky lowpoly sci-fi proportions, greybox-first levels, no surface decoration on weapons
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 
 # Art Direction
@@ -31,6 +31,8 @@ updated: 2026-12-25
   edges open**. Rulebook and translation table:
   [`src/server/Dev/LevelArt/gym/README.md`](../../src/server/Dev/LevelArt/gym/README.md);
   record: [[design/boss-arena]] § School-gym re-theme.
+- **A prop must be nameable in one second** (2026-12-30). If it is not after a few tries,
+  change the object, not the detail: beanbags became dumbbells.
 - No readable letters or digits in level art, in any theme: letters are gameplay.
 
 **Gotcha (2026-12-25):** hiding a collision box under art lets instant spells

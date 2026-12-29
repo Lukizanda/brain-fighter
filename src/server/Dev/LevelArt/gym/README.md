@@ -63,16 +63,16 @@ fixed so the dress passes can find them.
 
 | Asset | Greybox class | What it is |
 |---|---|---|
-| `Cover_Low_A` … `_F` | Low cover, breakable | Stacks of crash mats, each different: a square stack of thick mats with strap bands; a folded panel mat (accordion); two stacks at different heights; a landing wedge leaning on a stack. Layers read as horizontal bands. Flat climbable top |
+| `Cover_Low_A` … `_F` | Low cover, breakable | Stacks of crash mats, each different: a square stack, a folded concertina mat, two stacks, a landing wedge on a stack, rolled mats, very fat mats. Half-round edges, a dark piping line at each seam. Carry handles on the short ends only, and layers beside the glyph square nearly flush: handles on dark front panels made it look like a desk with drawers. Flat climbable top |
 | `Cover_Low_A_Cracked`, `_Critical`, `_Ghost` | Review only | `Cover_Low_A` with `ART.damage` applied and test glyphs, as `kits/rocks.luau` does |
-| `Cover_Tall_A`, `_B` | Tall cover, breakable | Mats stood on end: an upright folded mat held by two straps; a rack of mats on edge. Not climbable |
-| `Spire_A`, `_B`, `_C` | Spire, breakable | A padded column: pale pad panels round a post, strap bands every few studs, a padded cap. One with a wider padded base |
+| `Cover_Tall_A`, `_B` | Tall cover, breakable | Padded posts, the same family as the spires. Not climbable |
+| `Spire_A`, `_B`, `_C` | Spire, breakable | One continuous padded post, like goalpost padding: a bolster up each corner, school-teal straps (`GymWainscot`) wrapping it, a soft cap. No ledges, and no stacked rolls: those read as marble capitals |
 | `Core_A`, `_B`, `_C` | Core, permanent | Slate-blue vinyl foam plinths on a dark steel frame; a steel ball cage with vinyl sides (no balls in reserved colours); a scorer's bench with a vinyl front |
 | `Gate_Ridge` | Ridge gate, breakable | Double doors. The Body is the door slab (`GymDoor`). The boss-facing central 14 x 14 is one smooth face for the key letters. A navy frame (`GymPaint`) and a timber lintel as `Deco_`; `Seam_` light (`GateSeam`) leaking along the top and both sides of the door leaves, every strip backed by navy at least 0.3 wider each side. No middle seam (changed 2026-12-24: the short pieces above and below the key square read as stray ticks). Bottom joint dark. Push bars or kick plates only outside the key square |
 | `Gate_CavePlug` | Cave plug, breakable | The store's roller shutter: pale slats outside the central 10 x 10, a smooth panel inside it, a steel guide rail each side, the same seam rule |
 
 Breakables use `ART.breakable` with `bodyRole = "GymMat"` (gates: `"GymDoor"`), at
-most 12 `Deco_` / `Seam_` children, 1 stud outside the box (3 studs above +12 on
+most 16 `Deco_` / `Seam_` children (`ART.MAX_WALL_CHILDREN`; raised from 12), 1 stud outside the box (3 studs above +12 on
 tall cover and spires), nothing over the glyph square.
 
 ### Kit_GymHall (`gym/kits/hall.luau`, strip `ART.ROWS.GymHall`)
@@ -96,11 +96,11 @@ tall cover and spires), nothing over the glyph square.
 
 | Asset | Greybox class | What it is |
 |---|---|---|
-| `Dais_Boss` | Dais, radius 22, flush | The centre circle: a `GymPaint` disc with a `GymLine` ring whose **outer edge is at exactly radius 22** (Ground Slam's reach), a second thin ring inside, and a simple emblem of rings and bars in `GymLine`. No letters, no star, no plum, no neon. Raised at most 0.2 |
+| `Dais_Boss` | Dais, radius 22, flush | The centre circle: a `GymPaint` disc with a `GymLine` ring whose **outer edge is at exactly radius 22** (Ground Slam's reach), a thin ring inside, and a brain emblem on a pale disc with four arcs and two spokes. No letters, no star, no plum, no neon. Raised at most 0.2 |
 | `Overlook_Shelf` | Overlook, 30 x 16 x 22 | A spectators' gallery: a wall block in the wall recipe with a timber balustrade on top, and the arrival mark as a pale `GymLine` inlay. No step under 7 studs on its faces |
 | `Cave_Outcrop` | Cave, 40 x 36 shell | The equipment store: a built block in the wall recipe with a flat timber-capped roof, a dark doorway (timber jambs, a blank navy lintel board), mats and a vaulting box stacked on the roof up to +30. Chamber 32 x 28 x 14 and the lane to the plug stay clear |
 | `Pad_Entry`, `Pad_Return`, `Pad_Spawn` | Pads | Keep each footprint. A steel ring on a navy disc; the glow keeps its `Pad*` role |
-| `Dressing_Floor` | Floor scatter | Court-line fragments and marks (inlays up to 0.2), low training cones and beanbags up to 1.5 tall in `GymVinyl` / `GymWainscot` / `GymMatDark`. None within 24 studs of the centre |
+| `Dressing_Floor` | Floor scatter | Court-line fragments and marks (inlays up to 0.2), orange training cones (`ART.cone`, `GymCone`) and dumbbells up to 2.5 tall. No loose balls: letter blocks are glass orbs. None within 24 studs of the centre |
 | `Roof_Truss` | New: no greybox | One roof bay: a timber truss (bottom chord, top chord, diagonals) spanning 120 studs, a post at each end, four pendant lamps hung from it. Built at **+48 or higher** over the floor; lamps no lower than +40. `shadow = false` on every part. The dress pass tiles it across the hall with posts landing on ridge masses |
 | `Floodlight` | Rim crystal slot | A floodlight mast for the rim: a steel pole, a bank of lamp heads (`Crystal` glass, no neon). No Light object: lights are a later pass |
 | `PaperPlane_A`, `_B` | Floating rock slot | Giant folded paper planes (`GymMatLight`, wedges) to drift outside the ring. Nothing cube-like |

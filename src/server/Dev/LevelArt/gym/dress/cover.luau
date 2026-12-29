@@ -100,7 +100,7 @@ local function cornerBox(rel: CFrame, size: Vector3): (Vector3, Vector3)
 end
 
 -- What one child at `rel` / `size` does wrong on `wall`, if anything.
-local function judge(wall: BasePart, kind: string, asset: string, rel: CFrame, size: Vector3): { string }
+local function judge(wall: BasePart, kind: string, asset: string, rel: CFrame, size: Vector3, round: boolean?): { string }
 	local found = {}
 	local box = wall.Size
 	local half = box / 2
@@ -133,11 +133,25 @@ local function judge(wall: BasePart, kind: string, asset: string, rel: CFrame, s
 	if faceHi > plane + 0.02 or faceLo < -plane - 0.02 then
 		local a0 = if faceAxisZ then lo.X else lo.Z
 		local a1 = if faceAxisZ then hi.X else hi.Z
+		-- a standing cylinder only shows the arc in front of the face, which is
+		-- narrower than its box
+		if round and math.abs(rel.XVector.Y) > UPRIGHT then
+			local r = size.Y / 2
+			local x = if faceAxisZ then rel.Position.X else rel.Position.Z
+			local z = math.abs(if faceAxisZ then rel.Position.Z else rel.Position.X)
+			local behind = math.max(0, plane - z)
+			local chord = math.sqrt(math.max(0, r * r - behind * behind))
+			a0, a1 = x - chord, x + chord
+		end
 		if a0 < across - 0.01 and a1 > -across + 0.01 and lo.Y < top - 0.01 and hi.Y > bottom + 0.01 then
 			table.insert(found, "covers the glyph square")
 		end
 	end
 	return found
+end
+
+local function isRound(part: BasePart): boolean
+	return part:IsA("Part") and part.Shape == Enum.PartType.Cylinder
 end
 
 -- True if `asset`, stretched over `wall` as ART.adopt would, keeps every rule.
@@ -149,7 +163,7 @@ local function fitsClean(wall: BasePart, kind: string, asset: string): boolean
 			local rel = body.CFrame:ToObjectSpace(child.CFrame)
 			local size = child.Size
 				* Vector3.new((rel.XVector * scale).Magnitude, (rel.YVector * scale).Magnitude, (rel.ZVector * scale).Magnitude)
-			if #judge(wall, kind, asset, CFrame.new(rel.Position * scale) * rel.Rotation, size) > 0 then
+			if #judge(wall, kind, asset, CFrame.new(rel.Position * scale) * rel.Rotation, size, isRound(child)) > 0 then
 				return false
 			end
 		end
@@ -197,7 +211,7 @@ end
 local function envelope(wall: BasePart, kind: string, asset: string)
 	for _, child in wall:GetChildren() do
 		if child:IsA("BasePart") then
-			for _, problem in judge(wall, kind, asset, wall.CFrame:ToObjectSpace(child.CFrame), child.Size) do
+			for _, problem in judge(wall, kind, asset, wall.CFrame:ToObjectSpace(child.CFrame), child.Size, isRound(child)) do
 				table.insert(issues, string.format("%s %s/%s %s", wall.Name, asset, child.Name, problem))
 			end
 		end

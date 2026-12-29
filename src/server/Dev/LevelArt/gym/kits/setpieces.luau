@@ -73,24 +73,91 @@ end
 ----------------------------------------------------------------------
 -- Centre circle
 ----------------------------------------------------------------------
+-- Cylinders show as polygons at this size, so the two rings are redrawn as
+-- short tangent bars whose outer corners sit on the radius and never past it.
+local RING_SIDES = 48
+local RING_OUT, RING_WIDTH = 22, 1.2 -- the outer ring: Ground Slam's reach
+local INNER_OUT, INNER_WIDTH = 15.5, 0.5
+-- The emblem: a brain seen from above on a pale disc, four arcs round it and a
+-- tapered spoke each way along its middle, as a court's halfway line. Points are
+-- { u across, v along the middle groove }; one half is drawn and mirrored.
+local EMBLEM_DIA = 17
+local BRAIN_SCALE = 1.2 -- applied to every brain point and size below
+local BRAIN_LOBES = { { 2.1, 3, 4.4 }, { 2.9, 0.3, 5.2 }, { 2.3, -2.7, 4.4 } } -- u, v, diameter
+local BRAIN_GROOVE_W, BRAIN_FOLD_W = 0.6, 0.45
+local BRAIN_GROOVE_FROM, BRAIN_GROOVE_TO = -4.6, 4.9
+local BRAIN_FOLDS = {
+	{ { 0.2, 2.5 }, { 1.5, 2.1 }, { 2.4, 2.9 }, { 3.4, 2.9 } },
+	{ { 5.3, 0.9 }, { 3.9, 0.3 }, { 2.7, 0.9 }, { 1.7, 0 } },
+	{ { 0.2, -1.9 }, { 1.5, -2.4 }, { 2.4, -1.7 }, { 3.8, -2.6 } },
+}
+local SPOKE_IN, SPOKE_OUT = 6.8, 15.2 -- radii; the outer end runs into the inner ring
+local SPOKE_TIP_W, SPOKE_ROOT_W = 0.6, 3.2
+local ARC_RADIUS, ARC_WIDTH = 10.8, 1.5
+local ARC_SPAN, ARC_CHORDS = 64, 8 -- degrees, centred on each diagonal
+
+local function ring(model: Instance, o: CFrame, outer, width, top, name: string)
+	local half = math.pi / RING_SIDES
+	local mid = outer * math.cos(half) - width / 2
+	for i = 0, RING_SIDES - 1 do
+		local a = i * 2 * half
+		bar(model, o, "GymLine", math.cos(a) * mid, math.sin(a) * mid, 2 * outer * math.sin(half), width,
+			-(math.deg(a) + 90), top, name)
+	end
+end
+
+-- A painted line through a list of { u, v } points; `s` mirrors it across.
+local function stroke(model: Instance, o: CFrame, points, s: number, width, top, name: string)
+	for i = 1, #points - 1 do
+		local a = Vector2.new(s * points[i][1], points[i][2]) * BRAIN_SCALE
+		local c = Vector2.new(s * points[i + 1][1], points[i + 1][2]) * BRAIN_SCALE
+		local m, d = (a + c) / 2, c - a
+		bar(model, o, "GymPaint", m.X, m.Y, d.Magnitude + width * 0.6, width,
+			-math.deg(math.atan2(d.Y, d.X)), top, name)
+	end
+end
+
 local function buildDais(model: Model, o: CFrame)
 	-- The greybox dais stands 1 stud proud of the floor: the skirt closes its side.
 	drum(model, o, "GymPaint", 0, 0, 44, -1, 0, "Skirt")
-	disc(model, o, "GymLine", 44, 0.06, "OuterRing") -- outer edge: radius 22, Ground Slam's reach
-	disc(model, o, "GymPaint", 41.6, 0.09, "Field")
-	disc(model, o, "GymLine", 31, 0.12, "InnerRing")
-	disc(model, o, "GymPaint", 30, 0.15, "Centre")
-	disc(model, o, "GymLine", 6, 0.18, "CentreDot")
+	disc(model, o, "GymLine", 44, 0.06, "OuterDisc") -- radius 22, Ground Slam's reach
+	disc(model, o, "GymPaint", 2 * (RING_OUT - RING_WIDTH) + 0.8, 0.09, "Field")
+	ring(model, o, RING_OUT, RING_WIDTH, 0.12, "OuterRing")
+	ring(model, o, INNER_OUT, INNER_WIDTH, 0.13, "InnerRing")
+
 	for k = 0, 3 do
-		-- A pair of short bars on each diagonal.
-		local d = rad(k * 90 + 45)
-		local out = Vector3.new(math.cos(d), 0, math.sin(d))
-		local side = Vector3.new(-out.Z, 0, out.X)
-		for _, s in { -1, 1 } do
-			local p = out * 9.5 + side * (s * 1.1)
-			bar(model, o, "GymLine", p.X, p.Z, 5, 0.9, -(k * 90 + 45), 0.18, "PairBar")
+		local step = ARC_SPAN / ARC_CHORDS
+		for i = 0, ARC_CHORDS - 1 do
+			local mid = k * 90 + 45 - ARC_SPAN / 2 + (i + 0.5) * step
+			local a = rad(mid)
+			local chord = 2 * ARC_RADIUS * math.sin(rad(step) / 2) + 0.08
+			bar(model, o, "GymLine", math.cos(a) * ARC_RADIUS, math.sin(a) * ARC_RADIUS, chord, ARC_WIDTH,
+				-(mid + 90), 0.14, "Arc")
 		end
 	end
+	local length = SPOKE_OUT - SPOKE_IN
+	local core = SPOKE_TIP_W / 2
+	for _, s in { -1, 1 } do
+		bar(model, o, "GymLine", 0, s * (SPOKE_IN + length / 2), length, SPOKE_TIP_W, 90, 0.15, "Spoke")
+		for _, t in { -1, 1 } do
+			-- Each flank is a thin right triangle, widest at the outer end.
+			local corner = o:PointToWorldSpace(Vector3.new(t * core, 0.05, s * SPOKE_OUT))
+			local along = o:VectorToWorldSpace(Vector3.new(0, 0, -s * length))
+			local across = o:VectorToWorldSpace(Vector3.new(t * (SPOKE_ROOT_W / 2 - core), 0, 0))
+			ART.tri(model, "GymLine", corner, along, across, 0.2, "SpokeFlank")
+		end
+	end
+
+	disc(model, o, "GymLine", EMBLEM_DIA, 0.16, "EmblemDisc")
+	for _, s in { -1, 1 } do
+		for _, l in BRAIN_LOBES do
+			drum(model, o, "GymWainscot", s * l[1] * BRAIN_SCALE, l[2] * BRAIN_SCALE, l[3] * BRAIN_SCALE, -0.1, 0.17 + (l[2] % 1) * 0.004, "BrainLobe")
+		end
+		for _, fold in BRAIN_FOLDS do
+			stroke(model, o, fold, s, BRAIN_FOLD_W * BRAIN_SCALE, 0.19, "BrainFold")
+		end
+	end
+	stroke(model, o, { { 0, BRAIN_GROOVE_FROM }, { 0, BRAIN_GROOVE_TO } }, 1, BRAIN_GROOVE_W * BRAIN_SCALE, 0.2, "BrainGroove")
 end
 
 ----------------------------------------------------------------------
@@ -293,6 +360,47 @@ end
 ----------------------------------------------------------------------
 -- Floor scatter
 ----------------------------------------------------------------------
+-- The scatter pass clones these by the name prefixes "Cone" and "Bell". A
+-- piece's parts lie within its PIECE_REACH of its first part, and pieces here
+-- stand further apart than that.
+local DRESS_CONES = { { 7, 3 }, { 10.5, 1 }, { 13, -3 }, { -11, -2 } } -- x, z
+local DRESS_BELLS = { -- x, z, yaw, plate role
+	{ -6, 4, 20, "GymVinyl" },
+	{ -2.5, 7, -35, "GymWainscot" },
+	{ 5, -6, 55, "GymPaint" },
+}
+-- A dumbbell lying along local X, resting on its larger plates. Each end, from
+-- the middle out: { name, role (nil = the plate colour), inner x, thickness,
+-- diameter, shade }.
+local BELL_AXIS_Y = 0.75 -- the larger plate's radius
+local BELL_GRIP_LEN, BELL_GRIP_DIA = 1.6, 0.4
+local BELL_END = {
+	{ "BellCollar", "GymSteel", 0.62, 0.16, 0.66, 0 },
+	{ "BellPlate", nil, 0.78, 0.4, 2 * BELL_AXIS_Y, 0 },
+	{ "BellPlateOuter", nil, 1.18, 0.3, 1.14, 0.045 },
+	{ "BellCap", "GymSteelLight", 1.48, 0.12, 0.52, 0 },
+}
+
+local function dumbbell(model: Instance, o: CFrame, plateRole: string)
+	local function disk(name: string, role: string, x: number, length: number, dia: number, delta: number)
+		ART.prim(model, {
+			role = role,
+			name = name,
+			shape = "Cylinder",
+			size = Vector3.new(length, dia, dia),
+			cf = o * CFrame.new(x, BELL_AXIS_Y, 0),
+			color = ART.shade(role, delta),
+		})
+	end
+	-- The grip first: the scatter pass takes a piece's foot from its first part.
+	disk("BellGrip", "GymSteelLight", 0, BELL_GRIP_LEN, BELL_GRIP_DIA, 0)
+	for _, s in { -1, 1 } do
+		for _, d in BELL_END do
+			disk(d[1], d[2] or plateRole, s * (d[3] + d[4] / 2), d[4], d[5], d[6])
+		end
+	end
+end
+
 local function buildDressing(model: Model, o: CFrame)
 	-- Court-line fragments: a corner, a dashed run and a piece of an arc.
 	bar(model, o, "GymLine", -8, 11, 11, 0.5, 0, 0.14, "Line")
@@ -309,27 +417,14 @@ local function buildDressing(model: Model, o: CFrame)
 		drum(model, o, "GymLine", p[1], p[2], 2.6, -0.1, 0.13, "Spot")
 		drum(model, o, "GymPaint", p[1], p[2], 1.6, -0.1, 0.16, "SpotInner")
 	end
-	-- Training cones.
-	local function cone(x, z, role)
-		box(model, o, role, x - 0.9, x + 0.9, 0, 0.25, z - 0.9, z + 0.9, "ConeBase")
-		drum(model, o, role, x, z, 1.4, 0.25, 0.65, "ConeLow")
-		drum(model, o, role, x, z, 0.95, 0.65, 1.05, "ConeMid")
-		drum(model, o, role, x, z, 0.55, 1.05, 1.45, "ConeTip")
+	-- Training cones (ART.cone, the one the lobby uses).
+	for _, p in DRESS_CONES do
+		ART.cone(model, o * CFrame.new(p[1], 0, p[2]), 1)
 	end
-	cone(7, 3, "GymWainscot")
-	cone(10.5, 1, "GymVinyl")
-	cone(13, -3, "GymWainscot")
-	cone(-11, -2, "GymVinyl")
-	-- Beanbags: two fat tilted discs.
-	local function bag(x, z, yaw, role)
-		local base = o * CFrame.new(x, 0, z) * CFrame.Angles(0, rad(yaw), 0)
-		drum(model, base, role, 0, 0, 2.8, 0, 0.75, "Bag")
-		drum(model, base, role, 0.15, 0, 2.1, 0.75, 1.15, "BagTop", ART.shade(role, 0.04))
-		box(model, base, role, -0.55, 0.85, 1.15, 1.4, -0.25, 0.25, "BagKnot", ART.shade(role, -0.05))
+	-- Dumbbells.
+	for _, d in DRESS_BELLS do
+		dumbbell(model, o * CFrame.new(d[1], 0, d[2]) * CFrame.Angles(0, rad(d[3]), 0), d[4])
 	end
-	bag(-6, 4, 20, "GymMatDark")
-	bag(-2.5, 7, -35, "GymVinyl")
-	bag(5, -6, 55, "GymWainscot")
 end
 
 ----------------------------------------------------------------------
@@ -492,7 +587,7 @@ ART.run("LevelArt: gym set pieces kit", function()
 	place("Pad_Entry", 12, Vector3.new(12, 1, 12), nil, "Pad", "go: ring and chevrons", buildPadEntry)
 	place("Pad_Return", 14, Vector3.new(14, 1, 14), nil, "Pad", "leave: arrow out", buildPadReturn)
 	place("Pad_Spawn", 8, Vector3.new(8, 1, 8), nil, "Pad", "neutral", buildPadSpawn)
-	place("Dressing_Floor", 30, Vector3.new(30, 1, 30), Vector3.new(0, -0.5, 0), "Dressing", "lines, cones, beanbags", buildDressing)
+	place("Dressing_Floor", 30, Vector3.new(30, 1, 30), Vector3.new(0, -0.5, 0), "Dressing", "lines, cones, dumbbells", buildDressing)
 	place("Floodlight", 12, Vector3.new(12, 10, 6), nil, "Crystals", "rim floodlight, no light object", buildFloodlight)
 	place("PaperPlane_A", 16, Vector3.new(16, 14, 16), Vector3.new(0, 14, 0), "Floating", "centre +14", buildPlane(15.4, 7, 14), 55)
 	place("PaperPlane_B", 9, Vector3.new(9, 8, 9), Vector3.new(0, 10, 0), "Floating", "centre +10", buildPlane(8.6, 3.9, 10), -50)

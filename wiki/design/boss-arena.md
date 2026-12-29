@@ -1281,6 +1281,24 @@ read against it. It is the bot arena's floor, which the user chose; whether gold
 wildcards and red letters still separate from it at boss-arena distances is the first
 thing to check on the court sample.
 
+### Prop and cover polish (2026-12-30)
+
+The user could not tell what the arena's training cone was ("it looks like robot
+poop"). An art team of three went over the props and cover. Look only; no greybox part,
+tag, collision or health changed.
+
+- **Cones** are orange with a white band, the lobby's cone. Orange stays reserved for
+  the boss; small floor cones are the one exception (lead's call, user may overrule).
+- **Beanbags became dumbbells.** No beanbag built from primitives read as one, and
+  loose balls would look like the glass-orb letters.
+- **The centre circle** carries a brain emblem. The outer edge is still radius 22.
+- **Cover** got rounded mats, and tall cover and spires became strapped padded posts.
+  Up to 16 children per wall. The damaged look was checked on a client by setting
+  wall states; no real boss fire.
+- **Open:** Cover_Low_D's landing wedge is weak. The posts are only gently rounded,
+  because the glyph square takes 0.7 of the face; a smaller glyph on tall posts would
+  allow fatter padding.
+
 ## Invisible collision parts and sight (2026-12-25, open)
 
 `Workspace.Arena.IslandReview` has 76 fully transparent, solid parts (`Core_01`,

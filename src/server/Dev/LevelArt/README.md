@@ -32,6 +32,7 @@ tooling, conventions and designer rulings on this page apply to both.
 | `greybox/hazards.luau` | **Not art: gameplay parts.** The fall pits under the three exits (shelf, kill volume, invisible walls) and the ready room's walls. See § Fall pits |
 | `dress/hazards.luau` | The fall pits' art (`Dress_Hazards`): fangs, jaw rim, underside. Run after `greybox/hazards.luau` |
 | `dress/lighting.luau` | Local lights on the island (dais, cave, rim crystals). Run after `dress/setpieces.luau`. The sky, sun and haze are game code, not here: `client/Arena/ArenaLighting` |
+| `duel/dress.luau` | The two 1v1 duel arenas (`Workspace.DuelPads`): court, walls, windows, roof, home ends, exit door. Self-contained, with its own audit and undo (see its header) |
 
 ## Running a file
 
@@ -77,6 +78,9 @@ The `:Clone()` is required: Edit mode caches `require` results across calls
   greybox box it stands for. The origin is the centre of that box's footprint at floor
   level. `GreyboxRef` is an invisible part of the box's exact size and the model's
   `PrimaryPart`, so the swap is `model:PivotTo(greyboxPart.CFrame)`.
+- **Exception: a hall with players' cameras against the wall.** The camera stops only at parts that
+  collide and are under 0.25 transparent. In `duel/dress.luau` the wall-line art collides for that
+  reason; without it the camera sat behind a crest board.
 - **Art does not collide.** `ART.prim` makes parts with `CanCollide`, `CanQuery` and
   `CanTouch` off. The greybox box stays the collision and raycast truth. Pass
   `collide = true` only where the rulings below say so.
@@ -165,7 +169,7 @@ it.
   another; the helper errors.
 - **`problems: 0` in the audit is the done condition.** It checks that art is anchored,
   does not collide, answer queries or touch, carries no tag and no `ArenaId`, that wall
-  children are named `Deco_<n>` / `Seam_<n>` and number at most 12, and that no fitted
+  children are named `Deco_<n>` / `Seam_<n>` and number at most 16, and that no fitted
   clone is stretched outside 0.6 to 1.6 on an axis.
 - **`ART.undressed()`** lists the greybox parts that are still visible and unclaimed.
 - Greybox names repeat (three `Cover_10`), so a pass works from `ART.greybox(prefix)`

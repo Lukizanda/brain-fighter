@@ -2521,3 +2521,7 @@ The user asked to try spheres because the cubes were jarring and too big, then f
 ## [2026-12-30] ingest | Background music is in the game
 
 The user picked "Closing in" for the boss, approved it at full length, asked to keep every unchosen song as a backup, and approved the boss and versus uploads. All three passed Roblox's review. `MusicController` plays lobby, boss (from the landing to the defeat) and versus, with a Music slider. Unit 12/12; one playtest measured every transition. Not yet heard in the game by the user. New page systems/Music; updated design/music, build-plan, index, systems/Settings, AudioSFX and Tests.
+
+## [2026-12-30] ingest | Level art polish: cones, cover and the duel arenas
+
+The user took an arena cone for "robot poop" and asked for an art team. Rebuilt: cones, floor props (dumbbells replace beanbags), the centre circle, breakable cover, the lobby's rope and plants, and both 1v1 arenas, which were still greybox. A playtest caught the duel camera sitting behind a crest board; wall art there now collides. Checked on one client, place saved; the Arena suite did not start and was not run, and no two-player duel was played. Updated design/boss-arena, lobby, ArtDirection, build-plan, systems/Lobby and the level-art READMEs.
