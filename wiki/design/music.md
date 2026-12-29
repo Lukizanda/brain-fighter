@@ -1,0 +1,65 @@
+---
+type: design
+description: Phase 16 plan (2026-12-29, sketches picked, full-length tracks built and unheard) — background music for the lobby, boss fight and versus, synthesized with the effects' chip model. Direction per mode, the shared key, how a loop is made seamless, the game-side design, verified Roblox limits, and the stages.
+updated: 2026-12-29
+---
+
+# Background Music
+
+Three looping tracks, one each for the lobby, the boss fight and versus (1v1 and the bot duel). Asked for by the user on 2026-12-29. Style rules: [[design/AudioDirection]]. How sound work is done: [docs/agents/audio-sfx.md](../../docs/agents/audio-sfx.md).
+
+## Decided by the user (2026-12-29)
+
+- **Moods to sketch:** lobby "warm and curious" and "RPG town"; boss "heavy and looming" and "heroic battle"; versus "playful rivalry" and "tense showdown".
+- **Tune:** short tunes with gaps while people are spelling.
+- **One boss track for now.** Music that builds as the Brain weakens can come later.
+- **Round 1 picks, by ear:** lobby "Warm and curious", versus "Playful rivalry", boss "Mix of both". No notes, and the music level was left at 8 dB under the effects.
+
+The rest of this page is the agreed proposal; its numbers are the agent's judgement until the user has listened.
+
+## Direction
+
+- **Same chip model as the effects**, original tunes only.
+- **One set of notes, three homes.** Every track uses only the notes of D major: lobby home D, boss home B (minor), versus home E. The word and reward chimes (D pentatonic) are in tune over all three. The boss voice (G#) and the attacks (D#) are outside the set, so they still sound foreign. `seq.py` refuses any other note.
+- **Room for the spells.** Tunes sit around 250–660 Hz. Almost nothing is above 2,400 Hz, where blue spells live. No bells: they mean a green spell or a reward.
+- Full loops: lobby 64 s (90 BPM), boss 75 s (129 BPM), versus 64 s (150 BPM).
+
+## Round 2: full length
+
+- Lobby and versus open with the approved sketch bar for bar (after levelling they differ from it by -44 and -64 dB), then add new parts and return to the first tune.
+- "Mix of both" was ambiguous, so the boss has two takes at the looming sketch's tempo: **taking turns** (the two moods trade places) and **blended** (the heroic tune over the heavy drums).
+- Over all four, only the ward going up over "blended" is not at least 6 dB clear of the music in some main band (-2 dB). The planned dip for big boss moments should include the ward.
+
+## Tools
+
+`python tools/sfx/music_render.py` renders the songs in `tools/sfx/music/tracks.py` (`--set sketches` for round 1), checks them, and writes `build/sfx/music/music.html`.
+
+- `music/seq.py`: the sequencer. Time is in 60 Hz frames, so a bar is a whole number of samples.
+- **Seam:** the song is rendered as a circle; notes ringing past the last bar line are added to the first bar. Proof: the file played twice is compared with the piece rendered twice as long. The six sketches differ by −180 dB, which is rounding.
+- **Under spells:** each song is measured against a run of real effects at in-game volume, with music 8 dB down. In round 1 every effect but two stands at least 6 dB above the music in at least one of its main bands. The two are the ward going up over "heroic battle" (5 dB) and one red hit over "tense showdown" (1 dB). The thump of the letter cracks is often covered by the bass; their bright part is not.
+- Songs have their own checks. The effects' 6 s lint is unchanged.
+
+## Game side (not built)
+
+- **Owner:** a new client `MusicController`, with volumes and fades in its own constants file. Nothing else plays music.
+- **Mode:** read from the player's `PlayerState` / `ArenaId` attributes and `Arena.slotModeOf`, as `ArenaLighting` does.
+- **API:** `AudioPlayer` wired to an `AudioDeviceOutput` (Roblox's recommendation for new audio). A loop region inside a slightly longer file keeps any silence added by Roblox's re-encoding out of the loop; this needs one test upload.
+- **Settings:** a Music slider beside Sound effects. `SettingsController` only routes `Sound` objects, so the two stay separate.
+- **Boss:** the track starts when the Brain lands. Music dips only for a few big moments.
+
+## Roblox limits (docs read 2026-12-29)
+
+- Under 7 minutes and 20 MB per file. A mono WAV reaches 20 MB at about 208 s.
+- Upload quota: the docs still disagree. Audio assets page: 2,000 per 30 days if ID-verified. Open Cloud assets guide: 100 per month. About four uploads are needed.
+- Audio can't be updated in place.
+- Songs go through a copyright check. Forum reports say automatic copyright takedowns can't be reversed by support.
+
+## Stages
+
+| Stage | Work | Status |
+|---|---|---|
+| 1 | Sequencer, voices, checks, listening page, six sketches | Built 2026-12-29; heard by the user |
+| 2 | The user picks | Done 2026-12-29 |
+| 3 | Full-length tracks, approved by ear | Built 2026-12-29; **nobody has listened** |
+| 4 | Test upload, then the three tracks (ask before each) | After 3 |
+| 5 | `MusicController`, Music slider, playtest | After 4 |

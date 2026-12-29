@@ -628,8 +628,21 @@ Spells get solid low-poly shapes that read in the bright gym, one material per s
 
 Five new sounds (melt, ice flight, shockwave, Stasis hit, ice shatter) were built and uploaded by the audio session on 2026-12-25 and wired the same day; unheard.
 
+## Phase 16 — Background music (decided 2026-12-29; full-length tracks built, unheard)
+
+One looping track each for the lobby, the boss fight and versus, synthesized with the effects' chip model. Direction, tools, game-side design and limits: [[design/music]].
+
+| Stage | Work | Status |
+|---|---|---|
+| 1 | Sequencer, checks, listening page, six sketches | Built 2026-12-29 |
+| 2 | The user picks a sketch per mode | Done 2026-12-29 |
+| 3 | Full-length tracks, approved by ear | Built 2026-12-29; two boss takes to choose from |
+| 4 | Test upload, then the three tracks (ask before each) | After 3 |
+| 5 | `MusicController`, Music slider, playtest | After 4 |
+
 ## Plan changelog
 
+- **2026-12-29** (music): **Phase 16 added** — the user asked for background music for the lobby, boss fight and versus. Decided: short tunes with gaps, one boss track for now, "Warm and curious" for the lobby, "Playful rivalry" for versus, a mix of "Heavy and looming" and "Heroic battle" for the boss ([[design/music]]).
 - **2026-12-26** (Charging Wall): **Phase 14 stage 1c added and built** — the user found Stone Wall lame against a thinking player and was open to a different spell. Decided: green in duels is "defence that bites back"; the wall launches by itself, hits for 25, and one Fireball breaks it. The boss fight keeps today's wall. A Letter Garden spell was set aside as its own project ([[design/pvp-spells]] § The Charging Wall).
 - **2026-12-25** (release plan): **Release-readiness review** — the user asked for the list of work before the game opens to the public. Four read-only reviewers reported; the merged list is § Release plan. Decided: target under-16s from the start (age check, rating, fee and Roblox's evaluation), first outside test on PC, no console, minimal saved data before the listing, the tutorial as contextual prompts, four achievement badges, and the join vote (Phase 13 stage 4) cut. Not taken: a feature freeze, and turning scramble-bomb defuse damage back on.
 

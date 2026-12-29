@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brain Fighter music</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f6f6f4;--fg:#1d1d1b;--mut:#66665f;--card:#fff;--line:#d9d9d3;--acc:#1f5fd0;--accfg:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#1a1a1c;--fg:#ececea;--mut:#a3a39c;--card:#252528;--line:#3b3b40;--acc:#7aa7ff;--accfg:#10131a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:1;background:var(--card);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+h1{font-size:17px;margin:0}
+h2{font-size:17px;margin:28px 0 8px}
+main{max-width:1000px;margin:0 auto;padding:4px 20px 60px}
+button{font:inherit;padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg);cursor:pointer}
+button.on{background:var(--acc);border-color:var(--acc);color:var(--accfg)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label{display:inline-flex;align-items:center;gap:6px}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.song{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+.song h3{margin:0;font-size:16px}
+.mut{color:var(--mut);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+textarea{width:100%;min-height:54px;margin-top:10px;font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+.pick{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="heading"></h1>
+  <button id="stop">Stop (Space)</button>
+  <label>Volume <input type="range" id="vol" min="0" max="1" step="0.01" value="0.8"></label>
+  <label>Music under spells <input type="range" id="under" min="-20" max="0" step="1"> <span id="underText"></span></label>
+  <button id="copy">Copy feedback</button>
+  <span id="status" class="mut" role="status">Loading…</span>
+</header>
+<main>
+  <p>“With spells” plays the music under the game's real sound effects at about their in-game volumes. If the music feels too loud or too quiet there, move the “Music under spells” slider; the feedback includes where you left it.</p>
+  <div id="modes"></div>
+  <h2>Your feedback</h2>
+  <textarea id="summary" readonly style="min-height:150px" aria-label="Feedback summary"></textarea>
+</main>
+<script type="application/json" id="data">__MUSIC_DATA__</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const MODES = { lobby: "Lobby", boss: "Boss fight", versus: "Versus (1v1 and bot duel)" };
+const KEY = "bfMusic:" + DATA.set, SEAM_LEAD_SEC = 6, SEAM_AFTER_SEC = 6;
+const $ = id => document.getElementById(id);
+const gain = db => Math.pow(10, db / 20);
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+const saveStore = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} summary(); };
+
+let ctx, master, music, playing = null;
+const buffers = {};
+function setup() {
+  ctx = new AudioContext();
+  master = ctx.createGain(); master.gain.value = +$("vol").value; master.connect(ctx.destination);
+  music = ctx.createGain(); music.connect(master);
+}
+function el(tag, props, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+function bytes(b64) { const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u.buffer; }
+
+function stop() {
+  if (!playing) return;
+  const p = playing; playing = null;
+  p.sources.forEach(s => { s.onended = null; try { s.stop(); } catch (e) {} });
+  p.button.classList.remove("on");
+  p.meter.style.width = "0";
+}
+function start(song, kind, button, meter) {
+  const again = playing && playing.button === button;
+  stop();
+  if (again || !buffers[song.id]) return;
+  ctx.resume();
+  const buf = buffers[song.id], src = ctx.createBufferSource(), sources = [src], t0 = ctx.currentTime + 0.05;
+  src.buffer = buf; src.connect(music);
+  music.gain.value = 1;
+  let offset = 0, length = buf.duration, ender = src;
+  if (kind === "seam") {
+    src.loop = true; offset = Math.max(0, buf.duration - SEAM_LEAD_SEC); length = SEAM_LEAD_SEC + SEAM_AFTER_SEC;
+  } else if (kind === "twice") {
+    src.loop = true; length = buf.duration * 2;
+  } else if (kind === "spells") {
+    src.loop = true;
+    const fx = ctx.createBufferSource();
+    fx.buffer = buffers["run:" + song.mode]; fx.connect(master); fx.start(t0);
+    sources.push(fx); length = fx.buffer.duration; ender = fx;
+    music.gain.value = gain(+$("under").value + DATA.headroomDb);
+  }
+  src.start(t0, offset);
+  if (kind !== "once" && kind !== "spells") src.stop(t0 + length);
+  ender.onended = stop;
+  button.classList.add("on");
+  const me = playing = { sources, button, meter, kind };
+  (function tick() {
+    if (playing !== me) return;
+    meter.style.width = Math.min(100, Math.max(0, (ctx.currentTime - t0) / length * 100)) + "%";
+    requestAnimationFrame(tick);
+  })();
+}
+
+function summary() {
+  const lines = [DATA.heading, "Music under spells: " + $("under").value + " dB"];
+  for (const mode in MODES) {
+    lines.push("", MODES[mode] + ": " + (store["pick:" + mode] || "(no choice)"));
+    DATA.songs.filter(s => s.mode === mode).forEach(s => {
+      const note = (store["note:" + s.id] || "").trim();
+      if (note) lines.push("- " + s.title + ": " + note);
+    });
+  }
+  return $("summary").value = lines.join("\n");
+}
+
+function build() {
+  for (const mode in MODES) {
+    const songs = DATA.songs.filter(s => s.mode === mode), pair = el("div", { className: "pair" });
+    songs.forEach(song => {
+      const meter = el("i"), row = el("div", { className: "row" });
+      [["once", "Play"], ["spells", "With spells"], ["twice", "Loop twice"], ["seam", "Just the loop join"]].forEach(([kind, text]) => {
+        const b = el("button", { textContent: text });
+        b.onclick = () => start(song, kind, b, meter);
+        row.append(b);
+      });
+      const note = el("textarea", { placeholder: "Notes (sounding it out works well: “too plinky”, “dum-dum-dum is good”)", value: store["note:" + song.id] || "" });
+      note.setAttribute("aria-label", "Notes on " + song.title);
+      note.oninput = () => { store["note:" + song.id] = note.value; saveStore(); };
+      pair.append(el("section", { className: "song" }, el("h3", { textContent: song.title }),
+        el("div", { className: "mut", textContent: song.note + " " + song.bpm + " BPM." }), row,
+        el("div", { className: "bar" }, meter), note));
+    });
+    const pick = el("div", { className: "pick" }, el("strong", { textContent: "Your pick:" }));
+    (songs.length > 1 ? [...songs.map(s => s.title), "Neither"] : ["Approved", "Needs changes"]).forEach(text => {
+      const r = el("input", { type: "radio", name: "pick-" + mode, checked: store["pick:" + mode] === text });
+      r.onchange = () => { store["pick:" + mode] = text; saveStore(); };
+      pick.append(el("label", {}, r, text));
+    });
+    $("modes").append(el("h2", { textContent: MODES[mode] }), pair, pick);
+  }
+}
+
+$("under").value = store.under ?? DATA.musicUnderDb;
+const showUnder = () => { $("underText").textContent = $("under").value + " dB"; };
+$("under").oninput = e => {
+  store.under = +e.target.value; showUnder(); saveStore();
+  if (playing && playing.kind === "spells") music.gain.value = gain(store.under + DATA.headroomDb);
+};
+$("vol").oninput = e => { master.gain.value = +e.target.value; };
+$("stop").onclick = stop;
+$("copy").onclick = async () => {
+  const text = summary();
+  try { await navigator.clipboard.writeText(text); $("status").textContent = "Copied"; }
+  catch (e) { $("summary").select(); $("status").textContent = "Copy it from the box at the bottom"; }
+};
+document.addEventListener("keydown", e => {
+  if (e.code === "Space" && e.target.tagName !== "TEXTAREA") { e.preventDefault(); stop(); }
+});
+document.addEventListener("keyup", e => { if (e.code === "Space" && e.target.tagName === "BUTTON") e.preventDefault(); });
+
+$("heading").textContent = DATA.heading;
+setup(); build(); showUnder(); summary();
+(async () => {
+  for (const s of DATA.songs) buffers[s.id] = await ctx.decodeAudioData(bytes(s.wav));
+  for (const m in DATA.runs) buffers["run:" + m] = await ctx.decodeAudioData(bytes(DATA.runs[m]));
+  $("status").textContent = DATA.songs.length + " tracks ready";
+})().catch(e => { $("status").textContent = "Could not load the audio: " + e.message; });
+</script>
+</body>
+</html>

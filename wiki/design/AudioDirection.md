@@ -1,7 +1,7 @@
 ---
 type: design
 description: Sound direction — a 16-bit console RPG heard as a physical world; world sounds are noise-led and real, only the player's own progress is musical, and nothing gets busy. Every decision cites the user's words.
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # Audio Direction
@@ -68,6 +68,13 @@ Reward sounds are in key, consonant, may ring, and may echo. Attack sounds use n
 ## 6. Impacts read clearly
 
 An impact has a moment. Its hit stands about 10 dB above what follows within 200 ms, and saturation must not flatten that. *From:* "no distinct boom".
+
+## 7. Music leaves room for spelling
+
+Background music plays short tunes with gaps, and drops to bass and drums between them. *From:* the user chose "short tunes with gaps" over mostly bass and drums, or a clear tune throughout (2026-12-29).
+
+- **Chosen by ear, 2026-12-29:** lobby "Warm and curious" (soft mallets, slow chords); versus "Playful rivalry" (the bouncy bass is the hook); boss a "mix of both" of "Heavy and looming" and "Heroic battle".
+- *Proposals, not ruled on:* music uses only the notes of D major, so rewards are in tune and attacks are not; no bells; music sits about 8 dB under the effects. Plan: [[design/music]].
 
 ## Open questions
 

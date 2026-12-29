@@ -2489,3 +2489,7 @@ Confirmed on a client, then fixed: impact effects now follow the spell's colour,
 ## [2026-12-29] update | The boss's eyes stand out from the brain
 
 The user saw that the eyes looked sunk into the brain from the side. Three depths were compared; they picked 0.6 stud further forward, with the brows and mustache following. From the front it barely shows, so the game-page images still match. Arena suite 93/93. Updated systems/Boss and design/game-page.
+
+## [2026-12-29] ingest | Background music: sketches picked, full tracks built
+
+Phase 16 added. A music sequencer on the effects' chip model (`tools/sfx/music/`), six sketches, and the user's picks: lobby "Warm and curious", versus "Playful rivalry", boss a mix of both. Full-length tracks are built (two boss takes) and unheard; nothing is uploaded or in the game. New page design/music; updated AudioDirection (rule 7), build-plan, index and docs/agents/audio-sfx.

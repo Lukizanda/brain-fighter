@@ -23,6 +23,8 @@ Load this when a task creates, changes or reviews a sound effect. Getting a soun
   - How sounds are wired (own effect entries, loops, timed sounds, the preloader) is [wiki/systems/AudioSFX.md](../../wiki/systems/AudioSFX.md).
   - File and asset names carry no version (user, 2026-11-28). The game refers to sounds by asset id, and `chosen.json` holds the current one. To ship a re-render, clear its `sha256` and `assetId`: an empty `assetId` means it needs uploading, and the new upload is a new asset.
 
+- **Background music** has its own renderer, checks and listening page (`tools/sfx/music_render.py`): [wiki/design/music.md](../../wiki/design/music.md).
+
 ## You cannot hear
 - Never say a sound is good, punchy or close. Say what you changed and what you measured. Every summary says no one has listened yet, until the user has.
 - Measurements stand in for listening, and only where they agree with the user. Before ranking anything, measure the takes the user already judged and show that the numbers separate them as the user did. `screen.py` prints that table first.

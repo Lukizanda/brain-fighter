@@ -15,5 +15,8 @@ Run from the repo root. Needs Python with numpy (scipy is used by the synth code
 5. Package the chosen sounds for upload: `python tools/sfx/package.py`
    Copies each sound in `tools/sfx/chosen.json` to `build/sfx/upload/<name>.wav`, lints it,
    and writes `build/sfx/upload/UPLOAD.md` (what each file is for, and the upload steps).
+6. Music: `python tools/sfx/music_render.py` (run step 1 and the lanes first; it mixes songs with real effects).
+   Renders the songs in `tools/sfx/music/tracks.py` (`--set sketches` for round 1), checks them, and writes the listening page
+   `build/sfx/music/music.html`. Plan: `wiki/design/music.md`.
 
 How to run a sound session (rules, traps, turning feedback into measurements): `docs/agents/audio-sfx.md`.
