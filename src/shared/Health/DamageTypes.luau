@@ -48,6 +48,9 @@ export type DamageRequest = {
 export type DamageResult = {
 	finalDamage: number,
 	absorbed: number,
+	-- A shield took the whole hit: something was absorbed and nothing was
+	-- left for the body. False when a health floor held part of it instead.
+	heldByShield: boolean?,
 	wasLethal: boolean,
 	hitZone: string?,
 	modifiersApplied: { string },

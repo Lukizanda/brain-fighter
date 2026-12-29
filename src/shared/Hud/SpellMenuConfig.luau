@@ -212,6 +212,31 @@ local SpellMenuConfig = {
 		true
 	),
 
+	-- ── Let go to cancel ──────────────────────────────────────────────
+	-- A held charge casts while the pointer is near its button and cancels
+	-- for free beyond that (SpellPressRules.isArmed). Both are multiples of
+	-- the button's radius, so they shrink with it on a phone.
+	--
+	-- Leaving is the wider of the two: an accidental cancel costs the player
+	-- a whole charge. It stops short of the next button's centre (2.11 radii
+	-- away), so sliding onto a neighbour always cancels.
+	CANCEL_RADIUS_SCALE = 1.55,
+	-- Coming back needs a clear return, so a thumb on the edge cannot flicker.
+	REARM_RADIUS_SCALE = 1.35,
+	-- Shown over the drained disc, in place of the numeral, while letting go
+	-- would cancel.
+	CANCEL_MARK        = "X",
+	CANCEL_MARK_SIZE   = 72,
+	CANCEL_MARK_HEIGHT = 72,
+	CANCEL_MARK_Y      = 0.32, -- centre, as a share of the disc
+	CANCEL_LABEL        = "LET GO\nTO CANCEL",
+	CANCEL_LABEL_SIZE   = 26,
+	CANCEL_LABEL_HEIGHT = 56,
+	CANCEL_LABEL_Y      = 0.68,
+	CANCEL_TEXT_COLOR   = Color3.fromRGB(255, 255, 255),
+	-- Quick both ways: the player is deciding on it.
+	CANCEL_TWEEN = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+
 	-- ── Ready glow ────────────────────────────────────────────────────
 	-- A panel that can afford at least T1 breathes a coloured halo at its
 	-- rim. The desaturation above already says "this one is dead"; nothing

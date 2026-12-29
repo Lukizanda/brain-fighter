@@ -77,7 +77,7 @@ function applyDamage.process(request: DamageRequest): DamageResult?
 		return nil
 	end
 
-	local finalDamage, absorbed, modifiersApplied = DamageModifierRegistry.resolve(request)
+	local finalDamage, absorbed, modifiersApplied, heldByShield = DamageModifierRegistry.resolve(request)
 
 	local healthBefore = targetHumanoid.Health
 	targetHumanoid.Health = math.max(0, targetHumanoid.Health - finalDamage)
@@ -86,6 +86,7 @@ function applyDamage.process(request: DamageRequest): DamageResult?
 	local result: DamageResult = {
 		finalDamage = finalDamage,
 		absorbed = absorbed,
+		heldByShield = heldByShield,
 		wasLethal = wasLethal,
 		hitZone = request.hitZone,
 		modifiersApplied = modifiersApplied,

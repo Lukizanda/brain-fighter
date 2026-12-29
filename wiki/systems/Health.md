@@ -1,7 +1,7 @@
 ---
 type: system
 description: Damage pipeline — one path. applyDamage.process / applyDamage.heal are the only Humanoid.Health writers; spells reach them through the DamageSink HealthService injects into SkillEffects; every request carries a cause id the kill feed credits; PvP is allowsPvP on the victim's mode, resolved through their session.
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # Health System
@@ -16,6 +16,7 @@ Refactor chunk 4 ([[design/refactor-plan-2026-09]]; audit findings F1, F2, F34) 
 - **`applyDamage.heal`** — the heal half. Skips the modifier chain (a shield must not "absorb" a heal), fires no damage events, sends no feedback. It exists only so that Health has exactly one writer.
 - **`cause: string?`** on `DamageRequest`, carried onto `DamageResult`. What dealt the damage: the skill name (`SkillDelivery.applyImpactEffects` passes `skill.name` through `SkillEffects.apply(spec, target, source, cause)`), a `DamageTypes.Cause` id (`death_zone`), or a weapon name. `GameModeService.onPlayerEliminated` credits `result.cause` to the kill feed. This replaced reading the attacker's equipped Tool, which was why every entry said "Unknown" — the Spelling Staff cast every spell.
 - **`sourceModel: Model?`** (2026-12-24) on `DamageRequest` and `DamageResult`: the rig or character that dealt it. It identifies an attacker with no Player: `GameModeService` credits a duel bot's kill by it ([[systems/GameMode]] § Kill routing), and `applyDamage` points the victim's damage indicator at it.
+- **`heldByShield: boolean?`** (2026-12-29) on `DamageResult`: a shield took the whole hit. False when a health floor held part of it. Read by `SkillDelivery` ([[systems/SkillPipeline]] § Chill and melt).
 - **`sourcePlayer`** is resolved in `SkillEffects` from the delivery `source` (a player character Model → its Player; a boss or NPC → nil). That is what drives the PvP gate, the attacker's hitmarker (`DamageConfirm`) and kill credit.
 - **Shield drains once.** Damage that reaches the body drains the `_shield` pool in `DamageModifierRegistry.shieldModifier` only. `SkillBuffs.consumeShield` is the shell-deflection charge — a projectile destroyed at the bubble never reaches an effect handler, so it can never also be charged here. Pinned by `Skills/__tests` scenario 8 (25 into a 40 pool through `SkillEffects.apply` → Health untouched, pool 15).
 

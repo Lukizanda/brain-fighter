@@ -38,7 +38,9 @@ local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 
 type EffectSpec = SkillTypes.EffectSpec
 
-export type Result = { ok: boolean, reason: string? }
+-- `heldByShield` comes from a damage effect only: the target's shield took all
+-- of it. SkillDelivery reads it for effects marked `stoppedByShield`.
+export type Result = { ok: boolean, reason: string?, heldByShield: boolean? }
 
 local log = Logger.new("SkillEffects")
 
@@ -258,6 +260,9 @@ end
 
 -- Half speed and nothing else: casting stays open.
 local function chillRig(h: Humanoid, duration: number): Result
+	-- The damage of the same spell may have landed first and killed the target;
+	-- its cleanup has already run, so a slow now would outlive it.
+	if h.Health <= 0 then return { ok = true } end
 	local now = os.clock()
 	local hold = holdFor(h)
 	local chilledUntil = hold.chilledUntil
@@ -341,7 +346,7 @@ SkillEffects.handlers = {
 			else (spec.amount or 0)
 		-- The sink decides what happens (PvP gate, modifiers, already dead);
 		-- a nil result is its refusal, not a failed effect.
-		sink.process({
+		local dealt = sink.process({
 			sourcePlayer   = sourcePlayerFrom(source),
 			targetHumanoid = h,
 			baseDamage     = base * amp,
@@ -351,7 +356,7 @@ SkillEffects.handlers = {
 			cause          = cause,
 			sourceModel    = sourceModelFrom(source),
 		})
-		return { ok = true }
+		return { ok = true, heldByShield = dealt ~= nil and dealt.heldByShield == true }
 	end,
 
 	heal = function(spec: EffectSpec, target: any, source: any, cause: string?): Result

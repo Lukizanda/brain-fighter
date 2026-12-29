@@ -426,6 +426,21 @@ local function wearingShields(skill: SkillTypes.SkillSpec): SkillTypes.SkillSpec
 	return variant
 end
 
+-- `skill` with its `kind` effect stopped by a shield that takes all of the
+-- skill's damage (EffectSpec `stoppedByShield`).
+local function shieldStops(skill: SkillTypes.SkillSpec, kind: string): SkillTypes.SkillSpec
+	local variant = table.clone(skill)
+	variant.onImpact = table.clone(skill.onImpact)
+	for index, effect in variant.onImpact do
+		if effect.kind == kind then
+			local changed: SkillTypes.EffectSpec = table.clone(effect)
+			changed.stoppedByShield = true
+			variant.onImpact[index] = changed
+		end
+	end
+	return variant
+end
+
 -- The duel versions. A spell not listed here is the same in a duel.
 do
 	local stoneWall = SPELLS.green[2]
@@ -451,7 +466,8 @@ do
 	firebolt.duelSkill = wearingShields(withDamage(firebolt.skill, FIREBOLT_DUEL_DAMAGE_FRAC))
 	fireball.duelSkill = wearingShields(withDamage(fireball.skill, FIREBALL_DUEL_DAMAGE_FRAC))
 	inferno.duelSkill = withDamage(inferno.skill, INFERNO_DUEL_DAMAGE_FRAC)
-	frostNip.duelSkill = withDamage(frostNip.skill, FROST_NIP_DUEL_DAMAGE_FRAC)
+	-- A Shield up in time stops the slow too (user, 2026-12-29).
+	frostNip.duelSkill = shieldStops(withDamage(frostNip.skill, FROST_NIP_DUEL_DAMAGE_FRAC), "chill")
 end
 
 -- Take the parked tiers out of play. Trimming here rather than deleting

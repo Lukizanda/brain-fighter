@@ -59,6 +59,7 @@ type SkillSpec   = SkillTypes.SkillSpec
 type DeliveryCtx = SkillTypes.DeliveryCtx
 
 export type Result = { ok: boolean, reason: string? }
+type ImpactResult = { ok: boolean, reason: string?, withheld: boolean? }
 
 local log = Logger.new("SkillDelivery")
 
@@ -88,6 +89,10 @@ local WALL_GROUND_PROBE_DOWN_STUDS = 60
 -- Apply every onImpact effect spec to hitTarget.
 -- Returns the first failure encountered, or { ok = true } if all succeed.
 --
+-- Effects marked `stoppedByShield` go last, whatever their place in the list:
+-- whether they land depends on what the target's shield did to the damage.
+-- `withheld` says at least one was stopped.
+--
 -- Only the authoritative run applies anything. Damage, heals, freezes,
 -- shields and buffs all write state that belongs to somebody else — the
 -- victim's Humanoid, their character's attributes — and a predicted run
@@ -111,17 +116,40 @@ local function applyImpactEffects(
 	hitTarget: any,
 	source: any?,
 	mode: SkillTypes.DeliveryMode
-): SkillEffects.Result
+): ImpactResult
 	if mode ~= "authoritative" then return { ok = true } end
 
-	local firstFailure: SkillEffects.Result? = nil
-	for _, effectSpec in skill.onImpact do
+	local firstFailure: ImpactResult? = nil
+	local dealtDamage = false
+	local heldByShield = true
+	local function apply(effectSpec: SkillTypes.EffectSpec)
 		local result = SkillEffects.apply(effectSpec, hitTarget, source, skill.name)
+		if effectSpec.kind == "damage" then
+			dealtDamage = true
+			heldByShield = heldByShield and result.heldByShield == true
+		end
 		if not result.ok and firstFailure == nil then
-			firstFailure = result
+			firstFailure = { ok = false, reason = result.reason }
 		end
 	end
-	return firstFailure or { ok = true }
+
+	local stoppable: { SkillTypes.EffectSpec } = {}
+	for _, effectSpec in skill.onImpact do
+		if effectSpec.stoppedByShield then
+			table.insert(stoppable, effectSpec)
+		else
+			apply(effectSpec)
+		end
+	end
+	local withheld = #stoppable > 0 and dealtDamage and heldByShield
+	if withheld then
+		log:info(("%s: the shield held all of it, %d effect(s) stopped"):format(skill.name, #stoppable))
+	else
+		for _, effectSpec in stoppable do
+			apply(effectSpec)
+		end
+	end
+	return firstFailure or { ok = true, withheld = withheld }
 end
 
 -- A barrier's foot dropped onto whatever is underneath, keeping its facing.
@@ -149,7 +177,8 @@ local function settleOnGround(footCFrame: CFrame, source: Instance?): CFrame
 	return footCFrame
 end
 
--- VfxConfig entry played where a projectile dies on a shield shell.
+-- VfxConfig entry played where a projectile dies on a shield shell, or where
+-- the shell stopped an instant spell.
 local SHIELD_BLOCK_EFFECT_ID = "shield_block"
 
 -- VfxConfig entry played where a projectile dies with nothing else to
@@ -217,6 +246,14 @@ local function resolveTargetRoot(target: any): BasePart?
 	return if hrp and hrp:IsA("BasePart") then hrp :: BasePart else nil
 end
 
+-- Where the line from `from` meets the shield shell around `root`; the shell's
+-- centre when there is no direction to take.
+local function shellPointFacing(root: BasePart, from: BasePart?): Vector3
+	local offset = if from then from.Position - root.Position else Vector3.zero
+	if offset.Magnitude <= 0 then return root.Position end
+	return root.Position + offset.Unit * SkillBuffs.SHELL_RADIUS_STUDS
+end
+
 -- Resolve a position from any target value (BasePart, Humanoid, Model, Vector3).
 local function resolveTargetPosition(target: any): Vector3?
 	if typeof(target) == "Vector3" then return target :: Vector3 end
@@ -257,7 +294,15 @@ SkillDelivery.handlers = {
 		-- cue does too.
 		if ctx.mode == "authoritative" and result.ok then
 			local root = resolveTargetRoot(ctx.target) or resolveTargetRoot(ctx.source)
-			if root then
+			if root and result.withheld then
+				-- Nothing reached the target, so no impact is drawn on it:
+				-- the shield sparks on the caster's side instead, as it does
+				-- for a shot, and both players see that it was blocked.
+				SkillVisuals.spawnEffectAtPoint(
+					shellPointFacing(root, resolveTargetRoot(ctx.source)),
+					SHIELD_BLOCK_EFFECT_ID
+				)
+			elseif root then
 				SkillVisuals.spawnImpactCues(skill.onImpact, root, ctx.tier)
 			end
 		end

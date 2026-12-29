@@ -228,6 +228,11 @@ local BLOCKED_TEXT_COLOR = Color3.fromRGB(255, 110, 100)
 local BLOCKED_ORB_COLOR = Color3.fromRGB(110, 110, 120)
 local BLOCKED_ORB_TRANSPARENCY = 0.6
 
+-- The caster's pointer is away from the button, so letting go would cancel.
+-- Drawn as a blocked orb is, with its own words.
+local CANCEL_TEXT = "Let go to cancel"
+local CANCEL_TEXT_COLOR = Color3.fromRGB(255, 255, 255)
+
 -- The break on a refused release: shards thrown out from where the orb was.
 local SHARD_COUNT = 8
 local SHARD_SIZE_STUDS = 0.5
@@ -269,6 +274,8 @@ type Entry = {
 	released: boolean,
 	-- The target of this instant spell is out of sight (set by the caster).
 	blocked: boolean,
+	-- Letting go now would cancel (set by the caster).
+	cancelling: boolean,
 	-- Name label. Built lazily on the first tier that names a spell, so a
 	-- press that never reaches T1 raises an orb and no text.
 	labelGui: BillboardGui?,
@@ -569,7 +576,7 @@ local function step(character: Model, entry: Entry, dt: number)
 
 		-- Motes only once the charge is actually worth something. A tier-0
 		-- press draws the orb but pulls in no mana, because none is reserved.
-		if entry.tier >= 1 then
+		if entry.tier >= 1 and not entry.cancelling then
 			local rate = MOTE_SPAWN_PER_SEC_PER_TIER * entry.tier
 			if entry.atCeiling then
 				rate *= CEILING_RATE_FACTOR
@@ -677,6 +684,7 @@ function ChargeOrbVfx.start(character: Model, color: string, inputs: ChargeInput
 		connection   = nil,
 		released     = false,
 		blocked      = false,
+		cancelling   = false,
 		labelGui     = nil,
 		labelText    = nil,
 		labelScale   = nil,
@@ -727,8 +735,11 @@ function ChargeOrbVfx.setTier(character: Model, tier: number, alpha: number?, at
 	-- a live charge back below T1.
 	if not entry.released then
 		local name = spellNameFor(entry, entry.tier)
-		if name and entry.blocked then
-			name = BLOCKED_TEXT
+		local nameColor = LABEL_TEXT_COLOR
+		if name and entry.cancelling then
+			name, nameColor = CANCEL_TEXT, CANCEL_TEXT_COLOR
+		elseif name and entry.blocked then
+			name, nameColor = BLOCKED_TEXT, BLOCKED_TEXT_COLOR
 		end
 		if name then
 			buildLabel(entry, character)
@@ -736,7 +747,7 @@ function ChargeOrbVfx.setTier(character: Model, tier: number, alpha: number?, at
 				entry.labelName = name
 				popLabel(entry, name)
 				if entry.labelText then
-					entry.labelText.TextColor3 = if entry.blocked then BLOCKED_TEXT_COLOR else LABEL_TEXT_COLOR
+					entry.labelText.TextColor3 = nameColor
 				end
 			end
 		elseif entry.labelGui then
@@ -761,20 +772,33 @@ function ChargeOrbVfx.current(character: Model): (string?, number)
 	return entry.color, entry.tier
 end
 
+-- Dim the orb while its spell would not go out on release, for either reason.
+local function refreshDimmed(character: Model, entry: Entry)
+	local dimmed = entry.blocked or entry.cancelling
+	entry.orb.Color = if dimmed then BLOCKED_ORB_COLOR else entry.tint
+	entry.orb.Transparency = if dimmed then BLOCKED_ORB_TRANSPARENCY else ORB_TRANSPARENCY
+	if entry.halo then
+		entry.halo.Enabled = not dimmed
+	end
+	-- Re-resolves the label through the one path that writes it.
+	ChargeOrbVfx.setTier(character, entry.tier, entry.alpha, entry.atCeiling)
+end
+
 -- Dim the orb and swap its name for "Blocked" while the spell it would fire
 -- has no line of sight, so the player learns before releasing.
 function ChargeOrbVfx.setBlocked(character: Model, blocked: boolean)
 	local entry = _active[character]
 	if not entry or entry.released or entry.blocked == blocked then return end
 	entry.blocked = blocked
+	refreshDimmed(character, entry)
+end
 
-	entry.orb.Color = if blocked then BLOCKED_ORB_COLOR else entry.tint
-	entry.orb.Transparency = if blocked then BLOCKED_ORB_TRANSPARENCY else ORB_TRANSPARENCY
-	if entry.halo then
-		entry.halo.Enabled = not blocked
-	end
-	-- Re-resolves the label through the one path that writes it.
-	ChargeOrbVfx.setTier(character, entry.tier, entry.alpha, entry.atCeiling)
+-- The same dimming under "Let go to cancel". On the caster's screen only.
+function ChargeOrbVfx.setCancelling(character: Model, cancelling: boolean)
+	local entry = _active[character]
+	if not entry or entry.released or entry.cancelling == cancelling then return end
+	entry.cancelling = cancelling
+	refreshDimmed(character, entry)
 end
 
 local function spawnShard(at: Vector3, color: Color3)

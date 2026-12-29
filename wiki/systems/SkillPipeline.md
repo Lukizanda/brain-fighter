@@ -1,7 +1,7 @@
 ---
 type: system
 description: Unified data + dispatch pipeline shared by player spells and boss attacks. SkillSpec (data) + SkillEffects (effects) + SkillDelivery (deliveries), with caller-resolved origin so any caster (player, boss, future NPC) plugs in the same way.
-updated: 2026-12-26
+updated: 2026-12-29
 ---
 
 # Skill Pipeline
@@ -468,6 +468,25 @@ Added after the user found Frost Nip too punishing in a bot duel.
 - **Only red goes out while frozen** ([[systems/SpellCastService]]).
 - Test: `Suites/Skills/chill_and_melt`. Duel variants to come:
   [[design/pvp-spells]] (this is its stage 0).
+
+### A shield that holds the hit stops the slow (2026-12-29)
+
+- **`stoppedByShield` on an effect:** it does not land when the target's shield
+  took all of the same skill's damage. If any damage gets through, it lands in
+  full; a skill with no damage is never stopped. Set only on the `chill` of
+  Frost Nip's duel version, so boss fights and Stasis are unchanged.
+- **Path:** `DamageModifierRegistry` → `DamageResult.heldByShield` →
+  `SkillEffects` → `SkillDelivery.applyImpactEffects`, for every delivery. Marked
+  effects run last, so Frost Nip's damage now lands before its slow.
+- **Look:** a stopped instant spell plays `shield_block` on the caster's side of
+  the bubble and no impact.
+- **The duel bot takes 1.5×**, so one tap leaves 12.5 of the 37.5 and the slow
+  lands; two taps stop it.
+- Test: `Suites/Skills/shield_stops_slow`.
+
+**Known bug (from code, not seen):** impact effects are picked by tier, and since
+the blue swap Frost Nip is tier 2, so a hit draws `impact_damage_t2`, Fireball's
+explosion.
 
 ## Sight for instant spells (2026-12-24)
 

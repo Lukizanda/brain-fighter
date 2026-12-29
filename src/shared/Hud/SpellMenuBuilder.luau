@@ -8,7 +8,8 @@
 -- **The gesture is press → hold → release** (Phase 5.8, hold-to-charge;
 -- see wiki/systems/ChargeCast.md). Press a panel and the charge starts at
 -- T1; keeping it down climbs through the tiers you can afford; release
--- fires whatever you reached. Release off the panel cancels for free.
+-- fires whatever you reached. Release away from the panel cancels for free,
+-- and the panel says so while the pointer is out there (SpellPressRules).
 -- This replaces the tap-fires-highest-affordable button, which gave the
 -- player no way to pick a tier at all.
 --
@@ -35,6 +36,7 @@
 --   ReadyMotes    — sparks orbiting inside the rim on the same lifecycle
 --   CeilingPulse  — rim halo that breathes at the affordability ceiling
 --   ColorLabel / Numeral — text overlays
+--   CancelMark / CancelLabel — in the numeral's place while release cancels
 --   TextButton    — press detection (highest ZIndex in the panel)
 --
 -- No ClipsDescendants anywhere, deliberately: it clips to the *rectangle*
@@ -48,6 +50,7 @@
 --   .chargeTierChanged   RBXScriptSignal<color, tier>
 --   .chargeProgress      RBXScriptSignal<color, tier, alpha>
 --   .castRequested       RBXScriptSignal<color, tier>
+--   .chargeArmedChanged  RBXScriptSignal<color, armed> — would release cast?
 --   .chargeCancelled     RBXScriptSignal<color>
 --   :setReservoirs(snap)                refresh fill, rings, numeral
 --   :setChargeAffordability(color, max) where the charge ceiling sits
@@ -61,6 +64,7 @@ local TweenService      = game:GetService("TweenService")
 local UserInputService  = game:GetService("UserInputService")
 
 local Defaults      = require(ReplicatedStorage.Shared.Hud.SpellMenuConfig)
+local SpellPressRules = require(ReplicatedStorage.Shared.Hud.SpellPressRules)
 local Colors        = require(ReplicatedStorage.Shared.Core.Colors)
 
 -- The disc base is the palette tint pulled toward this.
@@ -75,6 +79,7 @@ export type Handle = {
 	chargeTierChanged: RBXScriptSignal,
 	chargeProgress: RBXScriptSignal,
 	castRequested: RBXScriptSignal,
+	chargeArmedChanged: RBXScriptSignal,
 	chargeCancelled: RBXScriptSignal,
 	setReservoirs: (self: Handle, snapshot: Snapshot) -> (),
 	setChargeAffordability: (self: Handle, color: string, maxTier: number) -> (),
@@ -206,11 +211,13 @@ function SpellMenuBuilder.build(): Handle
 	local chargeTierEvent      = Instance.new("BindableEvent")
 	local chargeProgressEvent  = Instance.new("BindableEvent")
 	local castEvent            = Instance.new("BindableEvent")
+	local chargeArmedEvent     = Instance.new("BindableEvent")
 	local chargeCancelledEvent = Instance.new("BindableEvent")
 	chargeStartedEvent.Name   = "SpellMenuChargeStarted"
 	chargeTierEvent.Name      = "SpellMenuChargeTierChanged"
 	chargeProgressEvent.Name  = "SpellMenuChargeProgress"
 	castEvent.Name            = "SpellMenuCast"
+	chargeArmedEvent.Name     = "SpellMenuChargeArmedChanged"
 	chargeCancelledEvent.Name = "SpellMenuChargeCancelled"
 
 	local panels: { [string]: Frame }             = {}
@@ -223,6 +230,7 @@ function SpellMenuBuilder.build(): Handle
 	local readyGlows: { [string]: ReadyGlow }     = {}
 	local rings: { [string]: { TierRing } }       = {}
 	local numerals: { [string]: TextLabel }       = {}
+	local cancelTexts: { [string]: { TextLabel } } = {}
 	local glowColors: { [string]: Color3 }        = {}
 
 	local currentEnergy: { [string]: number } = { red = 0, green = 0, blue = 0 }
@@ -488,8 +496,32 @@ function SpellMenuBuilder.build(): Handle
 		numeral.ZIndex = Z_TEXT
 		numeral.Parent = panel
 
+		local function addCancelText(name: string, text: string, size: number, height: number, y: number): TextLabel
+			local label = Instance.new("TextLabel")
+			label.Name = name
+			label.AnchorPoint = Vector2.new(0.5, 0.5)
+			label.Position = UDim2.fromScale(0.5, y)
+			label.Size = UDim2.new(1, 0, 0, height)
+			label.BackgroundTransparency = 1
+			label.Font = Defaults.NUMERAL_FONT
+			label.TextSize = size
+			label.TextColor3 = Defaults.CANCEL_TEXT_COLOR
+			label.TextStrokeTransparency = Defaults.NUMERAL_STROKE
+			label.Text = text
+			label.Visible = false
+			label.ZIndex = Z_TEXT
+			label.Parent = panel
+			return label
+		end
+		cancelTexts[color] = {
+			addCancelText("CancelMark", Defaults.CANCEL_MARK, Defaults.CANCEL_MARK_SIZE,
+				Defaults.CANCEL_MARK_HEIGHT, Defaults.CANCEL_MARK_Y),
+			addCancelText("CancelLabel", Defaults.CANCEL_LABEL, Defaults.CANCEL_LABEL_SIZE,
+				Defaults.CANCEL_LABEL_HEIGHT, Defaults.CANCEL_LABEL_Y),
+		}
+
 		-- TextButton: full-square press target (highest ZIndex in panel).
-		-- Square rather than circular on purpose — see isOverPanel.
+		-- Square rather than circular on purpose: a near miss still presses.
 		local btn = Instance.new("TextButton")
 		btn.Name = "PressTarget"
 		btn.Size = UDim2.fromScale(1, 1)
@@ -516,6 +548,7 @@ function SpellMenuBuilder.build(): Handle
 		chargeTierChanged = chargeTierEvent.Event,
 		chargeProgress    = chargeProgressEvent.Event,
 		castRequested     = castEvent.Event,
+		chargeArmedChanged = chargeArmedEvent.Event,
 		chargeCancelled   = chargeCancelledEvent.Event,
 	} :: Handle
 
@@ -693,6 +726,10 @@ function SpellMenuBuilder.build(): Handle
 		-- press is still tracked so the release can fizzle, but no charge
 		-- has started and no orb should be raised.
 		started: boolean,
+		-- What is holding the button down. Only its own release ends the press.
+		input: InputObject,
+		-- Would letting go now cast? False while the pointer is away.
+		armed: boolean,
 	}
 
 	local press: Press? = nil
@@ -713,12 +750,57 @@ function SpellMenuBuilder.build(): Handle
 		end
 	end
 
+	-- Is `color` held with the pointer away, so that letting go cancels?
+	-- False with no charge to lose.
+	local function isCancelling(color: string): boolean
+		return press ~= nil and press.color == color and press.tier >= 1 and not press.armed
+	end
+
+	-- Drained when the panel cannot cast, or would not if released now.
+	local function looksLit(color: string): boolean
+		return wasAffordable[color] == true and not isCancelling(color)
+	end
+
+	local function tweenDiscColors(color: string, tweenInfo: TweenInfo)
+		local lit = looksLit(color)
+		local discTween = TweenService:Create(fillDiscs[color], tweenInfo, {
+			BackgroundColor3 = discColorFor(color, lit),
+		})
+		local baseTween = TweenService:Create(fillBases[color], tweenInfo, {
+			BackgroundColor3 = baseColorFor(color, lit),
+			BackgroundTransparency = baseTransparencyFor(wasAffordable[color]),
+		})
+		discTween:Play()
+		baseTween:Play()
+		table.insert(vfxTweens, discTween)
+		table.insert(vfxTweens, baseTween)
+	end
+
+	local function refreshCancel(color: string)
+		local cancelling = isCancelling(color)
+		-- The numeral and the cancel texts are never up together, so either
+		-- one says what is showing.
+		if numerals[color].Visible == not cancelling then return end
+		numerals[color].Visible = not cancelling
+		for _, label in cancelTexts[color] do
+			label.Visible = cancelling
+		end
+		tweenDiscColors(color, Defaults.CANCEL_TWEEN)
+	end
+
+	-- What letting go now would spend: nothing, when it would cancel.
+	local function releaseCost(color: string, tier: number): number
+		return if isCancelling(color) then 0 else pendingCostFor(tier)
+	end
+
 	local function applyChargeVisual(color: string, tier: number)
-		local pendingCost = pendingCostFor(tier)
+		local cancelling = isCancelling(color)
+		local pendingCost = releaseCost(color, tier)
+		refreshCancel(color)
 		refreshReserve(color, pendingCost, Defaults.CHARGE_RESERVE_TWEEN)
 		refreshNumeral(color, pendingCost)
-		refreshNotches(color, tier)
-		if tier >= 1 and tier >= chargeCeiling[color] then
+		refreshNotches(color, if cancelling then 0 else tier)
+		if tier >= 1 and tier >= chargeCeiling[color] and not cancelling then
 			startCeilingPulse(color)
 		else
 			stopCeilingPulse(color)
@@ -726,6 +808,7 @@ function SpellMenuBuilder.build(): Handle
 	end
 
 	local function clearChargeVisual(color: string)
+		refreshCancel(color)
 		refreshReserve(color, 0, Defaults.CHARGE_RELEASE_TWEEN)
 		refreshNumeral(color, 0)
 		refreshNotches(color, 0)
@@ -770,6 +853,9 @@ function SpellMenuBuilder.build(): Handle
 		if not p.started and tier >= 1 then
 			p.started = true
 			chargeStartedEvent:Fire(p.color)
+			if not p.armed then
+				chargeArmedEvent:Fire(p.color, false)
+			end
 		end
 
 		if tier ~= p.tier then
@@ -790,38 +876,27 @@ function SpellMenuBuilder.build(): Handle
 		end
 	end
 
-	local function beginPress(color: string)
-		if press then return end
-		press = { color = color, startClock = os.clock(), tier = 0, started = false }
-		refreshReadyGlow(color)
-		stopHeartbeat()
-		heartbeatConn = RunService.Heartbeat:Connect(evaluateCharge)
-		-- Evaluate on the press frame, not on the next Heartbeat: T1's charge
-		-- time is zero, so a tap has to resolve immediately or a fast click
-		-- would release before the first tick and fizzle.
-		evaluateCharge()
+	-- The charge keeps climbing while the pointer is away. Dragging out is not
+	-- a pause button: a clock that stopped would let a player park a charge at
+	-- one tier, and rivals watching the orb would be told something untrue.
+	local function setArmed(p: Press, armed: boolean)
+		if p.armed == armed then return end
+		p.armed = armed
+		if not p.started then return end
+		applyChargeVisual(p.color, p.tier)
+		chargeArmedEvent:Fire(p.color, armed)
 	end
 
-	-- Deliberately a *rectangle* test against the panel's bounding box,
-	-- even though the panel draws as a circle. The corners are live but
-	-- invisible, which makes drag-off-to-cancel slightly harder to trigger
-	-- by accident — and an accidental cancel costs the player a whole
-	-- charge, where an accidental cast costs them mana they were about to
-	-- spend anyway. The error should fall on the forgiving side.
-	local function isOverPanel(color: string, screenPos: Vector2): boolean
-		local panel = panels[color]
-		if not panel or not panel.Parent then return false end
-		local ap = panel.AbsolutePosition
-		local as = panel.AbsoluteSize
-		return screenPos.X >= ap.X
-			and screenPos.X <= ap.X + as.X
-			and screenPos.Y >= ap.Y
-			and screenPos.Y <= ap.Y + as.Y
+	-- AbsolutePosition and InputObject.Position share an origin (both leave
+	-- out the top bar), so they compare directly.
+	local function trackPointer(p: Press, input: InputObject)
+		local panel = panels[p.color]
+		local centre = panel.AbsolutePosition + panel.AbsoluteSize / 2
+		local pointer = Vector2.new(input.Position.X, input.Position.Y)
+		setArmed(p, SpellPressRules.isArmed(pointer, centre, panel.AbsoluteSize.X, p.armed))
 	end
 
-	local function endPress(screenPos: Vector2)
-		local p = press
-		if not p then return end
+	local function endPress(p: Press, mayCast: boolean)
 		press = nil
 		stopHeartbeat()
 
@@ -832,27 +907,38 @@ function SpellMenuBuilder.build(): Handle
 		-- comes straight back down on the next setReservoirs.
 		refreshReadyGlow(color)
 
-		if p.tier >= 1 and isOverPanel(color, screenPos) then
+		if p.tier >= 1 and mayCast then
 			castEvent:Fire(color, p.tier)
 		else
-			-- Both cancel paths land here: dragged off the panel, and never
-			-- reached T1 at all. The HUD fizzles either way, and nothing was
-			-- drained, so there is nothing to give back.
+			-- Every cancel lands here: let go away from the panel, taken away
+			-- by the system, or never reached T1 at all. The HUD fizzles, and
+			-- nothing was drained, so there is nothing to give back.
 			chargeCancelledEvent:Fire(color)
 		end
+	end
+
+	local function beginPress(color: string, input: InputObject)
+		if press then
+			if not SpellPressRules.releaseWasMissed(press.input, input) then return end
+			endPress(press, false)
+		end
+		press = { color = color, startClock = os.clock(), tier = 0, started = false, input = input, armed = true }
+		refreshReadyGlow(color)
+		stopHeartbeat()
+		heartbeatConn = RunService.Heartbeat:Connect(evaluateCharge)
+		-- Evaluate on the press frame, not on the next Heartbeat: T1's charge
+		-- time is zero, so a tap has to resolve immediately or a fast click
+		-- would release before the first tick and fizzle.
+		evaluateCharge()
 	end
 
 	for _, color in COLOR_ORDER do
 		local capturedColor = color
 		local btn = panels[color]:FindFirstChild("PressTarget") :: TextButton
 		table.insert(connections, btn.InputBegan:Connect(function(input: InputObject)
-			if
-				input.UserInputType ~= Enum.UserInputType.MouseButton1
-				and input.UserInputType ~= Enum.UserInputType.Touch
-			then
-				return
+			if SpellPressRules.canPress(input) then
+				beginPress(capturedColor, input)
 			end
-			beginPress(capturedColor)
 		end))
 	end
 
@@ -865,14 +951,24 @@ function SpellMenuBuilder.build(): Handle
 	-- on a TextButton and so arrives there with gameProcessedEvent = true.
 	-- A cancelled charge therefore cannot pop the block behind the HUD.
 	table.insert(connections, UserInputService.InputEnded:Connect(function(input: InputObject)
-		if press == nil then return end
-		if
-			input.UserInputType ~= Enum.UserInputType.MouseButton1
-			and input.UserInputType ~= Enum.UserInputType.Touch
-		then
-			return
+		local p = press
+		if not p or not SpellPressRules.endsPress(p.input, input) then return end
+		trackPointer(p, input)
+		endPress(p, p.armed and not SpellPressRules.wasInterrupted(input))
+	end))
+
+	table.insert(connections, UserInputService.InputChanged:Connect(function(input: InputObject)
+		local p = press
+		if p and SpellPressRules.movesPress(p.input, input) then
+			trackPointer(p, input)
 		end
-		endPress(Vector2.new(input.Position.X, input.Position.Y))
+	end))
+
+	-- A release outside the game's window is never reported here.
+	table.insert(connections, UserInputService.WindowFocusReleased:Connect(function()
+		if press then
+			endPress(press, false)
+		end
 	end))
 
 	------------------------------------------------------------------
@@ -885,7 +981,7 @@ function SpellMenuBuilder.build(): Handle
 	-- change of ink, not an event.
 	function handle:repaint()
 		for _, color in COLOR_ORDER do
-			local canCast = wasAffordable[color] == true
+			local canCast = looksLit(color)
 			fillDiscs[color].BackgroundColor3 = discColorFor(color, canCast)
 			fillBases[color].BackgroundColor3 = baseColorFor(color, canCast)
 
@@ -937,24 +1033,14 @@ function SpellMenuBuilder.build(): Handle
 				if canCast then
 					handle:playAffordBounce(color)
 				end
-				local discTween = TweenService:Create(fillDiscs[color], Defaults.DESATURATED_TWEEN, {
-					BackgroundColor3 = discColorFor(color, canCast),
-				})
-				local baseTween = TweenService:Create(fillBases[color], Defaults.DESATURATED_TWEEN, {
-					BackgroundColor3 = baseColorFor(color, canCast),
-					BackgroundTransparency = baseTransparencyFor(canCast),
-				})
-				discTween:Play()
-				baseTween:Play()
-				table.insert(vfxTweens, discTween)
-				table.insert(vfxTweens, baseTween)
+				tweenDiscColors(color, Defaults.DESATURATED_TWEEN)
 			end
 
 			refreshReadyGlow(color)
 
 			-- Keep the numeral and the reserve band honest against the new
 			-- energy, including for a colour being held right now.
-			local pendingCost = if press and press.color == color then pendingCostFor(press.tier) else 0
+			local pendingCost = if press and press.color == color then releaseCost(color, press.tier) else 0
 			refreshNumeral(color, pendingCost)
 			refreshReserve(color, pendingCost, Defaults.FILL_TWEEN)
 		end
@@ -1050,6 +1136,7 @@ function SpellMenuBuilder.build(): Handle
 		chargeTierEvent:Destroy()
 		chargeProgressEvent:Destroy()
 		castEvent:Destroy()
+		chargeArmedEvent:Destroy()
 		chargeCancelledEvent:Destroy()
 		container:Destroy()
 	end

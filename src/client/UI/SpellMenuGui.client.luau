@@ -148,6 +148,14 @@ menu.chargeProgress:Connect(function(color: string, tier: number, alpha: number)
 	ChargeOrbVfx.setTier(character, tier, alpha, tier >= 1 and tier >= ceiling)
 end)
 
+-- The caster's own orb says it too, because their hand may cover the button.
+-- Rivals are not told until the charge actually ends.
+menu.chargeArmedChanged:Connect(function(_color: string, armed: boolean)
+	if chargingCharacter then
+		ChargeOrbVfx.setCancelling(chargingCharacter, not armed)
+	end
+end)
+
 menu.chargeCancelled:Connect(function(color: string)
 	finishCharge(0)
 	fizzleSound:Play()

@@ -70,6 +70,7 @@ local function shieldModifier(request: DamageRequest): (DamageRequest, string?)
 		request.metadata = {}
 	end
 	request.metadata._shieldAbsorbed = absorbed
+	request.metadata._heldByShield = absorbed > 0 and request.baseDamage <= 0
 
 	return request, string.format("Shield(-%d)", absorbed)
 end
@@ -102,7 +103,7 @@ DamageModifierRegistry.modifiers = {
 	floorModifier,
 }
 
-function DamageModifierRegistry.resolve(request: DamageRequest): (number, number, { string })
+function DamageModifierRegistry.resolve(request: DamageRequest): (number, number, { string }, boolean)
 	local appliedModifiers: { string } = {}
 	local totalAbsorbed = 0
 
@@ -119,7 +120,8 @@ function DamageModifierRegistry.resolve(request: DamageRequest): (number, number
 	end
 
 	local finalDamage = math.max(0, request.baseDamage)
-	return finalDamage, totalAbsorbed, appliedModifiers
+	local heldByShield = request.metadata ~= nil and request.metadata._heldByShield == true
+	return finalDamage, totalAbsorbed, appliedModifiers, heldByShield
 end
 
 return DamageModifierRegistry

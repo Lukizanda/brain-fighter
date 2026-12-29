@@ -2469,3 +2469,15 @@ The Charging Wall and the blue swap together: 210/210 in one run, 210 results fo
 ## [2026-12-26] ingest | Game page copy and images
 
 Everything for the Roblox game page is in `marketing/game-page/` as files to upload by hand: description (952 of 1000 characters), icon, three thumbnails, four badge icons, a copy sheet with alt text, and the scripts that rebuild them. Genre Puzzle > Word. The images show a polished Brain (professor's cap, white mustache) that is not the boss in the game yet. Nothing uploaded. Rewrote design/game-page; updated build-plan, index and reference/open-cloud (an Open Cloud route for icon and thumbnails exists).
+
+## [2026-12-29] decision | Shield: blocks the slow, pushes on every tap
+
+The user settled the two open Shield questions on design/pvp-spells § The blue swap: a fully blocked Frost Nip does not slow, and the stage 5 shockwave fires on every tap. They also asked for a way to cancel a charge; releasing off the panel already does it for free (systems/ChargeCast § Cancelling) but nothing shows it, so visible feedback is being built.
+
+## [2026-12-29] ingest | Shield stops the slow; a cancel you can see
+
+Both built the same day. A duel Frost Nip that a shield fully holds does not slow. Dragging off a spell button shows "let go to cancel", with a set margin; also fixed: lifting any finger ended a charge. 212/212, 212 files. Not tried on a real phone or with two clients. Found: Frost Nip hits probably draw Fireball's explosion. Updated systems/ChargeCast, SkillPipeline, Health, Tests and design/pvp-spells.
+
+## [2026-12-29] ingest | The boss wears the game-page look
+
+The professor Brain of the game-page images is now the boss in the game: folded red lobes, white eyes, mustache, mortarboard, dark outline. The server keeps a small jointed skeleton (`BrainBody`); each client welds on the look (`client/Vfx/BrainDress`), driven by `BossPuppet`. Also: neurons orbit above the cap (user's choice), the BOSS label stands higher, the core light is dimmer, and exposed eyes no longer roll out of sight while the boss eats. The images need no reshoot. Slam, exposed, burning and frozen were seen only by setting client attributes; no phone check. Rewrote systems/Boss § Boss Model and design/game-page; added nested Highlights to reference/roblox-engine; updated build-plan, index and design/boss-movement.

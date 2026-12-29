@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 14 plan (2026-12-25; decided by the user, nothing built or played) — one spell set, with higher damage and a few duel variants in PvP. One defeat wins, target 60–90 s. Inferno is held to 50 so nobody wins by saving for it; Shield gains a shockwave; Stasis is short and cannot chain; Inferno and Stasis warn the player they are aimed at. Holds the rule, the numbers, how a variant is expressed in code, seven stages and what is unverified.
-updated: 2026-12-26
+updated: 2026-12-29
 ---
 
 # Duel Spells
@@ -292,7 +292,7 @@ be kept up or stored; damage takes the oldest tap first; there is no cap on taps
 |---|---|---|---|---|
 | Firebolt | 5 | 17.5 | 0 | 0 |
 | Fireball | 10 | 40 | 15 | 0 |
-| Frost Nip | 10 | 25 | 0, but the slow lands | 0, but the slow lands |
+| Frost Nip | 10 | 25 | 0, no slow (2026-12-29) | 0, no slow |
 | Charging Wall | 10 | 25 | 0 | 0 |
 | Inferno | 20 | 50 | 25 | 0 |
 
@@ -311,8 +311,8 @@ and the buttons, orb names, prices and ledger would all need the mode, because
 |---|---|
 | 2 | Shield's part is built. Sanctuary and Stasis remain |
 | 3 | The warning keeps its 1.8 s, now with about 1 s to spare instead of none. The hold check covers Frost Nip and not Shield. A blue charge past 1 s is no longer a Shield |
-| 4 | The look is `projectile_blue_t2`. Frost Nip now shows an orb for 1 s first, so check that a shot is still wanted. **Open:** a shot whose damage a shield holds should not slow either; today `onImpact` runs whole |
-| 5 | 15 studs, and the `shield_shockwave` look is drawn for 40, so it must shrink. **Open:** taps can repeat, so push only on the first tap of a shield, or add a wait |
+| 4 | The look is `projectile_blue_t2`. Frost Nip now shows an orb for 1 s first, so check that a shot is still wanted. **Decided (user, 2026-12-29):** a Frost Nip whose damage a shield fully holds does not slow either. **Built** as `stoppedByShield` for every delivery, so the shot needs nothing more. The bot takes 1.5×, so one tap does not stop its slow |
+| 5 | 15 studs, and the `shield_shockwave` look is drawn for 40, so it must shrink. **Decided (user, 2026-12-29): every tap pushes** ("it might be fun hijinks"). Watch for a rival pinned against a wall; the fallback is first tap only |
 | 6 | The bot needs 5 blue for a Fireball or Frost Nip and 10 for an Inferno. The Inferno and Frost Nip tips are already rewritten |
 
 **The boss fight** (simulator, 200 fights each, same mode and level state for both):

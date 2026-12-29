@@ -1,7 +1,7 @@
 ---
 type: system
 description: Phase 5.8 — hold-to-charge tier selection. Press a colour panel and the charge climbs through the tiers you can afford; release fires what you reached. Mana is reserved, never drained, until release, so cancelling is free. The panels are circles that fill from the centre with concentric tier rings, and a character orb makes the windup a PvP tell.
-updated: 2026-12-25
+updated: 2026-12-29
 ---
 
 # ChargeCast
@@ -48,7 +48,18 @@ frozen is refused and costs nothing ([[systems/SkillPipeline]] § Chill and melt
 
 ## Cancelling
 
-Release **outside** the panel and nothing fires. The release is watched globally (`UserInputService.InputEnded`) rather than per-button, because the whole point is that the pointer has left the button by then and the button's own `InputEnded` would never arrive.
+Drag away from the button and let go: nothing fires and nothing is spent. Reworked 2026-12-29, after the user asked for a cancel; until then it existed but nothing showed it, and the area was the panel's exact square.
+
+- **The area** is two circles, in button radii (`SpellMenuConfig`). Past `CANCEL_RADIUS_SCALE` (1.55) letting go cancels; the charge re-arms inside `REARM_RADIUS_SCALE` (1.35), so a thumb on the edge does not flicker. Keep the second below the first, and the first below 2.11, the next button's centre. On a 360-high phone the cancel line is 17 px past the button's edge.
+- **What shows:** the button drains to grey under "X / LET GO TO CANCEL", and the caster's own orb greys and says "Let go to cancel" (`ChargeOrbVfx.setCancelling`), because a hand can cover the button. Rivals see nothing until the charge ends, then the quiet collapse of tier 0.
+- **The charge clock keeps running outside.** A clock that stopped would let a player park a charge at one tier, and the orb rivals watch would be untrue.
+- **Neighbours:** letting go over another button never casts that button's spell. The nearest fifth of it is still inside the margin and casts the held spell.
+- **Only the input that started the press ends it** (`Hud/SpellPressRules`). Before, any finger lifting ended the charge, so letting go of the movement stick cancelled a spell. A touch the system takes away and a lost window focus also cancel.
+- **Consequence for duels:** a charge can be faked for free to bait a Shield, and Frost Nip can be let go before it becomes Stasis. If fakes get spammed, add a short wait after a cancel.
+
+Not verified: a real phone, two fingers at once, a rival's screen. Open: a finger sliding onto a button starts a charge (seen once, emulated touch).
+
+The release is watched globally (`UserInputService.InputEnded`) rather than per-button, because the whole point is that the pointer has left the button by then and the button's own `InputEnded` would never arrive.
 
 This does **not** pop the block behind the HUD. [[systems/BlockShoot]]'s `BlockTapController` pops on `InputBegan`, not on release, and the *press* that starts a charge lands on a `TextButton` and therefore arrives there with `gameProcessedEvent = true` — the guard that Phase 5.7 flagged as load-bearing. Verified live: a cancelled charge left the reservoir untouched and popped nothing.
 
@@ -58,7 +69,8 @@ This does **not** pop the block behind the HUD. [[systems/BlockShoot]]'s `BlockT
 |---|---|
 | `src/shared/SpellRegistry/init.luau` | `MANA_FLOW_PER_SEC`, `chargeTimeFor(tier)`, `tierCount(color)`, exported `TIER_COSTS` / `NUM_TIERS` |
 | `src/shared/CastAction/init.luau` | `resolveSpecAtCharge(color, reservoirs, heldSec)` — pure tier selection |
-| `src/shared/Hud/SpellMenuBuilder.luau` | the gesture, the circular panel, the five charge signals |
+| `src/shared/Hud/SpellMenuBuilder.luau` | the gesture, the circular panel, the six charge signals |
+| `src/shared/Hud/SpellPressRules.luau` | the cancel area and which input ends a press; pure, tested by `Unit/spell_press_rules` |
 | `src/shared/Hud/SpellMenuConfig.luau` | `PANEL_DIAMETER`, `PANEL_CORNER_RADIUS`, `FILL_RADIUS_EXPONENT`, `NOTCH_*`, `DESATURATED_*`, `CHARGE_*`, `NUMERAL_*`, `FILL_GRADIENT_*` |
 | `src/client/UI/SpellMenuGui.client.luau` | the local orb, the `ChargeState` relay, the fired flash / fizzle sound; forwards `castRequested` to `SpellCastController` |
 | `src/client/SpellCastController/init.client.luau` | target resolution at release, `CastAction.castSpecific`, the `SpellCastServer` relay (via the `RequestCast` BindableFunction) |
@@ -71,15 +83,16 @@ This does **not** pop the block behind the HUD. [[systems/BlockShoot]]'s `BlockT
 
 ## Builder signals
 
-`SpellMenuBuilder.build()` returns a handle carrying five signals. `castRequested` **changed signature** in 5.8 — it now carries the tier the builder picked, and the coordinator no longer calls `resolveTapSpec`.
+`SpellMenuBuilder.build()` returns a handle carrying six signals. `castRequested` **changed signature** in 5.8 — it now carries the tier the builder picked, and the coordinator no longer calls `resolveTapSpec`.
 
 | Signal | Fires |
 |---|---|
 | `chargeStarted(color)` | the press, once the panel can afford T1 |
 | `chargeTierChanged(color, tier)` | on each crossing, and on reaching the ceiling |
 | `chargeProgress(color, tier, alpha)` | every Heartbeat while held — **local only**, never relayed |
-| `castRequested(color, tier)` | release over the panel with tier ≥ 1 |
-| `chargeCancelled(color)` | release outside the panel, or the charge never reached T1 |
+| `castRequested(color, tier)` | release inside the cancel area with tier ≥ 1 |
+| `chargeArmedChanged(color, armed)` | the pointer leaves or re-enters the cancel area; **local only** |
+| `chargeCancelled(color)` | release outside the cancel area, an interrupted press, or the charge never reached T1 |
 
 Plus `:setChargeAffordability(color, maxTier)` so a coordinator can move the ceiling; `:setReservoirs` derives it automatically from [[systems/SpellRegistry]] `listAffordableSpells`.
 
