@@ -8,6 +8,21 @@
     "versus": {
       "approved": "2026-12-29",
       "sha256": "51c112c7cf5c90afaa50943509ff109a251d8df826467fa4aad4dffc126e7820"
+    },
+    "boss_relentless": {
+      "approved": "2026-12-30",
+      "use": "reserve: a 16-bar sketch the user keeps for a future boss",
+      "sha256": "98062c68637cb2dc82898a4c4bc06c12892ca35f274cf6fc43d31fa931d4a647"
+    },
+    "boss_stomp": {
+      "approved": "2026-12-30",
+      "use": "reserve: a 16-bar sketch the user keeps for a future boss",
+      "sha256": "c8a9c008c4c27ff55963024eb3e94eceee8961208ae57dba344f0194d0ff9e86"
+    },
+    "boss_looming": {
+      "approved": "2026-12-30",
+      "use": "reserve: a 16-bar sketch the user keeps for a future boss",
+      "sha256": "2f17df863460c5dc588b96e94f664750817a06283d87f706c1f35236a5d609b3"
     }
   }
 }

@@ -6,6 +6,9 @@ leaps up, long held notes and mostly major chords. These do the reverse: short
 repeating figures, neighbouring notes (above all the half step F#-G), no major
 chord to rest on, and an ending that doesn't resolve. Still only D major's
 notes, so the word chimes stay in tune.
+
+The user picked "Closing in" for the Brain (2026-12-30; full length in
+tracks.py) and keeps the other three in reserve for future bosses.
 """
 
 from music import voices as v
@@ -91,10 +94,12 @@ def song_stomp() -> Song:
     )
 
 
-def song_closing_in() -> Song:
-    def nag(root: str, a: str, b: str) -> str:
-        return " ".join([f"{root}:2> {a}:2< {b}:2 {a}:2<"] * 2)
+def nag(root: str, a: str, b: str) -> str:
+    """The circling figure of "Closing in"."""
+    return " ".join([f"{root}:2> {a}:2< {b}:2 {a}:2<"] * 2)
 
+
+def song_closing_in() -> Song:
     home, evil, high = nag("B2", "F#3", "G3"), nag("C#3", "G3", "A3"), nag("E3", "B3", "C#4")
     return Song(
         "boss_closing_in", "Closing in", "boss",

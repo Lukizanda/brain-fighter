@@ -48,7 +48,7 @@ textarea{width:100%;min-height:54px;margin-top:10px;font:inherit;padding:8px;bor
 "use strict";
 const DATA = JSON.parse(document.getElementById("data").textContent);
 const MODES = { lobby: "Lobby", boss: "Boss fight", versus: "Versus (1v1 and bot duel)" };
-const KEY = "bfMusic:" + DATA.set, SEAM_LEAD_SEC = 6, SEAM_AFTER_SEC = 6;
+const KEY = "bfMusic:" + DATA.heading, SEAM_LEAD_SEC = 6, SEAM_AFTER_SEC = 6;
 const $ = id => document.getElementById(id);
 const gain = db => Math.pow(10, db / 20);
 let store = {};

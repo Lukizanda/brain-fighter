@@ -46,7 +46,7 @@ TEMPLATE = Path(__file__).parent / "music" / "page.html"
 INT16_MAX = 32767
 SETS = {
     "sketches": (SKETCHES, "Music sketches, round 1"),
-    "tracks": (TRACKS, "Full-length music, round 2"),
+    "tracks": (TRACKS, "Full-length music, round 4"),
     "boss3": (BOSS_ROUND_3, "Boss music, round 3"),
 }
 

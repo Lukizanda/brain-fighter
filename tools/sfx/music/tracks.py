@@ -2,11 +2,13 @@
 
 Lobby "Warm and curious" and versus "Playful rivalry" open with the approved
 sketch, bar for bar, then go on. The user asked for a "mix of both" boss
-sketches, so the boss has two takes: the moods in turns, and blended.
+sketches; both takes (in turns, blended) were rejected and stay only as a record.
+The boss track is round 3's "Closing in", extended the same way.
 """
 
 from music import voices as v
 from music.seq import DrumTrack, Song, Track
+from music.boss_round3 import nag, song_closing_in
 from music.sketches import NO_HITS, REST, song_boss_heroic, song_boss_looming, song_lobby_warm, song_versus_playful
 
 
@@ -164,4 +166,55 @@ def song_boss_blend() -> Song:
     )
 
 
-TRACKS = [song_lobby, song_boss_turns, song_boss_blend, song_versus]
+def song_boss() -> Song:
+    song = song_closing_in()
+    first = bars_of(song)
+    song.id, song.title, song.bars = "boss", "Closing in, full length", 40
+    song.note = ("Your sketch, then it goes quiet and stalks, comes back higher, "
+                 "and piles up to a dead stop before it starts again.")
+    home, evil, high = nag("B2", "F#3", "G3"), nag("C#3", "G3", "A3"), nag("E3", "B3", "C#4")
+    top = nag("F#3", "C#4", "D4")
+    stop = first["figure"][15]
+
+    def step(root: str) -> str:
+        return f"{root}:4> -:2 {root}:2 -:8"
+
+    def walk(root: str, to: str) -> str:
+        return f"{root}:4> -:2 {root}:2 -:4 {to}:2 -:2"
+
+    answer = "-:8 G2:2> -:2 F#2:4>"
+    stalk, run = "X...............", "X.....x.X.....x."
+    kick_stop, fill, tick = first["kick"][15], first["tom"][15], first["rim"][0]
+    extend(song, {
+        "figure": [
+            "B2:2> -:14", REST, "-:8 F#3:2< G3:2< F#3:2< -:2", REST, home, home, evil, "C#3:2> -:14",
+            home, home, high, high, top, top, evil, evil,
+            home, evil, high, top, top, top, top, stop,
+        ],
+        "deep bass": [
+            "B1:4> -:12", "-:8 D2:2 -:2 C#2:4", "B1:4> -:12", answer,
+            step("B1"), walk("B1", "D2"), step("C#2"), answer,
+            step("B1"), walk("B1", "D2"), step("E2"), walk("E2", "G2"),
+            step("F#2"), walk("F#2", "G2"), step("C#2"), walk("C#2", "D2"),
+            step("B1"), step("C#2"), step("E2"), step("F#2"),
+            walk("F#2", "G2"), walk("G2", "F#2"), "F#2:4> -:2 F#2:2 -:4 C#2:4", answer,
+        ],
+        "brass": [
+            REST, "-:8 C#4:2< D4:2< C#4:4<", REST, "-:8 D4:2> -:2 C#4:4>",
+            REST, "-:8 F#4:2> -:2 G4:4>", "-:8 C#4:8<", "D4:2> -:6 G3:2> -:2 F#3:4>",
+            "-:8 F#4:2> -:2 G4:4>", REST, "-:8 G4:2> -:2 F#4:4>", "E4:6 -:10",
+            "-:8 G4:2> -:2 A4:4>", REST, "-:8 A4:2> -:2 G4:4>", "G4:12> -:4",
+            "F#4:2> -:2 G4:4> -:8", "-:8 G4:2> -:2 F#4:4>", "G4:2> -:2 A4:4> -:8", "-:8 A4:2> -:2 G4:4>",
+            "F#4:2> -:2 G4:4> -:2 F#4:2> -:4", "G4:2> -:2 A4:4> -:2 G4:2> -:4", "G4:14> -:2", first["brass"][15],
+        ],
+        "kick": [stalk] * 4 + ["X.....x.X......."] * 3 + [first["kick"][7]] + [run] * 15 + [kick_stop],
+        "snare": [NO_HITS] * 8 + ["....x.......X..."] * 8 + ["....x.......X..x"] * 7 + [NO_HITS],
+        "tom": [NO_HITS] * 3 + ["............x.xx"] + [NO_HITS] * 3 + [fill] + [NO_HITS] * 7
+               + ["............x.xx"] + [NO_HITS] * 7 + [fill],
+        "rim": [tick] * 7 + [NO_HITS] + [tick] * 15 + [NO_HITS],
+    })
+    return song
+
+
+TRACKS = [song_lobby, song_boss, song_versus]
+REJECTED = [song_boss_turns, song_boss_blend]

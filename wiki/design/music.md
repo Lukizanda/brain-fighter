@@ -1,7 +1,7 @@
 ---
 type: design
-description: Phase 16 plan (2026-12-29, sketches picked, lobby and versus approved at full length; boss in round 3, unheard) — background music for the lobby, boss fight and versus, synthesized with the effects' chip model. Direction per mode, the shared key, how a loop is made seamless, the game-side design, verified Roblox limits, and the stages.
-updated: 2026-12-29
+description: Phase 16 plan (2026-12-29, sketches picked, lobby and versus approved at full length; boss sketch picked, its full length unheard) — background music for the lobby, boss fight and versus, synthesized with the effects' chip model. Direction per mode, the shared key, how a loop is made seamless, the game-side design, verified Roblox limits, and the stages.
+updated: 2026-12-30
 ---
 
 # Background Music
@@ -32,13 +32,18 @@ The rest of this page is the agreed proposal; its numbers are the agent's judgem
 
 ## Round 3: the boss again
 
-The user approved lobby and versus at full length and rejected both boss mixes: "The music sounds heroic like the protagonist is travelling in the open world rather than a boss fight". Three new sketches in `music/boss_round3.py`, all unheard, with round 1's "Heavy and looming" as a comparison (`--set boss3`, page `music_boss3.html`):
+The user approved lobby and versus at full length and rejected both boss mixes: "The music sounds heroic like the protagonist is travelling in the open world rather than a boss fight". Three new sketches in `music/boss_round3.py`, with round 1's "Heavy and looming" as a comparison (`--set boss3`, page `music_boss3.html`):
 
 - **Relentless** (150 BPM): a grinding bass riff and short brass stabs, no long tune.
 - **Stomping giant** (113 BPM): a slow march with a villain's theme in the low brass.
 - **Closing in** (129 BPM): a nagging figure that creeps higher, with dead stops.
 
 Tune measurements (a proxy, not proof). Half steps are the clearest difference: 22% of moves in the rejected tune, 50-53% in the new ones. Notes average 0.25-0.47 s against 0.64 s.
+
+**The user picked "Closing in" (2026-12-30)** and keeps the other three for later: "the other 3 we can keep to reuse for other bosses when we add them".
+
+- The full boss track (`song_boss` in `tracks.py`, 75 s) opens with the sketch bar for bar, goes quiet and stalks, returns higher, then piles up to a dead stop. Unheard. The ward going up is its least clear effect (6 dB).
+- **Reserve for future bosses:** Relentless, Stomping giant, Heavy and looming. They are 16-bar sketches and need extending before use.
 
 `music/approved.json` holds a fingerprint of each approved song; `music_render.py` fails if a later change alters it.
 
@@ -72,6 +77,6 @@ Tune measurements (a proxy, not proof). Half steps are the clearest difference: 
 |---|---|---|
 | 1 | Sequencer, voices, checks, listening page, six sketches | Built 2026-12-29; heard by the user |
 | 2 | The user picks | Done 2026-12-29 |
-| 3 | Full-length tracks, approved by ear | Lobby and versus approved 2026-12-29; boss waits on a round 3 pick |
+| 3 | Full-length tracks, approved by ear | Lobby and versus approved 2026-12-29; boss built 2026-12-30, **nobody has listened** |
 | 4 | Test upload, then the three tracks (ask before each) | After 3 |
 | 5 | `MusicController`, Music slider, playtest | After 4 |
