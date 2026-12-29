@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 8 plan (2026-11-13) for the PvE boss arena layout. Three concentric value rings (premium letters inside Ground Slam range, exposed standard letters mid, common letters behind outer cover), a permanent rim, breakable cover the boss destroys when its attacks miss, regenerating gates in front of wildcard balconies, and two single-colour vaults opened by baiting the boss. Fixes the tag and attribute contract between the new BreakableWalls system, the BlockSpawner zone extension and the Studio greybox. Revised the same day into an irregular floating island with three different ways out past the ridge, two caves, and a one-way teleporter in place of the bridge. Stages 1, 2 and 5 (code) built; the Studio greybox is next.
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 
 # Boss Arena Layout
@@ -109,6 +109,15 @@ balls under `Workspace.Arena.LevelGreybox`. Each breakable boulder must stay a s
 `BasePart` to fit the contract.
 
 ## Entry: teleporter, no bridge
+
+> **Superseded 2026-12-30 (user).** The ready room and its teleporter are gone: the lobby
+> portal lands players on one of the island's spawn points, they respawn there, and a Leave
+> button on the HUD takes them home. Reasons and what replaced each job:
+> [[systems/ArenaEntry]]. Four
+> invisible pads tagged `FFASpawn` (`SpawnPoint_SE`, `_SW`, `_NW`, `_NE`) stand 105 to 120
+> studs out behind cover; three of the covers never break. The pick is in
+> [[systems/GameMode]] § SpawnManager. The old `ArrivalPoint` was in the boss's fire and is no
+> longer a spawn. Mentions of the ready room elsewhere on this page are history.
 
 **Decided by the user 2026-11-13.** The bridge goes. Players enter by a teleporter and
 cannot walk back to the ready room; the only ways off the island are dying or quitting.

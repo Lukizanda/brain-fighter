@@ -1,7 +1,7 @@
 ---
 type: system
 description: The hub and the portals — LobbyService owns who may use a portal, the per-portal queue that fills sessions (one session by TargetArenaId, or every session running a TargetMode), and the Occupancy/Capacity/Waiting counts the signs read; instanced portals (an arena of your own, no queue) and their refusal messages since 2026-12-24; PortalGui draws the signs and the confirm panel client-side and decides nothing. Player state (InLobby/Queued/InArena) is published by SessionRegistry; HUD suppression is HudGate. Written 2026-09-20 as Phase 6 stage 7.
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Lobby System
@@ -116,6 +116,19 @@ nothing in duels and the boss arena. `QueueRules.keepsWaiting` now keeps a
 player queued on a portal to the lobby. One consequence: using the return pad
 during a human duel ends it as a forfeit.
 
+## Leaving an arena (2026-12-30)
+
+A small "Leave" button sits top right in every arena (`LeaveGui`, `ArenaOnly`, the
+settings gear's slot in the hub). It opens a "Leave the fight?" panel; confirming fires
+`LeaveRequest`, and `LobbyService` transfers the player home, alive or dead, sharing the
+portals' request cooldown. In a human duel this is a forfeit, like the return pad.
+
+**Going home is never offered unasked** (user: the panel that opened on arrival was
+"irritating and forcing a player into an action he probably does not want"). It opened
+because the boss ready room's return pad stood 14 studs from its spawn, inside the 22
+stud panel range. The room and that pad are gone. The duel arenas keep their return
+pads; their spawns are 42 and 59 studs away.
+
 ## Validation
 
 `PortalRequest(player, portal, action)` is refused, with a log line and no
@@ -226,8 +239,8 @@ Reworked 2026-12-25 from the stage-4b test box into a school entrance hall
 2026-12-25** (user). The old flat arena (`Default`) is still in the place and
 has no door. `TEMP_IslandWalkthrough` is deleted.
 
-Return pads: `LobbyReturnPad` in the island's ready room, on the old arena's
-bridge and one per duel pad.
+Return pads: `LobbyReturnPad` on the old arena's bridge and one per duel arena.
+The boss island has none; players use the Leave button.
 
 Geometry is in the place file, not git: Rojo maps no `Workspace`. The same is
 true of the portal attributes, so a portal that "stopped working" after a
@@ -254,14 +267,17 @@ puts them back.
 ```
 src/shared/Lobby/
   init.luau                        — vocabulary + ranges (above)
-  Remotes/PortalRequest.model.json — the one RemoteEvent (request up; refusal key down)
+  Remotes/PortalRequest.model.json — request up; refusal key down
+  Remotes/LeaveRequest.model.json  — no payload; take me home
 src/server/Lobby/
   LobbyService.server.luau         — queues, validation, flush heartbeat, published counts
   QueueRules.luau                  — prune, instanced-portal detection, arena request, publish, dead-portal drop
 src/client/UI/
   PortalGui.client.luau            — signs + panel + proximity
+  LeaveGui.client.luau             — the arena's Leave button + confirm
 src/shared/Hud/
-  PortalPanelBuilder.luau · PortalPanelConfig.luau
+  PortalPanelBuilder.luau · PortalPanelConfig.luau — also LeaveGui's panel
+  LeaveButtonBuilder.luau · LeaveButtonConfig.luau
 ```
 
 ## Verification

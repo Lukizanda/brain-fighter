@@ -3,8 +3,7 @@
 ----------------------------------------------------------------------
 -- arenaEntryFixture
 ----------------------------------------------------------------------
--- Runtime fixtures for the ArenaEntryService tests: tagged pads and arrival
--- points in the workspace, and a throwaway arena session the harness player
+-- Runtime fixture: tagged parts in the workspace, and a throwaway arena session the harness player
 -- can stand in. Everything it makes it removes in `cleanup`.
 ----------------------------------------------------------------------
 

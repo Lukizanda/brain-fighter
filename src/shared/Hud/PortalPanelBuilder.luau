@@ -23,6 +23,7 @@ export type PortalPanel = {
 	setTitle: (self: PortalPanel, text: string) -> (),
 	setStatus: (self: PortalPanel, text: string) -> (),
 	setPrimaryText: (self: PortalPanel, text: string) -> (),
+	setCancelText: (self: PortalPanel, text: string) -> (),
 	setAccent: (self: PortalPanel, color: Color3) -> (),
 	setShown: (self: PortalPanel, shown: boolean) -> (),
 	destroy: (self: PortalPanel) -> (),
@@ -154,6 +155,10 @@ function PortalPanelBuilder.build(): PortalPanel
 
 	function panel:setPrimaryText(text: string)
 		primary.Text = text
+	end
+
+	function panel:setCancelText(text: string)
+		cancel.Text = text
 	end
 
 	function panel:setAccent(color: Color3)

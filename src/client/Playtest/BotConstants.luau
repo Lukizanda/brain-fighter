@@ -54,16 +54,6 @@ BotConstants.MAX_GOAL_RADIUS = 135
 -- resend (the server's request cooldown is 1 s) until the arena takes us.
 BotConstants.PORTAL_JOIN_RADIUS = 14
 BotConstants.JOIN_RETRY_SEC = 2
--- A jump in position this big in one tick is a teleport: the entry pad
--- put the character on the island.
-BotConstants.TELEPORT_JUMP_STUDS = 40
--- That jump only counts when it starts this close to the pad: the teleport
--- from the lobby into the ready room is a jump too, and is not an arrival.
-BotConstants.PAD_NEAR_STUDS = 20
--- The pad may not have streamed in when the bot reaches the ready room. Only
--- after this long without one is the arena taken to have no ready room.
-BotConstants.PAD_WAIT_SEC = 10
-
 -- Word play (FightSim).
 BotConstants.PLAN_LENGTH_TRIES = 3
 BotConstants.REPLAN_SEC = 2

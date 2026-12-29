@@ -13,7 +13,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
-local ArenaEntryConstants = require(ReplicatedStorage.Shared.Arena.ArenaEntryConstants)
 local BreakableWallConstants = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants)
 local Lobby = require(ReplicatedStorage.Shared.Lobby)
 
@@ -72,8 +71,6 @@ ArenaInstancerConstants.ARENA_TAGS = {
 	"DeathZone",
 	Lobby.PORTAL_TAG,
 	BreakableWallConstants.TAG,
-	ArenaEntryConstants.PAD_TAG,
-	ArenaEntryConstants.ARRIVAL_TAG,
 }
 
 -- A template must hold at least one instance carrying one of these.

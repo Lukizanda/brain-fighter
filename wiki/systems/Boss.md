@@ -1,7 +1,7 @@
 ---
 type: system
 description: Full boss system — custom non-humanoid rig (BossBrain) on an invisible R15 skeleton, AI state machine, phase scaffolding, two attack types, and client HUD. One boss cycle per arena session, started on RoundStarted and stopped on RoundEnded; HUD remotes, perception and skill targets are all scoped to the BossPoint's arena (Phase 6 stage 3 + refactor chunk 9).
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Boss
@@ -17,6 +17,7 @@ Supersedes [[systems/BossAdapter]] (Phase 3 static Model). The old `src/server/B
 | File | Purpose |
 |---|---|
 | `src/shared/Boss/BossConfig.luau` | `BOSS_TYPES` registry + `DEFAULT_TYPE`; per-type vitals, phases, and per-skill params |
+| `src/shared/Boss/BossLocator.luau` | Where an arena's boss or its `BossPoint` is, for callers outside the domain (SpawnManager) |
 | `src/shared/Boss/BossTypes.luau` | `BossBlackboard` + `BossTypeSpec` types; `rigName` and `hipHeight` optional fields |
 | `src/shared/Boss/BossConstants.luau` | Boss *behaviour* numbers that hold for every boss — spawn drop height, HP-label offsets, attack origin height, the cooldown fallback. The per-type numbers stay in `BossConfig` (chunk 11) |
 | `src/shared/Boss/BossEvents/BossHealthChanged.model.json` | RemoteEvent — fires `(currentHP, maxHP, phaseIndex)` on HP change (throttled 0.1s). Scoped to the BossPoint's arena roster, not `FireAllClients` — see § Broadcast audience |
@@ -292,24 +293,15 @@ Add a new boss type by adding another entry to `BOSS_TYPES`; switch the active b
 
 ## Entrance (Phase 8 stage 6, 2026-11-13)
 
-In an arena whose players enter through an `ArenaEntryPad`, a boss type with
-`entranceDelaySec` (Brain: 8) does not spawn on `RoundStarted`. `BossService` holds the
-first spawn of the cycle until the first player arrives on the island, then spawns that
-many seconds later. An arena with no pad, a type with no delay, and every respawn
-behave as before; the shipped `Default` arena still spawns at once.
+A boss type with `entranceDelaySec` (Brain: 8) does not spawn on `RoundStarted`.
+`BossService` puts up a countdown and spawns the first boss of the cycle that many
+seconds later. A type with no delay, and every respawn, spawns at once.
 
-**Why the trigger is the arrival and not the round start.** The `Default` PvEBoss round
-waits for its first roster member, counts down 5 s and goes Active while that player is
-still in the ready room. Verified in a playtest: a portal join logged `Transferred
-Lobby → Default`, `Countdown: 5 seconds`, `Round started!`, `Starting boss cycle` with
-the player not yet on the island. (The `[Default] Started` line in the boot log is the
-round *loop* starting, not a round.)
+Since 2026-12-30 the trigger is the round start. Players land straight on the island and
+the round starts once one has, so somebody is there to see it. Until then the trigger was
+the first arrival through the ready room's pad ([[systems/ArenaEntry]], removed). The
+boss round's own 5 s countdown went with it, so there is one wait, not two.
 
-- The arrival is [[systems/ArenaEntry]]'s `PlayerEntered(player, arenaId)`. One during
-  the 5 s pre-round countdown is remembered. It stops counting if the player's
-  `ArenaId` attribute changes or they respawn: a session transfer keeps the same
-  character, and a stale arrival once started the next round's entrance with nobody
-  there (caught by a failing test).
 - **The tell.** `BossService` sets `BossAppearAt` on the `BossPoint`
   (`workspace:GetServerTimeNow()` time, since `os.clock()` is per-VM) and tags it
   `BossEntranceTell`. `client/Arena/BossEntranceCountdown` draws "BOSS INCOMING / N"
@@ -319,13 +311,14 @@ round *loop* starting, not a round.)
   rumble is 4 s, so it ends 4 s before the landing.
 - **Cancel.** The timer lives in the cycle's `pendingThread`, so `RoundEnded` cancels it
   through the existing `stopArena`, exactly as it cancels a respawn.
-- Only the first arrival of a round starts the countdown. Later arrivals and re-entries
-  get arrival protection only ([[systems/Health]]).
+- Players who respawn or join mid-round get arrival protection ([[systems/Health]]).
+- **The bar.** `BossHudGui` hides itself when the player leaves an arena. A player who
+  left mid-fight is off the roster before the boss goes and never hears "defeated", so
+  the old bar used to be waiting on their next entry (seen and fixed 2026-12-30).
 
-Verified by `boss_holds_for_arrival`, `boss_instant_without_pad` and
-`boss_round_end_cancels` in a 64/64 run, and the countdown drew on a client from a
-probe part. Not verified: a real padded arena running the entrance end to end on a
-client, the cue audio, two clients.
+Verified by `boss_entrance_counts_down`, `boss_instant_without_delay` and
+`boss_round_end_cancels`, and 2026-12-30 through the real portal: no boss 2 s after
+landing, boss and bar up at 10 s, twice. Not verified: the cue audio, two clients.
 
 ## Hunger (Phase 8 stage 9; letter pull since 2026-11-14)
 

@@ -2501,3 +2501,15 @@ The user saw a UFO in the lobby's spawn circle and asked for orange cones. The c
 ## [2026-12-29] decision | Lobby and versus music approved, boss music starts over
 
 The user approved both full-length tracks and rejected both boss mixes as "travelling in the open world rather than a boss fight". Three new boss sketches (short repeating figures, half steps, no major resting chord) are built and unheard. Approved songs are fingerprinted in `tools/sfx/music/approved.json`. Updated design/music, AudioDirection, build-plan, index and docs/agents/audio-sfx.
+
+## [2026-12-30] decision | Boss ready room removed, Leave button, nothing carries between arenas
+
+The user asked why a room stood between the lobby and the boss, found the instant "return to lobby" panel irritating, and saw mana carry over. The room is gone: players land and respawn on the island and the boss entrance starts with the round (its separate 5 s countdown dropped). A Leave button with a confirm replaces the pop-up. Mana and letters are cleared on every arena change; letters popped before a round start now stay valid. Also fixed: a stale boss bar on re-entry, a second respawn after leaving while dead, and the portal panel's button hanging out of its frame. 208/208, then checked on a client through the real portal; place saved. Two clients not checked. Updated systems/ArenaEntry (removed), Boss, Lobby, Health, EnergyEconomy, GameMode, HUD, Tests, concepts/HudGate, design/boss-arena and build-plan.
+
+## [2026-12-30] decision | Sanctuary and Stasis to be rethought
+
+The user put the planned duel changes to both on hold. Filed on design/pvp-spells § Ideas: their plant clone that attacks and draws the boss, and four suggestions for blue (Blizzard recommended). Nothing decided or built.
+
+## [2026-12-30] ingest | Boss fight respawns out of the boss's sight
+
+Everyone landed and respawned on one spot in the boss's fire. The island now has four pads behind cover, and a boss fight picks the one the boss cannot see, then the emptiest, then the farthest. Duels and the lobby pick as before. 209/209; on a client, one arrival and four deaths used three pads, all hidden, with no health lost in the 5 s after. A group landing together is covered by the test only, not by two clients. Place saved. Updated systems/GameMode, Boss, Tests and design/boss-arena.

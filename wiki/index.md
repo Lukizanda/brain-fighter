@@ -1,7 +1,7 @@
 ---
 type: index
 description: Catalog of every Brain Fighter wiki page, grouped by category. Updated on every ingest.
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 
 # Wiki Index
@@ -47,8 +47,8 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[systems/Analytics]] — Phase 5.4 analytics: onboarding funnel (joined → boss_kill) and loop-health events on `AnalyticsService`; domains fire BindableEvents, `AnalyticsReporter` only listens
 - [[systems/Loadout]] — **REMOVED (commit 6610291)**; pedestal pickup / RespawnPedestalManager / drop remote all deleted
 - [[systems/GameMode]] — sessions: `SessionRegistry`, one `RoundManager` per arena with its own roster and `ScoreTracker`, per-arena spawns, mode config. Registered: PvEBoss (default, co-op, 300 s), PvPDuel (two pads), PvPBotDuel (an arena cloned per player), Lobby, NoOp
-- [[systems/Lobby]] — the hub's portals: `LobbyService` owns the per-portal queue and `Occupancy` / `Capacity` / `Waiting` counts; `PortalGui` draws signs and the confirm panel and decides nothing
-- [[systems/Tests]] — in-Studio harness: TestRunner + `TestAutoRunner` (`workspace.RunTests`), 10 suites / 208 test files, results in `TestResult_*` attributes; MCP-driven via `/run-tests`
+- [[systems/Lobby]] — the hub's portals and the arenas' Leave button: `LobbyService` owns the per-portal queue and `Occupancy` / `Capacity` / `Waiting` counts; `PortalGui` draws signs and the confirm panel and decides nothing
+- [[systems/Tests]] — in-Studio harness: TestRunner + `TestAutoRunner` (`workspace.RunTests`), 10 suites / 209 test files, results in `TestResult_*` attributes; MCP-driven via `/run-tests`
 - [[systems/EnergyEconomy]] — Phase 1 pure-Luau module: word → per-color mana (Scrabble values × length tiers, floor-reconciled color splits)
 - [[systems/EnergyReservoirs]] — Phase 1 pure-Luau state container: three per-color energy bars, cap 60, `.changed(color)` BindableEvent signal
 - [[systems/Dictionary]] — Phase 1 word lookup: case-insensitive `isWord` plus wildcard-aware `resolve`/`isSpellable`, ~79.9k words; per-letter sub-modules preloaded at game start; young-audience blocklist (2026-12-24, list awaiting review)
@@ -61,7 +61,7 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[systems/ChargeCast]] — Phase 5.8: press-hold-release on a colour panel picks the spell tier; mana flows at 5/sec, nothing drains until release, and a character orb telegraphs the windup in PvP
 - [[systems/LetterBlock]] — floating block prefab (`Block.Letter` + `Block.Color`), 4-stud cube with six-face glyph and coloured emitter scaled by letter value; CollectionService tag drives the client bob/tumble animator
 - [[systems/BlockSpawner]] — server populator: Scrabble-weighted letters plus wildcards, colour weights, auto-refill, `BlockSpawnVolume` arena bounds, letter zones, word kits, fossil letters and tows
-- [[systems/ArenaEntry]] — one-way teleporter from an arena's ready room onto its island (`ArenaEntryPad` → random `ArenaArrivalPoint`); pads are on the staged islands only until the swap
+- [[systems/ArenaEntry]] — **REMOVED 2026-12-30**; was the teleporter from the boss ready room onto the island. Players now land on the island
 - [[systems/BreakableWalls]] — walls tagged `BreakableWall` that boss fireballs and Ground Slams wear down; server owns health and collision, client the look. Not yet verified under real boss fire
 - [[systems/Wildcard]] — the gold ★ block that stands in for any letter (`D★G` → DOG); ASCII `*` internally / `★` on screen, uncapped per word, length-indexed dictionary matcher, energy spread across all three reservoirs
 - [[systems/BotDuel]] — the duel bot: `BotDuelService` + `DuelBot`, an R15 rig that pops, memorizes and casts through the real pipeline under a negative combatant id

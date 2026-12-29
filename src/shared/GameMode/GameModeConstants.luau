@@ -14,9 +14,9 @@ local GameModeConstants = {
 	-- The fail state: the round ends with no winner when this runs out.
 	-- Players keep respawning until then — there is no wipe rule.
 	PVE_ROUND_TIME_LIMIT_SEC = 300,
-	-- Short on purpose: long enough for a group taking the portal together
-	-- to land together, short enough that a lone player is not waiting.
-	PVE_COUNTDOWN_SEC = 5,
+	-- None: the boss entrance (BossTypes `entranceDelaySec`) is the wait, and
+	-- anyone can still join during it. Two countdowns in a row is dead time.
+	PVE_COUNTDOWN_SEC = 0,
 
 	----------------------------------------------------------------------
 	-- Duel (Modes/PvPDuel, Phase 6 stage 6)
@@ -68,6 +68,12 @@ local GameModeConstants = {
 	-- Lift above the chosen pad so the rig drops onto it instead of
 	-- spawning half-inside it.
 	SPAWN_VERTICAL_OFFSET = 3,
+	-- Boss fights (`spawnsHideFromBoss`): a pad counts as taken while a
+	-- teammate stands this close to it, about one pad's width.
+	SPAWN_CROWD_RADIUS_STUDS = 10,
+	-- ... or was sent to it this recently. Covers a group landing together
+	-- and two respawns in one moment, when nobody stands there yet.
+	SPAWN_PICK_HOLD_SEC = 2,
 	-- Where a player goes when their arena has no usable pad at all. High
 	-- enough over the world origin that they fall to the ground rather than
 	-- into whatever is built there.

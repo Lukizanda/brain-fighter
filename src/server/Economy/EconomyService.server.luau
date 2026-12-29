@@ -24,9 +24,6 @@ local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 
--- Which session a player has just moved into. Read only.
-local SessionRegistry = require(script.Parent.Parent.GameMode.Scripts.SessionRegistry)
-
 local EconomyConstants = require(script.Parent.EconomyConstants)
 local EnergyLedger     = require(script.Parent.EnergyLedger)
 local RateLimiter      = require(script.Parent.Parent.Utility.RateLimiter)
@@ -56,7 +53,7 @@ local wordGrantedRemote = ReplicatedStorage.Shared.Economy.Remotes.WordGranted :
 -- Fired by the Boss system's BossBombs (read only from here).
 local bombDefusedEvent = script.Parent.Parent.Boss.Events.BombDefused :: BindableEvent
 
--- server -> client: empty your reservoirs (a mid-round join).
+-- server -> client: empty your reservoirs and word buffer (arena change).
 local energyClearedRemote = ReplicatedStorage.Shared.Economy.Remotes.EnergyCleared :: RemoteEvent
 
 local reportLimiter = RateLimiter.new(
@@ -151,7 +148,8 @@ end)
 -- (client/EnergyRoundReset). Without this the server accumulates across
 -- rounds and lobby banking while the client does not, ending up
 -- permanently richer than the thing it is pricing — an affordability
--- check that can never refuse anything.
+-- check that can never refuse anything. Held letters stay on both sides:
+-- they were popped in this arena, since arriving cleared the rest.
 --
 -- The roster comes in on the event rather than being looked up here,
 -- because a round belongs to one arena session and not to the server.
@@ -174,20 +172,17 @@ roundStartedEvent.Event:Connect(function(roster: { Player }?)
 end)
 
 ----------------------------------------------------------------------
--- Mid-round joins
+-- Changing arena
 ----------------------------------------------------------------------
--- A player who walks into a fight already running gets no RoundStarted, so
--- hub-banked energy would come with them. `ArenaId` is published after the
--- roster move, so the session read here is the one just joined. Only a mode
--- that asks (`clearsEnergyOnLateJoin`) is affected.
+-- Every arena starts from nothing: mana and letters picked up in the hub do
+-- not go into a fight, and a fight's do not come home. Both sides are
+-- emptied here together, so the client never shows a letter the ledger has
+-- dropped (a word spelled from one would be refused).
 local function onArenaChanged(player: Player)
-	local session = SessionRegistry.forPlayer(player)
-	if not session or not session:isActive() or not session:getMode().getConfig().clearsEnergyOnLateJoin then
-		return
-	end
-	EnergyLedger.clearEnergy(player.UserId)
+	EnergyLedger.forget(player.UserId)
 	energyClearedRemote:FireClient(player)
-	log:info(string.format("%s joined %s mid-round — energy cleared", player.Name, session:getArenaId()))
+	log:info(string.format("%s changed arena to %s — energy and letters cleared",
+		player.Name, tostring(player:GetAttribute(Arena.ID_ATTRIBUTE))))
 end
 
 local arenaConnections: { [Player]: RBXScriptConnection } = {}

@@ -49,9 +49,8 @@ export type BossTypeSpec = {
 	-- See wiki/design/boss-movement.md.
 	body: string?,
 	respawnDelaySec: number,
-	-- Seconds between the first player arriving on an arena's island and
-	-- the boss appearing, in an arena whose players enter through an
-	-- ArenaEntryPad. Absent or 0 = spawn immediately, as before. Applies
+	-- Seconds between the round starting and the boss appearing. Absent or
+	-- 0 = spawn immediately. Applies
 	-- to the first spawn of a cycle only, not to a respawn.
 	entranceDelaySec: number?,
 	detectionRange: number,

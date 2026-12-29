@@ -1,7 +1,7 @@
 ---
 type: concept
 description: How HUD elements are suppressed by player state (lobby vs arena). A declared policy per element, enforced by a required argument on register — because the failure mode is silent leakage, not an error.
-updated: 2026-09-23
+updated: 2026-12-30
 ---
 
 # HudGate
@@ -202,6 +202,7 @@ registers **three** elements and they do not agree.
 | `BossHudGui` | `ArenaOnly` | own ScreenGui, gated via `.Enabled` |
 | `DamageFeedbackGui` | `ArenaOnly` | fires on damage *taken*; nothing in the lobby damages you |
 | `KillFeedGui`, `ScoreboardGui`, `RoundTimerGui`, `GameStateGui`, `DeathScreenGui` | `ArenaOnly` | round and competition surfaces with no lobby meaning |
+| `LeaveGui` button | `ArenaOnly` | the way out of an arena; its confirm panel is `Always` and closed by its owner on every state change |
 | portal confirm panel | `Always` | **corrected on implementation.** `LobbyOnly` stops being right the moment the arena contains a portal, and stage 4b put a return pad there. Proximity decides whether the panel is on screen; the arena check decides which portals are near you. `LobbyOnly` had no users until the settings surface (2026-09-20): `SettingsGui`'s gear button (region `TopRight`) and its panel (own ScreenGui) are both `LobbyOnly` — settings live on the hub wall, and the gate closing on arena entry is also what closes an open panel. |
 
 `TeamScoreGui` used to sit in that row, suppressed at boot by `TEAMS_ENABLED`;
@@ -245,6 +246,9 @@ reads `PlayerState` directly and adds the practice-block exception. Clean split:
 dead template module was deleted in refactor chunk 0 (`ba9891d`).
 
 ## Resolved: lobby energy does not follow you into the arena
+
+> **Extended 2026-12-30:** mana and letters are now cleared on every arena change too,
+> not only at round start ([[systems/EnergyEconomy]] § Changing arena).
 
 Decided that the lobby grants **real** energy, which raises a balance question
 the old no-energy plan sidestepped: a player can stand in the lobby filling

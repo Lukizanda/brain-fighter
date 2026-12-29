@@ -16,17 +16,11 @@
 --   - Forward phase changes via BossPhaseChanged
 --   - Handle boss death: destroy controller, pause, respawn
 --   - Start the cycle on the arena's RoundStarted, stop it on RoundEnded
---   - Entrance (Phase 8): in an arena whose players enter through an
---     ArenaEntryPad, and for a boss type with `entranceDelaySec`, the FIRST
---     spawn of a cycle is held until the first player arrives on the island
---     (ArenaEntryService's `PlayerEntered`), then happens that many seconds
---     later, with a countdown tell at the BossPoint. The trigger is the
---     arrival, not the round start, because a round starts as soon as a
---     player is in the ready room: the Default PvEBoss round waits for its
---     first roster member (minPlayers 1), counts down 5 s, and goes Active
---     while that player is still on the ready-room side of the teleporter.
---     An arena with no pad, a type with no delay, and every respawn behave
---     exactly as they did before.
+--   - Entrance (Phase 8): for a boss type with `entranceDelaySec`, the FIRST
+--     spawn of a cycle comes that many seconds after the round starts, with
+--     a countdown tell at the BossPoint. Players land straight on the island
+--     and the round starts once one has, so somebody is there to see it. A
+--     type with no delay, and every respawn, spawns at once.
 --
 -- Death handling: Boss is NOT tagged "Damageable" — BossService owns
 -- the full lifecycle so DeathHandler won't respawn or create templates.
@@ -62,6 +56,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local BossConfig        = require(ReplicatedStorage.Shared.Boss.BossConfig)
 local BossConstants     = require(ReplicatedStorage.Shared.Boss.BossConstants)
+local BossLocator       = require(ReplicatedStorage.Shared.Boss.BossLocator)
 local BossTypes         = require(ReplicatedStorage.Shared.Boss.BossTypes)
 local Arena             = require(ReplicatedStorage.Shared.GameMode.Arena)
 local BroadcastAudience = require(ReplicatedStorage.Shared.GameMode.BroadcastAudience)
@@ -77,10 +72,6 @@ local BossController = require(script.Parent.Scripts.BossController)
 -- reconcile. Called, never written to.
 local SessionRegistry = require(ServerScriptService.Server.GameMode.Scripts.SessionRegistry)
 
--- Asked only "does this arena have an entry pad" — whether an arrival is
--- coming. The Arena domain keeps the definition.
-local ArenaEntryService = require(ServerScriptService.Server.Arena.ArenaEntryService)
-
 local bossEvents        = ReplicatedStorage.Shared.Boss.BossEvents
 local BossHealthChanged = bossEvents.BossHealthChanged :: RemoteEvent
 local BossPhaseChanged  = bossEvents.BossPhaseChanged  :: RemoteEvent
@@ -91,10 +82,6 @@ local BossGrew          = bossEvents.BossGrew          :: RemoteEvent
 -- sentinels so the HUD and the mode see the same event order.
 local BossDefeated      = bossEvents.BossDefeated      :: BindableEvent
 
--- Server-side fact from the Arena domain: a player teleported onto an
--- arena's island, `(player, arenaId)`. Starts the entrance countdown.
-local playerEnteredEvent = ReplicatedStorage.Shared.Arena.ArenaEvents.PlayerEntered :: BindableEvent
-
 local gameModeEvents    = ServerScriptService.Server.GameMode.Events
 local roundStartedEvent = gameModeEvents.RoundStarted :: BindableEvent
 local roundEndedEvent   = gameModeEvents.RoundEnded :: BindableEvent
@@ -104,9 +91,6 @@ local log = Logger.new("BossService")
 -- phaseIndex = 0 is the client sentinel meaning "boss defeated / no boss"
 local PHASE_DEFEATED      = 0
 local HEALTH_THROTTLE_SEC = 0.1  -- max frequency of BossHealthChanged fires
--- The authored Part a boss spawns at. One per arena, carrying that
--- arena's ArenaId attribute (absent = Default, per Arena.idOf).
-local BOSS_POINT_NAME     = "BossPoint"
 -- Seconds before retrying a spawn BossSpawner refused.
 local SPAWN_RETRY_SEC     = 5
 -- Seconds the corpse stays for the death effect before the Model goes.
@@ -128,43 +112,11 @@ type Cycle = {
 	-- The pending retry, respawn or entrance timer, so a round ending
 	-- mid-wait doesn't spawn a boss into an arena with no round.
 	pendingThread: thread?,
-	-- Entrance: seconds to wait after the first arrival, and whether the
-	-- cycle is still holding for that arrival. Both unset for an arena that
-	-- spawns at once.
-	entranceDelaySec: number?,
-	awaitingArrival: boolean,
 	stopped: boolean,
 }
 
 local cycles: { [string]: Cycle } = {}
 local eventConns: { RBXScriptConnection } = {}
-
--- Players who teleported onto an arena's island, per arena. An arrival can
--- come before the round has started (a player is in the roster for the 5 s
--- countdown, and the pad is already usable), so it is remembered rather
--- than dropped. An entry stops counting the moment the player's session
--- changes (their `ArenaId` attribute: going home and coming back is a
--- pivot, not a reload, so the character alone cannot tell the two visits
--- apart) or they respawn (a new character, back in the ready room). All of
--- an arena's entries are dropped when its cycle stops.
-type Arrival = {
-	character: Model,
-	-- Watches the player's `ArenaId` attribute; any change retires the entry.
-	sessionConn: RBXScriptConnection,
-}
-local arrivals: { [string]: { [Player]: Arrival } } = {}
-
--- ---------------------------------------------------------------
--- BossPoint lookup
--- ---------------------------------------------------------------
-local function bossPointFor(arenaId: string): BasePart?
-	for _, inst in workspace:GetDescendants() do
-		if inst.Name == BOSS_POINT_NAME and inst:IsA("BasePart") and Arena.idOf(inst) == arenaId then
-			return inst
-		end
-	end
-	return nil
-end
 
 -- The boss type a BossPoint names, with the registry entry behind it.
 -- Read per cycle, so retagging the point takes effect on the next one.
@@ -327,7 +279,7 @@ end
 
 -- ---------------------------------------------------------------
 -- Entrance
--- A cycle that holds its first spawn for an arrival, then counts down.
+-- The first spawn of a cycle, after a countdown.
 -- ---------------------------------------------------------------
 
 -- The world point the tell is drawn at: the top of the BossPoint, where the
@@ -343,16 +295,10 @@ local function clearEntranceTell(bossPoint: BasePart)
 	bossPoint:SetAttribute(BossConstants.ENTRANCE_APPEAR_AT_ATTRIBUTE, nil)
 end
 
--- The arrival is in: publish when the boss appears, play the start cue, and
--- schedule the spawn. The timer lives in `pendingThread`, so `stopArena`
--- cancels it exactly as it cancels a respawn.
-local function beginEntrance(cycle: Cycle)
-	if cycle.stopped or not cycle.awaitingArrival then
-		return
-	end
-	cycle.awaitingArrival = false
-
-	local delaySec = cycle.entranceDelaySec or 0
+-- Publish when the boss appears, play the start cue, and schedule the
+-- spawn. The timer lives in `pendingThread`, so `stopArena` cancels it
+-- exactly as it cancels a respawn.
+local function beginEntrance(cycle: Cycle, delaySec: number)
 	local bossPoint = cycle.bossPoint
 	local appearAt = workspace:GetServerTimeNow() + delaySec
 	-- Attribute before tag: the client reads the attribute the moment the
@@ -360,7 +306,7 @@ local function beginEntrance(cycle: Cycle)
 	bossPoint:SetAttribute(BossConstants.ENTRANCE_APPEAR_AT_ATTRIBUTE, appearAt)
 	CollectionService:AddTag(bossPoint, BossConstants.ENTRANCE_TAG)
 	VfxBroadcast.playAt(BossConstants.ENTRANCE_START_VFX, entrancePoint(bossPoint))
-	log:info(string.format("[%s] First arrival — boss appears in %d s", cycle.arenaId, delaySec))
+	log:info(string.format("[%s] Entrance — boss appears in %d s", cycle.arenaId, delaySec))
 
 	cycle.pendingThread = task.delay(delaySec, function()
 		-- A stop cancels this thread before it can run, but a cycle stopped in
@@ -374,47 +320,6 @@ local function beginEntrance(cycle: Cycle)
 	end)
 end
 
-local function forgetArrival(arenaId: string, player: Player)
-	local arrived = arrivals[arenaId]
-	local entry = arrived and arrived[player]
-	if arrived and entry then
-		entry.sessionConn:Disconnect()
-		arrived[player] = nil
-	end
-end
-
-local function forgetArrivals(arenaId: string)
-	local arrived = arrivals[arenaId]
-	if not arrived then
-		return
-	end
-	arrivals[arenaId] = nil
-	for _, entry in arrived do
-		entry.sessionConn:Disconnect()
-	end
-end
-
--- Has somebody already teleported onto this arena's island and is still
--- there, i.e. in the same character, alive, and in the arena's session?
-local function hasArrivedPlayer(arenaId: string): boolean
-	local arrived = arrivals[arenaId]
-	if not arrived then
-		return false
-	end
-	for player, entry in arrived do
-		local character = entry.character
-		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		local session = SessionRegistry.forPlayer(player)
-		if player.Character == character
-			and humanoid ~= nil and humanoid.Health > 0
-			and session ~= nil and session:getArenaId() == arenaId
-		then
-			return true
-		end
-	end
-	return false
-end
-
 -- ---------------------------------------------------------------
 -- Per-arena start / stop
 -- ---------------------------------------------------------------
@@ -424,18 +329,14 @@ local function startArena(arenaId: string)
 		return
 	end
 
-	local bossPoint = bossPointFor(arenaId)
+	local bossPoint = BossLocator.pointFor(arenaId)
 	if not bossPoint then
-		log:info(string.format("[%s] No %s for this arena — no boss", arenaId, BOSS_POINT_NAME))
+		log:info(string.format("[%s] No %s for this arena — no boss", arenaId, BossLocator.POINT_NAME))
 		return
 	end
 
 	local _typeName, typeSpec = resolveBossType(bossPoint)
 	local entranceDelaySec = typeSpec.entranceDelaySec or 0
-	-- Held only where an arrival is actually coming: the type asks for an
-	-- entrance AND the arena's players enter by teleporter. Everything else
-	-- (no pad, no delay) spawns at once, as it always did.
-	local holdForArrival = entranceDelaySec > 0 and ArenaEntryService.hasPadFor(arenaId)
 
 	local cycle: Cycle = {
 		arenaId = arenaId,
@@ -444,50 +345,14 @@ local function startArena(arenaId: string)
 		controller = nil,
 		heartbeatConn = nil,
 		pendingThread = nil,
-		entranceDelaySec = if holdForArrival then entranceDelaySec else nil,
-		awaitingArrival = holdForArrival,
 		stopped = false,
 	}
 	cycles[arenaId] = cycle
 
-	if not holdForArrival then
-		startBossCycle(cycle)
-	elseif hasArrivedPlayer(arenaId) then
-		-- Somebody teleported in during the pre-round countdown.
-		beginEntrance(cycle)
+	if entranceDelaySec > 0 then
+		beginEntrance(cycle, entranceDelaySec)
 	else
-		log:info(string.format("[%s] Holding the boss for the first arrival", arenaId))
-	end
-end
-
--- A player teleported onto an arena's island.
-local function onPlayerEntered(player: any, arenaId: any)
-	if typeof(player) ~= "Instance" or not (player :: Instance):IsA("Player") or type(arenaId) ~= "string" then
-		log:warn("PlayerEntered fired with a bad payload — ignored")
-		return
-	end
-	local character = (player :: Player).Character
-	if not character then
-		return
-	end
-
-	local who = player :: Player
-	forgetArrival(arenaId, who)
-	local arrived = arrivals[arenaId]
-	if not arrived then
-		arrived = {}
-		arrivals[arenaId] = arrived
-	end
-	arrived[who] = {
-		character = character,
-		sessionConn = who:GetAttributeChangedSignal(Arena.ID_ATTRIBUTE):Connect(function()
-			forgetArrival(arenaId, who)
-		end),
-	}
-
-	local cycle = cycles[arenaId]
-	if cycle and cycle.awaitingArrival then
-		beginEntrance(cycle)
+		startBossCycle(cycle)
 	end
 end
 
@@ -496,9 +361,6 @@ end
 -- defeat sentinel so the arena's BossHudGui clears rather than freezing
 -- on the last health it saw.
 local function stopArena(arenaId: string)
-	-- Whatever happened, the round is over: arrivals belong to it.
-	forgetArrivals(arenaId)
-
 	local cycle = cycles[arenaId]
 	if not cycle then
 		return
@@ -506,7 +368,6 @@ local function stopArena(arenaId: string)
 	cycles[arenaId] = nil
 	BossFights.stop(arenaId)
 	cycle.stopped = true
-	cycle.awaitingArrival = false
 	-- A countdown tell still up (round ended mid-entrance) comes off with it.
 	clearEntranceTell(cycle.bossPoint)
 
@@ -665,7 +526,6 @@ end
 -- caught by the event, one that started before it by the reconcile.
 table.insert(eventConns, roundStartedEvent.Event:Connect(onRoundStarted))
 table.insert(eventConns, roundEndedEvent.Event:Connect(onRoundEnded))
-table.insert(eventConns, playerEnteredEvent.Event:Connect(onPlayerEntered))
 reconcile()
 hudSync = BossHudSync.new(liveBossState, sendBossState)
 for _, player in Players:GetPlayers() do

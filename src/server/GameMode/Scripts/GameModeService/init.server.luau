@@ -160,6 +160,11 @@ local function onPlayerAdded(player: Player)
 			if player.Parent == nil then
 				return
 			end
+			-- Moved to another arena while dead (Leave, or the round ended):
+			-- the transfer already gave them a new body.
+			if player.Character ~= character then
+				return
+			end
 
 			local arenaId = SessionRegistry.arenaIdFor(player)
 			local spawnCFrame = SpawnManager.getBestSpawn(player, arenaId, SessionRegistry.combatantsOf(arenaId))
@@ -169,6 +174,7 @@ local function onPlayerAdded(player: Player)
 			local newCharacter = player.Character or player.CharacterAdded:Wait()
 			task.wait() -- wait one frame for character to initialize
 			newCharacter:PivotTo(spawnCFrame)
+			SessionRegistry.announceEntered(player)
 		end)
 	end
 

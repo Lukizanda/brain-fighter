@@ -46,7 +46,6 @@ local function runScenario(ctx: any, scenario: Scenario): string?
 	ctx.bfs[scenario.name] = bf
 	if not bf:build(player, {
 		entranceDelaySec = nil,
-		withPad = false,
 		configureSpec = function(spec: any)
 			spec.eatIntervalSec = INTERVAL_SEC
 			spec.eatRadius = RADIUS_STUDS

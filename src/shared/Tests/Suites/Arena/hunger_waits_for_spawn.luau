@@ -3,10 +3,9 @@
 ----------------------------------------------------------------------
 -- hunger_waits_for_spawn — nothing is eaten during the entrance hold
 ----------------------------------------------------------------------
--- REAL BOSS, in a padded arena with a 1 s entrance delay and a very short eat
--- interval. A block sits beside the BossPoint. While the round runs with
--- nobody arrived there is no boss and the block stays put, untowed; after the
--- arrival the boss appears, pulls it in and eats it.
+-- REAL BOSS, with a 1.5 s entrance delay and a very short eat interval.
+-- A block sits beside the BossPoint. During the countdown there is no boss and
+-- the block stays put, untowed; after it the boss appears, pulls it in and eats it.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,7 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local bossEntranceFixture = require(ReplicatedStorage.Shared.Tests.Helpers.bossEntranceFixture)
 local hungerFixture = require(ReplicatedStorage.Shared.Tests.Helpers.hungerFixture)
 
-local DELAY_SEC = 1
+local DELAY_SEC = 1.5
 local INTERVAL_SEC = 0.2
 -- Generous: the block is a few studs from the BossPoint and the boss stands on it.
 local RADIUS_STUDS = 40
@@ -22,7 +21,7 @@ local MARK_SEC = 0.1
 local SNAP_SEC = 0.1
 local REACH_STUDS = 4
 local BLOCK_OFFSET = Vector3.new(12, 4, 0)
--- Several intervals of hold with nobody arrived.
+-- Several intervals, all inside the countdown.
 local HOLD_OBSERVE_SEC = INTERVAL_SEC * 4
 local SPAWN_TIMEOUT_SEC = DELAY_SEC + 2
 local EAT_TIMEOUT_SEC = 3
@@ -43,7 +42,6 @@ return {
 		local bf = ctx.bf
 		ctx.built = bf:build(player, {
 			entranceDelaySec = DELAY_SEC,
-			withPad = true,
 			configureSpec = function(spec: any)
 				spec.eatIntervalSec = INTERVAL_SEC
 				spec.eatRadius = RADIUS_STUDS
@@ -66,7 +64,6 @@ return {
 		ctx.bossDuringHold = bf:boss() ~= nil
 		ctx.keptDuringHold = hf:blockAt(pool, blockAt) ~= nil and #hf:towed(pool) == 0
 
-		ctx.touch = bf:arrive(player)
 		ctx.spawned = bf:waitFor(function() return bf:boss() ~= nil end, SPAWN_TIMEOUT_SEC) ~= nil
 		ctx.ateAfterSpawn = bf:waitFor(function()
 			return hf:blockAt(pool, blockAt) == nil
@@ -78,16 +75,13 @@ return {
 			return false, "no player on the server, or the transfer failed"
 		end
 		if ctx.bossDuringHold then
-			return false, "the boss spawned with nobody on the island"
+			return false, "the boss spawned before the countdown ran out"
 		end
 		if not ctx.keptDuringHold then
 			return false, "a block was pulled or eaten during the entrance hold"
 		end
-		if ctx.touch ~= "teleported" then
-			return false, "the arrival touch returned " .. tostring(ctx.touch)
-		end
 		if not ctx.spawned then
-			return false, "the boss never appeared after the arrival"
+			return false, "the boss never appeared after the countdown"
 		end
 		if not ctx.ateAfterSpawn then
 			return false, "the spawned boss never ate the block beside it"

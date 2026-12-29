@@ -59,7 +59,6 @@ return {
 		local bf = ctx.bf
 		ctx.built = bf:build(player, {
 			entranceDelaySec = nil,
-			withPad = false,
 			configureSpec = function(spec: any)
 				spec.eatIntervalSec = INTERVAL_SEC
 				spec.eatRadius = RADIUS_STUDS

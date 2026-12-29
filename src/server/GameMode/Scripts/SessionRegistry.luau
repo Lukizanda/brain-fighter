@@ -34,6 +34,10 @@ local gameModeService = script.Parent:WaitForChild("GameModeService")
 local RoundManager = require(gameModeService:WaitForChild("RoundManager"))
 local SpawnManager = require(gameModeService:WaitForChild("SpawnManager"))
 
+-- Server-side fact: `(player, arenaId)` each time a player's character is
+-- placed in their arena, by a transfer or a respawn. Announce only.
+local playerEnteredEvent = ReplicatedStorage.Shared.Arena.ArenaEvents.PlayerEntered :: BindableEvent
+
 local log = Logger.new("SessionRegistry")
 
 export type Session = RoundManager.RoundManager
@@ -195,7 +199,8 @@ function SessionRegistry.create(arenaId: string, modeDefinition: any): Session
 		end,
 	})
 
-	SpawnManager.registerArena(arenaId, modeDefinition.getConfig().spawnTag)
+	local config = modeDefinition.getConfig()
+	SpawnManager.registerArena(arenaId, config.spawnTag, config.spawnsHideFromBoss)
 
 	sessions[arenaId] = session
 	return session
@@ -347,6 +352,15 @@ function SessionRegistry.setQueued(player: Player, isQueued: boolean): boolean
 	return true
 end
 
+-- Tell listeners the player's character now stands in their arena. Called
+-- after the pivot, here and by GameModeService's respawn.
+function SessionRegistry.announceEntered(player: Player)
+	local session = playerSessions[player]
+	if session then
+		playerEnteredEvent:Fire(player, session:getArenaId())
+	end
+end
+
 ----------------------------------------------------------------------
 -- Transfer
 ----------------------------------------------------------------------
@@ -403,6 +417,7 @@ function SessionRegistry.transferPlayer(player: Player, targetArenaId: string): 
 		task.wait() -- one frame for the character to initialize
 		newCharacter:PivotTo(spawnCFrame)
 	end
+	SessionRegistry.announceEntered(player)
 
 	log:info(string.format("Transferred %s: %s → %s",
 		player.Name, current and current:getArenaId() or "<none>", targetArenaId))

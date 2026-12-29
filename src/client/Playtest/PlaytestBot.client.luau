@@ -36,7 +36,6 @@ end
 
 local Shared = ReplicatedStorage.Shared
 local Arena = require(Shared.GameMode.Arena)
-local ArenaEntryConstants = require(Shared.Arena.ArenaEntryConstants)
 local BlockShoot = require(Shared.BlockShoot)
 local BombConstants = require(Shared.Boss.BombConstants)
 local BombRules = require(Shared.Boss.BombRules)
@@ -93,21 +92,6 @@ local function hdist(a: Vector3, b: Vector3): number
 	return (flat(a) - flat(b)).Magnitude
 end
 
--- The entry pad of the arena nearest to `from`.
-local function findPad(arenaId: string, from: Vector3): BasePart?
-	local best: BasePart? = nil
-	local bestDist = math.huge
-	for _, instance in CollectionService:GetTagged(ArenaEntryConstants.PAD_TAG) do
-		if instance:IsA("BasePart") and instance:IsDescendantOf(workspace) and Arena.idOf(instance) == arenaId then
-			local d = hdist(instance.Position, from)
-			if d < bestDist then
-				best, bestDist = instance, d
-			end
-		end
-	end
-	return best
-end
-
 -- A portal does not carry the arena it sits in but the one it leads to, so
 -- it is matched on TargetArenaId alone (`attribute`; TargetMode for a duel).
 local function findPortal(attribute: string, target: string, from: Vector3): BasePart?
@@ -157,7 +141,6 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 	local mode: Mode = "idle"
 	local modeUntil = 0
 	local character: Model? = nil
-	local lastPos: Vector3? = nil
 	local goal: Vector3? = nil
 	local goalSetAt = 0
 	local moveIssuedAt = -math.huge
@@ -176,8 +159,6 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 	local resumeUntil = 0
 	-- Per spore seen: whether to pop it, from when, and refused taps so far.
 	local sporeStates: { [Model]: SporeState } = {}
-	-- When the bot got into the ready room (see PAD_WAIT_SEC).
-	local readySince = 0
 	-- Per puzzle seen: whether this persona notices it, from when, and progress.
 	local puzzleStates: { [Model]: PuzzleState } = {}
 	-- When the next seeker tap may go out, and whether the bot is walking to or
@@ -791,13 +772,12 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 
 	local function onNewCharacter(now: number)
 		puzzleWalking = false
-		lastPos, goal, movedTo = nil, nil, nil
+		goal, movedTo = nil, nil
 		casting = nil
 		queue = {}
 		setMode("idle", now)
 		local here = player:GetAttribute(Arena.ID_ATTRIBUTE)
 		setPhase(if here == currentArena() then "ready" else "lobby")
-		readySince = now
 	end
 
 	local function step()
@@ -821,8 +801,6 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 			setPhase("lobby")
 		elseif phase == "lobby" then
 			setPhase("ready")
-			lastPos = nil
-			readySince = now
 		end
 
 		if phase == "lobby" then
@@ -839,29 +817,16 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 				log:info("join request sent for " .. arenaId)
 			end
 		elseif phase == "ready" and isDuel() then
-			-- No ready room: the duel is on once the opponent stands there.
+			-- The duel is on once the opponent stands there.
 			if DuelSteering.opponent(arenaId) then
 				setPhase("island")
 				startThinking(now)
 			end
 		elseif phase == "ready" then
-			local pad = findPad(arenaId, position)
-			if not pad then
-				-- Not streamed in yet, or an arena with no ready room.
-				if now - readySince >= C.PAD_WAIT_SEC then
-					log:info("no entry pad found - taking this arena to have no ready room")
-					setPhase("island")
-					startThinking(now)
-				end
-			elseif lastPos and (position - lastPos).Magnitude > C.TELEPORT_JUMP_STUDS
-				and hdist(pad.Position, lastPos) <= C.PAD_NEAR_STUDS then
-				log:info("the entry pad moved the character onto the island")
-				setPhase("island")
-				startThinking(now)
-				goal, movedTo = nil, nil
-			else
-				walkTo(humanoid, pad.Position, now)
-			end
+			-- A transfer lands on the island itself.
+			setPhase("island")
+			startThinking(now)
+			goal, movedTo = nil, nil
 		else
 			-- A resting puzzle comes before steering (the bot walks to it and
 			-- stands there), then a cast, spores and words run as usual (as in
@@ -875,7 +840,6 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 				steer(humanoid, root, now)
 			end
 			if bombBusy then
-				lastPos = position
 				return
 			elseif mode == "charge" then
 				if now >= modeUntil then
@@ -900,7 +864,6 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 				end
 			end
 		end
-		lastPos = position
 	end
 
 	while myRun == runId do

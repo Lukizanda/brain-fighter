@@ -46,6 +46,8 @@ local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local log = Logger.new("LobbyService")
 
 local portalRequestRemote = ReplicatedStorage.Shared.Lobby.Remotes.PortalRequest :: RemoteEvent
+-- client -> server, no payload: take me back to the lobby.
+local leaveRequestRemote = ReplicatedStorage.Shared.Lobby.Remotes.LeaveRequest :: RemoteEvent
 
 -- The session tables. A module rather than the BindableFunctions this file
 -- used to invoke (refactor chunk 8): typed calls, and no yield-forever trap
@@ -406,6 +408,25 @@ portalRequestRemote.OnServerEvent:Connect(function(player: Player, portal: any, 
 		return
 	end
 
+	publishAll()
+end)
+
+-- The HUD's Leave button. Works anywhere in an arena, alive or dead; a
+-- player who is already home is ignored.
+leaveRequestRemote.OnServerEvent:Connect(function(player: Player)
+	local now = os.clock()
+	local last = lastRequestAt[player]
+	if last and now - last < Lobby.REQUEST_COOLDOWN_SEC then
+		return
+	end
+	local session = SessionRegistry.forPlayer(player)
+	if not session or session:getArenaId() == Arena.LOBBY_ID then
+		return
+	end
+	lastRequestAt[player] = now
+
+	log:info(string.format("%s left %s", player.Name, session:getArenaId()))
+	SessionRegistry.transferPlayer(player, Arena.LOBBY_ID)
 	publishAll()
 end)
 

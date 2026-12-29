@@ -11,10 +11,10 @@
 -- Behaviour:
 --   - `minPlayers` is the global MIN_PLAYERS (1): a lone player never
 --     waits. Anyone taking the portal while the round is Active drops in.
---   - A short `countdownSec`, so a group taking the portal together lands
---     together. A finite `timeLimit` is the fail state: players keep
---     respawning, there is no wipe rule, and on timeout the round ends
---     with no winner.
+--   - No round countdown: the boss entrance is the wait, and players land
+--     on the island and can join throughout. A finite `timeLimit` is the
+--     fail state: players keep respawning, there is no wipe rule, and on
+--     timeout the round ends with no winner.
 --   - The objective is not a player kill and is not modelled as one. The
 --     Boss domain fires `BossDefeated(arenaId)` from its Died handler;
 --     this module remembers which arenas' bosses fell and answers the win
@@ -67,11 +67,10 @@ function PvEBoss.getConfig()
 		-- The shipped arena's pad tag: the PvE arena *is* the Default slot
 		-- (stage 5 decision 1). `SpawnTags.PvEArena` is for a second slot.
 		spawnTag = Arena.SpawnTags.Default,
+		-- Teammates are not a threat here; the boss is.
+		spawnsHideFromBoss = true,
 		runsRounds = true,
 		allowsPvP = false,
-		-- Joining a fight in progress empties banked energy, as a round
-		-- start does (EconomyService).
-		clearsEnergyOnLateJoin = true,
 	}
 end
 

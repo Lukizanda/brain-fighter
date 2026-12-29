@@ -10,7 +10,8 @@ local PortalPanelConfig = {
 	----------------------------------------------------------------------
 	-- Panel
 	----------------------------------------------------------------------
-	SIZE                = UDim2.fromOffset(520, 260),
+	-- Tall enough for both text rows, both buttons, the gaps and the padding.
+	SIZE                = UDim2.fromOffset(520, 322),
 	-- Sits below centre so it does not cover the thing you walked up to.
 	POSITION            = UDim2.fromScale(0.5, 0.66),
 	ANCHOR              = Vector2.new(0.5, 0.5),

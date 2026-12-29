@@ -42,8 +42,8 @@ local HealthConstants = {
 	-- value, so the client cue needs no remote, and an expired window cannot
 	-- be left switched on by a timer that never ran.
 	PROTECTED_UNTIL_ATTRIBUTE = "_protectedUntil",
-	-- Seconds of protection a player gets on teleporting onto an arena's
-	-- island (ArenaEntryService's `PlayerEntered`). Long enough to find
+	-- Seconds of protection a player gets on respawning or joining into a
+	-- running round (SessionRegistry's `PlayerEntered`). Long enough to find
 	-- footing, short enough that it cannot be camped in.
 	ARRIVAL_PROTECTION_SEC = 2,
 	-- The client cue: a gold bubble around the protected character. Cosmetic

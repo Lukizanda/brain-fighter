@@ -1209,10 +1209,9 @@ local result = ART.dress(PASS, function(folder)
 	panels(folder)
 	task.wait()
 
-	-- Ready room.
+	-- Ready room, on a copy of the island that still has one.
 	local room = ART.readyRoom()
-	assert(room, "the ready room is missing")
-	for _, d in room:GetDescendants() do
+	for _, d in if room then room:GetDescendants() else {} do
 		if d:IsA("BasePart") then
 			if d.Name == "Floor" then
 				ART.skin(PASS, d, "GymFloor")

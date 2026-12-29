@@ -4,7 +4,7 @@
 -- boss_scale_mid_round_join — a real join into a running boss round
 ----------------------------------------------------------------------
 -- The harness player is transferred into a round already Active: banked
--- energy is emptied where the mode asks and kept where it does not, the
+-- energy and held letters are emptied on arrival (any arena does this), the
 -- first pop makes them a fighter and puts time on the clock, and the clock
 -- never takes more than its cap or moves outside a round.
 ----------------------------------------------------------------------
@@ -19,7 +19,6 @@ local BossFights = require(ServerScriptService.Server.Boss.Scripts.BossFights)
 local SessionRegistry = require(ServerScriptService.Server.GameMode.Scripts.SessionRegistry)
 
 local BOSS_ARENA = "ScaleJoinTest"
-local PLAIN_ARENA = "ScaleJoinPlainTest"
 local TIME_LIMIT = 100
 local BASE = 1500
 local BANKED = 20
@@ -28,7 +27,7 @@ local SETTLE_SEC = 0.2
 local ACTIVE_TIMEOUT_SEC = 3
 
 -- A round that needs nobody and never ends by itself.
-local function testMode(clearsEnergy: boolean): any
+local function testMode(): any
 	return {
 		name = "Scale join test",
 		getConfig = function()
@@ -36,7 +35,6 @@ local function testMode(clearsEnergy: boolean): any
 			config.timeLimit = TIME_LIMIT
 			config.countdownSec = 0
 			config.minPlayers = 0
-			config.clearsEnergyOnLateJoin = clearsEnergy
 			return config
 		end,
 		onPlayerJoin = function() end,
@@ -80,12 +78,9 @@ return {
 		local player = ctx.player
 		assert(player, "no player on the server")
 
-		local plain = SessionRegistry.create(PLAIN_ARENA, testMode(false))
-		local session = SessionRegistry.create(BOSS_ARENA, testMode(true))
+		local session = SessionRegistry.create(BOSS_ARENA, testMode())
 		expect("time moved outside a round", session:extendTime(30, 300) == 0)
-		plain:start()
 		session:start()
-		waitActive(plain)
 		waitActive(session)
 
 		local model = Instance.new("Model")
@@ -99,12 +94,12 @@ return {
 		BossFights.start(BOSS_ARENA, humanoid, function() end)
 
 		EnergyLedger.devSetCeiling(player.UserId, COLOR, BANKED)
-		SessionRegistry.transferPlayer(player, PLAIN_ARENA)
-		task.wait(SETTLE_SEC)
-		expect("energy cleared by a mode that does not ask", banked(player) == BANKED, banked(player))
+		EnergyLedger.creditBlock(player.UserId, "A", COLOR)
 		SessionRegistry.transferPlayer(player, BOSS_ARENA)
 		task.wait(SETTLE_SEC)
-		expect("energy kept on a mid-round join", banked(player) == 0, banked(player))
+		expect("energy kept on arrival", banked(player) == 0, banked(player))
+		local held = EnergyLedger.snapshot(player.UserId).heldCount
+		expect("letters kept on arrival", held == 0, held)
 
 		local joined = BossFights.get(BOSS_ARENA)
 		expect("a joiner who has not acted is listed", joined ~= nil and #joined.list == 0)
@@ -134,7 +129,6 @@ return {
 			SessionRegistry.transferPlayer(ctx.player, Arena.LOBBY_ID)
 		end
 		SessionRegistry.destroy(BOSS_ARENA)
-		SessionRegistry.destroy(PLAIN_ARENA)
 		if ctx.model then
 			ctx.model:Destroy()
 		end

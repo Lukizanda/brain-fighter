@@ -70,7 +70,7 @@ return {
 		end
 		local bf = bossEntranceFixture.new()
 		ctx.bf = bf
-		if not bf:build(player, { entranceDelaySec = nil, withPad = false }) then
+		if not bf:build(player, { entranceDelaySec = nil }) then
 			return
 		end
 		local hf = hungerFixture.new(bf.arenaId)

@@ -136,7 +136,7 @@ the playfield: the gaps show from outside.
 ## Dressing the island
 
 The kits make assets on the showcase; the dress passes put them on
-`Workspace.Arena.IslandReview` and its ready room. Run a pass like any other file:
+`Workspace.Arena.IslandReview` (its ready room was removed 2026-12-30). Run a pass like any other file:
 `return require(game.ServerStorage.LevelArtRun:Clone())("dress/rocks.luau")`. It
 returns its audit. Run the kit a pass draws from first: a pass clones what is on the
 showcase.

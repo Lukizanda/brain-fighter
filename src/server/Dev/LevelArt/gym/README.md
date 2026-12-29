@@ -193,5 +193,4 @@ the place file (`Lighting.Sky`), not in a script.
 
 ## Not built yet
 
-The ready room as a changing room (it has gym pads and a plank floor only), and a
-lighting preset of its own: the island still uses `BossDusk`.
+A lighting preset of its own: the island still uses `BossDusk`.

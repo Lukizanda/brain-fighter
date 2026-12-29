@@ -1,7 +1,7 @@
 ---
 type: system
 description: Code-driven HUD — Builder + Config + LayoutManager pattern. Attribute bars, BuffTray, the Phase 4 gameplay widgets (BufferDisplay, SpellMenu as circular hold-to-charge panels with concentric tier rings, MemorizeButton, MindFullIndicator), the mobile DashButton, and the seven ported-in-chunk-12 elements (six own-ScreenGui: DeathScreen, DamageFeedback, GameState, Scoreboard, BossHud, RoundTimer — the last ported 2026-09-19 — plus KillFeed, which registers into TopRight), the lobby-only SettingsGui (2026-09-20). Round-over copy comes from the payload's outcome id via RoundOutcomeCopy. (WeaponRolodex + LoadoutDropClient removed 2026-06-22, commit 6610291. SettingsMenu cut 2026-09-15, refactor chunk 12.)
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # HUD System
@@ -278,6 +278,7 @@ src/client/UI/
   BuffTrayGui.client.luau         — TopRight; empty tray awaiting a BuffAdapter
   SettingsGui.client.luau         — gear in TopRight + panel at LAYERS.Modal, both LobbyOnly (see [[systems/Settings]])
   PortalGui.client.luau           — Center region; the portal confirm panel
+  LeaveGui.client.luau            — TopRight button (ArenaOnly) + confirm panel in Center (see [[systems/Lobby]])
   NameplateGui.client.luau        — drives NameplateBuilder over players and TrainingDummy rigs
 ```
 

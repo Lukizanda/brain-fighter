@@ -48,6 +48,11 @@ export type ModeConfig = {
 	-- also belong to the session's arena.
 	spawnTag: string,
 
+	-- How a pad is picked. True: out of the arena boss's sight, then away
+	-- from teammates, then far from the boss. Absent means false: as far as
+	-- possible from everyone else on the roster.
+	spawnsHideFromBoss: boolean?,
+
 	-- Whether GameModeService should call `start()` on this mode's
 	-- session. False for LobbyMode: the hub is a real session with a
 	-- roster and spawn pads, it just has no round to run. Expressed

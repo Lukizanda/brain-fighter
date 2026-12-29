@@ -74,8 +74,8 @@ return {
 	end,
 
 	run = function(ctx: Ctx)
-		-- Leave some letters held as well, so the assertion covers both
-		-- halves of the account rather than only the ceiling.
+		-- Leave some letters held as well: the client keeps its buffer over a
+		-- round start, so the ledger has to keep them too.
 		creditWord(ctx.economyUserId, "DOG")
 
 		local player = ctx.player
@@ -104,14 +104,14 @@ return {
 				if ctx.economyWired then " (EconomyService is not listening to RoundStarted)" else ""
 			)
 		end
-		if snapshot.heldCount ~= 0 then
-			return false, string.format("round start left %d letters held", snapshot.heldCount)
+		if snapshot.heldCount ~= #"DOG" then
+			return false, string.format("round start left %d letters held, the client still shows %d", snapshot.heldCount, #"DOG")
 		end
 
 		-- A reset account is a usable one, not a hole: the player is
 		-- mid-session and their next block has to credit as normal.
 		creditWord(ctx.economyUserId, "CAT")
-		if EnergyLedger.snapshot(ctx.economyUserId).heldCount ~= #"CAT" then
+		if EnergyLedger.snapshot(ctx.economyUserId).heldCount ~= #"DOG" + #"CAT" then
 			return false, "the reset account stopped accepting credits"
 		end
 

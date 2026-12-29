@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phased build plan for Brain Fighter's core gameplay systems — construction order, parallel vs sequential dependencies, parallel-session strategy
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 
 # Build Plan
@@ -181,7 +181,7 @@ The soft-launch order below still stands.
 1c. **Bot duel (Phase 11), built; tuning open.** Added 2026-12-24: the user chose to build a practice duel against a bot ahead of the unlisted publish. Stages 1–7 and arena cloning (I0–I4) were built the same day. The place is saved (version 654, not published). Open: the two-client check, the user's playtest of the tuned bot, and the boss-fight simulator re-run with the new sight rule before it ships. See [[design/bot-duel]] § Pick up here.
 1d. **No waiting (Phase 12).** Added 2026-12-24: the user set the criterion "people should be able to start playing the game without waiting". Stages 1 (human duels fightable) and 2 (dead time) are built; no two-client play yet. See [[design/no-wait]].
 1e. **Boss scaling, join vote and rewards (Phase 13).** Added 2026-12-24. Stages 1 (damage base) and 2 (growth on join) are built; the vote is next. See [[design/boss-scaling]].
-1f. **Duel spells (Phase 14).** Added 2026-12-25: the user decided how spells differ in duels. Stages 0 (chill and melt) and 1 (duel damage, one defeat wins) are built; the re-run of the scripted duels with working cover (2026-12-25) misses the length and win-rate targets. Order: stage 2, stage 3, stage 4, then re-measure with mana recorded, then attack rate before damage, then the bot's search time; a person plays to judge cover. See [[design/pvp-spells]] § Measuring.
+1f. **Duel spells (Phase 14).** Added 2026-12-25: the user decided how spells differ in duels. Stages 0 (chill and melt) and 1 (duel damage, one defeat wins) are built; the re-run of the scripted duels with working cover (2026-12-25) misses the length and win-rate targets. **2026-12-30: stage 2 on hold**; the user wants to rethink Sanctuary (their idea: a plant clone that attacks) and Stasis, see [[design/pvp-spells]] § Ideas. Order: stage 2, stage 3, stage 4, then re-measure with mana recorded, then attack rate before damage, then the bot's search time; a person plays to judge cover. See [[design/pvp-spells]] § Measuring.
 1g. **Spell VFX overhaul (Phase 15).** Added 2026-12-25: the user asked for better spell visuals. Stages 0 and 1 and a first pass of all three schools are built, seen on the capture stage only; next are a real-cast check, the user's review, cast moments and the duel looks. See [[design/spell-vfx]].
 2. **Unlisted publish, early.** This is the only way to check analytics delivery to the dashboard. It also gives the friends playtest a build, and that playtest feeds the tuning pass.
 3. **Tutorial (5.3), on a minimal `PlayerData`.** The user chose to pull the ProfileStore-backed `PlayerData` module forward from 5.5, with a schema holding only the tutorial-seen flag. 5.5 then extends that module instead of starting from nothing. The tutorial needs a design pass first: [[systems/Tutorial]] still assumes a raw DataStore flag.
@@ -642,6 +642,7 @@ One looping track each for the lobby, the boss fight and versus, synthesized wit
 
 ## Plan changelog
 
+- **2026-12-30** (polish): **Boss ready room removed** — the user asked for it to go unless it had a good design reason. Decided: land and respawn on the island, a quiet Leave button in place of the return pad's pop-up, mana and letters cleared on every arena change. A party system was raised as the right home for group waiting; it is not planned ([[systems/ArenaEntry]], [[systems/Lobby]] § Leaving an arena).
 - **2026-12-29** (music): **Phase 16 added** — the user asked for background music for the lobby, boss fight and versus. Decided: short tunes with gaps, one boss track for now, "Warm and curious" for the lobby, "Playful rivalry" for versus, a mix of "Heavy and looming" and "Heroic battle" for the boss ([[design/music]]).
 - **2026-12-26** (Charging Wall): **Phase 14 stage 1c added and built** — the user found Stone Wall lame against a thinking player and was open to a different spell. Decided: green in duels is "defence that bites back"; the wall launches by itself, hits for 25, and one Fireball breaks it. The boss fight keeps today's wall. A Letter Garden spell was set aside as its own project ([[design/pvp-spells]] § The Charging Wall).
 - **2026-12-25** (release plan): **Release-readiness review** — the user asked for the list of work before the game opens to the public. Four read-only reviewers reported; the merged list is § Release plan. Decided: target under-16s from the start (age check, rating, fee and Roblox's evaluation), first outside test on PC, no console, minimal saved data before the listing, the tutorial as contextual prompts, four achievement badges, and the join vote (Phase 13 stage 4) cut. Not taken: a feature freeze, and turning scramble-bomb defuse damage back on.

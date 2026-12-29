@@ -1,10 +1,27 @@
 ---
 type: system
-description: One-way teleporter from an arena's ready room onto its island (Phase 8 stage 5, 2026-11-13). A player of the pad's arena who touches a part tagged ArenaEntryPad is moved onto a random ArenaArrivalPoint of the same ArenaId. Nothing leads back; dying respawns the player in the ready room. Server-owned, cues through VfxBroadcast. 5 tests; the physical touch was verified with a walking character, and the review island has a pad and arrival point; the shipped Default arena has none until the swap.
-updated: 2026-12-24
+description: REMOVED 2026-12-30 with the boss ready room. Was the one-way teleporter from an arena's ready room onto its island. Players now land and respawn on the island. Kept as history; `PlayerEntered` lives on, fired by SessionRegistry.
+updated: 2026-12-30
 ---
 
-# ArenaEntry
+# ArenaEntry (removed)
+
+> **Removed 2026-12-30.** The user asked why there was a room between the lobby and
+> the boss, and to drop it without a good reason. It held three jobs: the respawn
+> point, the only way out, and the trigger for the boss entrance. None needed a room.
+> - **Landing and respawning:** four `SpawnPoint_*` pads on the island carry the arena's spawn tag
+>   (`FFASpawn`), so [[systems/GameMode]]'s `SpawnManager` puts players there.
+> - **Leaving:** the HUD's Leave button ([[systems/Lobby]] § Leaving an arena).
+> - **Boss entrance:** starts with the round ([[systems/Boss]] § Entrance).
+> - **`PlayerEntered(player, arenaId)`** is still there, fired by `SessionRegistry` after
+>   every transfer and respawn. Health uses it for arrival protection.
+>
+> It was never a waiting room for groups: anyone can join a running boss fight. If groups
+> need to gather, that is a party feature of its own, not planned today.
+>
+> The service, its constants, the tags `ArenaEntryPad` / `ArenaArrivalPoint` and the
+> `entry_*` tests are deleted. The effects `teleport_depart` / `teleport_arrive` are
+> still in `VfxConfig` with no caller. Everything below is history.
 
 The way into the boss arena once the bridge is removed. Decided in
 [[design/boss-arena]] § Entry: players teleport in and cannot walk back to the ready

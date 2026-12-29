@@ -4,7 +4,9 @@
 -- Spawn point selection, per arena.
 -- Uses CollectionService tags to find spawn points in the workspace.
 -- Scores each spawn by distance to the nearest living enemy and picks
--- the safest one.
+-- the safest one. In a mode with `spawnsHideFromBoss` the boss is the
+-- enemy and the roster are teammates: a pad the boss cannot see wins,
+-- then the one with the fewest teammates on it, then the farthest one.
 --
 -- Each session registers its arena's spawn tag; a spawn candidate is a
 -- part carrying that tag whose `ArenaId` resolves to the same arena. Two
@@ -21,17 +23,19 @@
 --
 -- Usage:
 --   SpawnManager.initialize()
---   SpawnManager.registerArena("Default", Arena.SpawnTags.Default)
+--   SpawnManager.registerArena("Default", Arena.SpawnTags.Default, true)
 --   local cf = SpawnManager.getBestSpawn(player, "Default", session:getCombatants())
 ----------------------------------------------------------------------
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BossLocator = require(ReplicatedStorage.Shared.Boss.BossLocator)
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local Combatant = require(ReplicatedStorage.Shared.GameMode.Combatant)
 local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local NPCConstants = require(ReplicatedStorage.Shared.NPC.NPCConstants)
 
 local log = Logger.new("SpawnManager")
 
@@ -41,11 +45,27 @@ local SpawnManager = {}
 -- registered tag, or whose tag matches nothing in the workspace, falls
 -- back to any SpawnLocation.
 local arenaSpawnTags: { [string]: string } = {}
+-- Arenas whose mode sets `spawnsHideFromBoss`.
+local hidesFromBoss: { [string]: true } = {}
+-- Each player's last pad in such an arena, so the next pick knows it is
+-- taken before they stand on it.
+type Pick = { position: Vector3, at: number }
+local lastPicks: { [Player]: Pick } = setmetatable({}, { __mode = "k" }) :: any
 local initialized = false
 
 ----------------------------------------------------------------------
 -- Internal helpers
 ----------------------------------------------------------------------
+
+local function livingPosition(member: Player | Combatant.Combatant): Vector3?
+	local character = member.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not humanoid or humanoid.Health <= 0 then
+		return nil
+	end
+	local hrp = character:FindFirstChild("HumanoidRootPart")
+	return if hrp and hrp:IsA("BasePart") then hrp.Position else nil
+end
 
 -- Positions of everyone on the roster, other than the spawning player,
 -- who currently has a living character.
@@ -59,19 +79,9 @@ local function getLivingEnemyPositions(
 			continue
 		end
 
-		local character = player.Character
-		if not character then
-			continue
-		end
-
-		local humanoid = character:FindFirstChildOfClass("Humanoid")
-		if not humanoid or humanoid.Health <= 0 then
-			continue
-		end
-
-		local hrp = character:FindFirstChild("HumanoidRootPart")
-		if hrp and hrp:IsA("BasePart") then
-			table.insert(positions, hrp.Position)
+		local position = livingPosition(player)
+		if position then
+			table.insert(positions, position)
 		end
 	end
 	return positions
@@ -126,6 +136,106 @@ local function scoreSpawn(spawnPart: BasePart, enemyPositions: { Vector3 }): num
 	return minDist
 end
 
+local function standingPosition(spawnPart: BasePart): Vector3
+	return spawnPart.Position + Vector3.new(0, GameModeConstants.SPAWN_VERTICAL_OFFSET, 0)
+end
+
+-- Where each teammate is, or is about to be.
+local function getTeammatePositions(spawning: Player, roster: { Player | Combatant.Combatant }): { Vector3 }
+	local positions = {}
+	local now = os.clock()
+	for _, member in roster do
+		if member == spawning then
+			continue
+		end
+		local pick = lastPicks[member :: Player]
+		local position = if pick and now - pick.at < GameModeConstants.SPAWN_PICK_HOLD_SEC
+			then pick.position
+			else livingPosition(member)
+		if position then
+			table.insert(positions, position)
+		end
+	end
+	return positions
+end
+
+-- Everything that must not count as cover between the boss and a pad.
+local function sightParams(boss: Model?, roster: { Player | Combatant.Combatant }): RaycastParams
+	local ignore: { Instance } = {}
+	if boss then
+		table.insert(ignore, boss)
+	end
+	for _, member in roster do
+		if member.Character then
+			table.insert(ignore, member.Character)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = ignore
+	params.RespectCanCollide = true
+	params.IgnoreWater = true
+	return params
+end
+
+type Refuge = { part: BasePart, seen: boolean, crowd: number, distance: number }
+
+local function isBetterRefuge(a: Refuge, b: Refuge): boolean
+	if a.seen ~= b.seen then
+		return not a.seen
+	end
+	if a.crowd ~= b.crowd then
+		return a.crowd < b.crowd
+	end
+	return a.distance > b.distance
+end
+
+-- The pad for a boss fight. Before the boss appears, its BossPoint stands
+-- in for it; an arena with neither has nothing to hide from.
+local function pickRefuge(
+	spawns: { BasePart },
+	arenaId: string,
+	player: Player,
+	roster: { Player | Combatant.Combatant }
+): Refuge
+	-- The boss looks and aims from here (AI Perception and Actions), not from
+	-- a Head: what stops this ray stops its shots, invisible cover included.
+	local eyeOffset = Vector3.new(0, NPCConstants.EYE_HEIGHT, 0)
+	local boss = BossLocator.livingBossFor(arenaId)
+	local point = if boss then nil else BossLocator.pointFor(arenaId)
+	local root = boss and boss:FindFirstChild("HumanoidRootPart")
+	local source = if root and root:IsA("BasePart")
+		then root.Position
+		elseif point then point.Position
+		else nil
+	local bossEye: Vector3? = if source then source + eyeOffset else nil
+	local params = sightParams(boss, roster)
+	local teammates = getTeammatePositions(player, roster)
+
+	local best: Refuge? = nil
+	for _, part in spawns do
+		local body = standingPosition(part)
+		local crowd = 0
+		for _, position in teammates do
+			if (position - body).Magnitude <= GameModeConstants.SPAWN_CROWD_RADIUS_STUDS then
+				crowd += 1
+			end
+		end
+		local candidate: Refuge = {
+			part = part,
+			seen = bossEye ~= nil
+				and (workspace:Raycast(bossEye, body - bossEye, params) == nil
+					or workspace:Raycast(bossEye, body + eyeOffset - bossEye, params) == nil),
+			crowd = crowd,
+			distance = if bossEye then (body - bossEye).Magnitude else 0,
+		}
+		if not best or isBetterRefuge(candidate, best) then
+			best = candidate
+		end
+	end
+	return best :: Refuge
+end
+
 ----------------------------------------------------------------------
 -- Public API
 ----------------------------------------------------------------------
@@ -141,8 +251,10 @@ function SpawnManager.initialize()
 end
 
 -- Binds an arena to the spawn tag its mode authors pads with. Called by
--- SessionRegistry as each session is created.
-function SpawnManager.registerArena(arenaId: string, spawnTag: string?)
+-- SessionRegistry as each session is created. `spawnsHideFromBoss` is the
+-- mode config field of that name.
+function SpawnManager.registerArena(arenaId: string, spawnTag: string?, spawnsHideFromBoss: boolean?)
+	hidesFromBoss[arenaId] = if spawnsHideFromBoss then true else nil
 	if spawnTag then
 		arenaSpawnTags[arenaId] = spawnTag
 	else
@@ -155,13 +267,14 @@ function SpawnManager.registerArena(arenaId: string, spawnTag: string?)
 end
 
 function SpawnManager.unregisterArena(arenaId: string)
+	hidesFromBoss[arenaId] = nil
 	arenaSpawnTags[arenaId] = nil
 end
 
--- Returns the best CFrame to spawn at, avoiding nearby enemies.
+-- Returns the best CFrame to spawn at, by the arena's rule (see header).
 -- arenaId: which arena's pads to draw from; defaults to the default arena.
--- roster: whoever's living characters count as threats — the session's
--- combatants. Absent means "no known threats".
+-- roster: the session's combatants — threats, or teammates to spread out
+-- from where the boss is the threat. Absent means nobody else.
 function SpawnManager.getBestSpawn(
 	player: Player,
 	arenaId: string?,
@@ -173,6 +286,16 @@ function SpawnManager.getBestSpawn(
 	if #spawns == 0 then
 		log:warn(string.format("[%s] No spawn points found, using origin", resolvedArenaId))
 		return GameModeConstants.SPAWN_FALLBACK_CFRAME
+	end
+
+	if hidesFromBoss[resolvedArenaId] then
+		local refuge = pickRefuge(spawns, resolvedArenaId, player, roster or {})
+		local position = standingPosition(refuge.part)
+		lastPicks[player] = { position = position, at = os.clock() }
+		log:info(string.format("[%s] Best spawn for %s: %s (%s the boss, %.0f studs, %d teammates there)",
+			resolvedArenaId, player.Name, refuge.part.Name,
+			if refuge.seen then "in sight of" else "hidden from", refuge.distance, refuge.crowd))
+		return refuge.part.CFrame.Rotation + position
 	end
 
 	local enemyPositions = getLivingEnemyPositions(player, roster or {})

@@ -1,7 +1,7 @@
 ---
 type: system
 description: Damage pipeline — one path. applyDamage.process / applyDamage.heal are the only Humanoid.Health writers; spells reach them through the DamageSink HealthService injects into SkillEffects; every request carries a cause id the kill feed credits; PvP is allowsPvP on the victim's mode, resolved through their session.
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Health System
@@ -267,8 +267,9 @@ attribute's only writer and never shortens a running window.
 same way the PvP gate drops a hit, so no damage event, number or flash fires. The
 `DeathZone` cause is exempt, so a protected player cannot hang in the void.
 
-First user: arrival protection. `HealthService` listens to [[systems/ArenaEntry]]'s
-`PlayerEntered` and grants `ARRIVAL_PROTECTION_SEC` (2 s). The cue is a gold bubble
+First user: arrival protection. `HealthService` listens to `PlayerEntered`, which
+`SessionRegistry` fires after every transfer and respawn, and grants
+`ARRIVAL_PROTECTION_SEC` (2 s) when that arena's round is running. The cue is a gold bubble
 drawn by `client/Vfx/ArrivalProtectionVfxController`; unlike the spell shield it is
 cosmetic and deflects nothing.
 
@@ -277,7 +278,6 @@ Skills as its only writer, and its bubble stops projectiles.
 
 Tests: `protect_blocks_in_window`, `protect_on_entry` (Arena suite).
 
-**Open, found by reading and not tested:** `GameModeService` gives a respawned player a
-3 s `ForceField`, but `applyDamage` writes `Humanoid.Health` directly, which a
-`ForceField` does not guard. Respawn protection may be doing nothing. Moving it onto
-this window is undecided.
+`GameModeService` also gives a respawned player a 3 s `ForceField`, but `applyDamage`
+writes `Humanoid.Health` directly, which a `ForceField` does not guard. Since 2026-12-30
+a respawn opens this window too, so the 2 s are real; the `ForceField` is only a look.

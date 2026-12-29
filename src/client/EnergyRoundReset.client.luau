@@ -3,7 +3,9 @@
 ----------------------------------------------------------------------
 -- EnergyRoundReset
 ----------------------------------------------------------------------
--- Empties the local player's reservoirs when their round goes Active.
+-- Empties the local player's reservoirs when their round goes Active, and
+-- reservoirs plus word buffer when they change arena (EconomyService says
+-- so, having emptied its ledger first).
 --
 -- Phase 6 stage 4c. The lobby grants real energy, so without this a
 -- player could fill every colour to CAP_PER_COLOR in the hub and walk
@@ -59,8 +61,9 @@ gameStateChangedRemote.OnClientEvent:Connect(function(state)
 	log:info(string.format("round went Active (from %s) — reservoirs cleared", tostring(previous)))
 end)
 
--- Joining a fight already running: the server has emptied its side.
 energyClearedRemote.OnClientEvent:Connect(function()
-	PlayerSession.get().energyReservoirs:reset()
-	log:info("joined mid-round — reservoirs cleared")
+	local session = PlayerSession.get()
+	session.energyReservoirs:reset()
+	session.wordBuffer:clear()
+	log:info("changed arena — reservoirs and letters cleared")
 end)

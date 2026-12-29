@@ -1,7 +1,7 @@
 ---
 type: system
 description: Pure-Luau formula module — converts a Memorized word into per-color mana. Scrabble letter values × length multiplier; mixed-color words split value-weighted with floor-reconciled rounding so per-color totals sum to whole-word energy unless the word floor lifts the largest colour.
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # EnergyEconomy System
@@ -126,12 +126,17 @@ The require errors out if any assertion fails; otherwise it returns `{ passed = 
 - **MemorizeAction** (Phase 2) — calls `computeWordEnergy` + `splitByColor` on a valid Memorize and feeds the result to `EnergyReservoirs:add(color, n)`.
 - **HUD: BufferDisplay / SpellMenu** (Phase 4) — may preview `computeWordEnergy(buffer:asWord())` as the player composes, so the player can see what a commit would yield before pressing the button.
 
-## Mid-round joins (2026-12-24)
+## Changing arena (2026-12-30)
 
-In a mode with `clearsEnergyOnLateJoin` (PvEBoss), joining a round already
-Active empties the player's spendable energy: `EnergyLedger.clearEnergy` on the
-server (held letters stay) and the `EnergyCleared` remote for the client's
-reservoirs.
+Mana and letters never cross between arenas, in either direction. `EconomyService`
+watches each player's `ArenaId`; on a change it forgets their `EnergyLedger` account and
+fires `EnergyCleared`, on which the client empties its reservoirs and word buffer. This
+replaced a narrower rule (mode flag `clearsEnergyOnLateJoin`) that only covered joining a
+round already running, so hub mana showed until the round went Active (user report).
+
+A round start empties mana only and **keeps held letters on both sides**. Before, the
+server dropped them and the client did not, so a word spelled from letters popped before
+the round was refused.
 
 ## Cross-references
 

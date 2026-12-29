@@ -3,20 +3,18 @@
 ----------------------------------------------------------------------
 -- boss_round_end_cancels — RoundEnded during the entrance cancels the spawn
 ----------------------------------------------------------------------
--- The REAL BossService in a padded throwaway arena. The player arrives, the
+-- The REAL BossService in a throwaway arena. The round starts, the
 -- countdown starts, and the round ends before it runs out. Waiting past the
 -- original appear time must still show no boss, and the countdown tell must
 -- be off the BossPoint (a stuck tell would leave a countdown on screen over
--- an arena with no round). Then a fresh round in the same arena, with the
--- player arriving again, spawns a boss normally: the cancelled timer left
+-- an arena with no round). Then a fresh round in the same arena
+-- spawns a boss normally: the cancelled timer left
 -- nothing behind that blocks the next cycle.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerScriptService = game:GetService("ServerScriptService")
 
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
-local ArenaEntryService = require(ServerScriptService.Server.Arena.ArenaEntryService)
 local bossEntranceFixture = require(ReplicatedStorage.Shared.Tests.Helpers.bossEntranceFixture)
 
 local DELAY_SEC = 1
@@ -40,14 +38,12 @@ return {
 			return
 		end
 		local bf = ctx.bf
-		ctx.built = bf:build(player, { entranceDelaySec = DELAY_SEC, withPad = true })
+		ctx.built = bf:build(player, { entranceDelaySec = DELAY_SEC })
 		if not ctx.built then
 			return
 		end
 
 		bf:startRound()
-		task.wait()
-		bf:arrive(player)
 		ctx.tellUp = bf:waitFor(function()
 			return bf:tellUp(BossConstants.ENTRANCE_TAG)
 		end, TELL_WAIT_SEC) ~= nil
@@ -59,12 +55,8 @@ return {
 		ctx.tellAfterEnd = bf:tellUp(BossConstants.ENTRANCE_TAG)
 		ctx.attributeAfterEnd = bf.bossPoint and bf.bossPoint:GetAttribute(BossConstants.ENTRANCE_APPEAR_AT_ATTRIBUTE)
 
-		-- A fresh round: the player arrives again (the cooldown from the first
-		-- teleport is cleared), and the boss comes after the delay as normal.
-		ArenaEntryService.resetState()
+		-- A fresh round: the boss comes after the delay as normal.
 		bf:startRound()
-		task.wait()
-		bf:arrive(player)
 		ctx.secondBoss = bf:waitFor(function()
 			return bf:boss() ~= nil
 		end, SECOND_SPAWN_WAIT_SEC) ~= nil
@@ -75,7 +67,7 @@ return {
 			return false, "no player on the server, or the transfer failed"
 		end
 		if not ctx.tellUp then
-			return false, "no countdown tell after the arrival, so the test never reached the cancel"
+			return false, "no countdown tell after the round started, so the test never reached the cancel"
 		end
 		if ctx.bossAfterEnd then
 			return false, "a boss spawned after the round ended mid-countdown"

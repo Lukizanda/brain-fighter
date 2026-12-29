@@ -6,7 +6,7 @@
 -- Time-boxed invulnerability for a character. Owned by Health: whether a
 -- hit lands is a damage rule, and `applyDamage.process` is the one path every
 -- hit takes, so it asks `isActive` and drops the hit. Whoever *grants* the
--- window (today HealthService, off ArenaEntryService's `PlayerEntered`) never
+-- window (today HealthService, off SessionRegistry's `PlayerEntered`) never
 -- touches Humanoid.Health.
 --
 -- The window is one character attribute holding the

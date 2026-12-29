@@ -98,6 +98,16 @@ BossPhaseChanged.OnClientEvent:Connect(function(phaseIndex: number)
 	end
 end)
 
+-- A player who leaves mid-fight is off the roster before the boss goes, so
+-- no "defeated" reaches them. Without this the old bar is waiting on their
+-- next arena entry, before that arena has a boss.
+HudGate.stateChanged:Connect(function()
+	if not HudGate.isInArena() then
+		handle:setFighters(1)
+		handle:setShown(false)
+	end
+end)
+
 -- ---------------------------------------------------------------
 -- Late-join: initialize from existing boss in Workspace
 -- ---------------------------------------------------------------

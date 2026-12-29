@@ -28,7 +28,7 @@ local SessionRegistry = require(ServerScriptService.Server.GameMode.Scripts.Sess
 -- A round going Active in some arena, with its roster (Phase 6 stage 6).
 local roundStartedEvent = ServerScriptService.Server.GameMode.Events.RoundStarted :: BindableEvent
 
--- A player teleported onto an arena's island, fired by ArenaEntryService
+-- A player was placed in an arena, fired by SessionRegistry
 -- with `(player, arenaId)`.
 local playerEnteredEvent = ReplicatedStorage.Shared.Arena.ArenaEvents.PlayerEntered :: BindableEvent
 
@@ -64,14 +64,14 @@ local function healRosterOnRoundStart(roster: { Player }?, arenaId: any)
 	end
 end
 
--- A player teleported onto an arena's island (ArenaEntryService announces,
--- it does not know about health). They get a short protection window: a
--- player who died re-enters mid-fight, when no entrance countdown is
--- covering them. The window is a character attribute `applyDamage.process`
+-- A player was placed in an arena (SessionRegistry announces, it does not
+-- know about health). While that arena's round is running they get a short
+-- protection window: they have respawned, or joined, in the middle of a
+-- fight. Before the round there is nothing to protect from. The window is a character attribute `applyDamage.process`
 -- consults, so this writes no Humanoid.Health.
 local function grantArrivalProtection(player: Player, arenaId: any)
 	local character = player.Character
-	if not character then
+	if not character or not SessionRegistry.isRoundActiveFor(player) then
 		return
 	end
 	Protection.grant(character, HealthConstants.ARRIVAL_PROTECTION_SEC)
@@ -146,7 +146,7 @@ local function initialize()
 	-- Full health on every round start, for every mode.
 	roundStartedEvent.Event:Connect(healRosterOnRoundStart)
 
-	-- Brief protection for a player who has just teleported in.
+	-- Brief protection for a player who has just been placed in a live round.
 	playerEnteredEvent.Event:Connect(grantArrivalProtection)
 
 	-- Initialize players

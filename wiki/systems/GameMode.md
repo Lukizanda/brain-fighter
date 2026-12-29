@@ -1,7 +1,7 @@
 ---
 type: system
 description: Game mode framework — SessionRegistry (the session tables, as a module) over per-session RoundManager instances that each own a ScoreTracker; per-arena SpawnManager scored against the session roster; mode config carries allowsPvP / timeLimit / countdownSec instead of global flags; BroadcastAudience scopes the remaining screen-space remotes. Registered modes are PvEBoss (default), PvPDuel, PvPBotDuel (one human against a scored bot, 2026-12-24), NoOp and Lobby. Rewritten 2026-09-09 (refactor chunk 8, the Phase 6 stage-7 rewrite).
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 
 # GameMode System
@@ -74,8 +74,10 @@ Consumers: `GameModeService` (wiring), `LobbyService` (`transferPlayer` / `setQu
 - **`extendTime(seconds, maxRemainingSec)`** puts time on a running timed round,
   never past the cap, and broadcasts `timeAdded` once ([[systems/Boss]]
   § Scaling with fighters).
-- **`clearsEnergyOnLateJoin`** (mode config, set by `PvEBoss`):
-  `EconomyService` empties a mid-round joiner's energy.
+- **`PlayerEntered(player, arenaId)`** (2026-12-30): `SessionRegistry.announceEntered`
+  fires it after every transfer and respawn, once the character stands in the arena.
+- **A respawn is dropped if the player already has a new body**: they left, or the round
+  sent them home, while dead (2026-12-30).
 - **`Arena.slotModeOf(arenaId)`** reads a scene slot's `Mode` on either side
   ([[systems/AutoTarget]]).
 - `disable()` is a flag, not `task.cancel` — every await point is a `task.wait` inside an `_isLive(generation)` check, and the `_generation` counter covers the stop-then-start overlap cancel used to guard. `destroy()` disables, clears the roster and destroys the tracker.
@@ -111,6 +113,8 @@ Audit F12: the tracker was one server-wide table, so any session's round start z
 
 `getBestSpawn(player, arenaId, roster)` scores each candidate by distance to the nearest living enemy **on the roster it is handed** — audit F13: it used to iterate `Players:GetPlayers()`, so a hub player near the arena boundary counted as a threat. Callers pass `session:getCombatants()` / `SessionRegistry.combatantsOf(arenaId)` (since 2026-12-24, so the bot counts as a threat). The team filter (`filterSpawnsForPlayer`, `teamFilter`) is deleted.
 
+**Boss fights hide the spawn** (`spawnsHideFromBoss`, PvEBoss only, 2026-12-30). There the roster are teammates and the boss is the threat. The pick is the best pad by, in order: out of the boss's sight; fewest teammates within `SPAWN_CROWD_RADIUS_STUDS` (a teammate sent to a pad in the last `SPAWN_PICK_HOLD_SEC` counts as on it, so a group landing together spreads out); farthest from the boss. Sight is a ray from where the boss looks and aims (root + `NPCConstants.EYE_HEIGHT`), stopped by any colliding part, invisible cover included. It is not [[systems/LineOfSight]], the rule for player spells. Before the boss appears its `BossPoint` stands in; both lookups are `shared/Boss/BossLocator`. Test: `spawn_hides_from_boss`.
+
 `Arena.SpawnTags` now has a `Default` key for the shipped arena's pad. The tag *name* is still `FFASpawn` — that is what `Workspace.Arena.SpawnZone.SpawnLocation` carries (with `ArenaId = Default`), and retagging the pad is a Studio change, not a code change. The old wiki claim that nothing carried `FFASpawn` was stale: the Default arena registers with 1 spawn point.
 
 ## Mode config (Q7, 2026-09-09)
@@ -121,9 +125,10 @@ Audit F12: the tracker was one server-wide table, so any session's round start z
 |---|---|---|---|---|---|
 | `scoreLimit` | kills that end the round | 0 | `math.huge` | `math.huge` | `workspace.DuelKillLimit`, fallback `DUEL_KILL_LIMIT` (1 since 2026-12-25; the place attribute was 3 and was set to 1, set in Studio 2026-12-25); snapshotted per arena on round start. `PvPBotDuel` uses its own `BOT_DUEL_KILL_LIMIT` (1) |
 | `timeLimit?` | seconds of Active before a time-out; **absent = unlimited** | absent | absent | 300 (`PVE_ROUND_TIME_LIMIT_SEC`) | `workspace.DuelTimeLimitMin` × 60, fallback `DUEL_TIME_LIMIT_MIN` (3) |
-| `countdownSec?` | pre-round countdown; **absent or 0 = skipped** | absent | absent | 5 (`PVE_COUNTDOWN_SEC`) | 5 (`DUEL_COUNTDOWN_SEC`) |
+| `countdownSec?` | pre-round countdown; **absent or 0 = skipped** | absent | absent | 0 (`PVE_COUNTDOWN_SEC`; the boss entrance is the wait, since 2026-12-30) | 5 (`DUEL_COUNTDOWN_SEC`) |
 | `respawnTime` | `GameModeConstants.RESPAWN_TIME` | 4 | 4 | 4 | 4 |
 | `spawnTag` | one of `Arena.SpawnTags` | `Lobby` | `Default` | `Default` | `PvPArena` |
+| `spawnsHideFromBoss?` | pads picked by the boss's sight (§ SpawnManager); absent = far from everyone on the roster | absent | absent | **true** | absent |
 | `runsRounds?` | whether the session's loop is started; absent = true | false | true | true | true |
 | `allowsPvP?` | player-on-player damage, resolved through the **victim's** session; absent = false | false | false | false | **true** |
 | `minPlayers?` | roster the round waits for before its countdown; absent = `MIN_PLAYERS` (1) | absent | absent | absent | 2 (`DUEL_PLAYERS`) |
@@ -144,7 +149,7 @@ Three fields were added 2026-12-24: `botOpponent?` (absent = false), `countsForL
 | Mode | Status | Notes |
 |---|---|---|
 | Lobby | Live (hub) | `runsRounds = false`; the session holds a roster and pads but its loop is never started, so `RoundManager` needs no notion of a lobby. |
-| PvEBoss | **Live (Default arena, registry default)** — Phase 6 stage 5, 2026-09-19 | Co-op boss fight. `countdownSec = 5`, `timeLimit = 300` (the fail state; players keep respawning), `scoreLimit = math.huge`. `checkWinCondition(scores, arenaId)` ends the round when `defeated[arenaId]` is set by the Boss domain's `BossDefeated` Bindable, or when the score table is empty (roster left — the stage-4a trap, closed here). No winner is ever credited (`getRoundLeader` → nil). `spawnTag` is `Default`'s pad tag because the PvE arena *is* the shipped slot. |
+| PvEBoss | **Live (Default arena, registry default)** — Phase 6 stage 5, 2026-09-19 | Co-op boss fight. No countdown (the boss entrance is the wait), `timeLimit = 300` (the fail state; players keep respawning), `scoreLimit = math.huge`. `checkWinCondition(scores, arenaId)` ends the round when `defeated[arenaId]` is set by the Boss domain's `BossDefeated` Bindable, or when the score table is empty (roster left — the stage-4a trap, closed here). No winner is ever credited (`getRoundLeader` → nil). `spawnTag` is `Default`'s pad tag because the PvE arena *is* the shipped slot. |
 | NoOp | Live (selectable) | `scoreLimit = math.huge`, no timer, no countdown: the session enters Active once and stays there. Selectable through `ActiveGameMode`; the Multiplayer suite's throwaway sessions run it. |
 | PvPDuel | **Live (two scene-authored duel pads)** — Phase 6 stage 6, 2026-09-19 | 1v1. `minPlayers = maxPlayers = 2`, `allowsPvP = true`, kill limit and clock from the `DuelKillLimit` / `DuelTimeLimitMin` Workspace attributes (fallback 1 / 3 min; one defeat ends it since 2026-12-25; both reaching the limit between two win checks is a draw, since 2026-12-25). `isDuel = true`. Ends on the kill limit (`ScoreLimit`), on a roster below two (`Forfeit` — the survivor is credited; a disconnect and the return pad are the same event), on an empty roster (`Abandoned`), or on the clock (`TimeUp` to the kill leader, `Draw` on level kills). Never the arena default — bound to `Duel1`/`Duel2` by their `Mode` attribute. |
 | PvPBotDuel ("Bot Duel") | **Live (an arena cloned per player)** — 2026-12-24 | One human against the bot. `PvPDuel`'s clock, countdown and respawn; its own kill limit of 1, with a same-check trade a draw (`PvPDuel.limitReached`); `isDuel = true`. No forfeit rule, since a roster of one is normal: no human in the score table ends it as `Abandoned`. No scene slot: each portal join clones an arena `BotDuel-<n>` ([[systems/ArenaInstancer]], [[design/bot-duel]]). |
