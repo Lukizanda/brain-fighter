@@ -17,6 +17,7 @@ local EnergyEconomy = require(ReplicatedStorage.Shared.EnergyEconomy)
 local GameConfig = require(ReplicatedStorage.Shared.Core.GameConfig)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Wildcard = require(ReplicatedStorage.Shared.Wildcard)
+local OrbBody = require(script.OrbBody)
 
 local TAG = "LetterBlock"
 local LETTER_ATTRIBUTE = "Block.Letter"
@@ -35,6 +36,14 @@ local COLOR_TINTS: { [string]: Color3 } = Colors.PALETTES[Colors.Palette.Default
 
 local DEFAULT_LETTER = "A"
 local DEFAULT_COLOR = "red"
+
+-- GameConfig.BLOCK_STYLE value that draws blocks as small spheres with a
+-- camera-facing letter (OrbBody) instead of the cube described below.
+local STYLE_ORB = "orb"
+
+local function isOrbStyle(): boolean
+	return GameConfig.BLOCK_STYLE == STYLE_ORB
+end
 
 ----------------------------------------------------------------------
 -- Face border
@@ -348,6 +357,10 @@ local function applyVisualState(block: Model)
 
 	local scale = block:GetScale()
 
+	if isOrbStyle() and cube:IsA("Part") then
+		OrbBody.apply(block, cube, tint, Wildcard.toDisplay(letter))
+	end
+
 	for _, child in ipairs(cube:GetChildren()) do
 		if child:IsA("SurfaceGui") then
 			-- Panel first: it is the plate the glyph is read against, and
@@ -372,11 +385,15 @@ local function applyVisualState(block: Model)
 		elseif child:IsA("ParticleEmitter") then
 			child.Color = ColorSequence.new(tint)
 			applyValueTell(child, letter, scale)
+			if isOrbStyle() then
+				OrbBody.styleMotes(child, tint)
+			end
 		end
 	end
 end
 
 LetterBlocks.applyVisualState = applyVisualState
+LetterBlocks.isOrbStyle = isOrbStyle
 
 -- Only reached if the Template's Cube is missing, which means the .rbxl
 -- and the code have diverged. Matches the authored 4x4x4 so a spacing
@@ -393,7 +410,12 @@ local TEMPLATE_STUDS_FALLBACK = 4
 -- comment asking whoever changed BLOCK_SCALE to update it by hand; that
 -- coupling broke silently the moment BLOCK_SCALE went to 1.5, leaving a
 -- 4-stud spacing rule guarding 6-stud blocks.
+--
+-- An orb has no corners to swing, so it needs only its tap area.
 function LetterBlocks.tumbleDiameter(): number
+	if isOrbStyle() then
+		return OrbBody.footprintDiameter() * GameConfig.BLOCK_SCALE
+	end
 	local cube = TemplatePath:FindFirstChild("Cube")
 	local edge = if cube and cube:IsA("BasePart") then cube.Size.X else TEMPLATE_STUDS_FALLBACK
 	return edge * GameConfig.BLOCK_SCALE * math.sqrt(3)

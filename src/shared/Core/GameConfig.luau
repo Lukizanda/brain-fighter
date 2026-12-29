@@ -37,6 +37,7 @@ local GameConfig = {
 	-- give round(39.76) = 40 blocks; the 40×8×40 fallback box (12,800) gives 1.
 	----------------------------------------------------------------------
 	BLOCK_SPAWN_DENSITY = 0.1,
+	BLOCK_STYLE = "orb",              -- "orb": small sphere, one camera-facing letter (LetterBlocks/OrbBody); "cube": the tumbling six-faced block
 	BLOCK_SCALE = 1.5,                -- uniform scale multiplier on the 4×4×4 template (e.g. 0.5 = 2 studs, 2 = 8 studs)
 
 	----------------------------------------------------------------------

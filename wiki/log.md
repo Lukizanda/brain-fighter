@@ -2513,3 +2513,7 @@ The user put the planned duel changes to both on hold. Filed on design/pvp-spell
 ## [2026-12-30] ingest | Boss fight respawns out of the boss's sight
 
 Everyone landed and respawned on one spot in the boss's fire. The island now has four pads behind cover, and a boss fight picks the one the boss cannot see, then the emptiest, then the farthest. Duels and the lobby pick as before. 209/209; on a client, one arrival and four deaths used three pads, all hidden, with no health lost in the 5 s after. A group landing together is covered by the test only, not by two clients. Place saved. Updated systems/GameMode, Boss, Tests and design/boss-arena.
+
+## [2026-12-30] ingest | Letter blocks are glass orbs, with a hover glow and sticky aim
+
+The user asked to try spheres because the cubes were jarring and too big, then for a less prototype-looking surface, then for a glow in place of the hover outline that also made orbs easier to hit. The cube stays behind `GameConfig.BLOCK_STYLE`. A blind reader got 54/54 letters and colours; Phase3 31/31; near-miss click checked in the lobby. Not seen in a boss fight, a duel or on a phone. Updated systems/LetterBlock, BlockShoot, design/build-plan and index.

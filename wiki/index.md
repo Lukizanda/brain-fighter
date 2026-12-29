@@ -59,7 +59,7 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[systems/MindFullManager]] — Phase 2 transition watcher over WordBuffer: rising-edge `mindFull` / falling-edge `mindFreed` signals for the shoot gate + HUD indicator
 - [[systems/CastAction]] — Phase 2 cast pipeline: `castSpecific` (the production path since 5.8) + `resolveSpecAtCharge` (hold duration → tier); `tapReservoir` is gone from the module. Checks `canCast`, then drains the reservoir, fires `spellResolved`
 - [[systems/ChargeCast]] — Phase 5.8: press-hold-release on a colour panel picks the spell tier; mana flows at 5/sec, nothing drains until release, and a character orb telegraphs the windup in PvP
-- [[systems/LetterBlock]] — floating block prefab (`Block.Letter` + `Block.Color`), 4-stud cube with six-face glyph and coloured emitter scaled by letter value; CollectionService tag drives the client bob/tumble animator
+- [[systems/LetterBlock]] — floating letter prefab (`Block.Letter` + `Block.Color`): since 2026-12-30 a small glass orb with a glowing core and one camera-facing letter; the tumbling cube is still there behind `BLOCK_STYLE`. CollectionService tag drives the client animator
 - [[systems/BlockSpawner]] — server populator: Scrabble-weighted letters plus wildcards, colour weights, auto-refill, `BlockSpawnVolume` arena bounds, letter zones, word kits, fossil letters and tows
 - [[systems/ArenaEntry]] — **REMOVED 2026-12-30**; was the teleporter from the boss ready room onto the island. Players now land on the island
 - [[systems/BreakableWalls]] — walls tagged `BreakableWall` that boss fireballs and Ground Slams wear down; server owns health and collision, client the look. Not yet verified under real boss fire
@@ -68,7 +68,7 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[systems/ArenaInstancer]] — arenas cloned on demand on a 500-stud grid, with `ArenaLifecycle` callbacks; used by the bot duel
 - [[systems/LineOfSight]] — instant spells need line of sight, one test for server, client prediction and bot; a refused cast costs nothing and shows "Blocked"
 - [[systems/AutoTarget]] — which enemy a spell locks; players only in the caster's own PvP arena, enforced on the server too
-- [[systems/BlockShoot]] — shared helpers and server handler for block consumption; input is `BlockTapController` (click or tap); payload, range and rate validation
+- [[systems/BlockShoot]] — shared helpers and server handler for block consumption; input is `BlockTapController` (click or tap) with a hover glow and sticky aim; payload, range and rate validation
 - [[systems/SpellCastService]] — server relay for client-initiated casts; validates spell, caster, target and rate, and **enforces affordability** from the validated-memorize ledger
 - [[systems/Boss]] — the Brain: custom rig, AI state machine, FireballVolley and Ground Slam, hunger (pulls letters and heals), word ward, scramble puzzle, BossHudGui
 - [[systems/BossAdapter]] — Phase 3 MVP (**REMOVED commit 6610291**, previously superseded by Boss): static Humanoid-bearing Model; module + Phase 3 tests now deleted

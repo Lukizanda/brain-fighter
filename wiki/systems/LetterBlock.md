@@ -1,7 +1,7 @@
 ---
 type: system
-description: Floating letter-block prefab — the in-world entity the player shoots to spell words. Spawn API, color tints, CollectionService tag for the animator, and the spawn-in intro.
-updated: 2026-11-14
+description: Floating letter prefab — since 2026-12-30 a small glass orb with one camera-facing letter; the earlier tumbling cube is still there behind GameConfig.BLOCK_STYLE. Spawn API, color tints, CollectionService tag for the animator, and the spawn-in intro.
+updated: 2026-12-30
 ---
 
 # LetterBlock
@@ -10,7 +10,30 @@ The in-world entity the player shoots to spell words. A small Model with a `Cube
 
 `"wild"` is the gold wildcard block, whose `Block.Letter` is the ASCII `*` and whose faces render `★`. See [[systems/Wildcard]].
 
-## Anatomy
+## The orb (2026-12-30)
+
+The user found the cubes jarring and too big on screen. A block is now a sphere, chosen by `GameConfig.BLOCK_STYLE = "orb"`; `"cube"` brings back everything the sections below describe. The code, the tag and the attributes still say "block".
+
+`OrbBody` turns a fresh clone of the cube Template into the orb at spawn, so nothing in the `.rbxl` changed. Numbers live in `OrbConstants` (studs at model scale 1; the arena multiplies by `BLOCK_SCALE` 1.5).
+
+| Part | In the arena | Job |
+|---|---|---|
+| `Cube` (kept name, now a ball) | 3.6 studs, clear Glass | the shell; the animator, tow tether and tests find a block's body by this name |
+| `Core` | 2.85 studs, Neon | carries the mana colour |
+| `Halo` | 4.1 studs, ForceField | thin energy rim; also keeps the colour visible under a gate key's gold tint |
+| `Hitbox` | 5.1 studs, invisible | takes the raycast, and is what `tumbleDiameter()` reports, so orbs may stand 5.1 studs apart where cubes needed 10.4 |
+| `Glyph` (BillboardGui) | one letter and a painted shine | always upright, so N/Z and M/W cannot be confused |
+| `Mana` motes | from the glass, near white to tint | rate and size still follow the letter's value |
+
+**What we learned building it:**
+- `BillboardGui.StudsOffset` runs along the camera's look direction, not toward the camera, so a fixed offset slides the letter off the ball away from screen centre. `OrbBody.faceCamera` re-aims it every rendered frame, after the camera moves.
+- Under streaming the tag arrives before the parts. Looking the glyph up once in `track` missed every orb; the animator now looks until it finds it.
+- A see-through shell without a solid core washes out on the gym's cream walls. Glass also hides particles behind it, hence the motes' `ZOffset`.
+- The letter grows with distance (0.78 of its box within 30 studs, 1.1 past 90). At the near size throughout, letters were hard to read at 125 studs.
+
+**Checked:** a reader who had not seen the answers named 54 of 54 letters and colours at about 65 and 125 studs, unsure of six at the far one (Q, G, D, J, I, ★). The high-contrast palette, hover, gate-key and spore looks were checked by screenshot. The shell, core and halo cost about 15 draw calls in one lobby view (91 against 76). Phase3 suite 31/31. **Not checked:** a boss fight, a duel, a phone, and the spawn-in fade of the new layers.
+
+## Anatomy (cube)
 
 `ReplicatedStorage.Shared.LetterBlocks.Template` is the canonical Model every block is cloned from:
 

@@ -1,0 +1,103 @@
+--!strict
+
+----------------------------------------------------------------------
+-- OrbConstants
+----------------------------------------------------------------------
+-- Look and size of the letter orb (see OrbBody). Studs are at model scale
+-- 1; GameConfig.BLOCK_SCALE (1.5) multiplies them in the arena, so the
+-- 2.4-stud ball is 3.6 studs across where the cube was 6 studs a side.
+----------------------------------------------------------------------
+
+local OrbConstants = {}
+
+OrbConstants.BODY_NAME = "Cube"
+OrbConstants.HITBOX_NAME = "Hitbox"
+OrbConstants.GLYPH_GUI_NAME = "Glyph"
+OrbConstants.LETTER_NAME = "Letter"
+
+OrbConstants.DIAMETER_STUDS = 2.4
+OrbConstants.HITBOX_DIAMETER_STUDS = 3.4
+
+-- Three balls, one inside the other: a glowing core, a glass shell and a
+-- faint energy halo. The core is what carries the mana colour. A see-through
+-- shell without a solid core washed out against the gym's cream walls.
+OrbConstants.SHELL_MATERIAL = Enum.Material.Glass
+OrbConstants.SHELL_TRANSPARENCY = 0.4
+OrbConstants.SHELL_REFLECTANCE = 0.05
+
+OrbConstants.CORE_NAME = "Core"
+OrbConstants.CORE_DIAMETER_STUDS = 1.9
+OrbConstants.CORE_MATERIAL = Enum.Material.Neon
+-- Neon renders brighter than its colour; this brings it back to the tint.
+OrbConstants.CORE_DARKEN = 0.15
+
+OrbConstants.HALO_NAME = "Halo"
+OrbConstants.HALO_DIAMETER_STUDS = 2.75
+OrbConstants.HALO_MATERIAL = Enum.Material.ForceField
+OrbConstants.HALO_LIGHTEN = 0.25
+
+-- The painted highlight on the glass, up and to the left of the letter.
+-- Position and size are fractions of the letter box.
+OrbConstants.SHINE_NAME = "Shine"
+OrbConstants.SHINE_POSITION = UDim2.fromScale(0.33, 0.15)
+OrbConstants.SHINE_SIZE = UDim2.fromScale(0.36, 0.17)
+OrbConstants.SHINE_ROTATION_DEGREES = -30
+OrbConstants.SHINE_GRADIENT_DEGREES = 90
+OrbConstants.SHINE_TRANSPARENCY = NumberSequence.new(0.05, 0.85)
+
+-- Mana motes drifting off the shell: near white where they leave the glass,
+-- the mana colour as they fade. LetterBlocks sets their rate and size from
+-- the letter's value and the two scales below multiply that, so a Q still
+-- throws more than an E. Low light emission on purpose: additive sparks
+-- disappear on a bright wall.
+OrbConstants.MOTE_LIFETIME = NumberRange.new(1, 1.8)
+OrbConstants.MOTE_SPEED = NumberRange.new(0.6, 1.6)
+OrbConstants.MOTE_LIGHT_EMISSION = 0.25
+-- Toward the camera, so the glass does not hide them.
+OrbConstants.MOTE_Z_OFFSET = 1.5
+OrbConstants.MOTE_RATE_SCALE = 1.6
+OrbConstants.MOTE_SIZE_SCALE = 1.9
+-- Size over a mote's life, as a fraction of its full size.
+OrbConstants.MOTE_BIRTH_SIZE = 0.3
+OrbConstants.MOTE_PEAK_TIME = 0.25
+OrbConstants.MOTE_BIRTH_LIGHTEN = 0.85
+OrbConstants.MOTE_MID_LIGHTEN = 0.3
+OrbConstants.MOTE_MID_TIME = 0.35
+OrbConstants.MOTE_TRANSPARENCY = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0),
+	NumberSequenceKeypoint.new(0.7, 0.1),
+	NumberSequenceKeypoint.new(1, 1),
+})
+
+-- How far in front of the ball's centre the glyph sits, in ball radii. The
+-- glyph is a flat plane parallel to the screen, so off to the side one edge
+-- of it would sink into the ball; 1.5 clears it out to the screen's corners.
+OrbConstants.GLYPH_OFFSET_RADII = 1.5
+-- Closer than this the direction to the camera is meaningless.
+OrbConstants.MIN_FACING_DISTANCE_STUDS = 0.1
+
+OrbConstants.FONT = Font.new(
+	"rbxasset://fonts/families/GothamSSm.json",
+	Enum.FontWeight.Heavy,
+	Enum.FontStyle.Normal
+)
+-- The letter sits straight on the ball, with no dark plate: a plate left
+-- only a thin ring of mana colour. The thick outline does the plate's job.
+OrbConstants.LETTER_BOX_STUDS = 2.2
+-- Share of the box the letter fills. Near, it is small enough for the glass
+-- to show round it; far, where only the letter matters, it grows. At the near
+-- size all the way out, letters were hard to read at 125 studs.
+OrbConstants.LETTER_FILL_NEAR = 0.78
+OrbConstants.LETTER_FILL_FAR = 1.1
+OrbConstants.LETTER_NEAR_STUDS = 30
+OrbConstants.LETTER_FAR_STUDS = 90
+-- The fill moves in steps of this size, so a still orb writes nothing.
+OrbConstants.LETTER_FILL_STEP = 0.02
+OrbConstants.LETTER_Z_INDEX = 2
+OrbConstants.SHINE_Z_INDEX = 1
+OrbConstants.LETTER_LIGHTEN = 1
+-- Outline thickness as a fraction of the letter box.
+OrbConstants.LETTER_STROKE_SCALE = 0.08
+OrbConstants.LETTER_STROKE_DARKEN = 0.8
+
+return OrbConstants

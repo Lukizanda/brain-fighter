@@ -30,6 +30,7 @@ local TweenService = game:GetService("TweenService")
 
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
+local OrbBody = require(ReplicatedStorage.Shared.LetterBlocks.OrbBody)
 local TowConstants = require(ReplicatedStorage.Shared.BlockSpawner.TowConstants)
 local TowCurve = require(ReplicatedStorage.Shared.BlockSpawner.TowCurve)
 
@@ -110,6 +111,11 @@ local INTRO_FADE_EASING_DIRECTION = Enum.EasingDirection.Out
 local FULLY_TRANSPARENT = 1
 local CUBE_CHILD_NAME = "Cube"
 
+-- After the camera has moved for this frame, so an orb's letter does not
+-- trail a fast turn by a frame.
+local GLYPH_RENDER_STEP_NAME = "LetterOrbGlyphs"
+local GLYPH_RENDER_PRIORITY = Enum.RenderPriority.Camera.Value + 1
+
 local log = Logger.new("LetterBlockAnimator")
 
 -- One numeric property to drive from fully transparent back to the
@@ -148,6 +154,10 @@ type State = {
 	borders: { BorderTarget },
 	pixelsPerStud: number,
 	borderThickness: number,
+	-- An orb's letter and the ball it sits on. Nil until found, and for
+	-- good on a cube.
+	glyph: BillboardGui?,
+	body: BasePart?,
 }
 
 -- Unit vector SPIN_TILT_DEGREES off vertical, at a random compass
@@ -182,15 +192,6 @@ end
 local function collectFades(block: Model): { FadeTarget }
 	local fades: { FadeTarget } = {}
 
-	local cube = block:FindFirstChild(CUBE_CHILD_NAME)
-	if cube and cube:IsA("BasePart") then
-		table.insert(fades, {
-			instance = cube,
-			property = "Transparency",
-			finalValue = cube.Transparency,
-		})
-	end
-
 	-- The letter glyph is a TextLabel per cube face. Stroke fades with
 	-- the text; leaving it opaque would draw a black outline around an
 	-- invisible letter.
@@ -200,7 +201,15 @@ local function collectFades(block: Model): { FadeTarget }
 	-- Cube fade reaches, so an unfaded one draws a full-opacity dark
 	-- wireframe box around a block that has not arrived yet.
 	for _, descendant in ipairs(block:GetDescendants()) do
-		if descendant:IsA("TextLabel") then
+		if descendant:IsA("BasePart") then
+			-- Every part, not only the cube: an orb is several balls, one
+			-- inside the other. Its invisible hitbox lerps 1 -> 1.
+			table.insert(fades, {
+				instance = descendant,
+				property = "Transparency",
+				finalValue = descendant.Transparency,
+			})
+		elseif descendant:IsA("TextLabel") then
 			table.insert(fades, {
 				instance = descendant,
 				property = "TextTransparency",
@@ -372,6 +381,8 @@ local function track(block: Instance, withIntro: boolean)
 		-- first pass writes, rather than matching by luck and leaving a
 		-- block on a thickness nobody computed.
 		borderThickness = -1,
+		glyph = nil,
+		body = nil,
 	}
 
 	-- Apply frame zero here rather than waiting for the next Heartbeat.
@@ -401,6 +412,29 @@ CollectionService:GetInstanceAddedSignal(LetterBlocks.TAG):Connect(function(bloc
 	track(block, true)
 end)
 CollectionService:GetInstanceRemovedSignal(LetterBlocks.TAG):Connect(onRemoved)
+
+-- The glyph is looked up here and not once in `track`: under streaming a
+-- block's tag arrives before its parts, and the parts can leave and come
+-- back while the Model stays (seen 2026-12-29: every letter in the arena
+-- was missed, and sat off its ball).
+local function faceGlyphs()
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	for block, state in trackedBlocks do
+		if not (state.glyph and state.glyph.Parent and state.body and state.body.Parent) then
+			state.glyph, state.body = OrbBody.find(block)
+		end
+		if state.glyph and state.body then
+			OrbBody.faceCamera(state.glyph, state.body, camera)
+		end
+	end
+end
+
+if LetterBlocks.isOrbStyle() then
+	RunService:BindToRenderStep(GLYPH_RENDER_STEP_NAME, GLYPH_RENDER_PRIORITY, faceGlyphs)
+end
 
 local frameCount = 0
 

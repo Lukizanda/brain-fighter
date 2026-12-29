@@ -18,6 +18,7 @@
 -- This is an input-layer migration, not an authority change.
 ----------------------------------------------------------------------
 
+local GuiService        = game:GetService("GuiService")
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService        = game:GetService("RunService")
@@ -32,6 +33,8 @@ local Logger         = require(ReplicatedStorage.Shared.Core.Logger)
 local SkillVisuals   = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
 local VfxConfig      = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local PlayerSession  = require(script.Parent.PlayerSession)
+local BlockAim       = require(script.Parent.BlockAim)
+local BlockHoverGlow = require(script.Parent.Vfx.BlockHoverGlow)
 
 local log = Logger.new("BlockTapController")
 
@@ -52,6 +55,10 @@ fizzleSound.PlaybackSpeed = VfxConfig.SFX.FIZZLE_PLAYBACK_SPEED
 fizzleSound.Parent        = SoundService
 
 local lastPopped: number = -math.huge
+
+-- The block that is glowing now. A click prefers it, so the pop always
+-- lands on what the player was shown.
+local hovered: Model? = nil
 
 -- Letters appended optimistically and not yet settled, keyed by a
 -- client-minted request id.
@@ -212,96 +219,56 @@ local function tryPop(screenPosition: Vector2)
 		return
 	end
 
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { character }
-
-	-- ScreenPointToRay, *not* ViewportPointToRay — the two take different
-	-- coordinate spaces and the caller has to match the one its point came
-	-- from. `input.Position` (and Mouse.X/Y) are inset-adjusted: measured
-	-- from below the topbar. GetMouseLocation() is not; it is raw viewport
-	-- space. ScreenPointToRay adds the inset back, ViewportPointToRay does
-	-- not, so the correct pairs are ScreenPointToRay+input.Position and
-	-- ViewportPointToRay+GetMouseLocation().
-	--
-	-- LetterBlaster used the second pair and was right. This controller
-	-- inherited its ViewportPointToRay line but changed where the point
-	-- came from, which silently tilted every ray up by the inset — 58px,
-	-- or 7.7 degrees at a 601px/70-degree viewport. That is an *angular*
-	-- error, so the miss grows with range: 0.135 studs per stud, meaning
-	-- ~4 studs off at 30 studs and 43 off at 320. A letter block is about
-	-- 4 studs wide, so taps landed only within ~30 studs and it read as a
-	-- hard range limit that raising MAX_RAYCAST_DISTANCE could not budge.
-	local ray = camera:ScreenPointToRay(screenPosition.X, screenPosition.Y)
-	local result = workspace:Raycast(ray.Origin, ray.Direction * BlockShoot.MAX_RAYCAST_DISTANCE, params)
-
-	if not result then
-		log:info("tap missed — nothing within range")
+	-- `input.Position` is measured from below the topbar and BlockAim works in
+	-- raw viewport space (what GetMouseLocation returns), so the inset has to
+	-- be added back. Getting this pairing wrong tilts every ray by the inset,
+	-- 58 px, and the miss grows with range: when this controller replaced
+	-- LetterBlaster it read as a hard ~30 stud reach limit that raising
+	-- MAX_RAYCAST_DISTANCE could not budge.
+	local inset = GuiService:GetGuiInset()
+	local aim = BlockAim.pick(camera, character, screenPosition + inset, hovered)
+	if not aim then
+		log:info("tap missed — no letter block at or near it")
 		return
 	end
-
-	local block = BlockShoot.findLetterBlock(result.Instance)
-	if not block then
-		log:info(string.format("'%s' has no LetterBlock ancestor", result.Instance.Name))
+	if aim.distance > BlockShoot.MAX_RAYCAST_DISTANCE then
+		log:info("tap missed — that letter block is out of reach")
 		return
 	end
 
 	if not beginPop() then
 		return
 	end
-	sendPop(block)
+	sendPop(aim.block)
 end
 
 ----------------------------------------------------------------------
 -- Hover affordance
 ----------------------------------------------------------------------
--- Client-local, and local to *this* player by construction: the
--- Highlight lives under our own PlayerGui and is never replicated, so
--- there is nothing to hide from other clients and no remote involved.
+-- Client-local, and local to *this* player by construction: the glow
+-- lives under our own PlayerGui and is never replicated, so there is
+-- nothing to hide from other clients and no remote involved.
 --
--- One Highlight, reused, rather than one per in-range block. Roblox
--- renders a bounded number of Highlight instances (guidance is to stay
--- under ~31) and the arena holds 40 blocks, so lighting every reachable
--- one would exceed the budget and drop outlines unpredictably. It would
--- also be noise — "which of these 20 can I pop" is not a question
--- anyone asks. The question is always about the block under the cursor,
--- and one highlight that changes colour answers it *and* shows where
--- reach ends, at the only moment that matters.
-local hoverHighlight = Instance.new("Highlight")
-hoverHighlight.Name                 = "BlockHoverHighlight"
--- Occluded, matching InfernoVfx: an outline drawn through the arena wall
--- would mark blocks the player cannot see, which is a wallhack and also
--- a lie, since the tap raycast stops at that wall too.
-hoverHighlight.DepthMode            = Enum.HighlightDepthMode.Occluded
-hoverHighlight.Enabled              = false
-hoverHighlight.Adornee              = nil
-hoverHighlight.Parent               = LocalPlayer:WaitForChild("PlayerGui")
+-- One glow, moved, rather than one per in-range block. "Which of these 20
+-- can I pop" is not a question anyone asks. The question is always about
+-- the block under the cursor, and one light that changes colour answers it
+-- *and* shows where reach ends, at the only moment that matters.
+local hoverGlow = BlockHoverGlow.new(LocalPlayer:WaitForChild("PlayerGui"))
 
 local function clearHover()
-	if hoverHighlight.Enabled then
-		hoverHighlight.Enabled = false
-		hoverHighlight.Adornee = nil
-	end
+	hovered = nil
+	hoverGlow:hide()
 end
 
 local function showHover(block: Model, ready: boolean, color: string?)
-	hoverHighlight.Adornee = block
-	hoverHighlight.Enabled = true
-	if ready then
-		-- Fill carries the block's colour, outline does not — see the note
-		-- in BlockTapConfig. An outline in the block's own tint is
-		-- invisible against the block.
-		local tint = (color and Colors.tint(color)) or BlockTapConfig.HOVER_DENIED_COLOR
-		hoverHighlight.FillColor            = tint
-		hoverHighlight.OutlineColor         = BlockTapConfig.HOVER_READY_OUTLINE_COLOR
-		hoverHighlight.FillTransparency     = BlockTapConfig.HOVER_READY_FILL_TRANSPARENCY
-		hoverHighlight.OutlineTransparency  = BlockTapConfig.HOVER_READY_OUTLINE_TRANSPARENCY
-	else
-		hoverHighlight.FillColor            = BlockTapConfig.HOVER_DENIED_COLOR
-		hoverHighlight.OutlineColor         = BlockTapConfig.HOVER_DENIED_COLOR
-		hoverHighlight.FillTransparency     = BlockTapConfig.HOVER_DENIED_FILL_TRANSPARENCY
-		hoverHighlight.OutlineTransparency  = BlockTapConfig.HOVER_DENIED_OUTLINE_TRANSPARENCY
+	local body = block.PrimaryPart
+	if not body then
+		clearHover()
+		return
 	end
+	hovered = block
+	local tint = if ready and color then Colors.tint(color) else BlockTapConfig.HOVER_DENIED_COLOR
+	hoverGlow:show(body, tint, ready)
 end
 
 local function updateHover()
@@ -312,31 +279,18 @@ local function updateHover()
 		return
 	end
 
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { character }
-
-	-- GetMouseLocation() pairs with ViewportPointToRay — the *opposite*
-	-- pairing to tryPop, which starts from an InputObject. Both are
-	-- correct; see the note in tryPop. This is the pairing LetterBlaster
-	-- used, and it is only right here because the point comes from
-	-- GetMouseLocation rather than an event.
-	local mousePos = UserInputService:GetMouseLocation()
-	local ray = camera:ViewportPointToRay(mousePos.X, mousePos.Y)
-	local probe = BlockShoot.MAX_RAYCAST_DISTANCE * BlockTapConfig.HOVER_PROBE_MULTIPLIER
-	local result = workspace:Raycast(ray.Origin, ray.Direction * probe, params)
-
-	local block = result and BlockShoot.findLetterBlock(result.Instance)
-	if not block or not result then
+	local aim = BlockAim.pick(camera, character, UserInputService:GetMouseLocation(), hovered)
+	if not aim then
 		clearHover()
 		return
 	end
+	local block = aim.block
 
 	-- Range is measured exactly as the tap measures it — distance along
-	-- the same ray from the same origin — so the highlight turns grey on
+	-- the same ray from the same origin — so the glow turns grey on
 	-- precisely the blocks a click would fail to reach, not approximately
 	-- those.
-	local inRange = result.Distance <= BlockShoot.MAX_RAYCAST_DISTANCE
+	local inRange = aim.distance <= BlockShoot.MAX_RAYCAST_DISTANCE
 	local hoverCharacter = Players.LocalPlayer.Character
 	local hoverRoot = hoverCharacter and hoverCharacter:FindFirstChild("HumanoidRootPart")
 	if inRange and hoverRoot and hoverRoot:IsA("BasePart") then

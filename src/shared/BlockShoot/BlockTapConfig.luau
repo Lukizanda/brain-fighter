@@ -40,30 +40,56 @@ BlockTapConfig.COOLDOWN = 0.25
 -- arena.
 BlockTapConfig.HOVER_PROBE_MULTIPLIER = 4
 
--- Ready.
+-- The glow (BlockHoverGlow). It replaced a hard white Highlight outline on
+-- 2026-12-30. A light in the block's own tint alone would be lost against
+-- the block, so it is near white where it meets the ball and only becomes
+-- the mana colour further out.
 --
--- The fill takes the block's own tint so the highlight reads as "this
--- letter, this colour", but the **outline must not** — that was the
--- first attempt and it is invisible. A block's outline drawn in the
--- block's own colour has zero contrast against the thing it is
--- outlining, and it fails on all four tints at once because every tint
--- is by definition the colour of the block wearing it. Only a
--- screenshot catches this; every property assertion passes.
---
--- White is the one colour that separates from red, green, blue *and*
--- gold, and from the dark arena floor behind them.
-BlockTapConfig.HOVER_READY_OUTLINE_COLOR = Color3.fromHex("#ffffff")
-BlockTapConfig.HOVER_READY_FILL_TRANSPARENCY = 0.75
-BlockTapConfig.HOVER_READY_OUTLINE_TRANSPARENCY = 0
+-- Times below run from the glow's centre (0) to its rim (1). The ball
+-- covers roughly the first third.
+BlockTapConfig.GLOW_READY_BALL_WIDTHS = 2.6
+BlockTapConfig.GLOW_EXTRA_PIXELS = 14
+BlockTapConfig.GLOW_INNER_LIGHTEN = 0.8
+BlockTapConfig.GLOW_INNER_TIME = 0.42
+BlockTapConfig.GLOW_TINT_TIME = 0.62
+BlockTapConfig.GLOW_READY_TRANSPARENCY = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.05),
+	NumberSequenceKeypoint.new(0.42, 0.05),
+	NumberSequenceKeypoint.new(0.6, 0.45),
+	NumberSequenceKeypoint.new(0.8, 0.82),
+	NumberSequenceKeypoint.new(1, 1),
+})
+-- Grows in from this share of its size over this long.
+BlockTapConfig.GLOW_START_SCALE = 0.6
+BlockTapConfig.GLOW_GROW_SEC = 0.12
 
 -- Denied: out of reach, or the mind is full. Deliberately grey rather
 -- than red — red reads as danger, and this is neither a threat nor an
--- error, just "not that one, not yet". Dimmer than ready in both
--- channels so the two are separable at a glance without reading colour,
--- which matters for the colour-blind case in a game already keying
--- three reservoirs to red/green/blue.
-BlockTapConfig.HOVER_DENIED_COLOR = Color3.fromHex("#9ca3af")
-BlockTapConfig.HOVER_DENIED_FILL_TRANSPARENCY = 0.92
-BlockTapConfig.HOVER_DENIED_OUTLINE_TRANSPARENCY = 0.45
+-- error, just "not that one, not yet". A dark grey: the light grey used
+-- for the old outline vanished as a glow against the gym's pale walls
+-- (2026-12-30). Smaller than ready and dark where ready is bright, so
+-- the two are separable at a glance without reading colour, which matters
+-- for the colour-blind case in a game already keying three reservoirs to
+-- red/green/blue.
+BlockTapConfig.HOVER_DENIED_COLOR = Color3.fromHex("#4b5563")
+BlockTapConfig.GLOW_DENIED_BALL_WIDTHS = 2.1
+BlockTapConfig.GLOW_DENIED_TRANSPARENCY = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.2),
+	NumberSequenceKeypoint.new(0.55, 0.2),
+	NumberSequenceKeypoint.new(0.75, 0.65),
+	NumberSequenceKeypoint.new(1, 1),
+})
+
+----------------------------------------------------------------------
+-- Sticky aim (BlockAim)
+----------------------------------------------------------------------
+-- Unlike the glow, this does decide what a click pops.
+
+-- How far outside a ball's edge the pointer still catches it, as a share of
+-- the screen's height (about 49 px at 1080p), so it feels the same on any
+-- screen.
+BlockTapConfig.SNAP_SCREEN_FRACTION = 0.045
+-- Extra pull of the block already lit.
+BlockTapConfig.SNAP_HOLD_SCREEN_FRACTION = 0.008
 
 return BlockTapConfig

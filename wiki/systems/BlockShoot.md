@@ -1,7 +1,7 @@
 ---
 type: system
 description: Shared helpers and server handler for block consumption. Client input is BlockTapController (Phase 5.7 — click/tap a block directly). Server-trust validation added in 5.4 and unchanged by the input migration.
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # BlockShoot
@@ -11,9 +11,11 @@ Shared library and server handler for the letter-block consume pipeline. The inp
 ## Files
 
 - `src/shared/BlockShoot/init.luau` — shared helpers: `findLetterBlock` (ancestor traversal), `readBlock` (attribute reader), `MAX_RAYCAST_DISTANCE` constant.
-- `src/shared/BlockShoot/BlockTapConfig.luau` — `COOLDOWN` (0.25 s), read on both VMs.
+- `src/shared/BlockShoot/BlockTapConfig.luau` — `COOLDOWN` (0.25 s), read on both VMs; the hover glow and sticky-aim numbers, client only.
 - `src/shared/BlockShoot/Remotes/ConsumeBlock.model.json` — RemoteEvent for client→server block destruction.
 - `src/client/BlockTapController.client.luau` — client input: always mounted, no Tool required.
+- `src/client/BlockAim.luau` — which block the pointer means; hover and tap both ask it.
+- `src/client/Vfx/BlockHoverGlow.luau` — the light behind that block.
 - `src/server/BlockShoot/BlockConsume.luau` — the one way a block is popped (2026-12-24): rate, block, arena and range checks, destroy (triggers BlockSpawner auto-refill), ledger credit, pop cues, `BlockConsumed`. Returns a reason instead of replying.
 - `src/server/BlockShoot/BlockShootService.server.luau` — the `ConsumeBlock` handler: calls `BlockConsume` and replies and logs on a refusal.
 - `src/server/BlockShoot/BlockShootConstants.luau` — trust thresholds, each derived from a client-side number rather than picked.
@@ -31,8 +33,8 @@ The duel bot ([[systems/BotDuel]]) calls `BlockConsume.consume` directly with it
 
 1. Player clicks or taps (`UserInputService.InputBegan`, `MouseButton1` or `Touch`). **Input over GUI is dropped via `gameProcessedEvent`** — see below.
 2. A living-character check.
-3. Raycast from camera through the tap position, excluding the player's character.
-4. If the hit instance is inside a tagged `LetterBlock` Model (ancestor walk via `findLetterBlock`), read `Block.Letter` + `Block.Color` attributes (`readBlock`); then the cooldown gate and `MindFullManager:isMindFull()`, which refuses when the buffer is at 12/12.
+3. `BlockAim.pick`: a raycast from the camera through the tap position, excluding the player's character, then sticky aim if that finds no block (§ Sticky aim).
+4. If that gives a tagged `LetterBlock` Model within reach, read `Block.Letter` + `Block.Color` attributes (`readBlock`); then the cooldown gate and `MindFullManager:isMindFull()`, which refuses when the buffer is at 12/12.
 5. `WordBuffer:append(letter, color)` on the local session buffer.
 6. Fire `ConsumeBlock` remote to the server with the block Model reference.
 7. Server handler validates the payload (rate, Instance, in-workspace, tagged, same arena, in-range — see § Trust model) and calls `block:Destroy()`.
@@ -75,21 +77,30 @@ Confirmed against the engine's own `Mouse.Hit` as ground truth — `ScreenPointT
 
 ## Hover affordance
 
-One `Highlight`, client-local, under the local player's `PlayerGui` — never replicated, so it is private to that player by construction rather than by convention. Three states, resolved every `RenderStepped`:
+A soft light behind the block (`BlockHoverGlow`), client-local, under the local player's `PlayerGui` — never replicated, so it is private to that player by construction. It replaced a hard white `Highlight` outline on 2026-12-30, at the user's request. It is one `BillboardGui` with a radial `UIGradient`, moved from block to block and resolved every `RenderStepped`. It sits at the block's centre, so the ball hides its middle and walls cover it.
 
 | State | Look | Means |
 |---|---|---|
-| Ready | block's tint as fill, **white** outline, opaque | a click here pops it |
-| Denied | grey `#9ca3af`, dimmer in both channels | out of reach, or the mind is full |
-| Off | disabled | not pointing at a block |
+| Ready | near white at the ball, fading out through the block's tint | a click here pops it |
+| Denied | a smaller dark grey shade `#4b5563`, no white | out of reach, or the mind is full |
+| Off | disabled | no block at or near the pointer |
 
-**Why one highlight and not one per reachable block.** Roblox renders a bounded number of `Highlight` instances — guidance is to stay under ~31 — and the arena holds 40 blocks, so glowing every reachable one exceeds the budget and drops outlines unpredictably. It is also noise. The question is only ever about the block under the cursor.
+**Why the ready glow starts white.** Light in the block's own tint has no contrast against the block. The first outline was tinted, passed every property assertion and could not be seen; only a screenshot caught it. The same thing happened again to the denied glow in light grey `#9ca3af`, which vanished on the gym's pale walls. It is a dark shade for that reason; it is subtler on dark backgrounds.
 
-**The probe deliberately overshoots reach** (`HOVER_PROBE_MULTIPLIER`). Stopping at reach would return no hit for a too-far block, making it indistinguishable from pointing at the sky; overshooting lets the affordance say "that is a block, and it is too far" — which is its whole job now that reach is shorter than the arena. Range is judged on `result.Distance` against `MAX_RAYCAST_DISTANCE`, the same measure along the same ray the tap uses, so the outline greys out on exactly the blocks a click would fail to reach.
+**The direct look overshoots reach** (`HOVER_PROBE_MULTIPLIER`), so a too-far block greys instead of looking like empty sky. The tap makes the same pick and then refuses it by distance, so it can never pop a neighbour of the block that is greyed.
 
-**The outline colour is not the block's colour, and that is deliberate.** The first build tinted both fill and outline with the block's tint; it is invisible, because an outline in the block's own colour has zero contrast against the block — and it fails on all four tints at once, since every tint is by definition the colour of the block wearing it. Every property assertion passed. Only a screenshot caught it. White is the one colour that separates from red, green, blue and gold and from the arena floor behind them. This is the same verification rule VFX is held to in `CLAUDE.md`: presentation is verified by what a client renders, not by what the code set.
+Mouse only, gated on `UserInputService.MouseEnabled`. A finger has no position until it is already tapping.
 
-Mouse only, gated on `UserInputService.MouseEnabled`. A finger has no position until it is already tapping, by which point the highlight would be reporting a decision the player has already made.
+## Sticky aim (2026-12-30)
+
+Orbs are much smaller than the cubes were, so the pointer does not have to be on one. If the direct ray finds no block, `BlockAim` takes the block whose edge is nearest the pointer, within `SNAP_SCREEN_FRACTION` of the screen height (0.045, about 49 px at 1080p). The margin is on screen and not in studs because the far, small orbs are the hard ones. It applies to touch too.
+
+- **What glows is what pops.** Hover and tap share one function, and the lit block is preferred (`SNAP_HOLD_SCREEN_FRACTION`), which also stops flicker between neighbours.
+- Only a block in reach and in plain sight is taken. HUD presses never get here (`gameProcessedEvent`).
+- It stands aside when the pointer is on a scramble-puzzle letter, which `BombTapController` owns and which can be tapped through walls.
+- The server's checks are unchanged.
+
+Checked in the lobby: a click 47 px from the centre of a 24 px orb popped it, a click on open floor did nothing, and of 171 snaps in a 4,134-point sweep none was hidden, out of reach or past the margin; about 0.2 ms per pick. **Not checked:** puzzle letters in a real boss fight, and touch, where starting a camera drag beside an orb may now pop it.
 
 ## Showing the consume
 
