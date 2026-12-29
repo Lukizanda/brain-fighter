@@ -3,7 +3,7 @@
 
     python tools/sfx/render.py        (once, so the effects exist)
     python tools/sfx/music_render.py  -> build/sfx/music/*.wav, music.html
-    python tools/sfx/music_render.py --set sketches   (round 1, for comparison)
+    python tools/sfx/music_render.py --set sketches   (round 1; boss3 = boss round 3)
 
 Music has its own checks because the effects' lint is about one-shots (6 s cap,
 edge clicks). What is checked here, per song:
@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -33,17 +34,20 @@ sys.path.insert(0, str(Path(__file__).parent))
 import metrics  # noqa: E402
 from kit import SAMPLE_RATE  # noqa: E402
 from music import seq  # noqa: E402
+from music.boss_round3 import BOSS_ROUND_3  # noqa: E402
 from music.sketches import SKETCHES  # noqa: E402
 from music.tracks import TRACKS  # noqa: E402
 
 BUILD = Path("build/sfx")
 OUT = BUILD / "music"
 CHOSEN = Path(__file__).parent / "chosen.json"
+APPROVED = Path(__file__).parent / "music" / "approved.json"
 TEMPLATE = Path(__file__).parent / "music" / "page.html"
 INT16_MAX = 32767
 SETS = {
     "sketches": (SKETCHES, "Music sketches, round 1"),
     "tracks": (TRACKS, "Full-length music, round 2"),
+    "boss3": (BOSS_ROUND_3, "Boss music, round 3"),
 }
 
 # Every song file has the same average loudness, so none wins by being louder.
@@ -208,6 +212,9 @@ def render_song(which: str, index: int) -> tuple[bool, str, dict]:
         problems.append(f"peak {peak:.1f} dBFS")
     if seam > SEAM_FAIL_ABOVE_DB:
         problems.append(f"seam {seam:.1f} dB")
+    approved = json.loads(APPROVED.read_text(encoding="utf-8"))["songs"].get(song.id)
+    if approved and hashlib.sha256(path.read_bytes()).hexdigest() != approved["sha256"]:
+        problems.append("no longer the render the user approved")
 
     shares = [100 * metrics.band_share(x, a, b) for a, b in ((0, 150), (150, 600), (600, 2400), (2400, 24000))]
     report = "\n".join([
@@ -254,8 +261,9 @@ def main() -> int:
             page["songs"].append(entry)
 
     html = TEMPLATE.read_text(encoding="utf-8").replace("__MUSIC_DATA__", json.dumps(page))
-    (OUT / "music.html").write_text(html, encoding="utf-8")
-    print(f"wrote {OUT / 'music.html'} ({len(html) / 1e6:.0f} MB)")
+    page_path = OUT / ("music.html" if which == "tracks" else f"music_{which}.html")
+    page_path.write_text(html, encoding="utf-8")
+    print(f"wrote {page_path} ({len(html) / 1e6:.0f} MB)")
     return 1 if failed else 0
 
 

@@ -1,6 +1,6 @@
 ---
 type: design
-description: Phase 16 plan (2026-12-29, sketches picked, full-length tracks built and unheard) — background music for the lobby, boss fight and versus, synthesized with the effects' chip model. Direction per mode, the shared key, how a loop is made seamless, the game-side design, verified Roblox limits, and the stages.
+description: Phase 16 plan (2026-12-29, sketches picked, lobby and versus approved at full length; boss in round 3, unheard) — background music for the lobby, boss fight and versus, synthesized with the effects' chip model. Direction per mode, the shared key, how a loop is made seamless, the game-side design, verified Roblox limits, and the stages.
 updated: 2026-12-29
 ---
 
@@ -29,6 +29,18 @@ The rest of this page is the agreed proposal; its numbers are the agent's judgem
 - Lobby and versus open with the approved sketch bar for bar (after levelling they differ from it by -44 and -64 dB), then add new parts and return to the first tune.
 - "Mix of both" was ambiguous, so the boss has two takes at the looming sketch's tempo: **taking turns** (the two moods trade places) and **blended** (the heroic tune over the heavy drums).
 - Over all four, only the ward going up over "blended" is not at least 6 dB clear of the music in some main band (-2 dB). The planned dip for big boss moments should include the ward.
+
+## Round 3: the boss again
+
+The user approved lobby and versus at full length and rejected both boss mixes: "The music sounds heroic like the protagonist is travelling in the open world rather than a boss fight". Three new sketches in `music/boss_round3.py`, all unheard, with round 1's "Heavy and looming" as a comparison (`--set boss3`, page `music_boss3.html`):
+
+- **Relentless** (150 BPM): a grinding bass riff and short brass stabs, no long tune.
+- **Stomping giant** (113 BPM): a slow march with a villain's theme in the low brass.
+- **Closing in** (129 BPM): a nagging figure that creeps higher, with dead stops.
+
+Tune measurements (a proxy, not proof). Half steps are the clearest difference: 22% of moves in the rejected tune, 50-53% in the new ones. Notes average 0.25-0.47 s against 0.64 s.
+
+`music/approved.json` holds a fingerprint of each approved song; `music_render.py` fails if a later change alters it.
 
 ## Tools
 
@@ -60,6 +72,6 @@ The rest of this page is the agreed proposal; its numbers are the agent's judgem
 |---|---|---|
 | 1 | Sequencer, voices, checks, listening page, six sketches | Built 2026-12-29; heard by the user |
 | 2 | The user picks | Done 2026-12-29 |
-| 3 | Full-length tracks, approved by ear | Built 2026-12-29; **nobody has listened** |
+| 3 | Full-length tracks, approved by ear | Lobby and versus approved 2026-12-29; boss waits on a round 3 pick |
 | 4 | Test upload, then the three tracks (ask before each) | After 3 |
 | 5 | `MusicController`, Music slider, playtest | After 4 |

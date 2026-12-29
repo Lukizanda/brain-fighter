@@ -73,7 +73,8 @@ An impact has a moment. Its hit stands about 10 dB above what follows within 200
 
 Background music plays short tunes with gaps, and drops to bass and drums between them. *From:* the user chose "short tunes with gaps" over mostly bass and drums, or a clear tune throughout (2026-12-29).
 
-- **Chosen by ear, 2026-12-29:** lobby "Warm and curious" (soft mallets, slow chords); versus "Playful rivalry" (the bouncy bass is the hook); boss a "mix of both" of "Heavy and looming" and "Heroic battle".
+- **Chosen by ear, 2026-12-29:** lobby "Warm and curious" (soft mallets, slow chords); versus "Playful rivalry" (the bouncy bass is the hook). Both approved at full length the same day.
+- **Boss music is about the boss, not a hero's journey.** *From:* "The music sounds heroic like the protagonist is travelling in the open world rather than a boss fight" (2026-12-29, on a brass tune with wide leaps, long notes and major chords, over heavy drums). The user rejected both full-length mixes. *Proposal, unheard:* short repeating figures, neighbouring notes, no major chord to rest on.
 - *Proposals, not ruled on:* music uses only the notes of D major, so rewards are in tune and attacks are not; no bells; music sits about 8 dB under the effects. Plan: [[design/music]].
 
 ## Open questions

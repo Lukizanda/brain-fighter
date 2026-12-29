@@ -104,9 +104,10 @@ function start(song, kind, button, meter) {
   })();
 }
 
+const usedModes = Object.keys(MODES).filter(m => DATA.songs.some(s => s.mode === m));
 function summary() {
   const lines = [DATA.heading, "Music under spells: " + $("under").value + " dB"];
-  for (const mode in MODES) {
+  for (const mode of usedModes) {
     lines.push("", MODES[mode] + ": " + (store["pick:" + mode] || "(no choice)"));
     DATA.songs.filter(s => s.mode === mode).forEach(s => {
       const note = (store["note:" + s.id] || "").trim();
@@ -117,7 +118,7 @@ function summary() {
 }
 
 function build() {
-  for (const mode in MODES) {
+  for (const mode of usedModes) {
     const songs = DATA.songs.filter(s => s.mode === mode), pair = el("div", { className: "pair" });
     songs.forEach(song => {
       const meter = el("i"), row = el("div", { className: "row" });

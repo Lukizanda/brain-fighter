@@ -628,7 +628,7 @@ Spells get solid low-poly shapes that read in the bright gym, one material per s
 
 Five new sounds (melt, ice flight, shockwave, Stasis hit, ice shatter) were built and uploaded by the audio session on 2026-12-25 and wired the same day; unheard.
 
-## Phase 16 — Background music (decided 2026-12-29; full-length tracks built, unheard)
+## Phase 16 — Background music (decided 2026-12-29; lobby and versus approved, boss in round 3)
 
 One looping track each for the lobby, the boss fight and versus, synthesized with the effects' chip model. Direction, tools, game-side design and limits: [[design/music]].
 
@@ -636,7 +636,7 @@ One looping track each for the lobby, the boss fight and versus, synthesized wit
 |---|---|---|
 | 1 | Sequencer, checks, listening page, six sketches | Built 2026-12-29 |
 | 2 | The user picks a sketch per mode | Done 2026-12-29 |
-| 3 | Full-length tracks, approved by ear | Built 2026-12-29; two boss takes to choose from |
+| 3 | Full-length tracks, approved by ear | Lobby and versus approved 2026-12-29; boss mixes rejected, three new sketches unheard |
 | 4 | Test upload, then the three tracks (ask before each) | After 3 |
 | 5 | `MusicController`, Music slider, playtest | After 4 |
 

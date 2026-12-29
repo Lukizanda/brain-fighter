@@ -44,6 +44,7 @@ These come from real feedback (the wiki page has the takes and numbers). All are
 | "like a lawn mower" | a steady pitch plus an even pulse reads as an engine | the largest spectral peak vs the median: plain noise is about 10 dB |
 | "a reward chime, not an ice attack" | it used reward ingredients | no metric; AudioDirection rule 5 |
 | "worried the style might clash" with the spells | a layer is tonal where the world is physical | `pitch_clarity` per layer; the world layer is at most about 0.45 |
+| "heroic, travelling in the open world rather than a boss fight" (music) | wide leaps, long notes, major chords | share of half-step moves and note length in the tune ([music.md](../../wiki/design/music.md)); a proxy until the user confirms a take |
 | "too busy, especially when fast spelling" | too many layers for how often it plays | judge in the fast-speller demo; remove a layer |
 
 When the user describes a sound phonetically, split it into events and give each one a measurement.

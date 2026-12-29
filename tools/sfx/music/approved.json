@@ -1,0 +1,13 @@
+{
+  "about": "Songs the user approved by ear. music_render.py fails if a render no longer matches; remove an entry only when a change is meant to ship.",
+  "songs": {
+    "lobby": {
+      "approved": "2026-12-29",
+      "sha256": "dbaff4fb9e033329869f25849587e8060e7ab62a2688891ff2137517108cf11e"
+    },
+    "versus": {
+      "approved": "2026-12-29",
+      "sha256": "51c112c7cf5c90afaa50943509ff109a251d8df826467fa4aad4dffc126e7820"
+    }
+  }
+}

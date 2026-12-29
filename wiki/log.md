@@ -2497,3 +2497,7 @@ Phase 16 added. A music sequencer on the effects' chip model (`tools/sfx/music/`
 ## [2026-12-29] update | Lobby: spawn circle and cones
 
 The user saw a UFO in the lobby's spawn circle and asked for orange cones. The circle is now a basketball centre circle on bare boards, and the lobby cones are tapered and traffic orange (`GymCone`), a user exception to the reserved-orange rule. Checked in a playtest, place saved. The boss island's cones are still teal and slate. Updated systems/Lobby, design/spell-vfx and the lobby art README.
+
+## [2026-12-29] decision | Lobby and versus music approved, boss music starts over
+
+The user approved both full-length tracks and rejected both boss mixes as "travelling in the open world rather than a boss fight". Three new boss sketches (short repeating figures, half steps, no major resting chord) are built and unheard. Approved songs are fingerprinted in `tools/sfx/music/approved.json`. Updated design/music, AudioDirection, build-plan, index and docs/agents/audio-sfx.
