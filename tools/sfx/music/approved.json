@@ -3,7 +3,13 @@
   "songs": {
     "lobby": {
       "approved": "2026-12-29",
-      "sha256": "dbaff4fb9e033329869f25849587e8060e7ab62a2688891ff2137517108cf11e"
+      "sha256": "dbaff4fb9e033329869f25849587e8060e7ab62a2688891ff2137517108cf11e",
+      "assetId": 111523506623685,
+      "uploaded": "2026-12-30",
+      "loopRegionSec": [
+        1.0,
+        65.0
+      ]
     },
     "versus": {
       "approved": "2026-12-29",

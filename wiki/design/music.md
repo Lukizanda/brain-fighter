@@ -60,9 +60,19 @@ Tune measurements (a proxy, not proof). Half steps are the clearest difference: 
 
 - **Owner:** a new client `MusicController`, with volumes and fades in its own constants file. Nothing else plays music.
 - **Mode:** read from the player's `PlayerState` / `ArenaId` attributes and `Arena.slotModeOf`, as `ArenaLighting` does.
-- **API:** `AudioPlayer` wired to an `AudioDeviceOutput` (Roblox's recommendation for new audio). A loop region inside a slightly longer file keeps any silence added by Roblox's re-encoding out of the loop; this needs one test upload.
+- **API:** `AudioPlayer` wired to an `AudioDeviceOutput` (Roblox's recommendation for new audio). A loop region inside a slightly longer file keeps any silence added by Roblox's re-encoding out of the loop. Tested, see § Upload test.
 - **Settings:** a Music slider beside Sound effects. `SettingsController` only routes `Sound` objects, so the two stay separate.
 - **Boss:** the track starts when the Brain lands. Music dips only for a few big moments.
+
+## Upload test (2026-12-30)
+
+`python tools/sfx/music_package.py <song>` writes the upload file: the approved loop with 1 s of itself on each side. The game must set `LoopRegion` to 1 s .. 1 s + loop length and start at `TimePosition = 1`. The user approved uploading the lobby track only: asset `111523506623685`, moderation state "Reviewing" just after upload. It already played for its owner in Studio.
+
+Measured in Edit mode with an `AudioPlayer` wired to an `AudioAnalyzer` (no speaker, no playtest):
+
+- The asset is 66 s, the same as the file. Matching moments 64 s apart still line up after re-encoding.
+- Over 5 s of playback across the join, mixer time and song position agree to about 1 ms, so nothing is inserted at the loop.
+- The level goes straight from the end of the last bar to the first downbeat, with no silent window. Readings are 21 ms apart, so a shorter click is not ruled out; the user's ear in the game settles that.
 
 ## Roblox limits (docs read 2026-12-29)
 
@@ -78,5 +88,5 @@ Tune measurements (a proxy, not proof). Half steps are the clearest difference: 
 | 1 | Sequencer, voices, checks, listening page, six sketches | Built 2026-12-29; heard by the user |
 | 2 | The user picks | Done 2026-12-29 |
 | 3 | Full-length tracks, approved by ear | Lobby and versus approved 2026-12-29; boss built 2026-12-30, **nobody has listened** |
-| 4 | Test upload, then the three tracks (ask before each) | After 3 |
+| 4 | Test upload, then the three tracks (ask before each) | Lobby uploaded 2026-12-30 and loops without a gap; boss and versus not uploaded |
 | 5 | `MusicController`, Music slider, playtest | After 4 |

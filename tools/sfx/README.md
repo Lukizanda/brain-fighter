@@ -18,5 +18,6 @@ Run from the repo root. Needs Python with numpy (scipy is used by the synth code
 6. Music: `python tools/sfx/music_render.py` (run step 1 and the lanes first; it mixes songs with real effects).
    Renders the songs in `tools/sfx/music/tracks.py` (`--set sketches` for round 1), checks them, and writes the listening page
    `build/sfx/music/music.html`. Plan: `wiki/design/music.md`.
+   Upload file for an approved song: `python tools/sfx/music_package.py <song>`. Ask the user before uploading.
 
 How to run a sound session (rules, traps, turning feedback into measurements): `docs/agents/audio-sfx.md`.
