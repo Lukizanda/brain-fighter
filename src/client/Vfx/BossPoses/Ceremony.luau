@@ -30,13 +30,11 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
+local BrainBody = require(ReplicatedStorage.Shared.Boss.BrainBody)
 local C = require(script.Parent.CeremonyConstants)
 local PoseTypes = require(script.Parent.PoseTypes)
 
 local TAU = 2 * math.pi
-local BRAIN_ROOT_NAME = "BrainRoot"
-local CORE_NAME = "Core"
-local LOBE_NAME = "LeftLobe"
 
 type Plate = {
 	part: Part,
@@ -68,7 +66,7 @@ type State = {
 }
 
 local function brainRootOf(model: Model): BasePart?
-	local part = model:FindFirstChild(BRAIN_ROOT_NAME)
+	local part = BrainBody.find(model, BrainBody.Name.Root)
 	return if part and part:IsA("BasePart") then part else nil
 end
 
@@ -333,13 +331,10 @@ local function emitBurst(state: State)
 	local origin = state.lastPosition
 	local model = state.model
 
-	local bodyColor = Color3.new(1, 1, 1)
-	local lobe = model:FindFirstChild(LOBE_NAME)
-	if lobe and lobe:IsA("BasePart") then
-		bodyColor = lobe.Color
-	end
+	local painted = model:GetAttribute(BrainBody.COLOR_ATTRIBUTE)
+	local bodyColor = if typeof(painted) == "Color3" then painted else Color3.new(1, 1, 1)
 	local coreColor = C.BURST_FLASH_COLOR
-	local core = model:FindFirstChild(CORE_NAME)
+	local core = BrainBody.find(model, BrainBody.Name.Core)
 	if core and core:IsA("BasePart") then
 		coreColor = core.Color
 	end

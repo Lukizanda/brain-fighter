@@ -115,9 +115,11 @@ local layer: PoseTypes.Layer = {
 		local flutter = math.sin(t * C.LOBE_FLUTTER_HZ * TAU) * C.LOBE_FLUTTER_RADIANS
 		pose.lobeOpen = math.max(pose.lobeOpen, (C.LOBE_OPEN_RADIANS + flutter) * w)
 
-		-- Dizzy eyes: the gaze circles its target.
+		-- Dizzy eyes: the gaze circles straight ahead and tracks nothing. A
+		-- target off to the side (a letter it is eating, a player behind it)
+		-- would roll the pupils out of sight and leave the eyes blank.
 		local spin = C.EYE_SPIN_RADIANS * w
-		pose.eyeUnclamped = true
+		pose.eyeTarget = ctx.root.CFrame:PointToWorldSpace(C.EYE_REST_TARGET)
 		pose.eyeOffset = pose.eyeOffset
 			* CFrame.Angles(math.cos(state.spinPhase) * spin, math.sin(state.spinPhase) * spin, 0)
 

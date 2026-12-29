@@ -2485,3 +2485,7 @@ The professor Brain of the game-page images is now the boss in the game: folded 
 ## [2026-12-29] ingest | Frost Nip no longer draws Fireball's explosion
 
 Confirmed on a client, then fixed: impact effects now follow the spell's colour, so only red and boss skills draw the fire hit. 213/213. Updated systems/SkillPipeline, Tests and design/spell-vfx.
+
+## [2026-12-29] update | The boss's eyes stand out from the brain
+
+The user saw that the eyes looked sunk into the brain from the side. Three depths were compared; they picked 0.6 stud further forward, with the brows and mustache following. From the front it barely shows, so the game-page images still match. Arena suite 93/93. Updated systems/Boss and design/game-page.

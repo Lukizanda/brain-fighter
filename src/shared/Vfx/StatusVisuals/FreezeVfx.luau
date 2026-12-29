@@ -37,6 +37,7 @@ local RunService        = game:GetService("RunService")
 local TweenService      = game:GetService("TweenService")
 
 local Logger    = require(ReplicatedStorage.Shared.Core.Logger)
+local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 
 local log = Logger.new("FreezeVfx")
 
@@ -46,6 +47,9 @@ local log = Logger.new("FreezeVfx")
 -- list silently produced zero shards on BossBrain (no "Head"/"UpperTorso"),
 -- which is why bosses looked un-encased.
 local MIN_PART_VOLUME = 0.5      -- studs³; filter out attachment-only stubs
+-- The largest parts get ice, up to this many. Above an R15 rig's limb count;
+-- it is there for the Brain, whose folds are some 160 parts.
+local MAX_ICE_PARTS = 24
 
 local OVERSIZE       = 1.7
 -- Deeper than the blue ward palette: pale ice vanished on the gym's cream
@@ -129,21 +133,28 @@ local function spawnIce(
 end
 
 local function encase(character: Instance, shell: Model): { Part }
-	local parts: { Part } = {}
+	local limbs: { BasePart } = {}
 	for _, desc in character:GetDescendants() do
 		if not desc:IsA("BasePart") then continue end
 		local limb = desc :: BasePart
 		if limb.Name == "HumanoidRootPart" then continue end
 		-- Skip Accessory contents (hats, hair, handles) — they read as costume,
 		-- not body, and would litter the encasement with floating shards.
-		if limb:FindFirstAncestorOfClass("Accessory") then continue end
+		if limb:FindFirstAncestorOfClass("Accessory") or limb:GetAttribute(VfxConfig.COSTUME_ATTRIBUTE) then continue end
 		local sz = limb.Size
 		if sz.X * sz.Y * sz.Z < MIN_PART_VOLUME then continue end
+		table.insert(limbs, limb)
+	end
+	table.sort(limbs, function(a: BasePart, b: BasePart): boolean
+		return a.Size.X * a.Size.Y * a.Size.Z > b.Size.X * b.Size.Y * b.Size.Z
+	end)
 
+	local parts: { Part } = {}
+	for i = 1, math.min(#limbs, MAX_ICE_PARTS) do
 		local rx = (math.random() * 2 - 1) * ROT_RANGE_XZ
 		local ry = math.random() * math.pi * 2
 		local rz = (math.random() * 2 - 1) * ROT_RANGE_XZ
-		table.insert(parts, spawnIce(limb, OVERSIZE, TRANSPARENCY, CFrame.Angles(rx, ry, rz), shell))
+		table.insert(parts, spawnIce(limbs[i], OVERSIZE, TRANSPARENCY, CFrame.Angles(rx, ry, rz), shell))
 	end
 	return parts
 end

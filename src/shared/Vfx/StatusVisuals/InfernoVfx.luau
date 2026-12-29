@@ -151,7 +151,7 @@ local function collectLimbs(character: Model): { BasePart }
 		-- Skip Accessory contents for the same reason FreezeVfx does: hats
 		-- and hair read as costume, not body, and setting them alight
 		-- independently of the head looks like a bug.
-		if limb:FindFirstAncestorOfClass("Accessory") then continue end
+		if limb:FindFirstAncestorOfClass("Accessory") or limb:GetAttribute(VfxConfig.COSTUME_ATTRIBUTE) then continue end
 		-- And skip Tools, which FreezeVfx never had to think about because
 		-- ice shards on a staff are barely visible. Fire is not: the
 		-- Spelling Staff's Handle is 5.75 studs tall, which gave it the
@@ -211,6 +211,11 @@ local function pulse(instance: Instance, property: string, to: number, durationS
 end
 
 local InfernoVfx = {}
+
+-- The burn's glow on the rig. A body with Highlights of its own hides it
+-- (the nearest one above a part wins), so BossPuppet reads it by this name
+-- and draws it on the Brain itself.
+InfernoVfx.HIGHLIGHT_NAME = "InfernoHighlight"
 
 function InfernoVfx.start(humanoid: Humanoid)
 	-- Server-side flames would replicate down and land on top of the
@@ -305,7 +310,7 @@ function InfernoVfx.start(humanoid: Humanoid)
 	-- through the arena walls would be a wallhack, and Stone Wall exists
 	-- specifically so players can break line of sight.
 	local highlight = Instance.new("Highlight")
-	highlight.Name              = "InfernoHighlight"
+	highlight.Name              = InfernoVfx.HIGHLIGHT_NAME
 	highlight.FillColor         = VfxConfig.FIRE.light
 	highlight.OutlineColor      = VfxConfig.FIRE.light
 	highlight.FillTransparency  = HIGHLIGHT_FILL_MAX

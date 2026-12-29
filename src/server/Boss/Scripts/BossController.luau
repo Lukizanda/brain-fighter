@@ -253,7 +253,7 @@ function BossController:tick(dt: number)
 		-- the colour, the puppet reads the number (wiki/design/boss-movement.md).
 		bb.npc:SetAttribute(BossConstants.PHASE_ATTRIBUTE, newIndex)
 		if bb.npc:GetAttribute(BrainBody.BODY_ATTRIBUTE) == BrainBody.BODY_NAME then
-			BrainBody.recolor(bb.npc, newSpec.bodyColor.Color)
+			BrainBody.recolor(bb.npc, newSpec.bodyColor)
 		end
 
 		if self._onPhaseChanged then

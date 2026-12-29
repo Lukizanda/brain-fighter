@@ -28,6 +28,11 @@ export type PerfConfig = VfxTypes.PerfConfig
 
 local VfxConfig = {}
 
+-- Set (true) on a rig's part that is worn rather than body, such as the
+-- Brain's cap: FreezeVfx and InfernoVfx leave it alone, as they do an
+-- Accessory.
+VfxConfig.COSTUME_ATTRIBUTE = "Costume"
+
 VfxConfig.COLORS = {
 	red   = { primary = Color3.fromHex("#FF3030"), glow = Color3.fromHex("#FF8080"), accent = Color3.fromHex("#FFB060") },
 	green = { primary = Color3.fromHex("#30FF60"), glow = Color3.fromHex("#80FFB0"), accent = Color3.fromHex("#FFFFFF") },

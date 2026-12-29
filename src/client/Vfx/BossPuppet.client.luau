@@ -6,8 +6,9 @@
 -- Animates a boss's body on this client (wiki/design/boss-movement.md).
 -- The server owns where the boss is and which way it faces; this script
 -- only writes the body's Motor6D.Transform values, the lobes' mesh Scale,
--- the core light and synapse beams, and its own hit-flash Highlight. None
--- of that replicates, so the motion costs nothing on the network and
+-- the core light and synapse beams, and everything BrainDress builds (the
+-- folds, face, cap and outline this client adds to the server's skeleton).
+-- None of that replicates, so the motion costs nothing on the network and
 -- cannot fight the server.
 --
 -- Single ownership (wiki/concepts/SingleOwnership.md): nothing else writes
@@ -21,6 +22,11 @@
 --           flinch open
 --   frozen  every joint holds its pose
 --
+-- Washes of colour over the body (the hit flash, a tell's tint, a burn's
+-- glow) are drawn as the fill of the outline Highlights: a part shows only
+-- the nearest Highlight above it, so one put on the whole boss would not be
+-- seen. The white face takes only the hit flash, or a tint would hide it.
+--
 -- Pose layers (BossPoses/): Telegraph (11b), Exposed (11c), Ceremony (11d)
 -- each add to a neutral Pose every frame (see BossPoses/PoseTypes); the
 -- puppet draws the base motion plus that Pose.
@@ -32,8 +38,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local BrainBody = require(ReplicatedStorage.Shared.Boss.BrainBody)
+local BrainDress = require(script.Parent.BrainDress)
 local C = require(ReplicatedStorage.Shared.Boss.BossPuppetConstants)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local InfernoVfx = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.InfernoVfx)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local PoseTypes = require(script.Parent.BossPoses.PoseTypes)
 
@@ -56,15 +64,14 @@ type Puppet = {
 	joints: { [string]: Motor6D },
 	neurons: { Motor6D },
 	lobeMeshes: { { mesh: SpecialMesh, base: Vector3 } },
-	-- Ridges welded to a lobe: scaled with it, and carried out or in with
-	-- it, so a squash or a deflate keeps them on the surface.
-	gyri: { { mesh: SpecialMesh, base: Vector3, weld: Weld, offset: Vector3 } },
+	dress: BrainDress.Dress,
+	-- The lobe scale the folds were last drawn at.
+	foldScale: Vector3,
 	coreLight: PointLight?,
 	coreLightColor: Color3,
 	synapses: { { beam: Beam, width: number } },
 	layerStates: { any },
 	pose: PoseTypes.Pose,
-	flash: Highlight?,
 	flashUntil: number,
 	seed: number,
 	bobPhase: number,
@@ -142,9 +149,7 @@ local function untrack(model: Model)
 	for _, connection in puppet.connections do
 		connection:Disconnect()
 	end
-	if puppet.flash then
-		puppet.flash:Destroy()
-	end
+	BrainDress.destroy(puppet.dress)
 	for i, layer in LAYERS do
 		local ok, err = pcall(layer.detach, puppet.layerStates[i])
 		if not ok then
@@ -170,23 +175,21 @@ local function track(model: Model)
 		return
 	end
 
+	-- Last of the checks: nil means part of the body is still on its way.
+	local dress = BrainDress.build(model)
+	if not dress then
+		return
+	end
+
 	local lobeMeshes = {}
 	for _, lobeName in BrainBody.LOBE_PARTS do
-		local lobe = model:FindFirstChild(lobeName)
+		local lobe = BrainBody.find(model, lobeName)
 		local mesh = lobe and lobe:FindFirstChildOfClass("SpecialMesh")
 		if mesh then
 			table.insert(lobeMeshes, { mesh = mesh, base = mesh.Scale })
 		end
 	end
-	local gyri = {}
-	for _, child in model:GetChildren() do
-		local mesh = child:FindFirstChildOfClass("SpecialMesh")
-		local weld = child:FindFirstChildOfClass("Weld")
-		if child:IsA("BasePart") and child:GetAttribute("GyrusOf") and mesh and weld then
-			table.insert(gyri, { mesh = mesh, base = mesh.Scale, weld = weld, offset = weld.C0.Position })
-		end
-	end
-	local core = model:FindFirstChild("Core")
+	local core = BrainBody.find(model, BrainBody.Name.Core)
 	local found = core and core:FindFirstChild(BrainBody.CORE_LIGHT_NAME)
 	local coreLight: PointLight? = if found and found:IsA("PointLight") then found else nil
 	local synapses = {}
@@ -198,15 +201,6 @@ local function track(model: Model)
 		end
 	end
 
-	local flash = Instance.new("Highlight")
-	flash.Name = "BossHitFlash"
-	flash.FillColor = C.HIT_FLASH_COLOR
-	flash.OutlineTransparency = 1
-	flash.FillTransparency = 1
-	flash.DepthMode = Enum.HighlightDepthMode.Occluded
-	flash.Adornee = model
-	flash.Parent = model
-
 	local puppet: Puppet = {
 		model = model,
 		humanoid = humanoid,
@@ -214,13 +208,13 @@ local function track(model: Model)
 		joints = joints,
 		neurons = neurons,
 		lobeMeshes = lobeMeshes,
-		gyri = gyri,
+		dress = dress,
+		foldScale = Vector3.one,
 		coreLight = coreLight,
 		coreLightColor = if coreLight then coreLight.Color else Color3.new(1, 1, 1),
 		synapses = synapses,
 		layerStates = {},
 		pose = PoseTypes.neutral(),
-		flash = flash,
 		flashUntil = 0,
 		seed = math.random() * TAU,
 		bobPhase = 0,
@@ -235,6 +229,12 @@ local function track(model: Model)
 	}
 	table.insert(puppet.connections, humanoid.HealthChanged:Connect(function()
 		task.defer(onHealthChanged, puppet)
+	end))
+	table.insert(puppet.connections, model:GetAttributeChangedSignal(BrainBody.COLOR_ATTRIBUTE):Connect(function()
+		local color = model:GetAttribute(BrainBody.COLOR_ATTRIBUTE)
+		if typeof(color) == "Color3" then
+			BrainDress.paint(dress, color)
+		end
 	end))
 	table.insert(puppet.connections, model.AncestryChanged:Connect(function(_, parent)
 		if not parent then
@@ -292,6 +292,44 @@ local function aimEye(puppet: Puppet, jointName: string, target: Vector3?, uncla
 	local nextLook = current:Lerp(goal, alpha)
 	puppet.eyeLook[jointName] = nextLook
 	motor.Transform = nextLook * offset
+end
+
+-- Keeps the folds on the surface of a lobe drawn at `scale`: each is moved
+-- and stretched by its mesh, which costs no physics, unlike its weld.
+local function scaleFolds(puppet: Puppet, scale: Vector3)
+	if (scale - puppet.foldScale).Magnitude < C.FOLD_SCALE_STEP then
+		return
+	end
+	puppet.foldScale = scale
+	local stretch = scale - Vector3.one
+	for _, fold in puppet.dress.folds do
+		local rotation = fold.rotation
+		fold.mesh.Offset = rotation:VectorToObjectSpace(fold.offset * stretch)
+		fold.mesh.Scale = Vector3.new(
+			(rotation.XVector * scale).Magnitude,
+			(rotation.YVector * scale).Magnitude,
+			(rotation.ZVector * scale).Magnitude
+		)
+	end
+end
+
+-- How see-through the hit flash is this frame (1 = no flash).
+local function flashTransparency(puppet: Puppet, clock: number): number
+	local left = math.max(puppet.flashUntil - clock, 0)
+	return 1 - (1 - C.HIT_FLASH_TRANSPARENCY) * left / C.HIT_FLASH_SEC
+end
+
+-- The wash of colour over the body between hits, strongest claim first: a
+-- pose layer's tint, then the glow of a burn.
+local function bodyWash(puppet: Puppet, pose: PoseTypes.Pose): (Color3, number)
+	if pose.tint and pose.tintAlpha > 0 then
+		return pose.tint, 1 - math.clamp(pose.tintAlpha, 0, 1)
+	end
+	local burn = puppet.model:FindFirstChild(InfernoVfx.HIGHLIGHT_NAME)
+	if burn and burn:IsA("Highlight") then
+		return burn.FillColor, burn.FillTransparency
+	end
+	return C.HIT_FLASH_COLOR, 1
 end
 
 local function resetPose(pose: PoseTypes.Pose)
@@ -378,10 +416,13 @@ local function step(puppet: Puppet, dt: number, now: number, serverNow: number, 
 	for _, entry in puppet.lobeMeshes do
 		entry.mesh.Scale = entry.base * scale
 	end
-	for _, gyrus in puppet.gyri do
-		gyrus.mesh.Scale = gyrus.base * scale
-		gyrus.weld.C0 = CFrame.new(gyrus.offset * scale)
-	end
+	scaleFolds(puppet, scale)
+
+	-- The face stays on the front of the lobes, and the cap on top of them;
+	-- as the lobes fall open or collapse the cap comes to rest on the core.
+	j[J.Face].Transform = CFrame.new(0, 0, -C.FACE_DEPTH * (scale.Z - 1))
+	local capLift = C.CAP_HEIGHT * (scale.Y - 1) - C.CAP_SINK_PER_RADIAN * math.max(open, 0)
+	j[J.Cap].Transform = CFrame.new(0, math.max(capLift, -C.CAP_MAX_SINK), 0)
 
 	-- The stem trails the lean and sways.
 	local sway = math.sin(t * C.STEM_SWAY_HZ * TAU) * C.STEM_SWAY_RADIANS * motion
@@ -413,19 +454,15 @@ local function step(puppet: Puppet, dt: number, now: number, serverNow: number, 
 		light.Color = pose.coreLightColor or puppet.coreLightColor
 	end
 
-	local flash = puppet.flash
-	if flash then
-		local left = puppet.flashUntil - os.clock()
-		if left > 0 then
-			local fade = 1 - left / C.HIT_FLASH_SEC
-			flash.FillColor = C.HIT_FLASH_COLOR
-			flash.FillTransparency = C.HIT_FLASH_TRANSPARENCY + (1 - C.HIT_FLASH_TRANSPARENCY) * fade
-		elseif pose.tint and pose.tintAlpha > 0 then
-			flash.FillColor = pose.tint
-			flash.FillTransparency = 1 - math.clamp(pose.tintAlpha, 0, 1)
-		else
-			flash.FillTransparency = 1
-		end
+	local bodyOutline, faceOutline = puppet.dress.bodyOutline, puppet.dress.faceOutline
+	local flash = flashTransparency(puppet, os.clock())
+	faceOutline.FillColor = C.HIT_FLASH_COLOR
+	faceOutline.FillTransparency = flash
+	if flash < 1 then
+		bodyOutline.FillColor = C.HIT_FLASH_COLOR
+		bodyOutline.FillTransparency = flash
+	else
+		bodyOutline.FillColor, bodyOutline.FillTransparency = bodyWash(puppet, pose)
 	end
 end
 

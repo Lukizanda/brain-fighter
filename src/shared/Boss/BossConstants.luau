@@ -26,9 +26,13 @@ local BossConstants = {
 	-- Where the HP billboard sits. Two values because the anchor differs:
 	-- a rig with a Head part gets the label just above it, and a rig
 	-- without one (the custom BossBrain) is anchored at the root part and
-	-- needs the extra height to clear the body.
+	-- needs the extra height to clear the body, its cap and the neurons
+	-- circling over it. That one stands on its anchor
+	-- (LABEL_SIZE_OFFSET_ROOT): the label keeps its size on screen, so
+	-- centred there it would cover the boss from far away.
 	LABEL_OFFSET_HEAD = Vector3.new(0, 5, 0),
-	LABEL_OFFSET_ROOT = Vector3.new(0, 9, 0),
+	LABEL_OFFSET_ROOT = Vector3.new(0, 14.5, 0),
+	LABEL_SIZE_OFFSET_ROOT = Vector2.new(0, 0.5),
 
 	-- ============================================================
 	-- Entrance (the beat between the first arrival and the boss appearing)

@@ -16,7 +16,7 @@ export type PhaseSpec = {
 	hpFraction: number,
 	attackCooldown: number,
 	walkSpeed: number,
-	bodyColor: BrickColor,
+	bodyColor: Color3,
 	availableAttacks: { string },
 }
 

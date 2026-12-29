@@ -29,6 +29,21 @@ local BossPuppetConstants = {
 	BREATH_HZ = 0.3,
 	BREATH_SCALE = 0.035,        -- fraction of the lobes' size
 
+	-- The folds follow the lobes' scale in steps this big (a change smaller
+	-- than this moves none by more than 0.02 studs), so breathing does not
+	-- rewrite every one of them on every frame.
+	FOLD_SCALE_STEP = 0.004,
+
+	-- ── Face and cap ───────────────────────────────────────────
+	-- Studs from the middle of the brain to the front of the lobes and to
+	-- their top: how far a full doubling of the lobes would push each.
+	FACE_DEPTH = 4.6,
+	CAP_HEIGHT = 4,
+	-- The cap sinks this far per radian the lobes open, and never more than
+	-- CAP_MAX_SINK, where it rests on the core.
+	CAP_SINK_PER_RADIAN = 1.15,
+	CAP_MAX_SINK = 0.75,
+
 	-- ── Lean into travel ───────────────────────────────────────
 	LEAN_RADIANS_PER_SPEED = math.rad(1.6), -- per stud a second
 	LEAN_MAX_RADIANS = math.rad(18),
@@ -46,7 +61,9 @@ local BossPuppetConstants = {
 	NEURON_ORBIT_HZ = 0.12,      -- turns a second
 	NEURON_BOB_STUDS = 1.6,
 	NEURON_BOB_HZ = 0.35,
-	NEURON_HEIGHT = 1.5,         -- studs above the core
+	-- Studs above the core: over the cap, where a ball never crosses the
+	-- face (at eye height one kept covering a white eye).
+	NEURON_HEIGHT = 7.8,
 
 	-- Synapse beams: transparency at rest (BrainBody's value), and how much
 	-- wider they get at full glow (1 = double).
@@ -75,8 +92,10 @@ local BossPuppetConstants = {
 
 	-- ── Core glow ──────────────────────────────────────────────
 	CORE_PULSE_HZ = 0.6,
-	CORE_LIGHT_MIN = 0.6,
-	CORE_LIGHT_MAX = 1.6,
+	-- Dim at rest: the light passes through the closed lobes, and any more
+	-- washes out the red and the white face. The tells multiply it.
+	CORE_LIGHT_MIN = 0.08,
+	CORE_LIGHT_MAX = 0.22,
 }
 
 return BossPuppetConstants

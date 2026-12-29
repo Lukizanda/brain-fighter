@@ -1,12 +1,12 @@
 ---
 type: system
 description: Full boss system — custom non-humanoid rig (BossBrain) on an invisible R15 skeleton, AI state machine, phase scaffolding, two attack types, and client HUD. One boss cycle per arena session, started on RoundStarted and stopped on RoundEnded; HUD remotes, perception and skill targets are all scoped to the BossPoint's arena (Phase 6 stage 3 + refactor chunk 9).
-updated: 2026-12-24
+updated: 2026-12-29
 ---
 
 # Boss
 
-Server-authoritative boss lifecycle: spawn → AI tick → death → respawn. Each boss type specifies its own rig template via `rigName`; the Brain boss uses `BossBrain` — an invisible R15 Patroller skeleton (for Humanoid physics) with a red sphere body and glowing yellow eyes welded on top. State machine: Idle → Patrol → AttackPrep → Attack → Cooldown. Client health HUD at TopCenter.
+Server-authoritative boss lifecycle: spawn → AI tick → death → respawn. Each boss type specifies its own rig template via `rigName`; the Brain boss uses `BossBrain` — an invisible R15 Patroller skeleton (for Humanoid physics) that carries the professor Brain of the game page: red folded lobes, white eyes, a white mustache and a mortarboard (§ The professor look). State machine: Idle → Patrol → AttackPrep → Attack → Cooldown. Client health HUD at TopCenter.
 
 Supersedes [[systems/BossAdapter]] (Phase 3 static Model). The old `src/server/BossAdapter/` directory no longer exists under `src/` (no `.disabled` copy either).
 
@@ -56,13 +56,27 @@ Model "Boss"  [tag: "Boss"]
 ├── BrainStem    (2×3×2 Ball, colored to phase bodyColor, WeldConstraint to HRP)
 ├── LeftEye      (2×2×2 Ball, Neon yellow, KeepColor=true, WeldConstraint to HRP)
 ├── RightEye     (2×2×2 Ball, Neon yellow, KeepColor=true, WeldConstraint to HRP)
-└── BillboardGui (on HRP, StudsOffset 0,9,0 — "BOSS" label)
+└── BillboardGui (on HRP, "BOSS" label; on the Brain 14.5 studs up, standing on its anchor)
 ```
 
 **The animated body (2026-11-18, [[design/boss-movement]] stage 11a).** The tree above is the Studio template. A type with `body = "Brain"` (the Brain has it) has those four welded parts replaced at spawn by `Shared/Boss/BrainBody.build`, on disk: an invisible `BrainRoot` on a Motor6D from the root part, and on Motor6Ds from it two ellipsoid lobes (a `Sphere` SpecialMesh, hinged at the bottom of the fissure so they can swing open, three darker ridges welded to each), a neon `Core` with a `PointLight` that the closed lobes hide but for a glowing seam, a cerebellum, a stem hinged at its top, two neon eyes with welded pupils and four `Neuron` balls tied to the core by `Beam`s. Every part is massless, non-colliding and non-queryable, so the Humanoid physics and every hit check are unchanged. The Model carries `BossBody = "Brain"` and `Phase`.
 
 - **Who writes what.** The server builds the body and owns its colours: `BossController` sets `Phase` and calls `BrainBody.recolor` on each phase change, so phase 2's Crimson now shows. `client/Vfx/BossPuppet` owns every body joint's `Transform` and the lobes' mesh `Scale`, neither of which replicates: hover bob, breathing, a lean into its travel (pitch and roll from the replicated root velocity), a trailing stem, eyes turned to the nearest player (clamped to 40°), orbiting neurons, a pulsing core light, and on each health drop a spring wobble (squash, tilt, lobes flinching open) with a white `Highlight` flash. While `_frozen` is set every joint holds its pose. Tuning: `Shared/Boss/BossPuppetConstants`.
 - Verified 2026-11-18 in a playtest with a boss spawned by `BossSpawner` and moved by hand (no AI): leaning 9.6° at walk speed 6, a 60-damage hit flashed, squashed and flinched, a freeze held the pose and let go; screenshots front and side. Arena suite 48/48 after the spawner change. **Not seen in a real fight**, and the attack tells came later (stages 11b–11d, commit 045a575).
+
+**The professor look (2026-12-29).** The boss now wears the look of the game-page images ([[design/game-page]] § The polished Brain). It replaces the ridges, neon eyes and single flash `Highlight` described above; the joints and their motion are the same.
+
+- **Two halves.** `BrainBody.build` (server) makes only the jointed skeleton: about 16 parts, now in nested Models `Brain` > `Face`, plus invisible `FacePivot` and `CapPivot` joints. Each client adds the look with `client/Vfx/BrainDress`: 160 folds (10 bands of 8 a lobe), pupils, glints, brows, mustache, cap and tassel. These are welded, massless and cosmetic, and never exist on the server, so hitboxes are as before. Line of sight measures the jointed eyes, which reach about 0.6 stud further forward than the old ones. Use welds for new dress parts, never Motor6Ds: `LineOfSight.bodyBounds` measures jointed parts. Shape and colour numbers: `Shared/Boss/BrainBodyConstants`.
+- **One writer.** `BossPuppet` builds, moves, paints and destroys the dress. Folds follow a lobe's squash through their mesh `Scale` and `Offset`, which costs no physics. The face rides the front of the lobes and the cap their top; the cap sinks onto the core as the lobes open.
+- **Colour.** The server writes a `BodyColor` attribute; the client paints the folds from it. Phase 1 is (214, 48, 40), phase 2 Crimson.
+- **Outline and flash.** Two `Highlight`s, `Brain.Outline` and `Face.Outline`, draw the outline *and* every wash of colour. A hit flash fills both. A pose tint or a burn's glow fills the body only, so the face stays readable. Don't add a `Highlight` on the boss Model: the nested ones hide it ([[reference/roblox-engine]] § Nested Highlights).
+- **Costume parts** (cap, brows, mustache) carry the `Costume` attribute; Inferno and Freeze visuals skip them. Freeze ices only the 24 largest parts.
+- **Eyes stand half out of the folds** (`EYE_CENTRE` z -4.8; user, 2026-12-29). At the image model's -4.2 they read as sunk into the brain from the side.
+- **Neurons orbit above the cap** (`NEURON_HEIGHT` 7.8; user, 2026-12-29). At eye height they kept covering a white eye.
+- **The core light is dimmer** (0.08 to 0.22, was 0.6 to 1.6): it shines through the closed lobes and washed out the red and the white.
+- **Exposed eyes track nothing.** They circle straight ahead. They used to follow the letter being eaten with no gaze limit, which rolled the pupils out of sight; hunger keeps running during a stun.
+- **Cost** (Studio, automatic quality): about 10 draw calls and 172k triangles, of which about 105k are the outlines' share; distance does not lower it. If the phone test struggles, cut the outlines first, then `FOLD_SEGMENTS`.
+- **Seen in a real round:** idle, volley, hit flash, ward, phase 2, death. **Seen only by setting client attributes:** Ground Slam, exposed, burning, frozen. Not seen on a phone.
 
 **KeepColor attribute**: parts with `KeepColor=true` are skipped by BossSpawner's coloring loop and keep their template color. Used for the eyes.
 
@@ -80,7 +94,7 @@ type PhaseSpec = {
     hpFraction: number,        -- phase active when HP ≤ fraction of MaxHealth; 1.0 = spawn
     attackCooldown: number,
     walkSpeed: number,
-    bodyColor: BrickColor,
+    bodyColor: Color3,
     availableAttacks: { string },
 }
 ```

@@ -74,6 +74,10 @@ The collision body stays the invisible skeleton, so a float or a lean is purely 
 
 ## The rig (native primitives only)
 
+> **2026-12-29:** the skeleton below is still what moves, but the boss now wears
+> the professor look (folds, white face, mortarboard), and the neurons orbit
+> above the cap. See [[systems/Boss]] § The professor look.
+
 Built at spawn by `Shared/Boss/BrainBody` (chosen over a generator for the Studio-only
 template, so the body lives on disk and the template needs no edit): the template's four
 welded parts are replaced when the type spec says `body = "Brain"`.

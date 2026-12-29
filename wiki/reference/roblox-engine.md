@@ -1,7 +1,7 @@
 ---
 type: reference
-description: Roblox engine behaviour as tested here — Emit() doesn't replicate, os.clock is per-VM, Studio fps is paced, third-party images don't load
-updated: 2026-10-15
+description: Roblox engine behaviour as tested here — Emit() doesn't replicate, os.clock is per-VM, Studio fps is paced, third-party images don't load, which nested Highlight wins
+updated: 2026-12-29
 ---
 
 # Roblox engine
@@ -32,6 +32,18 @@ Use per-frame **counts**, which pacing, quality level and window focus don't aff
 For screen-space size questions, use `Camera:WorldToViewportPoint` on two world points a known distance apart rather than doing FOV arithmetic by hand.
 
 Freshly created SurfaceGuis render blank for a second or two, so a capture taken right after `Instance.new` shows bare parts. Re-capture before concluding anything is broken.
+
+## Nested Highlights: the nearest one wins
+
+Tested in Studio 2026-12-29 while outlining the boss:
+- A part shows only the **nearest** `Highlight` above it. One on an outer Model is hidden on every part that sits under an inner one, so a flash or status glow on the whole character silently stops showing once a child Model has its own outline.
+- Two `Highlight`s on the same Model: only the later one shows.
+- `LocalTransparencyModifier = 1` on a part removes its outline too.
+- They still draw at `QualityLevel` Level01 in Studio. Not checked on a phone.
+- The docs (read 2026-12-18) give a limit of 255 per client, disabled ones included. Older pages here say about 31.
+- The outline redraws the model: on the boss it took 67k triangles to 172k.
+
+`SpecialMesh.Offset` is in the part's own studs and is not multiplied by `Scale`. Moving a mesh with it costs no physics, unlike writing a weld.
 
 ## Third-party Creator Store images don't load
 

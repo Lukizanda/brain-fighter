@@ -1,7 +1,7 @@
 ---
 type: design
-description: The Roblox game page — name, genre (Puzzle > Word), description, icon, three thumbnails and four badge icons, all in marketing/game-page/ as files to upload by hand. Made 2026-12-26 from Studio captures; nothing uploaded yet. Also the polished Brain model the images show (not yet the boss in the game), the upload checklist and how to rebuild the images.
-updated: 2026-12-26
+description: The Roblox game page — name, genre (Puzzle > Word), description, icon, three thumbnails and four badge icons, all in marketing/game-page/ as files to upload by hand. Made 2026-12-26 from Studio captures; nothing uploaded yet. Also the polished Brain model the images show (ported to the boss in the game 2026-12-29), the upload checklist and how to rebuild the images.
+updated: 2026-12-29
 ---
 
 # Game Page — copy, icon, thumbnails, badges
@@ -45,8 +45,8 @@ guidelines for icons and thumbnails shown to everyone:
 
 ## The polished Brain
 
-The user plans to rework the boss, so the icon could not rest on the boss as it
-is. They asked for a polished Brain that the boss polish pass can reuse.
+The user planned to rework the boss, so the icon could not rest on the boss as it
+was. They asked for a polished Brain that the boss polish pass can reuse.
 `tools/polished_brain.luau` builds it from primitives, on BrainBody's layout
 (two lobes, core, cerebellum, stem, two eyes, facing -Z):
 
@@ -71,13 +71,22 @@ three versions and kept the first icon. The alternative is in
 critique of the kept icon still stands as known weaknesses: the folds are
 chains of beads, the outline is about 2 px, and the gold tassel sits on gold.
 
-**It is not the boss in the game.** `BrainBody.build` is unchanged. The icon,
-thumbnail 1, panel 3 of thumbnail 3, and badges 1 and 4 show the polished
-model. Before the public listing, either carry the look over to the boss or
-reshoot with whatever the boss becomes: Roblox expects the page to show the
-game as it is. Two things to solve when porting: it is about 300 anchored parts
-(the boss needs fewer ridge segments, or a mesh per lobe, on its Motor6Ds), and
-Roblox skips `Highlight`s at low graphics quality.
+**It is the boss in the game (2026-12-29).** The look was ported to the real
+boss ([[systems/Boss]] § The professor look), so the page shows the game as it
+is and **no reshoot is required**. Four differences, all small at image size:
+
+- Four glowing neuron balls circle above the cap in the game, tied to the brain
+  by thin beams. The images have none.
+- The eyes, brows and mustache stand a little further forward, so the eyes
+  bulge from the side. From the front the two look nearly the same.
+- Each fold band has 8 segments where the image model has 12. Side by side they
+  look nearly the same.
+- The outline is drawn by the same two `Highlight`s. An earlier version of this
+  page said Roblox skips them at low graphics quality; in Studio they still draw
+  at the lowest level. Not checked on a phone.
+
+If the images are ever reshot, capture the real boss instead of
+`polished_brain.luau`.
 
 ## How the images were made
 
@@ -143,5 +152,3 @@ user's approval of that upload.
 - "Seven Letters": make the description match the code (exactly 7, or 7 and
   more).
 - The video, after the effects and sound passes.
-- The boss still looks like the old Brain. Port the polished look or reshoot
-  the five images that show it (§ The polished Brain).

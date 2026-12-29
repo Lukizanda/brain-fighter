@@ -85,9 +85,11 @@ end
 local function addBillboard(boss: Model)
 	local anchor = boss:FindFirstChild("Head")
 	local offset = BossConstants.LABEL_OFFSET_HEAD
+	local sizeOffset = Vector2.zero
 	if not anchor or not anchor:IsA("BasePart") then
 		anchor = boss:FindFirstChild("HumanoidRootPart")
 		offset = BossConstants.LABEL_OFFSET_ROOT
+		sizeOffset = BossConstants.LABEL_SIZE_OFFSET_ROOT
 	end
 	if not anchor or not anchor:IsA("BasePart") then
 		return
@@ -98,6 +100,7 @@ local function addBillboard(boss: Model)
 	billboard.Name        = "BossLabel"
 	billboard.Size        = UDim2.new(0, 220, 0, 55)
 	billboard.StudsOffset = offset
+	billboard.SizeOffset  = sizeOffset
 	billboard.AlwaysOnTop = false
 
 	local bg = Instance.new("Frame")
@@ -188,7 +191,7 @@ function BossSpawner.spawn(bossPoint: BasePart, typeSpec: BossTypeSpec): Model?
 	for _, desc in boss:GetDescendants() do
 		if desc:IsA("BasePart") and desc.Name ~= "HumanoidRootPart"
 			and not desc:GetAttribute("KeepColor") then
-			desc.BrickColor = phase1.bodyColor
+			desc.Color      = phase1.bodyColor
 			desc.Material   = Enum.Material.SmoothPlastic
 		end
 	end
@@ -222,7 +225,7 @@ function BossSpawner.spawn(bossPoint: BasePart, typeSpec: BossTypeSpec): Model?
 	-- ── Animated body (built after the colouring loop, which it must not
 	-- reach: the body colours its own parts) ─────────────────────────
 	if hrp and hrp:IsA("BasePart") and typeSpec.body == BrainBody.BODY_NAME then
-		BrainBody.build(boss, hrp :: BasePart, phase1.bodyColor.Color)
+		BrainBody.build(boss, hrp :: BasePart, phase1.bodyColor)
 	elseif typeSpec.body then
 		log:warn("Unknown boss body '" .. typeSpec.body .. "'; keeping the template's parts")
 	end

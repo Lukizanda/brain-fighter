@@ -3,27 +3,40 @@
 ----------------------------------------------------------------------
 -- BrainBody
 ----------------------------------------------------------------------
--- The Brain boss's visible body, built from native primitives on
--- Motor6Ds so each client can animate it (wiki/design/boss-movement.md).
+-- The Brain boss's body, built from native primitives on Motor6Ds so
+-- each client can animate it (wiki/design/boss-movement.md). The server
+-- builds only the skeleton below; the folds, pupils, brows, mustache, cap
+-- and outline are welded on by each client (client/Vfx/BrainDress), which
+-- keeps about 230 cosmetic parts off the network and out of every
+-- server-side check.
 --
 --   HumanoidRootPart
 --   └─ BrainRoot (invisible pivot: hover, lean, wobble)
 --      ├─ LeftLobe / RightLobe  (ellipsoids hinged at the bottom of the
---      │   fissure, so a lobe can swing open; gyri welded on top)
+--      │                         fissure, so a lobe can swing open)
 --      ├─ Core                  (neon ball the closed lobes hide)
 --      ├─ Cerebellum, Stem
---      ├─ LeftEye / RightEye    (pupil welded in front; turning the eye
---      │                         moves the pupil)
+--      ├─ FacePivot (invisible) └─ LeftEye / RightEye
+--      ├─ CapPivot (invisible)
 --      └─ Neuron1..N            (orbit; a Beam ties each to the Core)
 --
+-- In the tree, the parts the outline goes round sit in a Model named
+-- Brain, and the face's in a Model named Face inside it: a Highlight takes
+-- a whole Model, and a part shows only the nearest one above it. Look a
+-- part up with `BrainBody.find`, not as a direct child of the boss.
+--
 -- Ownership (wiki/concepts/SingleOwnership.md): the server builds the
--- parts and joints once, and owns their colour. Every joint's
--- `Transform`, and each mesh's `Scale`, is written only by the client's
--- BossPuppet; neither replicates.
+-- parts and joints once, and owns their colour and the BodyColor
+-- attribute. Every joint's `Transform`, and each mesh's `Scale`, is
+-- written only by the client's BossPuppet; neither replicates.
 --
 -- Shared, not server-only, because the puppet reads the joint names and
 -- the rest values from here.
 ----------------------------------------------------------------------
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local C = require(ReplicatedStorage.Shared.Boss.BrainBodyConstants)
 
 local BrainBody = {}
 
@@ -31,6 +44,8 @@ local BrainBody = {}
 -- puppet animates only the bodies it knows.
 BrainBody.BODY_ATTRIBUTE = "BossBody"
 BrainBody.BODY_NAME = "Brain"
+-- The colour of the folds in the current phase (Color3), for the clients.
+BrainBody.COLOR_ATTRIBUTE = "BodyColor"
 
 -- Parts of the old welded BossBrain template that this body replaces.
 BrainBody.LEGACY_PARTS = { "BrainBody", "BrainStem", "LeftEye", "RightEye" }
@@ -43,70 +58,45 @@ BrainBody.Joint = {
 	Core       = "CoreJoint",
 	Cerebellum = "CerebellumJoint",
 	Stem       = "StemJoint",
+	Face       = "FaceJoint",
 	LeftEye    = "LeftEyeJoint",
 	RightEye   = "RightEyeJoint",
+	Cap        = "CapJoint",
+}
+
+-- Part and Model names, read by the puppet, its pose layers and BrainDress.
+BrainBody.Name = {
+	Brain     = "Brain",
+	Face      = "Face",
+	Root      = "BrainRoot",
+	LeftLobe  = "LeftLobe",
+	RightLobe = "RightLobe",
+	Core      = "Core",
+	FacePivot = "FacePivot",
+	LeftEye   = "LeftEye",
+	RightEye  = "RightEye",
+	CapPivot  = "CapPivot",
 }
 
 BrainBody.NEURON_JOINT_PREFIX = "NeuronJoint"
 BrainBody.NEURON_COUNT = 4
 BrainBody.CORE_LIGHT_NAME = "CoreLight"
-BrainBody.LOBE_PARTS = { "LeftLobe", "RightLobe" }
+BrainBody.LOBE_PARTS = { BrainBody.Name.LeftLobe, BrainBody.Name.RightLobe }
+
+-- Parts painted in the body colour, and in its darker groove shade.
+local FOLD_COLORED = { "Stem" }
+local GROOVE_COLORED = { BrainBody.Name.LeftLobe, BrainBody.Name.RightLobe, "Cerebellum" }
 
 -- ---------------------------------------------------------------
--- Geometry (studs, in the frame of the part each joint hangs from)
+-- Part helpers, shared with client/Vfx/BrainDress
 -- ---------------------------------------------------------------
 
--- BrainRoot sits this far above the HumanoidRootPart.
-local ROOT_OFFSET = Vector3.new(0, 4, 0)
-
-local LOBE_SIZE = Vector3.new(5, 8, 9.5)
-local LOBE_CENTRE_X = 2.3
--- The hinge each lobe swings open on: the bottom of the fissure.
-local LOBE_HINGE = Vector3.new(0.2, -3.6, 0)
-
--- Ridges along the top of each lobe: x across the lobe, y up, length
--- front to back, each a flattened ellipsoid.
-local GYRI = {
-	{ offset = Vector3.new(-0.2, 3.2, 0), size = Vector3.new(2.2, 1.6, 8) },
-	{ offset = Vector3.new(-1.4, 2.0, 0.5), size = Vector3.new(1.6, 2.6, 7) },
-	{ offset = Vector3.new(-1.9, -0.2, 0), size = Vector3.new(1.4, 2.8, 7.5) },
-}
--- How much darker a ridge is than its lobe (0 = same, 1 = black).
-local GYRUS_DARKEN = 0.25
-
-local CORE_DIAMETER = 5
-local CORE_OFFSET = Vector3.new(0, 0.2, 0)
-local CORE_COLOR = Color3.fromRGB(255, 225, 140)
-local CORE_LIGHT_RANGE = 14
-local CORE_LIGHT_BRIGHTNESS = 1
-
-local CEREBELLUM_SIZE = Vector3.new(6, 3, 3)
-local CEREBELLUM_OFFSET = Vector3.new(0, -2.4, 3.2)
-
-local STEM_SIZE = Vector3.new(2, 4, 2)
--- The stem hangs from its top end.
-local STEM_HINGE = Vector3.new(0, -2.8, 1.2)
-
-local EYE_DIAMETER = 2.2
-local EYE_OFFSET = Vector3.new(2.0, 1.2, -4.4)
-local EYE_COLOR = Color3.fromRGB(255, 230, 60)
-local PUPIL_DIAMETER = 1.1
-local PUPIL_FORWARD = 0.85
-local PUPIL_COLOR = Color3.fromRGB(20, 10, 10)
-
-local NEURON_DIAMETER = 1.2
-local NEURON_COLOR = Color3.fromRGB(255, 225, 140)
-local SYNAPSE_WIDTH = 0.15
-local SYNAPSE_TRANSPARENCY = 0.6
-
--- ---------------------------------------------------------------
--- Building
--- ---------------------------------------------------------------
-
-local function newPart(name: string, size: Vector3, parent: Instance): Part
+-- A smooth, massless part that nothing collides with, hits or touches.
+function BrainBody.newPart(name: string, size: Vector3, color: Color3, parent: Instance): Part
 	local part = Instance.new("Part")
 	part.Name = name
 	part.Size = size
+	part.Color = color
 	part.Anchored = false
 	part.CanCollide = false
 	part.CanQuery = false
@@ -122,23 +112,54 @@ end
 
 -- A Part drawn as an ellipsoid of its own size (a Ball part is forced
 -- round; a Sphere SpecialMesh is not).
-local function newEllipsoid(name: string, size: Vector3, parent: Instance): Part
-	local part = newPart(name, size, parent)
+function BrainBody.newEllipsoid(name: string, size: Vector3, color: Color3, parent: Instance): (Part, SpecialMesh)
+	local part = BrainBody.newPart(name, size, color, parent)
 	local mesh = Instance.new("SpecialMesh")
 	mesh.MeshType = Enum.MeshType.Sphere
 	mesh.Parent = part
+	return part, mesh
+end
+
+-- Rigidly fixes `child` to `parent` at `offset`. A Weld and not a joint:
+-- LineOfSight measures a rig by its joints, and the server never sees what
+-- a client welds on.
+function BrainBody.weld(parent: BasePart, child: BasePart, offset: CFrame)
+	local w = Instance.new("Weld")
+	w.Part0 = parent
+	w.Part1 = child
+	w.C0 = offset
+	child.CFrame = parent.CFrame * offset
+	w.Parent = child
+end
+
+-- The body part, Model or pivot of `boss` named `name`, at any depth.
+function BrainBody.find(boss: Model, name: string): Instance?
+	return boss:FindFirstChild(name, true)
+end
+
+function BrainBody.grooveColor(color: Color3): Color3
+	return color:Lerp(Color3.new(0, 0, 0), C.GROOVE_DARKEN)
+end
+
+-- ---------------------------------------------------------------
+-- Building
+-- ---------------------------------------------------------------
+
+local function newBall(name: string, diameter: number, color: Color3, parent: Instance): Part
+	local part = BrainBody.newPart(name, Vector3.one * diameter, color, parent)
+	part.Shape = Enum.PartType.Ball
 	return part
 end
 
-local function newBall(name: string, diameter: number, parent: Instance): Part
-	local part = newPart(name, Vector3.one * diameter, parent)
-	part.Shape = Enum.PartType.Ball
+local function newPivot(name: string, parent: Instance): Part
+	local part = BrainBody.newPart(name, C.PIVOT_SIZE, Color3.new(), parent)
+	part.Transparency = 1
 	return part
 end
 
 -- Hangs `child` from `parent` on a Motor6D named `jointName`. `c0` is the
 -- joint's place in the parent, `c1` the same point in the child.
-local function joint(jointName: string, parent: BasePart, child: BasePart, c0: CFrame, c1: CFrame): Motor6D
+local function joint(jointName: string, parent: BasePart, child: BasePart, c0: CFrame, c1: CFrame)
 	local motor = Instance.new("Motor6D")
 	motor.Name = jointName
 	motor.Part0 = parent
@@ -147,18 +168,6 @@ local function joint(jointName: string, parent: BasePart, child: BasePart, c0: C
 	motor.C1 = c1
 	motor.Parent = child
 	child.CFrame = parent.CFrame * c0 * c1:Inverse()
-	return motor
-end
-
--- Rigidly fixes `child` to `parent` at `offset`, for detail that never
--- moves on its own.
-local function weld(parent: BasePart, child: BasePart, offset: CFrame)
-	local w = Instance.new("Weld")
-	w.Part0 = parent
-	w.Part1 = child
-	w.C0 = offset
-	w.Parent = child
-	child.CFrame = parent.CFrame * offset
 end
 
 local function attach(part: BasePart, name: string): Attachment
@@ -168,43 +177,19 @@ local function attach(part: BasePart, name: string): Attachment
 	return a
 end
 
-local function darken(color: Color3, amount: number): Color3
-	return color:Lerp(Color3.new(0, 0, 0), amount)
-end
-
-local function buildLobe(name: string, side: number, root: BasePart, boss: Model, color: Color3): Part
-	local lobe = newEllipsoid(name, LOBE_SIZE, boss)
-	lobe.Color = color
+local function buildLobe(name: string, side: number, root: BasePart, brain: Model, color: Color3)
+	local lobe, mesh = BrainBody.newEllipsoid(name, C.LOBE_SIZE, BrainBody.grooveColor(color), brain)
+	mesh.Scale = C.LOBE_RADII * 2 / C.LOBE_SIZE
 	lobe.CastShadow = true
-	-- side = -1 for the left lobe, +1 for the right.
-	local hingeInRoot = Vector3.new(LOBE_HINGE.X * side, LOBE_HINGE.Y, LOBE_HINGE.Z)
-	local centreInRoot = Vector3.new(LOBE_CENTRE_X * side, 0, 0)
-	joint(
-		name .. "Joint",
-		root,
-		lobe,
-		CFrame.new(hingeInRoot),
-		CFrame.new(hingeInRoot - centreInRoot)
-	)
-	for i, gyrus in GYRI do
-		local ridge = newEllipsoid(name .. "Gyrus" .. i, gyrus.size, boss)
-		ridge.Color = darken(color, GYRUS_DARKEN)
-		ridge:SetAttribute("GyrusOf", name)
-		local offset = Vector3.new(-gyrus.offset.X * side, gyrus.offset.Y, gyrus.offset.Z)
-		weld(lobe, ridge, CFrame.new(offset))
-	end
-	return lobe
+	local hingeInRoot = Vector3.new(C.LOBE_HINGE.X * side, C.LOBE_HINGE.Y, C.LOBE_HINGE.Z)
+	local centreInRoot = Vector3.new(C.LOBE_CENTRE_X * side, 0, 0)
+	joint(name .. "Joint", root, lobe, CFrame.new(hingeInRoot), CFrame.new(hingeInRoot - centreInRoot))
 end
 
-local function buildEye(name: string, side: number, root: BasePart, boss: Model)
-	local eye = newBall(name, EYE_DIAMETER, boss)
-	eye.Material = Enum.Material.Neon
-	eye.Color = EYE_COLOR
-	local at = CFrame.new(EYE_OFFSET.X * side, EYE_OFFSET.Y, EYE_OFFSET.Z)
-	joint(name .. "Joint", root, eye, at, CFrame.identity)
-	local pupil = newBall(name .. "Pupil", PUPIL_DIAMETER, boss)
-	pupil.Color = PUPIL_COLOR
-	weld(eye, pupil, CFrame.new(0, 0, -PUPIL_FORWARD))
+local function buildEye(name: string, side: number, facePivot: BasePart, face: Model)
+	local eye = newBall(name, C.EYE_DIAMETER, C.EYE_COLOR, face)
+	local centre = Vector3.new(C.EYE_CENTRE.X * side, C.EYE_CENTRE.Y, C.EYE_CENTRE.Z)
+	joint(name .. "Joint", facePivot, eye, CFrame.new(centre - C.FACE_PIVOT), CFrame.identity)
 end
 
 -- Builds the body on `boss`, hung from `hrp`, in `color`. Removes the old
@@ -222,74 +207,85 @@ function BrainBody.build(boss: Model, hrp: BasePart, color: Color3)
 		end
 	end
 
-	local root = newPart("BrainRoot", Vector3.one, boss)
-	root.Transparency = 1
-	joint(BrainBody.Joint.Root, hrp, root, CFrame.new(ROOT_OFFSET), CFrame.identity)
+	local J, N = BrainBody.Joint, BrainBody.Name
+	local brain = Instance.new("Model")
+	brain.Name = N.Brain
+	brain.Parent = boss
+	local face = Instance.new("Model")
+	face.Name = N.Face
+	face.Parent = brain
 
-	local core = newBall("Core", CORE_DIAMETER, boss)
+	local root = BrainBody.newPart(N.Root, Vector3.one, Color3.new(), boss)
+	root.Transparency = 1
+	joint(J.Root, hrp, root, CFrame.new(C.ROOT_OFFSET), CFrame.identity)
+
+	local core = newBall(N.Core, C.CORE_DIAMETER, C.CORE_COLOR, brain)
 	core.Material = Enum.Material.Neon
-	core.Color = CORE_COLOR
-	joint(BrainBody.Joint.Core, root, core, CFrame.new(CORE_OFFSET), CFrame.identity)
+	joint(J.Core, root, core, CFrame.new(C.CORE_OFFSET), CFrame.identity)
 	local light = Instance.new("PointLight")
 	light.Name = BrainBody.CORE_LIGHT_NAME
-	light.Color = CORE_COLOR
-	light.Range = CORE_LIGHT_RANGE
-	light.Brightness = CORE_LIGHT_BRIGHTNESS
+	light.Color = C.CORE_COLOR
+	light.Range = C.CORE_LIGHT_RANGE
+	light.Brightness = C.CORE_LIGHT_BRIGHTNESS
 	light.Parent = core
 
-	buildLobe("LeftLobe", -1, root, boss, color)
-	buildLobe("RightLobe", 1, root, boss, color)
+	buildLobe(N.LeftLobe, -1, root, brain, color)
+	buildLobe(N.RightLobe, 1, root, brain, color)
 
-	local cerebellum = newEllipsoid("Cerebellum", CEREBELLUM_SIZE, boss)
-	cerebellum.Color = darken(color, GYRUS_DARKEN)
-	cerebellum:SetAttribute("GyrusOf", "Cerebellum")
-	joint(BrainBody.Joint.Cerebellum, root, cerebellum, CFrame.new(CEREBELLUM_OFFSET), CFrame.identity)
+	local cerebellum = BrainBody.newEllipsoid("Cerebellum", C.CEREBELLUM_SIZE, BrainBody.grooveColor(color), brain)
+	joint(J.Cerebellum, root, cerebellum, CFrame.new(C.CEREBELLUM_OFFSET), CFrame.identity)
 
-	local stem = newEllipsoid("Stem", STEM_SIZE, boss)
-	stem.Color = color
-	joint(BrainBody.Joint.Stem, root, stem, CFrame.new(STEM_HINGE), CFrame.new(0, STEM_SIZE.Y / 2, 0))
+	-- The stem hangs from its top end.
+	local stem = BrainBody.newEllipsoid("Stem", C.STEM_SIZE, color, brain)
+	local stemTop = CFrame.new(0, C.STEM_SIZE.Y / 2, 0)
+	joint(J.Stem, root, stem, C.STEM_CFRAME * stemTop, stemTop)
 
-	buildEye("LeftEye", -1, root, boss)
-	buildEye("RightEye", 1, root, boss)
+	local facePivot = newPivot(N.FacePivot, face)
+	joint(J.Face, root, facePivot, CFrame.new(C.FACE_PIVOT), CFrame.identity)
+	buildEye(N.LeftEye, -1, facePivot, face)
+	buildEye(N.RightEye, 1, facePivot, face)
+
+	local capPivot = newPivot(N.CapPivot, brain)
+	joint(J.Cap, root, capPivot, CFrame.new(C.CAP_PIVOT), CFrame.identity)
 
 	local coreAttachment = attach(core, "SynapseHub")
 	for i = 1, BrainBody.NEURON_COUNT do
-		local neuron = newBall("Neuron" .. i, NEURON_DIAMETER, boss)
+		local neuron = newBall("Neuron" .. i, C.NEURON_DIAMETER, C.NEURON_COLOR, boss)
 		neuron.Material = Enum.Material.Neon
-		neuron.Color = NEURON_COLOR
 		-- Rests inside the core; the puppet's Transform carries it out to
 		-- its orbit.
-		joint(BrainBody.NEURON_JOINT_PREFIX .. i, root, neuron, CFrame.new(CORE_OFFSET), CFrame.identity)
+		joint(BrainBody.NEURON_JOINT_PREFIX .. i, root, neuron, CFrame.new(C.CORE_OFFSET), CFrame.identity)
 		local beam = Instance.new("Beam")
 		beam.Name = "Synapse"
 		beam.Attachment0 = attach(neuron, "Synapse")
 		beam.Attachment1 = coreAttachment
-		beam.Width0 = SYNAPSE_WIDTH
-		beam.Width1 = SYNAPSE_WIDTH
+		beam.Width0 = C.SYNAPSE_WIDTH
+		beam.Width1 = C.SYNAPSE_WIDTH
 		beam.FaceCamera = true
 		beam.LightEmission = 1
-		beam.Color = ColorSequence.new(NEURON_COLOR)
-		beam.Transparency = NumberSequence.new(SYNAPSE_TRANSPARENCY)
+		beam.Color = ColorSequence.new(C.NEURON_COLOR)
+		beam.Transparency = NumberSequence.new(C.SYNAPSE_TRANSPARENCY)
 		beam.Parent = neuron
 	end
 
+	boss:SetAttribute(BrainBody.COLOR_ATTRIBUTE, color)
 	boss:SetAttribute(BrainBody.BODY_ATTRIBUTE, BrainBody.BODY_NAME)
 end
 
--- Paints the body for a phase: lobes and stem in `color`, ridges and the
--- cerebellum a shade darker.
+-- Paints the body for a phase: the stem in `color`, the grooves a shade
+-- darker. The clients' folds follow the BodyColor attribute.
 function BrainBody.recolor(boss: Model, color: Color3)
-	for _, name in { "LeftLobe", "RightLobe", "Stem" } do
-		local part = boss:FindFirstChild(name)
-		if part and part:IsA("BasePart") then
-			part.Color = color
+	local function paint(names: { string }, shade: Color3)
+		for _, name in names do
+			local part = BrainBody.find(boss, name)
+			if part and part:IsA("BasePart") then
+				part.Color = shade
+			end
 		end
 	end
-	for _, child in boss:GetChildren() do
-		if child:IsA("BasePart") and child:GetAttribute("GyrusOf") then
-			child.Color = darken(color, GYRUS_DARKEN)
-		end
-	end
+	paint(FOLD_COLORED, color)
+	paint(GROOVE_COLORED, BrainBody.grooveColor(color))
+	boss:SetAttribute(BrainBody.COLOR_ATTRIBUTE, color)
 end
 
 return BrainBody

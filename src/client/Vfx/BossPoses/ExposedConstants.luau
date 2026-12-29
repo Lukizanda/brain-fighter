@@ -29,7 +29,9 @@ return {
 	STAGGER_ROLL_RADIANS = math.rad(9),
 	STAGGER_HZ = 1.3,
 
-	-- Dizzy eyes: the gaze circles this far off its target, this fast.
+	-- Dizzy eyes: the gaze circles this far off a point straight ahead (in
+	-- the root's frame, far enough out that the eyes stay parallel), this fast.
+	EYE_REST_TARGET = Vector3.new(0, 0, -200),
 	EYE_SPIN_RADIANS = math.rad(35),
 	EYE_SPIN_HZ = 1.6,
 
