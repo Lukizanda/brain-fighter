@@ -1,7 +1,7 @@
 ---
 type: system
 description: The duel bot — BotDuelService gives a session's bot opponent an R15 body and a DuelBot brain for one round; it pops, memorizes, charges and casts through the same server paths a player does (BlockConsume, EnergyLedger, CastPipeline) under a negative combatant id. Built 2026-12-24; each duel runs in an arena cloned for the player. A lost duel shows one tip and each duel is reported to analytics.
-updated: 2026-12-26
+updated: 2026-12-30
 ---
 
 # Bot Duel
@@ -35,7 +35,7 @@ that stands still.
 
 - **Death.** The dead rig stays as `Character` until its replacement exists,
   because kill routing matches on it. The replacement comes after the mode's
-  `respawnTime` with `Protection` for `SPAWN_PROTECTION_DURATION`
+  `respawnTime` with `Protection` for `BotDuelConstants.RESPAWN_PROTECTION_SEC`
   ([[systems/Health]] § Protection). The first rig of a round is unprotected.
 - **End.** `RoundEnded`, `ArenaLifecycle.onClosing`, `BindToClose`, or a 1 s
   watchdog for the ways that fire nothing (session gone or halted, no human
@@ -90,7 +90,7 @@ cancelled.
 - **Sight:** it plans only from blocks of its arena that its head can see, and
   never releases an instant spell the sight rule would refuse
   ([[systems/LineOfSight]]).
-- **Fairness:** never a special block (spore, ward, key letter), never one in
+- **Fairness:** never a special block (ward, key letter), never one in
   the human's two home zones, never the block nearest the human; no attack for
   3 s after the human respawns; at most one slow or freeze in 12 s (`FREEZE_INTERVAL_SEC`), and one Frost Nip
   in 20 s (`FROST_NIP_INTERVAL_SEC`); no Inferno within

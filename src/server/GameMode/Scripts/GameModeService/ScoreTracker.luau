@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- ScoreTracker
 ----------------------------------------------------------------------
@@ -41,6 +43,10 @@ local log = Logger.new("ScoreTracker")
 
 -- Damage dealt within this many seconds of the kill earns an assist.
 local ASSIST_TIME_WINDOW = 10
+-- How long a dead victim's history is kept for the kill to claim. `Died` and
+-- `PlayerEliminated` are deferred signals raised by the same hit, and either can
+-- be delivered first.
+local DEATH_HISTORY_GRACE_SEC = 1
 
 export type PlayerScore = { kills: number, deaths: number, assists: number }
 export type ScoreKey = Player | Combatant.Combatant
@@ -79,7 +85,8 @@ end
 ----------------------------------------------------------------------
 -- Keyed by the *victim's* Humanoid. Bounded two ways (chunk 5, F17):
 -- entries older than the assist window are dropped on every insert, and the
--- whole key goes when the Humanoid dies or is destroyed. Without both, a
+-- whole key goes when the kill is recorded, a moment after the Humanoid dies,
+-- or when it is destroyed. Without both, a
 -- boss or NPC humanoid in a session that never ends a round accrues an entry
 -- per hit for the lifetime of the server.
 type DamageEntry = { player: Player, timestamp: number }
@@ -104,16 +111,20 @@ local function recordDamage(sourcePlayer: Player?, targetHumanoid: Humanoid)
 		return
 	end
 
-	local entries = recentDamage[targetHumanoid]
-	if not entries then
-		entries = {}
+	local held = recentDamage[targetHumanoid]
+	local entries: { DamageEntry } = held or {}
+	if not held then
 		recentDamage[targetHumanoid] = entries
 		-- The victim's own signals are the only reliable end of its
 		-- history: a Humanoid we never see win or lose a round still dies
 		-- or gets destroyed.
 		recentDamageCleanup[targetHumanoid] = {
 			targetHumanoid.Died:Connect(function()
-				forgetDamage(targetHumanoid)
+				-- Not forgotten here: recordKill may not have run yet, and it
+				-- is what credits the assists.
+				log:info(string.format("Died: %s, %d hit(s) held for assists",
+					targetHumanoid.Parent and targetHumanoid.Parent.Name or "?", #entries))
+				task.delay(DEATH_HISTORY_GRACE_SEC, forgetDamage, targetHumanoid)
 			end),
 			targetHumanoid.Destroying:Connect(function()
 				forgetDamage(targetHumanoid)
@@ -269,28 +280,28 @@ end
 -- Membership
 ----------------------------------------------------------------------
 
-function ScoreTracker:_mirror(key: any, score: PlayerScore)
+function ScoreTracker._mirror(self: ScoreTracker, key: any, score: PlayerScore)
 	if self._countsForLeaderstats and typeof(key) == "Instance" then
 		updateLeaderstats(key :: Player, score)
 	end
 end
 
-function ScoreTracker:addPlayer(player: ScoreKey)
+function ScoreTracker.addPlayer(self: ScoreTracker, player: ScoreKey)
 	if self._destroyed or self._scores[player] then
 		return
 	end
 	self._scores[player] = { kills = 0, deaths = 0, assists = 0 }
 end
 
-function ScoreTracker:removePlayer(player: ScoreKey)
+function ScoreTracker.removePlayer(self: ScoreTracker, player: ScoreKey)
 	self._scores[player] = nil
 end
 
-function ScoreTracker:hasPlayer(player: ScoreKey): boolean
+function ScoreTracker.hasPlayer(self: ScoreTracker, player: ScoreKey): boolean
 	return self._scores[player] ~= nil
 end
 
-function ScoreTracker:getMembers(): { ScoreKey }
+function ScoreTracker.getMembers(self: ScoreTracker): { ScoreKey }
 	local members: { ScoreKey } = {}
 	for player in self._scores do
 		table.insert(members, player)
@@ -302,15 +313,15 @@ end
 -- Reads
 ----------------------------------------------------------------------
 
-function ScoreTracker:getScore(player: ScoreKey): PlayerScore?
+function ScoreTracker.getScore(self: ScoreTracker, player: ScoreKey): PlayerScore?
 	return self._scores[player]
 end
 
-function ScoreTracker:getAllScores(): Scores
+function ScoreTracker.getAllScores(self: ScoreTracker): Scores
 	return self._scores
 end
 
-function ScoreTracker:getWinner(): ScoreKey?
+function ScoreTracker.getWinner(self: ScoreTracker): ScoreKey?
 	local bestPlayer: ScoreKey? = nil
 	local bestKills = -1
 	for player, score in self._scores do
@@ -326,7 +337,7 @@ end
 -- Broadcast (to members only)
 ----------------------------------------------------------------------
 
-function ScoreTracker:_fireMembers(remote: RemoteEvent, payload: any)
+function ScoreTracker._fireMembers(self: ScoreTracker, remote: RemoteEvent, payload: any)
 	for player in self._scores do
 		if typeof(player) == "Instance" and player.Parent then
 			remote:FireClient(player, payload)
@@ -334,7 +345,7 @@ function ScoreTracker:_fireMembers(remote: RemoteEvent, payload: any)
 	end
 end
 
-function ScoreTracker:_broadcastScores()
+function ScoreTracker._broadcastScores(self: ScoreTracker)
 	local scoreUpdateRemote = refs.scoreUpdateRemote
 	if not scoreUpdateRemote then
 		return
@@ -355,7 +366,7 @@ function ScoreTracker:_broadcastScores()
 	self:_fireMembers(scoreUpdateRemote, serialized)
 end
 
-function ScoreTracker:_broadcastKillFeed(killer: ScoreKey?, victim: ScoreKey, cause: string)
+function ScoreTracker._broadcastKillFeed(self: ScoreTracker, killer: ScoreKey?, victim: ScoreKey, cause: string)
 	local killFeedRemote = refs.killFeedRemote
 	if not killFeedRemote then
 		return
@@ -378,7 +389,7 @@ end
 -- is not a member earns nothing here — they are in some other session's
 -- fight, and cross-session damage is PvP-gated anyway. Returns the
 -- assistants credited.
-function ScoreTracker:recordKill(killer: ScoreKey?, victim: ScoreKey, cause: string): { Player }
+function ScoreTracker.recordKill(self: ScoreTracker, killer: ScoreKey?, victim: ScoreKey, cause: string): { Player }
 	if not self._enabled then
 		return {}
 	end
@@ -397,9 +408,9 @@ function ScoreTracker:recordKill(killer: ScoreKey?, victim: ScoreKey, cause: str
 		self:_mirror(killer, killerScore)
 	end
 
-	local victimCharacter = victim.Character
+	local victimCharacter = victim.Character :: Model?
 	local targetHumanoid = victimCharacter and victimCharacter:FindFirstChildOfClass("Humanoid")
-	local assistants = targetHumanoid and takeAssistants(killer, targetHumanoid) or {}
+	local assistants: { Player } = if targetHumanoid then takeAssistants(killer, targetHumanoid) else {}
 
 	local credited: { Player } = {}
 	for _, assistant in assistants do
@@ -429,7 +440,7 @@ end
 -- Zero every member's score — a round start. Only this session's members,
 -- and only the assist history on their own characters; another session's
 -- fight is not ours to forget.
-function ScoreTracker:reset()
+function ScoreTracker.reset(self: ScoreTracker)
 	if not self._enabled then
 		return
 	end
@@ -456,17 +467,17 @@ end
 ----------------------------------------------------------------------
 
 -- Paused: kills and resets are ignored; membership and scores are kept.
-function ScoreTracker:disable()
+function ScoreTracker.disable(self: ScoreTracker)
 	self._enabled = false
 end
 
-function ScoreTracker:enable()
+function ScoreTracker.enable(self: ScoreTracker)
 	if not self._destroyed then
 		self._enabled = true
 	end
 end
 
-function ScoreTracker:destroy()
+function ScoreTracker.destroy(self: ScoreTracker)
 	if self._destroyed then
 		return
 	end

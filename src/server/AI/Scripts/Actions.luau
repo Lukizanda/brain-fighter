@@ -1,3 +1,5 @@
+--!strict
+
 --[[
 	Actions
 	-------
@@ -63,44 +65,6 @@ end
 local function isSameTarget(a: Vector3?, b: Vector3, tolerance: number): boolean
 	if not a then return false end
 	return (a - b).Magnitude < tolerance
-end
-
--- ============================================================
--- MoveTo: walk directly to a position (no pathfinding)
--- Use for short distances or when you know the path is clear.
--- ============================================================
-function Actions.MoveTo(bb: Blackboard, target: Vector3): ActionResult
-	if not isAlive(bb) then
-		clearMoveState(bb)
-		return NPCConstants.ActionResult.Failure
-	end
-
-	-- Idempotency: if we're already moving toward this target, just continue
-	local continuation = isSameTarget(bb.targetPos, target, 1)
-
-	if not continuation then
-		-- New move — reset timer
-		bb.targetPos = target
-		bb.moveStartTime = os.clock()
-	end
-
-	-- Reached the target?
-	local distance = (bb.humanoidRootPart.Position - target).Magnitude
-	if distance < NPCConstants.WAYPOINT_REACHED_DISTANCE then
-		clearMoveState(bb)
-		return NPCConstants.ActionResult.Success
-	end
-
-	-- Timed out?
-	if os.clock() - bb.moveStartTime > NPCConstants.MOVE_TIMEOUT_SECONDS then
-		clearMoveState(bb)
-		return NPCConstants.ActionResult.Failure
-	end
-
-	-- Issue the move (Humanoid:MoveTo is idempotent — calling with the same
-	-- target each tick is fine and resets the engine's internal 8s timeout)
-	bb.humanoid:MoveTo(target)
-	return NPCConstants.ActionResult.Running
 end
 
 -- ============================================================

@@ -231,8 +231,8 @@ Boss scaling stage 1 ([[design/boss-scaling]]).
 
 - `shared/Health/DamageBasis` — what a percentage hit is a percentage **of**: the
   `_damageBasis` attribute if set, else `MaxHealth`. `set` is its only writer;
-  `BossSpawner` sets it to the unscaled health. `SkillEffects`, spore pops and
-  bomb defuses read it. Heals, phase lines and health floors still follow
+  `BossSpawner` sets it to the unscaled health. `SkillEffects` and bomb defuses
+  read it (spore pops did too until spores were removed, 2026-12-30). Heals, phase lines and health floors still follow
   `MaxHealth`.
 - `applyDamage.rescale{targetHumanoid, maxHealth, cause}` — changes max health
   and keeps the health fraction. Not a hit or a heal: no events, feedback or
@@ -281,6 +281,9 @@ Skills as its only writer, and its bubble stops projectiles.
 
 Tests: `protect_blocks_in_window`, `protect_on_entry` (Arena suite).
 
-`GameModeService` also gives a respawned player a 3 s `ForceField`, but `applyDamage`
-writes `Humanoid.Health` directly, which a `ForceField` does not guard. Since 2026-12-30
-a respawn opens this window too, so the 2 s are real; the `ForceField` is only a look.
+Since 2026-12-30 a respawn opens this window too. The 3 s `ForceField` `GameModeService`
+used to give a respawned player was removed the same day: `applyDamage` writes
+`Humanoid.Health` directly, which a `ForceField` does not guard.
+
+The duel bot's respawn uses the same grant for `BotDuelConstants.RESPAWN_PROTECTION_SEC`
+(3 s, [[systems/BotDuel]]).

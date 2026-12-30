@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 8 stage 11 plan (2026-11-18) for a boss whose movement says what it is about to do. The server keeps owning where the Brain is; each client animates its body on top through Motor6D.Transform (never replicated) from a few intent attributes. A rebuilt rig of native primitives (two lobes over a neon core, tracking eyes, a bending stem, orbiting neurons), one readable silhouette per attack, and two vulnerability windows (a stuck window after Ground Slam, a stagger when the ward breaks) where hits on the open core deal x1.5. Four stages; decisions made by the user the same day.
-updated: 2026-11-18
+updated: 2026-12-30
 ---
 
 # Boss movement
@@ -18,7 +18,8 @@ can only slide and turn as one piece. Today:
   `BossStates` asks for `windup_*` animation tracks the rig does not have.
 - `CurrentState` is published on the boss and read by no client.
 - The spore lob deliberately winds up as the Volley (`windupSkillName`), although the
-  right answer is the opposite: dodge a volley, run *to* spores.
+  right answer is the opposite: dodge a volley, run *to* spores. (Spores were removed
+  2026-12-30; the lob is the scramble bomb's, `BombLob`, with its own `lobTell`.)
 - Phase 2's Crimson is configured but only read at spawn, so it is never shown.
 
 Players should be able to read the fight from the body: where it is going, what it is
@@ -40,7 +41,7 @@ about to do, and when to punish it.
 | Attribute | Written by | Meaning |
 |---|---|---|
 | `CurrentState` | `StateMachine` (exists) | Idle / Patrol / AttackPrep / Attack / Cooldown |
-| `PendingAttack` | `BossStates` AttackPrep (**built**) | FireballVolley / GroundSlam / SporeLob, cleared on entering Cooldown |
+| `PendingAttack` | `BossStates` AttackPrep (**built**) | FireballVolley / GroundSlam / BombLob (`SporeLob` until 2026-12-30), cleared on entering Cooldown |
 | `WindupEndsAt` | `BossStates` AttackPrep (**built**) | When the hit lands (prep + an aoe's own windup), so every pose peaks with it |
 | `ExposedUntil` | stage 11c | End of a vulnerable window |
 | `StunnedUntil` | stage 11c | End of a stun (the boss stands still) |
@@ -55,9 +56,9 @@ All names are `BossConstants.*_ATTRIBUTE`.
 Laid down before the three stages were split across parallel sessions, so each owns
 its own files:
 
-- **Per-attack prep.** `BossTypeSpec.attackPrepSec` (by attack name, `SporeLob`
+- **Per-attack prep.** `BossTypeSpec.attackPrepSec` (by attack name, `BombLob`
   included) replaces the single `attackWindupSec` where listed. The Brain: Volley 0.8 s,
-  SporeLob 0.9 s, GroundSlam 1.0 s (+0.8 s delivery windup = 1.8 s of warning). The
+  BombLob 0.9 s, GroundSlam 1.0 s (+0.8 s delivery windup = 1.8 s of warning). The
   ground telegraph runs for the same window.
 - **Stun hold.** `BossBlackboard.stunnedUntil` (server `os.clock()`): while it is in the
   future the boss stands still in Cooldown and cannot leave it. Nothing sets it yet.
@@ -99,7 +100,7 @@ welded parts are replaced when the type spec says `body = "Brain"`.
 | Moving | Leans into its velocity; bob frequency rises with speed | Where it is going |
 | Volley tell | Draws back and up, lobes glow red, recoils on every shot | Strafe |
 | Slam tell | Rises high, hangs while a ground shadow grows, drops with squash and stretch | Leave the circle |
-| Spore tell | Stem swells, the body gulps, then spits | Go *to* the landing rings |
+| Lob tell (was the spore tell until 2026-12-30) | Stem swells, the body gulps, then spits | Go *to* the landing ring |
 | Eating | Leans toward the letter, stem reaches out | Take the letter first |
 | Hit | Wobble scaled by the damage; a freeze stops all procedural motion | My hit landed |
 | Ward up | Lobes clamp shut, shell plates glow; each ward letter popped blows a plate off | Pop the orbiting letters |
@@ -131,5 +132,5 @@ Each stage ends with a playtest and a screen capture of the motion on a client.
 ## Decisions (user, 2026-11-18)
 
 1. Both vulnerability windows, x1.5, tuned in the simulator first.
-2. The spore lob gets its own tell.
+2. The spore lob gets its own tell. (Now the bomb lob's; spores removed 2026-12-30.)
 3. Rebuild BossBrain as lobes + core + orbiting neurons.

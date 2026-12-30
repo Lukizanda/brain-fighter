@@ -33,8 +33,8 @@ SpellCastConstants.MAX_TARGET_DISTANCE_STUDS =
 -- a target. The other refusal reasons are in SkillConstants.
 SpellCastConstants.PLAYER_TARGET_REFUSAL_REASON = "no target: player outside the caster's PvP arena"
 
--- Flood guard, NOT an affordability check — the server cannot price a
--- cast today (see the service header). The floor is derived from what
+-- Flood guard, NOT the affordability check: CastPipeline prices every cast
+-- against EnergyLedger (`EconomyConstants.ENFORCE`). The floor is derived from what
 -- the economy physically permits: energy only enters a reservoir by
 -- memorizing a word, every letter in that word costs one popped block,
 -- and the input gates pops at COOLDOWN. One block per cast is the most

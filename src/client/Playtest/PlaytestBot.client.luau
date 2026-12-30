@@ -16,7 +16,7 @@
 -- duel, each in the arena cloned for it.
 -- The server half is src/server/Playtest/PlaytestRecorder.
 --
--- Spores and ward letters are popped on sight (popSpore). The boss's scramble
+-- Ward letters are popped on sight (popWardLetter). The boss's scramble
 -- puzzle is played by solvePuzzles, mirroring FightSim's two-phase puzzle
 -- (`tune.bomb.hatch`): while it RESTS, notice it, walk into reach of its
 -- centre, think, tap the letters in order through RequestBombTap; once its
@@ -63,7 +63,7 @@ local portalRequest = Shared.Lobby.Remotes.PortalRequest :: RemoteEvent
 
 type Phase = "lobby" | "ready" | "island"
 type Mode = "idle" | "think" | "pop" | "charge"
-type SporeState = { willPop: boolean, popAfter: number, fails: number }
+type WardLetterState = { popAfter: number, fails: number }
 -- One scramble puzzle, as FightSim's bomb: what this persona decided when it
 -- first saw it, and what it has seen since.
 type PuzzleState = {
@@ -157,8 +157,8 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 	-- What the bot was doing when a cast hold began, to go back to after.
 	local resumeMode: Mode = "idle"
 	local resumeUntil = 0
-	-- Per spore seen: whether to pop it, from when, and refused taps so far.
-	local sporeStates: { [Model]: SporeState } = {}
+	-- Per ward letter seen: when to pop it from, and refused taps so far.
+	local wardStates: { [Model]: WardLetterState } = {}
 	-- Per puzzle seen: whether this persona notices it, from when, and progress.
 	local puzzleStates: { [Model]: PuzzleState } = {}
 	-- When the next seeker tap may go out, and whether the bot is walking to or
@@ -229,8 +229,8 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 		return nil
 	end
 
-	-- A ward letter (the boss's word ward): popped on sight like a spore, and
-	-- always, since the boss cannot be hurt while one is left.
+	-- A ward letter (the boss's word ward): popped on sight,
+	-- since the boss cannot be hurt while one is left.
 	local function isWardLetter(block: Model): boolean
 		return block:GetAttribute(WardConstants.ATTRIBUTE) == true
 	end
@@ -256,15 +256,16 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 		return params
 	end
 
-	-- Blocks of this arena the character can see from head height. Spores are
-	-- left out: they are popped on sight (popSpore), never spelled with.
+	-- Blocks of this arena the character can see from head height. Ward
+	-- letters are left out: they are popped on sight (popWardLetter), never
+	-- spelled with.
 	local function visibleBlocks(char: Model, root: BasePart, arenaId: string): { BotVocabulary.Visible }
 		local eye = root.Position + Vector3.new(0, C.EYE_HEIGHT, 0)
 		local params = sightParams(char)
 		local out: { BotVocabulary.Visible } = {}
 		for _, instance in CollectionService:GetTagged(LetterBlocks.TAG) do
 			if instance:IsA("Model") and instance:IsDescendantOf(workspace) and Arena.idOf(instance) == arenaId
-				and not BlockShoot.isSpore(instance) and not isWardLetter(instance) and canTap(eye, params, instance) then
+				and not isWardLetter(instance) and canTap(eye, params, instance) then
 				local letter, color = BlockShoot.readBlock(instance)
 				if letter and color then
 					table.insert(out, { model = instance, letter = letter:upper(), color = color })
@@ -274,64 +275,58 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 		return out
 	end
 
-	-- Pop a spore or a ward letter on sight, ahead of whatever the bot was
-	-- going for (a ward letter always; the rest of this is about spores). Each spore
-	-- is rolled once for whether this persona bothers (FightSim's chance) and
-	-- waits the persona's reaction delay from when it was first seen. The
+	-- Pop a ward letter on sight, ahead of whatever the bot was going for,
+	-- waiting the persona's reaction delay from when it was first seen. The
 	-- tap shares nextTapAt with word popping, so the two never tap together.
 	-- The popped letter lands in the real word buffer like any pop; it is
 	-- taken straight back out, as a player discarding a tile (FightSim keeps
 	-- such letters outside the plan), so the planned word is not disturbed.
 	-- True if a tap was spent.
-	local function popSpore(char: Model, root: BasePart, arenaId: string, now: number): boolean
+	local function popWardLetter(char: Model, root: BasePart, arenaId: string, now: number): boolean
 		local eye = root.Position + Vector3.new(0, C.EYE_HEIGHT, 0)
 		local params = sightParams(char)
-		local chance = math.max(persona.reactChance, persona.stealTow) / C.SPORE_CHANCE_DIVISOR + C.SPORE_CHANCE_BASE
-		for model in sporeStates do
+		for model in wardStates do
 			if not model:IsDescendantOf(workspace) then
-				sporeStates[model] = nil
+				wardStates[model] = nil
 			end
 		end
 		local fresh = 0
 		local target: Model? = nil
 		for _, instance in CollectionService:GetTagged(LetterBlocks.TAG) do
 			if not instance:IsA("Model") or not instance:IsDescendantOf(workspace) or Arena.idOf(instance) ~= arenaId
-				or not (BlockShoot.isSpore(instance) or isWardLetter(instance)) then
+				or not isWardLetter(instance) then
 				continue
 			end
-			local ward = isWardLetter(instance)
-			local state = sporeStates[instance]
+			local state = wardStates[instance]
 			if not state then
 				state = {
-					willPop = ward or rng:NextNumber() < chance,
 					popAfter = now + persona.reactDelaySec + fresh / persona.tapsPerSec,
 					fails = 0,
 				}
-				sporeStates[instance] = state
+				wardStates[instance] = state
 				fresh += 1
 			end
-			if target == nil and state.willPop and now >= state.popAfter and (ward or state.fails < C.MAX_POP_FAILS)
-				and canTap(eye, params, instance) then
+			if target == nil and now >= state.popAfter and canTap(eye, params, instance) then
 				target = instance
 			end
 		end
 		if not target then
 			return false
 		end
-		local spore: Model = target
-		local letter, color = BlockShoot.readBlock(spore)
+		local wardLetter: Model = target
+		local letter, color = BlockShoot.readBlock(wardLetter)
 		local ok, popped = pcall(function(): any
-			return (requestPop :: BindableFunction):Invoke(spore)
+			return (requestPop :: BindableFunction):Invoke(wardLetter)
 		end)
 		if ok and popped == true then
 			nextTapAt = now + 1 / persona.tapsPerSec
-			sporeStates[spore] = nil
+			wardStates[wardLetter] = nil
 			if letter and color then
 				session.wordBuffer:removeLastMatching(letter, color)
 			end
-			log:info(string.format("popped a %s (%s)", if isWardLetter(spore) then "ward letter" else "spore", tostring(letter)))
+			log:info(string.format("popped a ward letter (%s)", tostring(letter)))
 		else
-			local state = sporeStates[spore]
+			local state = wardStates[wardLetter]
 			if state then
 				state.fails += 1
 			end
@@ -829,7 +824,7 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 			goal, movedTo = nil, nil
 		else
 			-- A resting puzzle comes before steering (the bot walks to it and
-			-- stands there), then a cast, spores and words run as usual (as in
+			-- stands there), then a cast, ward letters and words run as usual (as in
 			-- FightSim); a cast already being held is let go first.
 			local bombBusy = mode ~= "charge" and solvePuzzles(root, humanoid, arenaId, now)
 			if isDuel() then
@@ -850,9 +845,9 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 				if startedCast then
 					return
 				end
-				-- Spores first; a tap spent on one holds the word popping
+				-- Ward letters first; a tap spent on one holds the word popping
 				-- back through nextTapAt.
-				if now >= nextTapAt and popSpore(char, root, arenaId, now) then
+				if now >= nextTapAt and popWardLetter(char, root, arenaId, now) then
 					return
 				end
 				if mode == "think" then

@@ -83,7 +83,7 @@ function PlaytestMetrics.compute(events: { [number]: { [string]: any } }): Metri
 	local keyedOnPurpose, keyedByAccident = 0, 0
 	local trips, tripDeaths, tripSec, tripEnergy, tripMemorized = 0, 0, 0, 0, 0
 	-- Scramble bomb (opt-in mechanic): boss damage by source, bomb outcomes.
-	local bombDamage, sporeDamage = 0, 0
+	local bombDamage = 0
 	local bombLanded, bombEngaged, bombDefused, bombBurst, bombBurstHit, bombAbandoned = 0, 0, 0, 0, 0, 0
 	local bombWrong, bombLost, bombEnergy, bombSolveDamage, bombBurstDamage, bombSolveDeaths = 0, 0, 0, 0, 0, 0
 	local bombSolveSecs: { number } = {}
@@ -250,8 +250,6 @@ function PlaytestMetrics.compute(events: { [number]: { [string]: any } }): Metri
 			damageTotal += e.amount
 			if e.spell == "Bomb" then
 				bombDamage += e.amount
-			elseif e.spell == "Spore" then
-				sporeDamage += e.amount
 			end
 			damageByTier[e.tier] += e.amount
 			if e.exposed then
@@ -433,7 +431,6 @@ function PlaytestMetrics.compute(events: { [number]: { [string]: any } }): Metri
 
 	-- Scramble bomb columns (absent from fights without bombs).
 	if damageTotal > 0 then
-		m.sporeShare = sporeDamage / damageTotal
 		m.bombShare = bombDamage / damageTotal
 	end
 	if bombLanded > 0 then

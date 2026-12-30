@@ -132,16 +132,16 @@ local BombClientConstants = {
 	FIREBALL_LIGHT_BRIGHTNESS = 2,
 	WARN_COLOR = Color3.fromRGB(255, 90, 30),
 	WARN_BORDER_PX = 9,
-	WARN_BADGE_TEXT = "!",
-	WARN_PULSE_SCALE = 0.1,
-	WARN_PULSE_PERIOD_SEC = 0.35,
 
 	-- ============================================================
 	-- Burst ring on the ground under each hatched seeker
 	-- ============================================================
-	-- Ring colours come from SporeConstants (the spore's burst ring) so both
-	-- "this goes off here" markers look alike. The ring part sits this far over
-	-- the probed ground.
+	-- A hot outline and a light fill of the burst radius.
+	RING_COLOR = Color3.fromRGB(255, 70, 20),
+	RING_STROKE_STUDS = 0.6,
+	RING_OUTLINE_TRANSPARENCY = 0.05,
+	RING_FILL_TRANSPARENCY = 0.7,
+	-- The ring part sits this far over the probed ground.
 	RING_LIFT_STUDS = 0.15,
 	-- With no ground found under a seeker the ring hangs this far below it.
 	RING_FALLBACK_DROP_STUDS = 3,

@@ -46,10 +46,9 @@ function BotSenses.canSeeBlock(eye: Vector3, rig: Model, block: Model): boolean
 	return hit == nil or hit.Instance:IsDescendantOf(block)
 end
 
--- Spores, ward letters and key letters belong to the boss fight's rules.
+-- Ward letters and key letters belong to the boss fight's rules.
 function BotSenses.isSpecial(block: Model): boolean
-	return BlockShoot.isSpore(block)
-		or block:GetAttribute(WardConstants.ATTRIBUTE) == true
+	return block:GetAttribute(WardConstants.ATTRIBUTE) == true
 		or BlockShoot.reachOf(block) ~= nil
 end
 

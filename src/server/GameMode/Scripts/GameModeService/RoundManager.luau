@@ -53,7 +53,6 @@ export type Dependencies = {
 	roundStartedEvent: BindableEvent,
 	roundEndedEvent: BindableEvent,
 	modeDefinition: any, -- GameModeDefinition table
-	onRoundEnd: ((winnerId: number?, winnerName: string?) -> ())?,
 	-- Fired once the PostRound wait is over (run out, or cut short by an
 	-- empty roster) while the session is still live, with the roster as it stands. SessionRegistry uses it
 	-- to send a finished round's players home (Phase 6 stage 5); this
@@ -388,10 +387,6 @@ function RoundManager._postRound(self: RoundManager, generation: number, winnerI
 
 	log:info(string.format("[%s] Round over! Winner: %s (%s). Intermission: %ds",
 		self.arenaId, winnerName or "none", tostring(outcome), self._timeRemaining))
-
-	if self._refs.onRoundEnd then
-		self:_guarded("session onRoundEnd", self._refs.onRoundEnd, winnerId, winnerName)
-	end
 
 	self:_broadcastState(winnerId, winnerName, outcome)
 

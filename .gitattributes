@@ -1,2 +1,17 @@
+# Text is LF in the repo and in every working copy. First, so the rules below win.
+* text=auto eol=lf
+
+# Binary: never converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ogg binary
+*.wav binary
+*.mp3 binary
+*.fbx binary
+*.glb binary
+*.blend binary
+
 *.rbxl filter=lfs diff=lfs merge=lfs -text
 *.rbxlx filter=lfs diff=lfs merge=lfs -text

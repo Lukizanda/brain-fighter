@@ -15,7 +15,7 @@
 -- letter becoming a seeker.
 --
 -- THE RULE IN ONE PARAGRAPH.
---   1. LOB. In the boss's SporeLob attack slot (never while the word ward is
+--   1. LOB. In the boss's BombLob attack slot (never while the word ward is
 --      up) the boss lobs ONE puzzle at its target: `bombFlightSec` in the air,
 --      landing within `bombLandRadius` studs (horizontal) of where the target
 --      stood, on a floor-like surface near the target's own ground and clear
@@ -309,17 +309,28 @@ local BombConstants = {
 
 	-- ============================================================
 	-- Cues (VfxConfig.EFFECTS ids through VfxBroadcast; reused stand-ins).
-	-- The lob uses BossConstants.SPORE_LOB_VFX / SPORE_LOB_COLOR /
-	-- SPORE_LOB_MARKER_RADIUS_STUDS; the burst ring uses
-	-- BossConstants.SPORE_RING_COLOR / SPORE_BURST_RING_SEC /
-	-- SPORE_BURST_RING_Y_OFFSET_STUDS.
 	-- ============================================================
+	LOB_VFX = "projectile_boss_fireball", -- the throw: a launch sound at the boss
 	LAND_VFX = "scramble_land", -- the puzzle lands (at its centre)
 	POP_VFX = "scramble_tap", -- accepted tap; a chasing pop
 	REFUSED_VFX = "impact_damage", -- refused tap
 	HATCH_VFX = "scramble_hatch", -- a letter hatches (per seeker)
 	BURST_VFX = "impact_damage_t3", -- a seeker bursts
 	DEFUSE_VFX = "scramble_defuse", -- the word is sent back at the boss
+	-- The lob's pod and landing marker (VfxBroadcast.lob). The violet MUST match
+	-- TelegraphConstants.LOB_TINT on the client (src/client/Vfx/BossPoses), so
+	-- the windup glow and the pod read as one.
+	LOB_COLOR = Color3.fromRGB(170, 90, 230),
+	-- The landing marker's radius: the spot the bomb lands on, not a burst.
+	LOB_MARKER_RADIUS_STUDS = 3,
+	-- The ring a burst flashes on the ground, at the burst radius.
+	BURST_RING_COLOR = Color3.fromRGB(255, 70, 20),
+	BURST_RING_SEC = 0.4,
+	-- That ring is SkillVisuals' shockwave disc (0.4 studs thick, centred on its
+	-- Y). Its default offset (-2) is for a centre at a character's root and
+	-- buries a ground-level ring, so the burst passes this: half the thickness
+	-- plus a hair, which puts the disc's underside just above the surface.
+	BURST_RING_Y_OFFSET_STUDS = 0.3,
 
 	-- ============================================================
 	-- Scramble

@@ -18,7 +18,7 @@
 --
 -- Who owns what. The boss decides when the ward goes up, where its letters
 -- are and when it is broken; this object is that decision, one small object
--- per boss like BossHunger and BossSpores, ticked by BossController. Whether
+-- per boss like BossHunger and BossBombs, ticked by BossController. Whether
 -- a hit lands is a damage rule and belongs to Health: this object only sets
 -- and clears the boss's health floor (shared/Health/HealthFloor) and never
 -- touches Humanoid.Health. The BLOCKS belong to BlockSpawner: a ward letter

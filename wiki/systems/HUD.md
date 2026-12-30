@@ -1,6 +1,6 @@
 ---
 type: system
-description: Code-driven HUD — Builder + Config + LayoutManager pattern. Attribute bars, BuffTray, the Phase 4 gameplay widgets (BufferDisplay, SpellMenu as circular hold-to-charge panels with concentric tier rings, MemorizeButton, MindFullIndicator), the mobile DashButton, and the seven ported-in-chunk-12 elements (six own-ScreenGui: DeathScreen, DamageFeedback, GameState, Scoreboard, BossHud, RoundTimer — the last ported 2026-09-19 — plus KillFeed, which registers into TopRight), the lobby-only SettingsGui (2026-09-20). Round-over copy comes from the payload's outcome id via RoundOutcomeCopy. (WeaponRolodex + LoadoutDropClient removed 2026-06-22, commit 6610291. SettingsMenu cut 2026-09-15, refactor chunk 12.)
+description: Code-driven HUD — Builder + Config + LayoutManager pattern. Attribute bars, the Phase 4 gameplay widgets (BufferDisplay, SpellMenu as circular hold-to-charge panels with concentric tier rings, MemorizeButton, MindFullIndicator), the mobile DashButton, and the seven ported-in-chunk-12 elements (six own-ScreenGui: DeathScreen, DamageFeedback, GameState, Scoreboard, BossHud, RoundTimer — the last ported 2026-09-19 — plus KillFeed, which registers into TopRight), the lobby-only SettingsGui (2026-09-20). Round-over copy comes from the payload's outcome id via RoundOutcomeCopy. (WeaponRolodex + LoadoutDropClient removed 2026-06-22, commit 6610291. SettingsMenu cut 2026-09-15, refactor chunk 12.)
 updated: 2026-12-30
 ---
 
@@ -44,7 +44,6 @@ flowchart LR
     DBG["DashButtonGui<br/>(touch-only, BottomRight)"]:::coord
     MFI["MindFullIndicatorGui"]:::coord
     KFG["KillFeedGui"]:::coord
-    BTG["BuffTrayGui (scaffold)"]:::coord
     RTG["RoundTimerGui<br/>(shown when the payload has timeLimit)"]:::coord
     BHG["BossHudGui<br/>(own ScreenGui)"]:::modal
     SBG["ScoreboardGui<br/>(Tab modal)"]:::modal
@@ -60,7 +59,6 @@ flowchart LR
     SMB["SpellMenuBuilder"]:::builder
     MFB["MindFullIndicatorBuilder"]:::builder
     DBB["DashButtonBuilder"]:::builder
-    BTB["BuffTrayBuilder"]:::builder
     DSB["DeathScreenBuilder"]:::builder
     DAFB["DamageFeedbackBuilder"]:::builder
     GSB["GameStateBuilder"]:::builder
@@ -75,7 +73,6 @@ flowchart LR
   SMG --> SMB
   DBG --> DBB
   MFI --> MFB
-  BTG --> BTB
   DSG --> DSB
   DFG --> DAFB
   GSG --> GSB
@@ -88,7 +85,6 @@ flowchart LR
   SMG -- "register(BottomRight)" --> BR
   MFI -- "register(TopCenter)" --> TC
   KFG -- "register(TopRight)" --> TR
-  BTG -- "register(TopRight)" --> TR
   RTG -- "register(TopCenter)" --> TC
   DBG -- "register(BottomRight, touch)" --> BR
 
@@ -165,9 +161,15 @@ The other five `_G.PlayerHud.*` writes (`BuffTray`, `DashButton`,
 `BufferDisplay`, `MemorizeButton`, `AttributeStack`, `MindFullIndicator`,
 `SpellMenu`) were **deleted rather than ported** — a grep of `src/` found no
 readers for any of them. A future BuffAdapter should get a named seam like
-`DashApi`, not a global.
+`DashApi`, not a global. (The buff tray itself was removed 2026-12-30, § TopRight stacks.)
 
 ## TopRight stacks (2026-09-08, refactor chunk 3)
+
+> **Buff tray removed 2026-12-30.** `BuffTrayGui`, `BuffTrayBuilder` and
+> `BuffIconConfig` were deleted as an empty scaffold that nothing fed. The `TopRight`
+> region and its stack stay: it now holds the kill feed (`LayoutOrder` 0) and, above it
+> (`LayoutOrder` −1), the settings gear in the hub or the Leave button in an arena.
+> The two paragraphs below are history.
 
 `TopRight` had two occupants — `KillFeedGui`'s container and `BuffTrayGui`'s
 tray — and no layout, so both sat at the region's top-right corner and drew
@@ -222,8 +224,6 @@ src/shared/Hud/
   PortalPanelBuilder/Config.luau, NameplateBuilder/Config.luau — world-space BillboardGuis (see § World-space builders)
   AttributeBarBuilder.luau        — Health / Stamina / Shield bars
   AttributeBarConfig.luau
-  BuffTrayBuilder.luau            — top-right buff icons (scaffold)
-  BuffIconConfig.luau
   SettingsBuilder.luau            — settings panel + gear button (2026-09-20, LobbyOnly)
   SettingsConfig.luau
   -- Own-ScreenGui elements (refactor chunk 12):
@@ -276,7 +276,6 @@ src/client/UI/
   GameStateGui.client.luau        — own ScreenGui at HudConstants.LAYERS.Modal; end-of-round results overlay
   ScoreboardGui.client.luau       — own ScreenGui at HudConstants.LAYERS.Scoreboard; Y toggles the Tab-style panel
   KillFeedGui.client.luau         — TopRight coordinator; forwards KillFeed remote entries to KillFeedBuilder
-  BuffTrayGui.client.luau         — TopRight; empty tray awaiting a BuffAdapter
   SettingsGui.client.luau         — gear in TopRight + panel at LAYERS.Modal, both LobbyOnly (see [[systems/Settings]])
   PortalGui.client.luau           — Center region; the portal confirm panel
   LeaveGui.client.luau            — TopRight button (ArenaOnly) + confirm panel in Center (see [[systems/Lobby]])

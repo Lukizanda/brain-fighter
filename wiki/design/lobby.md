@@ -115,7 +115,7 @@ core verb touches; what hides is round and competition chrome:
   `KillFeedGui`, `ScoreboardGui`, `RoundTimerGui`, `GameStateGui`,
   `DeathScreenGui`, `TeamScoreGui`
 - **Live in lobby:** letter tiles, `MemorizeButton`, `SpellMenuGui`,
-  `MindFullIndicatorGui`, `BuffTrayGui`, `DashButtonGui`
+  `MindFullIndicatorGui`, `DashButtonGui` (`BuffTrayGui` was listed here until it was removed, 2026-12-30)
 - `BlockTapController` — live in the lobby; lobby blocks need no special case
 
 The mechanism is [[concepts/HudGate]]: a declared policy per element, made a
@@ -413,7 +413,7 @@ lobby only makes it visible.
 *Shipped, and the interesting part was a Roblox detail.* Verified client-side,
 which is the only verification that counts here: in the hub the health bar,
 kill feed, boss HUD, scoreboard, game state and damage feedback are all off
-while the buffer, memorize button, spell menu, MindFull indicator and buff tray
+while the buffer, memorize button, spell menu, MindFull indicator and buff tray (removed 2026-12-30)
 stay live; walking a portal turns the first set back on. `LobbyService` logged
 the whole loop — `took Boss Fight -> Default`, `took Return to Lobby -> Lobby`,
 `queued for Duel (position 1)`, `left the queue`, and

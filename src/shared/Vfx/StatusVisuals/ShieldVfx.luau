@@ -7,9 +7,9 @@
 -- persistent split): welded geometry that lives for as long as a status
 -- is active, not a fire-and-forget particle burst.
 --
--- A faceted glass shell: a faint ForceField ball (it keeps the echo of the
--- spawn-protection ForceField), twenty thin panes, and a strut along every
--- edge. The struts are the rim that reads on a cream wall; the panes are
+-- A faceted glass shell: a faint ForceField ball (a cosmetic instance only;
+-- spawn protection is HealthService's `Protection`, with no ForceField since
+-- 2026-12-30), twenty thin panes, and a strut along every edge. The struts are the rim that reads on a cream wall; the panes are
 -- faint enough to see out through. All of it thins as the pool drains, and a
 -- pool of more than one Shield tap has thicker, paler struts.
 --

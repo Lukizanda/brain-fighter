@@ -1,7 +1,7 @@
 ---
 type: system
 description: Server-side letter-block populator — one instance per arena, maintaining that arena's target count of floating LetterBlocks with Scrabble-weighted letter distribution, configurable color weights, and a per-block respawn cooldown.
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # BlockSpawner
@@ -234,7 +234,7 @@ an arena's pool. The pools are built inside `BlockSpawnerService`, a Script that
 be required, so the service registers each pool here. It is a module and not a
 BindableFunction, following `SessionRegistry`: typed calls, no yield when nothing is
 bound, and a test can register a pool under its own arena id. It holds references and
-forwards questions; it owns no block state. The askers are the boss's hunger, spores and word ward
+forwards questions; it owns no block state. The askers are the boss's hunger and word ward
 ([[systems/Boss]] § Hunger).
 
 ### Tows
@@ -258,22 +258,12 @@ bosses: the target is just a point.
 - `isTowed(block)` is false for a block that has left the world, even before its
   deferred `Destroying` handler clears the entry.
 
-## Spores (2026-11-17)
+## Spores (2026-11-17, removed 2026-12-30)
 
-A spore is a timed, marked, poppable block the boss asks for ([[systems/Boss]]
-§ Spore letters). It reuses the freed-fossil machinery: outside the density pool and
-every quota, never refilled, never towed.
-
-- `pool:spawnSpore(letter, color, position, fuseSec)` returns the block. It carries
-  the spore mark (read with `BlockShoot.isSpore(model)`) and a published expiry time
-  on `workspace:GetServerTimeNow()`'s clock for the client fuse.
-- `pool:removeSpore(block)`, `pool:clearSpores()` and `pool:getSpores()`. All three are
-  reached by the boss through `BlockPoolRegistry` (`spawnSpore`, `removeSpore`,
-  `clearSpores`), by arena id.
-- `clearSpores` forgets each spore before destroying it. The removed signal that would
-  otherwise do it is deferred, and the first test run caught a caller being told the
-  spores were still live (the same one-step lag `isTowed` had).
-- Constants: `shared/BlockSpawner/SporeConstants.luau`.
+**Removed 2026-12-30** with the boss's spore lob; the pool no longer spawns, tracks
+or clears spores. They were timed, marked, poppable blocks the boss asked for,
+replaced by the scramble bomb ([[design/scramble-bomb]], [[systems/Boss]] § Spore
+letters).
 
 ## Key kits and pop reach (2026-11-18)
 
@@ -316,7 +306,7 @@ Tests: `keykit_words_valid`, `keykit_pool_announces` (Phase3), `keygate_opens_an
 ## Ward letters (2026-11-18)
 
 A ward letter is a marked, poppable block with no lifetime that the boss asks for and
-moves ([[systems/Boss]] § Word ward). Same standing as a spore: outside the density
+moves ([[systems/Boss]] § Word ward). Same standing as a freed fossil letter: outside the density
 pool and every quota, never refilled, never towed, and taken by the round-start clear.
 
 - `pool:spawnWardLetter(letter, color, position)` returns the block, carrying the
@@ -327,7 +317,7 @@ pool and every quota, never refilled, never towed, and taken by the round-start 
   through `BlockPoolRegistry`, by arena id.
 - `getWardLetters` leaves out a block that has left the world. The signal that
   forgets a popped letter is deferred, and the first test run caught the list still
-  holding one in the frame of its pop (the lag `isTowed` and `clearSpores` had).
+  holding one in the frame of its pop (the lag `isTowed` had).
 
 ## Runtime pools (2026-12-24)
 
@@ -390,6 +380,8 @@ Raising the delay thins the arena under sustained fire: steady-state missing blo
 
 ### Spacing (fixed 2026-08-20)
 
+> **Numbers updated 2026-12-30.** Since `2ebbed1` a block is a small orb (`GameConfig.BLOCK_STYLE = "orb"`), and `LetterBlocks.tumbleDiameter()` returns the orb's hitbox: `OrbConstants.HITBOX_DIAMETER_STUDS` 3.4 × `BLOCK_SCALE` 1.5 = **5.1 studs**. The text and table below record the cube fix; their 10.39 is the figure for `BLOCK_STYLE = "cube"`.
+
 Blocks were visibly interpenetrating, and worsening as the arena churned. Two bugs compounded.
 
 **The threshold was smaller than a block.** `GameConfig.BLOCK_MIN_SPACING` was a literal `4` studs while `BLOCK_SCALE = 1.5` made blocks 6 studs wide, so the check passed on pairs that were plainly overlapping. `BLOCK_SCALE`'s own comment asked whoever changed it to update the spacing by hand — a coupling that broke silently the first time it moved.
@@ -425,7 +417,7 @@ Each block spawns with a random initial Y-axis rotation so a cluster doesn't loo
 | Density | 0.1 blocks per 1000 studs³ | `GameConfig.BLOCK_SPAWN_DENSITY` |
 | Arena box | shipped: 8 volumes, 397,600 studs³, spanning 219×20×248 and holding 40 blocks · module fallback: 40×8×40, Y 8–16 | `BlockSpawnVolume` tagged parts, grouped by `ArenaId` |
 | Color weights | uniform (1, 1, 1) | gameplay-loop § Spawner |
-| Min spacing | derived — 10.39 studs at `BLOCK_SCALE = 1.5` | `LetterBlocks.tumbleDiameter()` × `GameConfig.BLOCK_SPACING_CLEARANCE` |
+| Min spacing | derived — 5.1 studs for the orb, 10.39 for the cube, at `BLOCK_SCALE = 1.5` | `LetterBlocks.tumbleDiameter()` × `GameConfig.BLOCK_SPACING_CLEARANCE` |
 | Respawn cooldown | 3 s per consumed block | `GameConfig.BLOCK_RESPAWN_DELAY`; `0` refills next frame |
 | Wildcard frequency | `4` → 4/102 ≈ 3.9% | `STANDARD_WILDCARD_FREQUENCY` in `BlockSpawner/LetterTables.luau`; `0` disables |
 

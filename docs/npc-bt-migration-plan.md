@@ -101,6 +101,8 @@ src/shared/NPC/
    - Leaf base: `Action(fn)`, `Condition(fn)`
    - Each `tick(blackboard)` returns `Success | Failure | Running`
 
+> **2026-12-30:** `Actions.MoveTo` was removed (no caller); wrap `Actions.MoveToWithPath` where this plan says `MoveTo`.
+
 2. **Wrap existing actions as leaves** — zero refactor needed:
    ```lua
    Action(function(bb) return Actions.MoveTo(bb.npc, bb.targetPos) end)

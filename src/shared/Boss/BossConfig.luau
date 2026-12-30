@@ -51,7 +51,7 @@ local bossTypes: { [string]: BossTypeSpec } = {
 		-- is this plus its delivery windupSec (0.8), so 1.8 s.
 		attackPrepSec    = {
 			FireballVolley = 0.8,
-			SporeLob       = 0.9,
+			BombLob        = 0.9,
 			GroundSlam     = 1.0,
 		},
 		continuousFacing = true,
@@ -72,30 +72,6 @@ local bossTypes: { [string]: BossTypeSpec } = {
 		eatPullSpeed     = 12,
 		eatReach         = 8,
 		eatHealFraction  = 0.005,
-		-- Spore lob (wiki/design/ai-playtest.md, the spore decision): every
-		-- second attack that would have been a FireballVolley is instead a lob
-		-- of 3 letter blocks that land within 12 studs of the target 1.5 s
-		-- later. Each is a Common-table letter in red or blue that bursts 6 s
-		-- after landing for 15 damage to every player within 8 studs; popping
-		-- one is a normal pop and costs the boss 3% of its health. Numbers
-		-- from the fight simulator's sweep (FightSim tune.spore).
-		-- The scramble bomb below took the spore lob's slot (2026-11-21): a
-		-- type with both configured lobs the bomb only (BossStates picks
-		-- `bombs or spores`), so the Brain no longer lobs spores. The spore
-		-- values and code stay, and stay tested, until the spores are retired.
-		sporeEveryNthAttack    = 2,
-		sporeCount             = 3,
-		sporeLandRadius        = 12,
-		sporeFlightSec         = 1.5,
-		sporeFuseSec           = 6,
-		sporeBurstDamage       = 15,
-		sporeBurstRadius       = 8,
-		sporePopDamageFraction = 0.03,
-		-- Hover height over the ground (the simulator's SPORE_HEIGHT), so a
-		-- spore sits within a tap of a standing player.
-		sporeHoverHeight       = 4,
-		sporeLetterTable       = LetterTables.COMMON,
-		sporeColors            = { "red", "blue" },
 		-- Scramble bomb as a two-phase puzzle (wiki/design/scramble-bomb.md;
 		-- starting numbers): every second attack that would have been a volley
 		-- (never while the ward is up) lobs ONE puzzle at the target: 1.5 s in

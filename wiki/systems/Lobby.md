@@ -216,7 +216,7 @@ What hides in the hub and what stays live is the per-element policy table in
 [[concepts/HudGate]] § Triage. The short version: round and competition chrome
 hides (health bar, kill feed, scoreboard, timer, game state, boss HUD, death
 screen, damage feedback); everything the core verb touches stays (letter
-tiles, memorize, spell menu, MindFull indicator, buff tray).
+tiles, memorize, spell menu, MindFull indicator).
 
 ## The hub, in the scene
 

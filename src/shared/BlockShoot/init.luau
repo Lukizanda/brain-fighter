@@ -13,7 +13,6 @@ local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local KeyConstants = require(ReplicatedStorage.Shared.BlockSpawner.KeyConstants)
-local SporeConstants = require(ReplicatedStorage.Shared.BlockSpawner.SporeConstants)
 local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
 
 -- How far a tap can reach.
@@ -59,14 +58,6 @@ function BlockShoot.readBlock(block: Model): (string?, string?)
 	local letter = block:GetAttribute(LetterBlocks.LETTER_ATTRIBUTE)
 	local color = block:GetAttribute(LetterBlocks.COLOR_ATTRIBUTE)
 	return letter, color
-end
-
--- Whether the block carries the spore mark. Read before the block is
--- destroyed (a destroyed Model keeps its attributes, but a listener cannot
--- be told which block it was) and passed on as a plain flag: what a spore
--- does is not this module's business.
-function BlockShoot.isSpore(block: Model): boolean
-	return block:GetAttribute(SporeConstants.ATTRIBUTE) == true
 end
 
 -- The block's own, shorter tap reach in studs (key letters), or nil for a

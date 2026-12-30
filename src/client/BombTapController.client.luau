@@ -264,7 +264,7 @@ local function tryTap(screenPosition: Vector2)
 		table.insert(ignore, serverBombs)
 	end
 	params.FilterDescendantsInstances = ignore
-	-- ScreenPointToRay pairs with input.Position (see BlockTapController.tryPop).
+	-- ScreenPointToRay pairs with input.Position.
 	local ray = camera:ScreenPointToRay(screenPosition.X, screenPosition.Y)
 	local reachVector = ray.Direction * BlockShoot.MAX_RAYCAST_DISTANCE
 	local result = workspace:Raycast(ray.Origin, reachVector, params)

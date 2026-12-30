@@ -1,7 +1,7 @@
 ---
 type: design
-description: The no-waiting criterion (user, 2026-12-24) — "people should be able to start playing the game without waiting". A read-only audit of every wait from Play to a round, a seven-stage plan and the user's five decisions. Stages 1 (human duels are not fightable, from code) and 2 (dead time) are in progress; the rest is not started.
-updated: 2026-12-24
+description: The no-waiting criterion (user, 2026-12-24) — "people should be able to start playing the game without waiting". A read-only audit of every wait from Play to a round, a seven-stage plan and the user's five decisions. Stages 1 (human duels are not fightable, from code) and 2 (dead time) are built, with no two-client play yet; the rest is not started.
+updated: 2026-12-30
 ---
 
 # No Waiting
@@ -241,7 +241,9 @@ temporary pad removed, place saved.
 - Current social-slot limits (the planner found only
   [2023 forum posts](https://devforum.roblox.com/t/experience-join-improvements-server-size-join-queues-and-social-slots-reservations/2294621)).
 - Which boss arena will be live at publish: the main portal still leads to the
-  old `Default` arena, and the island is behind a `TEMP` pad.
+  old `Default` arena, and the island is behind a `TEMP` pad. **Resolved
+  2026-12-25:** `Portal_PvE` targets `IslandReview` and the `TEMP` pad is gone
+  ([[design/boss-arena]], noted 2026-12-30).
 
 ## Decisions (user, 2026-12-24)
 

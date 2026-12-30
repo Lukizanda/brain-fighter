@@ -5,7 +5,7 @@
 ----------------------------------------------------------------------
 -- Reads one arena out of the DataModel into the plain table the fight
 -- simulator plays on: letter zones, breakable walls, the boss point, the
--- arrival point and the geometry the rays are cast against.
+-- arrival pad and the geometry the rays are cast against.
 --
 -- The simulator is abstract about the players and the boss but NOT
 -- about the level: line of sight for taps and the path of every boss
@@ -23,13 +23,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BreakableWallConstants = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants)
 local LetterTables = require(ReplicatedStorage.Shared.BlockSpawner.LetterTables)
+local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 
 local SimLevel = {}
 
 -- Tags and attributes of the level contract (wiki/design/boss-arena.md).
 local TAG_ZONE = "BlockSpawnVolume"
 local TAG_WALL = "BreakableWall"
-local TAG_ARRIVAL = "ArenaArrivalPoint"
 local ATTR_ARENA = "ArenaId"
 local BOSS_POINT_NAME = "BossPoint"
 
@@ -174,11 +174,18 @@ function SimLevel.fromWorkspace(arenaId: string): Level
 		return a.name < b.name
 	end)
 
+	-- Players land and respawn on the arena's spawn pads. SpawnManager picks
+	-- one per spawn, ending on the farthest from the boss; the simulator uses
+	-- that one every time.
 	local arrival = bossPart.Position
-	for _, inst in CollectionService:GetTagged(TAG_ARRIVAL) do
+	local farthest = 0
+	for _, inst in CollectionService:GetTagged(Arena.SpawnTags.Default) do
 		if inst:IsA("BasePart") and inArena(inst, arenaId) then
-			arrival = inst.Position
-			break
+			local distance = (inst.Position - bossPart.Position).Magnitude
+			if distance > farthest then
+				farthest = distance
+				arrival = inst.Position
+			end
 		end
 	end
 

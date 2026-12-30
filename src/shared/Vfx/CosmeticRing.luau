@@ -4,7 +4,7 @@
 -- CosmeticRing — a flat ground marker: an outline plus a fill that grows.
 ----------------------------------------------------------------------
 -- Geometry and Parts only, so both the lob telegraph (CosmeticLob) and the
--- armed-spore burst radius (SporeLetterVisuals) can require it without
+-- seekers' burst radius (BombVisuals) can require it without
 -- depending on each other, the Skills layer or the Boss layer.
 --
 -- One thin invisible Part lying on the surface with a top-face SurfaceGui:

@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 11 plan (2026-12-24; decided, and stages 1-7 and I4 built the same day; place saved as version 654; two-client check and stage 8 tuning open): a bot duel mode so one player can try versus mode without waiting for a second human. A new PvPBotDuel mode with one human seat and a scored bot opponent, a server-owned R15 bot that pops, memorizes and casts through the real pipeline, one bot of moderate difficulty from a playtest persona (three tiers were proposed and not chosen), a dedicated arena with its own portal. Holds the team's findings, the architecture, eight stages and the user's decisions.
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 
 # Bot Duel
@@ -64,7 +64,8 @@ quiet server nobody can try PvP at all.
    stand well apart from each other and from the human pads.
 8. **Side finding, not part of this plan:** the respawn `ForceField` does not
    stop spells, because `applyDamage` writes health directly. This affects
-   human duels today.
+   human duels today. **Removed 2026-12-30:** the `ForceField` is deleted; protection
+   is `Protection.grant` ([[systems/Health]] § Protection).
 
 ## Design pillars (designer)
 
@@ -700,7 +701,8 @@ Open, none fixed:
 - Human duels may have no auto-target (now [[design/no-wait]] § Stage 1, **built 2026-12-24**; the findings below describe the code before it): the client scans `NPC`- and
   `Damageable`-tagged rigs and the boss, never players. Not tried in play.
 - The respawn `ForceField` does not stop spells ([[systems/Health]]
-  § Protection).
+  § Protection). **Closed:** the `ForceField` was removed 2026-12-30 and a respawn
+  gets `Protection`.
 - `transferPlayer` has no stream wait; only cloned arenas wait for streaming.
 - `PvPDuel.killLimits` keeps one entry for each arena closed mid-round.
 - The server's damage log names a bot's or an NPC's source "Environment".

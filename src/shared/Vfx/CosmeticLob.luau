@@ -47,25 +47,16 @@ local CosmeticLobConstants = {
 	TRAIL_WIDTH_STUDS = 1.6,
 	TRAIL_LIFETIME_SEC = 0.45,
 	TRAIL_LIGHT_EMISSION = 0.65,
-	-- The glyph is a fixed on-screen size (offset, not scale) so it reads at
-	-- 60+ studs.
-	GLYPH_SIZE_PIXELS = 96,
-	GLYPH_STUDS_OFFSET = Vector3.new(0, 2.4, 0),
-	GLYPH_STROKE_TRANSPARENCY = 0,
-	GLYPH_STROKE_COLOR = Color3.new(0, 0, 0),
-	GLYPH_FONT = Enum.Font.GothamBlack,
 	-- Leak guard on the Debris fallback, past the arrival.
 	CLEANUP_GRACE_SEC = 1,
 }
 local K = CosmeticLobConstants
 
 export type LobLanding = {
-	-- Where the pod arrives (the block's hover position).
+	-- Where the pod arrives (the hover position).
 	arrival: Vector3,
 	-- The ground point under it: the marker is centred here.
 	ground: Vector3,
-	glyph: string?,
-	glyphColor: Color3?,
 }
 
 export type LobParams = {
@@ -84,7 +75,7 @@ local function isReducedVfx(): boolean
 	return holder ~= nil and Settings.read(holder, Settings.Keys.ReducedVfx) == true
 end
 
-local function buildPod(color: Color3, glyph: string?, glyphColor: Color3?, withTrail: boolean): Part
+local function buildPod(color: Color3, withTrail: boolean): Part
 	local pod = Instance.new("Part")
 	pod.Name = K.POD_NAME
 	pod.Shape = Enum.PartType.Ball
@@ -121,31 +112,6 @@ local function buildPod(color: Color3, glyph: string?, glyphColor: Color3?, with
 		trail.MinLength = 0
 		trail.Parent = pod
 	end
-
-	if glyph ~= nil and glyph ~= "" then
-		local gui = Instance.new("BillboardGui")
-		gui.Adornee = pod
-		-- Not AlwaysOnTop: with it set the glyph did not draw at all in the
-		-- client view (playtest 2026-11-20, cause not found). A pod flies in
-		-- open air, so depth-tested is fine.
-		gui.AlwaysOnTop = false
-		gui.Size = UDim2.fromOffset(K.GLYPH_SIZE_PIXELS, K.GLYPH_SIZE_PIXELS)
-		gui.StudsOffset = K.GLYPH_STUDS_OFFSET
-		gui.MaxDistance = math.huge
-		gui.LightInfluence = 0
-		gui.Parent = pod
-
-		local label = Instance.new("TextLabel")
-		label.Size = UDim2.fromScale(1, 1)
-		label.BackgroundTransparency = 1
-		label.Text = glyph
-		label.TextColor3 = glyphColor or color
-		label.TextScaled = true
-		label.Font = K.GLYPH_FONT
-		label.TextStrokeTransparency = K.GLYPH_STROKE_TRANSPARENCY
-		label.TextStrokeColor3 = K.GLYPH_STROKE_COLOR
-		label.Parent = gui
-	end
 	return pod
 end
 
@@ -172,7 +138,7 @@ function CosmeticLob.launch(params: LobParams)
 	for _, landing in params.landings do
 		local horizontal = Vector3.new(landing.arrival.X - params.origin.X, 0, landing.arrival.Z - params.origin.Z).Magnitude
 		local apex = K.APEX_MIN_STUDS + horizontal * K.APEX_PER_HORIZONTAL_STUD
-		local pod = buildPod(params.color, landing.glyph, landing.glyphColor, withTrail)
+		local pod = buildPod(params.color, withTrail)
 		pod.CFrame = CFrame.new(arcPosition(params.origin, landing.arrival, apex, startT))
 		pod.Parent = workspace
 		Debris:AddItem(pod, duration + K.CLEANUP_GRACE_SEC)

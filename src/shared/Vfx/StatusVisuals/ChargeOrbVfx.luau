@@ -173,9 +173,8 @@ local MAX_MOTE_BACKLOG = 1
 -- flown-in motes: flavour degrades, the tell survives.
 local MOTE_PART_CAP = 48
 
--- Concurrent particle-halo emitters. One per charging player, against
--- VfxConfig.PERF.maxEmitters = 32 — deliberately a small slice of that,
--- because unlike a burst these run for the whole hold and overlap with
+-- Concurrent particle-halo emitters. One per charging player, and
+-- deliberately few, because unlike a burst these run for the whole hold and overlap with
 -- every projectile and impact effect in flight.
 local MOTE_EMITTER_CAP = 6
 
@@ -955,28 +954,6 @@ end
 -- wiki/systems/ChargeCast.md § Verification.
 function ChargeOrbVfx.isActive(character: Model): boolean
 	return _active[character] ~= nil
-end
-
--- `labels` counts only labels still attached to a live charge. One
--- mid-dissipate has already been handed off and is nobody's to count —
--- scan the workspace for `SpellChargeName` if that is what you need.
-function ChargeOrbVfx.debugCounts(): {
-	orbs: number,
-	moteParts: number,
-	moteEmitters: number,
-	labels: number,
-}
-	local orbs, labels = 0, 0
-	for _, entry in _active do
-		orbs += 1
-		if entry.labelGui then labels += 1 end
-	end
-	return {
-		orbs = orbs,
-		moteParts = _liveMoteParts,
-		moteEmitters = _liveMoteEmitters,
-		labels = labels,
-	}
 end
 
 return ChargeOrbVfx

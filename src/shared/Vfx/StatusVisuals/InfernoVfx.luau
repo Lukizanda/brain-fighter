@@ -53,12 +53,12 @@ local MIN_PART_VOLUME = 0.5 -- studs³; filters out attachment-only stubs
 
 -- Ceiling on how many limbs carry flame.
 --
--- `VfxConfig.PERF.maxEmitters` is 32 and this is not the only thing
+-- This is not the only thing
 -- drawing: the eruption that starts the burn is three emitters of its own,
 -- and a second player casting into the same fight doubles everything. Two
 -- accessory layers (smoke, embers) ride on top of the per-limb count, so
--- twelve keeps a fully-burning boss at fourteen emitters — comfortably
--- inside budget with room for a concurrent cast.
+-- twelve keeps a fully-burning boss at fourteen emitters — with
+-- room for a concurrent cast.
 --
 -- Limbs are taken largest-first, so what gets dropped on an unusually
 -- dense rig is fingers and accessory stubs, not the torso.

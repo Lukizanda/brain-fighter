@@ -399,54 +399,16 @@ shelf the boss cannot path to, was never attacked.
 Verified by `boss_cooldown_closes_in` and the boss-immunity case in the Skills tests,
 in a 101/103 run. Not yet watched in a real fight.
 
-## Spore letters (2026-11-17)
+## Spore letters (2026-11-17, removed 2026-12-30)
 
-Decided from the automated playtest ([[design/ai-playtest]] § Decisions): the
-simulated novice could not win until popping a spore hurt the boss. It is the
-"minion destroyed by letter gathering".
+**Removed 2026-12-30** (tech-debt audit; the user chose to delete). The replacement
+is the scramble bomb: § Scramble puzzle and [[design/scramble-bomb]].
 
-*Superseded for the Brain by § Scramble puzzle (commit 045a575); the spore code and tests remain.*
-
-Every second attack that would have been a FireballVolley is a **spore lob**. The
-Brain throws three letter blocks that land within 12 studs of its target 1.5 s later.
-A spore is an ordinary letter block (Common table, red or blue) with a fuse: 6 s
-after landing it bursts for 15 damage to every player of the arena within 8 studs.
-**Popping it is a normal pop**: the letter goes to the popper's buffer, it does not
-burst, and the boss takes 3% of its maximum health, credited to the popper.
-
-| `BossConfig` value (Brain) | Value |
-|---|---|
-| `sporeEveryNthAttack` | 2 |
-| `sporeCount` | 3 |
-| `sporeLandRadius` / `sporeFlightSec` | 12 studs / 1.5 s |
-| `sporeFuseSec` | 6 |
-| `sporeBurstDamage` / `sporeBurstRadius` | 15 / 8 studs |
-| `sporePopDamageFraction` | 0.03 |
-| `sporeHoverHeight` | 4 studs |
-| `sporeLetterTable` / `sporeColors` | Common / red, blue |
-
-A type without the spore values never lobs (Wizard). Ground Slam selection is
-unchanged.
-
-- `Boss/Scripts/BossSpores.luau` is one object per boss, like `BossHunger`.
-  `BossStates` asks it `replacesVolley()` when the selection is a volley and hands it
-  the lob with `beginLob` when Attack starts; `BossController` ticks it so a spore
-  bursts whatever the boss is doing, and destroys it with the boss.
-- The block belongs to [[systems/BlockSpawner]] (§ Spores). The boss never touches it.
-- A pop reaches the boss as the existing `BlockConsumed` event with a new trailing
-  `wasSpore` argument, read off the block before it is destroyed. `BlockShootService`
-  does nothing else with it.
-- Burst and pop damage both go through `applyDamage.process`: the burst with no source
-  player, the pop with the popper as the source.
-- The player sees the throw, a ring at each landing spot, the landing and the burst
-  through `VfxBroadcast` (stand-in effect ids, `BossConstants.SPORE_*`), and a pulsing
-  fuse on the block drawn by `client/Vfx/SporeLetterVisuals` from the published expiry
-  time. No new art or audio.
-- Spores are never towed, never refill and are outside the density pool and every
-  quota. They go when the boss dies or the round ends.
-
-Verified 2026-11-17: six `spore_*` tests in a **109/109** full run. **Nobody has seen
-a lob on a client or in a real fight.**
+History: every second attack that would have been a FireballVolley was a spore lob,
+three fused letter blocks thrown near the target. A spore that was not popped burst
+for damage; popping one took 3% of the boss's maximum health. It was added so the
+simulated novice could win ([[design/ai-playtest]] § Decisions), and the Brain
+stopped using it when the scramble puzzle took its slot (`045a575`).
 
 ## Word ward (2026-11-18)
 
@@ -470,8 +432,8 @@ makes the boss faster (§ Phase System).
 
 A type without `wardAtHpFraction` has no ward (Wizard).
 
-- `Boss/Scripts/BossWard.luau` is one object per boss, like `BossHunger` and
-  `BossSpores`, ticked by `BossController`. It decides when the ward goes up, where
+- `Boss/Scripts/BossWard.luau` is one object per boss, like `BossHunger`,
+  ticked by `BossController`. It decides when the ward goes up, where
   the letters are and when it is broken.
 - **Whether a hit lands is Health's rule.** The ward sets and clears a health floor
   on the boss ([[systems/Health]] § Health floor) and never writes `Humanoid.Health`.
@@ -482,8 +444,7 @@ A type without `wardAtHpFraction` has no ward (Wizard).
   leaves the world only by being popped or cleared, so a letter whose block is gone
   was popped.
 - A warded boss does not eat: `BossController` skips the hunger tick while the ward
-  is up, so a fight cannot be stalled into a heal. Spores still fly, and their pop
-  damage is held by the floor like any other.
+  is up, so a fight cannot be stalled into a heal.
 - If the arena has no block pool the ward cannot hang letters and is dropped at once
   with a warning, so the boss is never left unkillable.
 - Cues go through `VfxBroadcast` (`BossConstants.WARD_*` = `boss_ward_up` / `boss_ward_break`,
@@ -502,12 +463,10 @@ runs): health stopped at 750 of 1500, four letters popped, floor cleared, walk s
 
 ## Scramble puzzle (Phase 8 stage 12, 2026-11-25)
 
-Takes the spore lob's slot: a type with both `bomb*` and `spore*` configured lobs the
-puzzle only (`bossbb.bombs or bossbb.spores` in `BossStates`), so the Brain no longer
-lobs spores, though their code and tests remain. The rule, the numbers and the history
+Took the spore lob's slot (spores were removed 2026-12-30, § Spore letters). The rule, the numbers and the history
 are in [[design/scramble-bomb]] § As committed.
 
-- `Boss/Scripts/BossBombs.luau` is one object per boss, like `BossSpores`: it picks
+- `Boss/Scripts/BossBombs.luau` is one object per boss, like `BossHunger`: it picks
   the word and the scramble, guards the landing, owns the timer, judges taps, hatches
   the unsolved letters and flies them. `BossController` ticks it with the real `dt`.
 - A puzzle is a Model tagged `ScrambleBomb` in `workspace.ScrambleBombs`, created at

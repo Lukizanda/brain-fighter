@@ -18,7 +18,7 @@
 -- itself is BossStates' (it reads `stunnedUntil` off the blackboard, which
 -- only this object writes). How much a hit does is a damage rule and belongs
 -- to Health: this object opens a window through `shared/Health/Vulnerability`
--- and never touches Humanoid.Health, so spore pops and spells are multiplied
+-- and never touches Humanoid.Health, so solved bombs and spells are multiplied
 -- alike and the ward's health floor still cuts a multiplied hit.
 --
 -- What the player sees: `ExposedUntil` and `StunnedUntil` on the boss Model,

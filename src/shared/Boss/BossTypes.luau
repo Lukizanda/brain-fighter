@@ -20,23 +20,17 @@ export type PhaseSpec = {
 	availableAttacks: { string },
 }
 
--- What BossStates needs of the boss's spore lob (implemented by BossSpores).
-export type SporeLobber = {
+-- What BossStates needs of the boss's scramble bomb (implemented by BossBombs).
+export type BombLobber = {
 	-- Call once for every attack that would have been a FireballVolley;
 	-- true when this one is a lob instead.
 	replacesVolley: (self: any) -> boolean,
-	-- Start a lob at `targetPosition`; `onLanded` runs when the spores land (the
-	-- bomb's puzzle: when it lands). `targetRoot` is the
-	-- boss's target, unused by both lobbers now. False (and `onLanded` never runs)
-	-- when the lob could not start.
+	-- Start a lob at `targetPosition`; `onLanded` runs when the puzzle lands.
+	-- `targetRoot` is the boss's target, unused by the puzzle (it lands where the
+	-- target stood). False (and `onLanded` never runs) when the lob could not
+	-- start.
 	beginLob: (self: any, targetPosition: Vector3, onLanded: () -> (), targetRoot: BasePart?) -> boolean,
 }
-
--- The scramble bomb's object has the same two calls BossStates needs
--- (implemented by BossBombs). Its `beginLob` also takes the boss's target root
--- (unused by the puzzle, which lands where the target stood); the spore lob
--- ignores it. `onLanded` runs when the puzzle has landed.
-export type BombLobber = SporeLobber
 
 export type BossTypeSpec = {
 	name: string,
@@ -62,7 +56,7 @@ export type BossTypeSpec = {
 	stopRange: number?,
 	attackWindupSec: number,
 	-- Per-attack prep (AttackPrep) length, keyed by attack name including
-	-- "SporeLob"; an attack not listed uses attackWindupSec. Long enough for
+	-- "BombLob"; an attack not listed uses attackWindupSec. Long enough for
 	-- the body's tell to read (wiki/design/boss-movement.md, stage 11b).
 	attackPrepSec: { [string]: number }?,
 	-- When true the boss smoothly rotates toward its target in all non-moving states.
@@ -90,33 +84,8 @@ export type BossTypeSpec = {
 	eatPullSpeed: number?,
 	eatReach: number?,
 	eatHealFraction: number?,
-	-- Spore lob (the spore-letters mechanic, Boss/Scripts/BossSpores): every
-	-- `sporeEveryNthAttack`th attack that would have been a FireballVolley is a
-	-- lob instead. The boss throws `sporeCount` letter blocks that land within
-	-- `sporeLandRadius` studs (horizontal) of its target `sporeFlightSec`
-	-- seconds after the lob starts, hovering `sporeHoverHeight` studs over the
-	-- ground. Each is an ordinary letter (rolled from `sporeLetterTable`, in one
-	-- of `sporeColors`) that bursts `sporeFuseSec` after landing: it deals
-	-- `sporeBurstDamage` to every player of the arena within `sporeBurstRadius`
-	-- studs (horizontal) and is gone. Popping one is a normal pop, does not
-	-- burst it, and costs the boss `sporePopDamageFraction` of its maximum
-	-- health, credited to the popper.
-	-- A type that leaves out `sporeEveryNthAttack`, `sporeCount`,
-	-- `sporeLandRadius`, `sporeFlightSec`, `sporeFuseSec` or `sporeBurstRadius`,
-	-- or sets one to 0 or less, never lobs.
-	sporeEveryNthAttack: number?,
-	sporeCount: number?,
-	sporeLandRadius: number?,
-	sporeFlightSec: number?,
-	sporeFuseSec: number?,
-	sporeBurstDamage: number?,
-	sporeBurstRadius: number?,
-	sporePopDamageFraction: number?,
-	sporeHoverHeight: number?,
-	sporeLetterTable: string?,
-	sporeColors: { string }?,
 	-- Scramble bomb as a two-phase puzzle (Boss/Scripts/BossBombs,
-	-- wiki/design/scramble-bomb.md): it takes the spore lob's slot. Every
+	-- wiki/design/scramble-bomb.md). Every
 	-- `bombEveryNthAttack`th attack that would have been a FireballVolley (none
 	-- while the word ward is up) lobs ONE puzzle at the target: `bombFlightSec`
 	-- in the air, landing within `bombLandRadius` studs (horizontal) of where
@@ -241,20 +210,14 @@ export type BossBlackboard = {
 	bossTypeSpec: BossTypeSpec,
 	currentPhaseIndex: number,
 	currentPhaseSpec: PhaseSpec,
-	lastAttackTime: number,
 	selectedAttack: string?,
-	destroyedParts: { [string]: boolean },
-	minionCount: number,
 	attackWindupStart: number?,
 	attackComplete: boolean,
 	cooldownStart: number,
-	-- The boss's spore lob, nil for a type without the spore config. The
+	-- The boss's scramble bomb, nil for a type without the bomb config. The
 	-- attack states ask it whether this volley becomes a lob and hand it the
 	-- lob; it is a structural type so this shared file need not require the
-	-- server module (Boss/Scripts/BossSpores).
-	spores: SporeLobber?,
-	-- The boss's scramble bomb, nil for a type without the bomb config. Takes the
-	-- lob slot ahead of `spores` when a type has both (BossStates).
+	-- server module (Boss/Scripts/BossBombs).
 	bombs: BombLobber?,
 	-- Until this os.clock() time the boss is stunned: it stands still and
 	-- does not leave Cooldown (wiki/design/boss-movement.md, stage 11c).

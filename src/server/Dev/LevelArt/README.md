@@ -232,7 +232,7 @@ anything a letter is read against.
 
 **Colour.** Large surfaces S <= 25%, anything in the playfield S <= 35%, floor value
 30-45%. Reserved, and absent from the palette: letter red, green, blue and wildcard
-gold in both palettes, spore orange-red, the boss's orange and violet. Plum is the
+gold in both palettes, bomb-burst orange-red, the boss's orange and violet. Plum is the
 dais only. Neon only on gate seams and dais runes, as strips at most 0.4 wide.
 A player must tell apart at a glance: breakable (warm-grey, light, Sandstone/Rock),
 core (cold, dark, Basalt), gate (cut stone, light in the seams), ridge (rough Slate),

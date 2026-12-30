@@ -4,10 +4,10 @@
 -- BossBombs
 ----------------------------------------------------------------------
 -- The boss's scramble bomb, a two-phase PUZZLE (wiki/design/scramble-bomb.md;
--- numbers in BossConfig `bomb*`; the contract in BombConstants). It takes the
--- spore lob's slot: every `bombEveryNthAttack`th attack that would have been a
--- FireballVolley lobs one puzzle instead (never while the word ward is up, so
--- a player never faces two letter puzzles at once).
+-- numbers in BossConfig `bomb*`; the contract in BombConstants).
+-- Every `bombEveryNthAttack`th attack that would have been a FireballVolley lobs
+-- one puzzle instead (never while the word ward is up, so a player never faces
+-- two letter puzzles at once).
 --
 --   1. LOB    the boss lobs ONE puzzle at its target (`beginLob`): it lands
 --             `bombFlightSec` later, within `bombLandRadius` studs of where the
@@ -33,7 +33,7 @@
 -- Who owns what. This object decides the word, the scramble, the colour, the
 -- landing, the timer, the hatch, every seeker's flight and burst, judges every
 -- tap, applies the damage and is the ONLY writer of what the puzzle Model and
--- its parts publish (BombConstants). Like BossSpores it is one small object
+-- its parts publish (BombConstants). Like BossHunger it is one small object
 -- per boss, not a state: BossStates asks it (`replacesVolley`) when the
 -- selection is a volley and hands it the throw (`beginLob`), BossController
 -- ticks it with the real dt (`tick`), and the tap service routes a client's
@@ -579,15 +579,15 @@ function BossBombs.beginLob(
 
 	-- The throw (a sound at the boss) and the pod with its landing marker.
 	local origin = self._root.Position + Vector3.new(0, BombConstants.LOB_ORIGIN_HEIGHT_STUDS, 0)
-	VfxBroadcast.playAt(BossConstants.SPORE_LOB_VFX, origin)
+	VfxBroadcast.playAt(BombConstants.LOB_VFX, origin)
 	VfxBroadcast.lob({
 		origin = origin,
 		landings = {
 			{ arrival = ground + Vector3.new(0, self._hoverHeight, 0), ground = ground },
 		},
 		arriveAt = landAt,
-		color = BossConstants.SPORE_LOB_COLOR,
-		markerRadius = BossConstants.SPORE_LOB_MARKER_RADIUS_STUDS,
+		color = BombConstants.LOB_COLOR,
+		markerRadius = BombConstants.LOB_MARKER_RADIUS_STUDS,
 	})
 	log:info(string.format("[%s] lobbing a puzzle of %d letters (%s), lands in %.1fs", arenaId, letterCount, table.concat(letters), self._flightSec))
 	return true
@@ -928,9 +928,9 @@ function BossBombs._burst(self: BossBombsInstance, puzzle: Puzzle, seeker: Seeke
 	self:_removeSeeker(puzzle, seeker)
 	VfxBroadcast.playAt(BombConstants.BURST_VFX, position)
 	VfxBroadcast.shockwave(Vector3.new(position.X, groundY, position.Z), self._burstRadius, {
-		color = BossConstants.SPORE_RING_COLOR,
-		lifetimeSec = BossConstants.SPORE_BURST_RING_SEC,
-		yOffset = BossConstants.SPORE_BURST_RING_Y_OFFSET_STUDS,
+		color = BombConstants.BURST_RING_COLOR,
+		lifetimeSec = BombConstants.BURST_RING_SEC,
+		yOffset = BombConstants.BURST_RING_Y_OFFSET_STUDS,
 	})
 
 	local hit = 0

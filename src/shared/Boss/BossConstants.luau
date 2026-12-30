@@ -69,50 +69,13 @@ local BossConstants = {
 	HUNGER_HEAL_VFX = "boss_eat",
 
 	-- ============================================================
-	-- Spore lob (Boss/Scripts/BossSpores; numbers live in BossConfig)
+	-- Bomb lob (Boss/Scripts/BossBombs; the rest is in BombConstants)
 	-- ============================================================
 	-- The attack name the boss's selection carries for a lob. It is not a
-	-- skill in BossTypeSpec.skills: a lob delivers blocks, not a SkillSpec.
-	-- The windup borrows the FireballVolley's telegraph and animation, so a
-	-- player cannot tell the two apart until the throw.
+	-- skill in BossTypeSpec.skills: a lob delivers a bomb, not a SkillSpec.
+	-- The windup borrows the FireballVolley's animation.
 	VOLLEY_ATTACK = "FireballVolley",
-	SPORE_LOB_ATTACK = "SporeLob",
-	-- Cause strings on the damage requests, for the Health log and kill feed.
-	SPORE_BURST_CAUSE = "SporeBurst",
-	SPORE_POP_CAUSE = "SporePop",
-	-- VfxConfig.EFFECTS ids played through VfxBroadcast. Reused stand-ins, not
-	-- final art: the throw (a sound-only launch cue at the boss), the landing
-	-- (a thud with dust at the spore) and the burst (the big fire eruption).
-	SPORE_LOB_VFX = "projectile_boss_fireball",
-	SPORE_LAND_VFX = "impact_wall",
-	SPORE_BURST_VFX = "impact_damage_t3",
-	-- The ring drawn on the ground where a spore will land (for the flight)
-	-- and where it burst (briefly): the burst radius, in this colour.
-	SPORE_RING_COLOR = Color3.fromRGB(255, 70, 20),
-	SPORE_BURST_RING_SEC = 0.4,
-	-- The burst ring is SkillVisuals' shockwave disc (0.4 studs thick, centred on
-	-- its Y). Its default offset (-2) is for a centre at a character's root and
-	-- buries a ground-level ring, so the burst passes this: half the thickness
-	-- plus a hair, which puts the disc's underside just above the surface.
-	SPORE_BURST_RING_Y_OFFSET_STUDS = 0.3,
-	-- The lob's pods and landing markers (VfxBroadcast.lob). The colour is the
-	-- spore violet and MUST match TelegraphConstants.SPORE_TINT on the client
-	-- (src/client/Vfx/BossPoses), so the windup glow and the pods read as one.
-	SPORE_LOB_COLOR = Color3.fromRGB(170, 90, 230),
-	-- The landing marker's radius: the spot the spore lands on, not the burst.
-	SPORE_LOB_MARKER_RADIUS_STUDS = 3,
-	-- A pod's glyph is the block's face colour: the colour tint lightened by this
-	-- much toward white. Matches LetterBlocks' LETTER_LIGHTEN (private there).
-	SPORE_GLYPH_LIGHTEN = 0.75,
-	-- Finding the ground under a landing point: probe down from this far above
-	-- the target's root for this far. Without a hit (no floor, a test arena) the
-	-- ground is taken to be this far below the target's root, a character's
-	-- root-to-feet height.
-	SPORE_GROUND_PROBE_UP_STUDS = 20,
-	SPORE_GROUND_PROBE_DOWN_STUDS = 80,
-	SPORE_ROOT_TO_FEET_STUDS = 3,
-	-- The throw leaves the boss this far above its root.
-	SPORE_LOB_ORIGIN_HEIGHT_STUDS = 6,
+	BOMB_LOB_ATTACK = "BombLob",
 
 	-- ============================================================
 	-- Word ward (Boss/Scripts/BossWard; numbers live in BossConfig)
@@ -148,7 +111,7 @@ local BossConstants = {
 	-- The boss Model's current phase index, set at spawn and on every
 	-- phase change.
 	PHASE_ATTRIBUTE = "Phase",
-	-- The attack being prepared (FireballVolley / GroundSlam / SporeLob),
+	-- The attack being prepared (FireballVolley / GroundSlam / BombLob),
 	-- set on entering AttackPrep and cleared on entering Cooldown.
 	PENDING_ATTACK_ATTRIBUTE = "PendingAttack",
 	-- When that attack lands, in workspace:GetServerTimeNow() time. For an

@@ -40,7 +40,6 @@ local wordMemorizedEvent = server.Economy.Events.WordMemorized :: BindableEvent
 local memorizeFizzledEvent = server.Economy.Events.MemorizeFizzled :: BindableEvent
 local spellCastEvent = server.SpellCast.Events.SpellCast :: BindableEvent
 local playerDamagedEvent = server.Health.Events.PlayerDamaged :: BindableEvent
-local roundStartedEvent = server.GameMode.Events.RoundStarted :: BindableEvent
 local roundEndedEvent = server.GameMode.Events.RoundEnded :: BindableEvent
 local bossDefeatedEvent = ReplicatedStorage.Shared.Boss.BossEvents.BossDefeated :: BindableEvent
 local bossScaledEvent = server.Boss.Events.BossScaled :: BindableEvent
@@ -189,12 +188,9 @@ end)
 -- Rounds
 ----------------------------------------------------------------------
 
-roundStartedEvent.Event:Connect(function(_roster: { Player }?, _arenaId: string)
-	-- Nothing logged at start: a round that ends tells the whole story,
-	-- and a player who leaves mid-round is visible as a round_played
-	-- they are missing from.
-end)
-
+-- Nothing is logged at a round's start: a round that ends tells the whole
+-- story, and a player who leaves mid-round is visible as a round_played they
+-- are missing from.
 roundEndedEvent.Event:Connect(function(winnerId: number?, _winnerName: string?, arenaId: string, outcome: string?)
 	local modeName = modeNameOf(arenaId)
 	for _, player in rosterOf(arenaId) do

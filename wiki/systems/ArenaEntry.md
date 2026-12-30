@@ -20,7 +20,9 @@ updated: 2026-12-30
 > need to gather, that is a party feature of its own, not planned today.
 >
 > The service, its constants, the tags `ArenaEntryPad` / `ArenaArrivalPoint` and the
-> `entry_*` tests are deleted. The effects `teleport_depart` / `teleport_arrive` are
+> `entry_*` tests are deleted. The fight simulator (`SimLevel`) was the last reader of
+> `ArenaArrivalPoint`; since 2026-12-30 it arrives on the arena's `FFASpawn` pad farthest
+> from the boss. The effects `teleport_depart` / `teleport_arrive` are
 > still in `VfxConfig` with no caller. Everything below is history.
 
 The way into the boss arena once the bridge is removed. Decided in

@@ -1,7 +1,7 @@
 ---
 type: design
-description: Boss scaling, join vote and rewards (2026-12-24) — boss health and time grow as players join, a short vote admits late joiners, larger winning teams earn badges. Damage must first be measured against a fixed base of 1,500, because spells deal a share of max health. The user's six decisions; stage 1 starts now. Nothing built or simulated.
-updated: 2026-12-24
+description: Boss scaling, join vote and rewards (2026-12-24) — boss health and time grow as players join, a short vote admits late joiners, larger winning teams earn badges. Damage must first be measured against a fixed base of 1,500, because spells deal a share of max health. The user's six decisions; stages 1 and 2 are built (2026-12-24), no group fight played or simulated. The join vote was cut and four badges chosen on 2026-12-25.
+updated: 2026-12-30
 ---
 
 # Boss Scaling, Join Vote and Rewards
@@ -17,6 +17,8 @@ from the code at `66ff264`. The rules below **include the user's decisions**
 (§ Decisions), which differ from the plan on two points: health never falls, and
 a refusal lasts the round. Builds on [[design/no-wait]] (one shared boss arena,
 joining in progress).
+
+> **Changed 2026-12-25 (user), noted 2026-12-30:** the join vote (§ Join vote) is cut, so joining stays open with scaling, and four achievement badges replace the five team-size ones in § Rewards. See [[design/build-plan]] § Release plan. The sections below are kept as designed.
 
 **Status (2026-12-24, end of day):** **stages 1 (damage base) and 2 (growth on
 join) are built and suite-tested**; the code is on [[systems/Boss]] § Scaling

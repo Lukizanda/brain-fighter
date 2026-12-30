@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- WorldDataManager
 ----------------------------------------------------------------------
@@ -132,13 +134,6 @@ function WorldDataManager.initialize()
 end
 
 --[[
-	Returns true if initialize() has been called.
-]]
-function WorldDataManager.isInitialized(): boolean
-	return initialized
-end
-
---[[
 	Yields until initialize() has been called.
 	Safe to call from any thread at any time.
 ]]
@@ -163,14 +158,6 @@ end
 ]]
 function WorldDataManager.getPatrolPoints(): { MarkerSnapshot }
 	return snapshots[NPCConstants.TAG_PATROL_POINT] or {}
-end
-
---[[
-	Returns the snapshot list for an arbitrary tag.
-	Use this for custom tag types not covered by dedicated getters.
-]]
-function WorldDataManager.getMarkersByTag(tagName: string): { MarkerSnapshot }
-	return snapshots[tagName] or {}
 end
 
 return WorldDataManager

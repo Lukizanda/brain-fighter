@@ -296,7 +296,7 @@ Earlier single-shot checks still hold: an unshielded rig takes the normal body i
 
 ### Shield — the bubble reads the attribute, not the cast
 
-`Vfx/StatusVisuals/ShieldVfx` raises a ForceField-material ball around the holder — deliberately the same shader as the spawn-protection ForceField `GameModeService` grants on respawn, so "damage is being eaten right now" reads identically from either source. Its diameter is `SkillBuffs.SHELL_RADIUS_STUDS * 2`, centred on the HumanoidRootPart, so the bubble drawn is the volume that blocks.
+`Vfx/StatusVisuals/ShieldVfx` raises a ForceField-material ball around the holder — originally chosen as the same shader as the spawn-protection ForceField `GameModeService` granted on respawn (that ForceField was removed 2026-12-30). Its diameter is `SkillBuffs.SHELL_RADIUS_STUDS * 2`, centred on the HumanoidRootPart, so the bubble drawn is the volume that blocks.
 
 **A bigger shield looks bigger (2026-12-26).** The controller passes the pool in Shield taps (`SpellRegistry.SHIELD_TAP_ABSORB`). Up to one tap the shell fades with the pool; past one its struts thicken and pale, up to four. It never grows, because its size is the gameplay shell. It flares on a hit and on a new tap, and only thins when a tap fades. The local player also gets a blue strip and "SHIELD 50" on the health bar (`AttributeBarBuilder:setShield`). A shield that runs out of time uses `stop`, not `shatter`. The next paragraph's high-water mark is history.
 
@@ -545,8 +545,8 @@ graph LR
 | Path | Role | Owns |
 |---|---|---|
 | `src/shared/Skills/SkillTypes.luau` | Pure types | `SkillSpec`, `EffectSpec`, `DeliveryCtx` |
-| `src/shared/Skills/SkillEffects.luau` | Effect handlers | `apply(spec, target, source, cause?)`, `canApply`, `setDamageSink(sink)`, `isFrozen(target)`, `isChilled(target)`, `melt(caster)`, `isBurning(target)`, `handlers.{damage, heal, freeze, chill, burn, knockup, shield, buff}`, freeze death-cleanup |
-| `src/shared/Skills/SkillBuffs.luau` | Per-Humanoid status registry | `applyBuff`, `damageAmp`, `hasBuff`, `grantShield`, `getShield`, `purge`; owns the `_shield` grant side and buff death-cleanup |
+| `src/shared/Skills/SkillEffects.luau` | Effect handlers | `apply(spec, target, source, cause?)`, `canApply`, `setDamageSink(sink)`, `isFrozen(target)`, `isChilled(target)`, `melt(caster)`, `handlers.{damage, heal, freeze, chill, burn, knockup, shield, buff}`, freeze death-cleanup |
+| `src/shared/Skills/SkillBuffs.luau` | Per-Humanoid status registry | `applyBuff`, `damageAmp`, `hasBuff`, `grantShield`, `getShield`; owns the `_shield` grant side and buff death-cleanup |
 | `src/shared/Skills/SkillDelivery.luau` | Delivery handlers | `deliver(skill, ctx)`, `canDeliver`, `handlers.{instant, projectile, aoe, world_spawn}` |
 | `src/shared/Skills/SkillVisuals.luau` | Shared visual primitives | `spawnShockwave` (cosmetic), `spawnBarrier` (the Stone Wall body — the only collidable primitive here) |
 | `src/shared/Skills/SkillInterrupt.luau` | Per-Humanoid cast interrupt registry | `begin(caster)`, `finish(caster, token)`, `cancelCastsBy(target)`, `silence(target)`, `unsilence(target)`, death-cleanup hooks |

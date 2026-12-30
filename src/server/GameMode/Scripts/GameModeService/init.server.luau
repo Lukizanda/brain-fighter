@@ -29,7 +29,6 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local DamageTypes = require(ReplicatedStorage.Shared.Health.DamageTypes)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
-local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
 local GameModes = require(ReplicatedStorage.Shared.GameMode.Modes)
 -- Required directly rather than resolved through the registry: which mode
 -- the *arena* runs is a configurable question ("ActiveGameMode"), whether
@@ -135,23 +134,13 @@ local function onPlayerAdded(player: Player)
 	SessionRegistry.assign(player)
 	SessionRegistry.modeFor(player).onPlayerJoin(player)
 
-	-- Per-character setup: spawn protection + Died → respawn loop.
+	-- Per-character setup: the Died → respawn loop. (Arrival protection is
+	-- Health's: `Protection.grant` in HealthService.)
 	-- Defined as a local so we can both Connect it for future spawns
 	-- AND apply it to the very-first character (a player already in the
 	-- server when this Script initialized).
 	local function setupCharacter(character: Model)
 		local humanoid = character:WaitForChild("Humanoid") :: Humanoid
-
-		-- Spawn protection: ForceField blocks all damage for a short duration
-		if SessionRegistry.isRoundActiveFor(player) then
-			local forceField = Instance.new("ForceField")
-			forceField.Parent = character
-			task.delay(GameModeConstants.SPAWN_PROTECTION_DURATION, function()
-				if forceField and forceField.Parent then
-					forceField:Destroy()
-				end
-			end)
-		end
 
 		-- Auto-respawn: wait the configured respawn time, then respawn at
 		-- the best pad in whichever arena the player belongs to.

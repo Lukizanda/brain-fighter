@@ -16,8 +16,7 @@
 -- pool owns the blocks and decides what is eligible.
 --
 -- Today's askers are the boss: its hunger (Boss/Scripts/BossHunger), through
--- the pool's tow API (begin a tow, advance it each tick, cancel it), and its
--- spore lob (Boss/Scripts/BossSpores): spawn a spore, remove it, clear them,
+-- the pool's tow API (begin a tow, advance it each tick, cancel it),
 -- and its word ward (Boss/Scripts/BossWard): spawn a ward letter, move it,
 -- clear them.
 ----------------------------------------------------------------------
@@ -105,45 +104,6 @@ function BlockPoolRegistry.cancelTow(arenaId: string, block: Model)
 	if pool ~= nil then
 		pool:cancelTow(block)
 	end
-end
-
--- Spawns a spore (a timed, marked, poppable block; see BlockSpawner.spawnSpore)
--- at `position` in `arenaId`'s pool, with a fuse of `fuseSec`. The optional
--- `burstRadius` and `groundY` are published for the client's burst ring. nil
--- when the arena has no pool.
-function BlockPoolRegistry.spawnSpore(
-	arenaId: string,
-	letter: string,
-	color: string,
-	position: Vector3,
-	fuseSec: number,
-	burstRadius: number?,
-	groundY: number?
-): Model?
-	local pool = pools[arenaId]
-	if pool == nil then
-		return nil
-	end
-	return pool:spawnSpore(letter, color, position, fuseSec, burstRadius, groundY)
-end
-
--- Removes one spore (it burst). False when the arena has no pool or the block
--- is not one of its live spores.
-function BlockPoolRegistry.removeSpore(arenaId: string, block: Model): boolean
-	local pool = pools[arenaId]
-	if pool == nil then
-		return false
-	end
-	return pool:removeSpore(block)
-end
-
--- Removes every live spore of `arenaId`; returns how many.
-function BlockPoolRegistry.clearSpores(arenaId: string): number
-	local pool = pools[arenaId]
-	if pool == nil then
-		return 0
-	end
-	return pool:clearSpores()
 end
 
 -- Spawns a ward letter (a marked, poppable block with no lifetime; see

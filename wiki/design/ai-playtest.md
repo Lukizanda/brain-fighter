@@ -1,12 +1,17 @@
 ---
 type: design
 description: Phase 9 plan (2026-11-17) for an automated, bot-driven playtest of the boss arena, so the level is polished before a human plays it. Six fun pillars, an 18-metric matrix with green/amber/red bands, six bot personas, and two sources scored by one metrics module - a Monte-Carlo fight simulator that casts real rays against the greybox, and a real in-Studio bot with a server recorder. Holds the designer's predicted problems and candidate fixes (range split, damage curve, spore letters, word ward) and the pick-up list. Second pass 2026-11-18: key letters modelled (gates open in most fights, the reward is the weak part), a spore sweep that cannot fit Average and Novice at once, the word ward built.
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # AI Playtest (boss arena)
 
 Companion to [[design/boss-arena]], [[systems/Boss]] and [[systems/Tests]].
+
+> **Spores removed 2026-12-30** from the game, the fight simulator (`tune.spore`), the
+> bot and the metrics (`sporeShare`). Everything about spores below, including the
+> fixes, sweeps and decisions, is history. The scramble bomb took their place
+> ([[design/scramble-bomb]]).
 
 ## Why
 
@@ -239,7 +244,7 @@ decision, not a number: see § Decisions for the user.
 
 ### The new mechanics, modelled (100 fights per persona, on top of fixes 1 + 2 + 4)
 
-Spores: every second attack is a lob of letter blocks that land within 12 studs of
+*(Removed 2026-12-30.)* Spores: every second attack is a lob of letter blocks that land within 12 studs of
 the player and burst after 6 s for 15 damage in 8 studs unless popped. A popped
 spore's letter is kept for a later word. Ward: at 50% the boss's health stops and 4
 letters orbit it; nothing hurts it until they are popped; afterwards it attacks
@@ -526,8 +531,8 @@ keeps the old numbers until Studio restarts (seen 2026-11-17: the synced source 
 pass the new values as `tuning`. The "Fixes 1 + 2 + 4" rows above are the prediction
 for the game as built on 2026-11-17 before the spores.
 
-Since 2026-11-18 the simulator takes the spore numbers from `BossConfig` (pass
-`spore = false` for a fight without them). The ward and key letters are still
+Since 2026-11-18 the simulator took the spore numbers from `BossConfig` (removed
+2026-12-30 with the spores). The ward and key letters are still
 tuning keys only: `ward = { atHp, letters, orbitRadius, cooldown, walkSpeed }` and
 `keys = { gateCount, caveCount, popReach, noticeChance?, noticeRange? }`.
 `zoneQuota = { Wildcard = 4 }` sets the starting letters of every zone of a table.

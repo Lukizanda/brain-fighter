@@ -20,11 +20,11 @@
 --     BombHintAt the next correct letter pulses with a marker. Too far from
 --     the centre: the row is grey with a "get closer" note. A refused tap
 --     shakes that letter with a red border.
---   * HATCHED: a hatched letter's glyph and proxy leave the row and follow the
---     server part (eased), with a warning border, a "!" badge and a fast pulse,
+--   * HATCHED: a hatched letter's proxy leaves the row and follows the server
+--     part (eased). It is drawn as a fireball, with no glyph, border or badge,
 --     and a burst-radius ring on the ground under it (one downward raycast per
---     seeker per frame, the same probe the server uses). Out of seeker reach:
---     grey. Locked letters' visuals go with their parts. No hint, no countdown.
+--     seeker per frame, the same probe the server uses). Locked letters' visuals
+--     go with their parts. No hint, no countdown.
 --   * the word progress as a small strip at the top centre of the screen
 --     ("C A _"; struck through with a "Pop them or hide!" note once hatched).
 -- Progress strip: a minimal self-contained ScreenGui built here, with its
@@ -51,7 +51,6 @@ local HudConstants = require(ReplicatedStorage.Shared.Hud.HudConstants)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Settings = require(ReplicatedStorage.Shared.Settings)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
-local SporeConstants = require(ReplicatedStorage.Shared.BlockSpawner.SporeConstants)
 
 local BombClientConstants = require(script.Parent.BombClientConstants)
 local BombClientState = require(script.Parent.BombClientState)
@@ -689,10 +688,10 @@ local function updateRing(view: PuzzleView, letterView: LetterView, frame: Frame
 	if letterView.ring == nil then
 		local ring = CosmeticRing.new(ringPosition, {
 			radius = radius,
-			color = SporeConstants.FILL_COLOR,
-			strokeStuds = SporeConstants.RING_STROKE_STUDS,
-			outlineTransparency = SporeConstants.RING_OUTLINE_TRANSPARENCY,
-			fillTransparency = SporeConstants.RING_FILL_TRANSPARENCY,
+			color = K.RING_COLOR,
+			strokeStuds = K.RING_STROKE_STUDS,
+			outlineTransparency = K.RING_OUTLINE_TRANSPARENCY,
+			fillTransparency = K.RING_FILL_TRANSPARENCY,
 		})
 		ring.part.Parent = letterView.folder
 		letterView.ring = ring
@@ -767,19 +766,11 @@ local function updateLetter(view: PuzzleView, letterView: LetterView, scene: Sce
 		return
 	end
 
-	local inReach = true
-	if hatched then
-		local reach = view.model:GetAttribute(BombConstants.SEEKER_REACH_ATTRIBUTE)
-		if type(reach) == "number" and frame.rootPosition ~= nil then
-			inReach = (frame.rootPosition - partPosition).Magnitude <= reach
-		end
-	elseif not view.chasing then
-		inReach = scene.restingInReach
-	end
+	-- Still resting from here on: a hatched letter returned above.
+	local inReach = view.chasing or scene.restingInReach
 
 	letterView.letter.Text = view.letters[index] or ""
-	local lockedLook = locked and not hatched
-	if lockedLook then
+	if locked then
 		letterView.bg.BackgroundColor3 = K.LOCKED_BG_COLOR
 		letterView.letter.TextColor3 = K.LOCKED_TEXT_COLOR
 	elseif not inReach then
@@ -794,12 +785,11 @@ local function updateLetter(view: PuzzleView, letterView: LetterView, scene: Sce
 	local isHint = scene.hintTile == index and not view.chasing and not locked
 	local sinceRefused = BombClientState.secondsSinceRefused(view.model, index)
 	local refused = sinceRefused ~= nil and sinceRefused < K.SHAKE_SEC
-	-- After the hatch even a letter still waiting to hatch carries the warning border.
-	local warned = hatched or view.chasing
 	if refused then
 		letterView.border.Color = K.REFUSED_BORDER_COLOR
 		letterView.border.Thickness = K.HINT_BORDER_PX
-	elseif warned then
+	elseif view.chasing then
+		-- The timer ran out: a letter still waiting to hatch carries the warning border.
 		letterView.border.Color = K.WARN_COLOR
 		letterView.border.Thickness = K.WARN_BORDER_PX
 	elseif isHint then
@@ -810,13 +800,8 @@ local function updateLetter(view: PuzzleView, letterView: LetterView, scene: Sce
 		letterView.border.Thickness = K.GLYPH_BORDER_PX
 	end
 
-	-- The corner badge: the order of a locked letter, or the "!" of a seeker.
-	if hatched then
-		letterView.badge.Visible = true
-		letterView.badge.Text = K.WARN_BADGE_TEXT
-		letterView.badge.BackgroundColor3 = K.WARN_COLOR
-		letterView.badge.TextColor3 = K.GLYPH_TEXT_COLOR
-	elseif lockedLook then
+	-- The corner badge: the order of a locked letter.
+	if locked then
 		letterView.badge.Visible = true
 		letterView.badge.Text = tostring(table.find(view.accepted, index))
 		letterView.badge.BackgroundColor3 = K.BADGE_BG_COLOR
@@ -834,12 +819,8 @@ local function updateLetter(view: PuzzleView, letterView: LetterView, scene: Sce
 	end
 
 	local pulse = 0
-	if not frame.reduced then
-		if hatched then
-			pulse = (HALF + HALF * math.sin(frame.now / K.WARN_PULSE_PERIOD_SEC * TAU)) * K.WARN_PULSE_SCALE
-		elseif isHint then
-			pulse = (HALF + HALF * math.sin(frame.now / K.HINT_PULSE_PERIOD_SEC * TAU)) * K.HINT_PULSE_SCALE
-		end
+	if isHint and not frame.reduced then
+		pulse = (HALF + HALF * math.sin(frame.now / K.HINT_PULSE_PERIOD_SEC * TAU)) * K.HINT_PULSE_SCALE
 	end
 	letterView.scale.Scale = 1 + pulse
 
@@ -848,10 +829,6 @@ local function updateLetter(view: PuzzleView, letterView: LetterView, scene: Sce
 		shake = math.sin(sinceRefused * K.SHAKE_HZ * TAU) * K.SHAKE_STUDS * (1 - sinceRefused / K.SHAKE_SEC)
 	end
 	letterView.gui.StudsOffset = Vector3.new(shake, 0, 0)
-
-	if hatched then
-		updateRing(view, letterView, frame)
-	end
 end
 
 local function updatePuzzle(view: PuzzleView, frame: Frame_)
@@ -930,7 +907,7 @@ end
 local groundParams = RaycastParams.new()
 groundParams.FilterType = Enum.RaycastFilterType.Exclude
 
--- Heartbeat, as SporeLetterVisuals and LetterBlockAnimator: RenderStepped does
+-- Heartbeat, as LetterBlockAnimator: RenderStepped does
 -- not fire at all in an MCP-driven Studio playtest (0 in 1 s, Heartbeat 60),
 -- so on RenderStepped nothing here ever ran for the playtest bot.
 RunService.Heartbeat:Connect(function(dt: number)

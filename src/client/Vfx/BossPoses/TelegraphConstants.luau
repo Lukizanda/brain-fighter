@@ -94,29 +94,29 @@ local TelegraphConstants = {
 	-- Lift above the hit point so the disc does not z-fight the floor.
 	SHADOW_GROUND_CLEARANCE_STUDS = 0.08,
 
-	-- ── Spore lob: swell, gulp, spit ───────────────────────────
+	-- ── Bomb lob: swell, gulp, spit ────────────────────────────
 	-- Violet, so it never reads as the volley's red.
-	SPORE_TINT = Color3.fromRGB(170, 90, 230),
-	SPORE_TINT_ALPHA = 0.35,
-	SPORE_GULP_SEC = 0.9,
-	SPORE_GULP_COUNT = 2,
+	LOB_TINT = Color3.fromRGB(170, 90, 230),
+	LOB_TINT_ALPHA = 0.35,
+	LOB_GULP_SEC = 0.9,
+	LOB_GULP_COUNT = 2,
 	-- Body inflates by this fraction as it swells; each gulp adds a pulse.
-	SPORE_SWELL_FRACTION = 0.1,
-	SPORE_GULP_PULSE_FRACTION = 0.07,
-	SPORE_SINK_STUDS = 0.9,
-	SPORE_HUNCH_BACK_STUDS = 0.8,
-	SPORE_HUNCH_TILT_RADIANS = math.rad(8),
+	LOB_SWELL_FRACTION = 0.1,
+	LOB_GULP_PULSE_FRACTION = 0.07,
+	LOB_SINK_STUDS = 0.9,
+	LOB_HUNCH_BACK_STUDS = 0.8,
+	LOB_HUNCH_TILT_RADIANS = math.rad(8),
 	-- The stem throbs down and out with each gulp (the pose has no stem
 	-- scale, so it moves the stem instead).
-	SPORE_STEM_THROB_STUDS = 0.8,
-	SPORE_STEM_THROB_TILT_RADIANS = math.rad(20),
-	SPORE_GLOW = 0.55,
+	LOB_STEM_THROB_STUDS = 0.8,
+	LOB_STEM_THROB_TILT_RADIANS = math.rad(20),
+	LOB_GLOW = 0.55,
 	-- The spit: lurches forward and flattens, then recovers.
-	SPORE_SPIT_SEC = 0.5,
-	SPORE_SPIT_FORWARD_STUDS = 3,
-	SPORE_SPIT_TILT_RADIANS = math.rad(-16),
-	SPORE_SPIT_SCALE = Vector3.new(1.14, 0.8, 1.14),
-	SPORE_SPIT_CORE_LIGHT_BOOST = 2.5,
+	LOB_SPIT_SEC = 0.5,
+	LOB_SPIT_FORWARD_STUDS = 3,
+	LOB_SPIT_TILT_RADIANS = math.rad(-16),
+	LOB_SPIT_SCALE = Vector3.new(1.14, 0.8, 1.14),
+	LOB_SPIT_CORE_LIGHT_BOOST = 2.5,
 
 	-- ── Eating: lean toward the letter, stem reaches out ───────
 	-- How fast the lean fades in and out, per second.

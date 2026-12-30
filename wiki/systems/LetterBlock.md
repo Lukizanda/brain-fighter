@@ -6,7 +6,7 @@ updated: 2026-12-30
 
 # LetterBlock
 
-The in-world entity the player shoots to spell words. A small Model with a `Cube` BasePart, six SurfaceGuis (one glyph per face), and a colored ParticleEmitter. Two attributes drive everything: `Block.Letter` (the glyph) and `Block.Color` (`"red" | "green" | "blue" | "wild"`). Spawned by [[systems/BlockSpawner]] and consumed by [[systems/BlockShoot]] ([[design/build-plan|Phase 3]] pipeline, shipped).
+The in-world entity the player pops to spell words. In the cube style (see the orb section below for the current look) it is a small Model with a `Cube` BasePart, six SurfaceGuis (one glyph per face), and a colored ParticleEmitter. Two attributes drive everything: `Block.Letter` (the glyph) and `Block.Color` (`"red" | "green" | "blue" | "wild"`). Spawned by [[systems/BlockSpawner]] and consumed by [[systems/BlockShoot]] ([[design/build-plan|Phase 3]] pipeline, shipped).
 
 `"wild"` is the gold wildcard block, whose `Block.Letter` is the ASCII `*` and whose faces render `★`. See [[systems/Wildcard]].
 

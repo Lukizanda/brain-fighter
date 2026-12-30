@@ -10,25 +10,30 @@ This tree is representative, not complete. `src/` is the authority.
 ```
 src/
   client/          LocalScripts: BlockTapController, DashManager, DevDebug, SettingsController,
-                   SpellCastController/, PlayerSession (module)
+                   SpellCastController/, PlayerSession and TapInput (modules)
+    Arena/         arena lighting, entrance countdown, breakable wall visuals
+    Playtest/      PlaytestBot, DuelSteering
     UI/            one coordinator LocalScript per HUD element
     Vfx/           VfxController (caster prediction), WorldVfxController (the one broadcast lane),
                    status controllers (Shield/Freeze/Inferno/ChargeOrb/BarrierCrumble)
-  server/          Health, GameMode (GameModeService/RoundManager/SessionRegistry), Boss, NPC + AI,
-                   BlockShoot, BlockSpawner, SpellCast(+Service), Economy (EnergyLedger), Lobby,
-                   Analytics, Arena, Dev, Tests (TestAutoRunner)
+      BossPoses/   boss poses (telegraph, exposed, ceremony)
+  server/          Health, GameMode (GameModeService/RoundManager/SessionRegistry/CharacterPlacement), Boss, NPC + AI,
+                   BlockShoot, BlockSpawner, SpellCast (CastRequest, +Service), Economy (EnergyLedger), Lobby,
+                   Analytics, Arena, BotDuel, Playtest (recorder), Utility (RateLimiter,
+                   TypeValidation), Dev, Tests (TestAutoRunner)
   shared/
     Core/          Logger, Colors, InputCategorizer, GameConfig
     Character/     DashController
     Health/        damage types, constants, modifiers, getHitZone, Remotes/
     Hud/           Builder + Config pair per element, HudConstants, HudLayoutManager, HudGate
-    GameMode/      Modes/ (PvEBoss, PvPDuel, Lobby, NoOp), Arena, Remotes/
+    GameMode/      Modes/ (PvEBoss, PvPDuel, PvPBotDuel, Lobby, NoOp), Arena, Remotes/
     NPC/ Boss/ Lobby/ Settings/ Economy/ SpellCast/
+    Arena/ BotDuel/ Playtest/ (personas, bot vocabulary, metrics, Sim/) LocomotionAnimations/
     Dictionary/ WordBuffer/ EnergyEconomy/ EnergyReservoirs/ Wildcard/
     SpellRegistry/ SpellExecutor/ CastAction/ MemorizeAction/ MindFullManager/
-    Skills/        SkillTypes/Effects/Delivery/Interrupt/Visuals/Buffs
-    Vfx/           VfxConfig, spawnEffect, VfxBroadcast, CosmeticProjectile, StatusVisuals/
-    BlockShoot/ BlockSpawner/ LetterBlocks/
+    Skills/        SkillTypes/Effects/Delivery/Interrupt/Visuals/Buffs, TargetRules
+    Vfx/           VfxConfig, spawnEffect, VfxBroadcast, CosmeticProjectile, makeInert, StatusVisuals/
+    BlockShoot/ (incl. TapRules) BlockSpawner/ LetterBlocks/
     Weapon/        no code; ignoreUnknownInstances shell for Studio-side Objects (LaserBeam)
     Tests/         TestRunner + Suites/
   StarterCharacterScripts/   Health.client.luau

@@ -1,11 +1,13 @@
 ---
 type: system
-description: Tutorial system — teaches the core Brain Fighter loop (pop blocks → buffer word → memorize → cast spell) through guided in-world steps
-status: planning
-updated: 2026-12-24
+description: SUPERSEDED 2026-12-25 by contextual prompts, never built — Tutorial system — teaches the core Brain Fighter loop (pop blocks → buffer word → memorize → cast spell) through guided in-world steps
+status: superseded
+updated: 2026-12-30
 ---
 
 # Tutorial System
+
+> **Superseded 2026-12-25 (user).** The scripted six-step overlay on this page is replaced by **contextual prompts**, built after the first outside playtest; the "seen" flag goes in a minimal `PlayerData`. See [[design/build-plan]] § Release plan. Nothing on this page was built. Kept for the record (noted 2026-12-30).
 
 ## Goal
 
@@ -59,7 +61,7 @@ TutorialConstants (shared)      — IDs, DataStore key prefix, magic numbers.
 | System | Interaction | Modification needed? |
 |---|---|---|
 | BlockTapController | None — tutorial just guides where to point. | No |
-| BlockShoot (server) | A server-side `BlockConsumed` BindableEvent already exists (`src/server/BlockShoot/Events/BlockConsumed.model.json`, fired by `BlockShootService` with `(player, letter, color, arenaId, wasSpore)`; `AnalyticsReporter` listens). The tutorial would connect to it rather than add a new `blockConsumed` signal to the shared module. | No (the signal exists; payload is `(player, letter, color, arenaId, wasSpore)`, not `(player, block)`) |
+| BlockShoot (server) | A server-side `BlockConsumed` BindableEvent already exists (`src/server/BlockShoot/Events/BlockConsumed.model.json`, fired by `BlockShootService` with `(player, letter, color, arenaId)`; `AnalyticsReporter` listens). The tutorial would connect to it rather than add a new `blockConsumed` signal to the shared module. | No (the signal exists; payload is `(player, letter, color, arenaId)`, not `(player, block)`) |
 | WordBuffer | Tutorial counts ConsumeBlock events server-side (≥3 → advance from `fill_buffer`); doesn't need WordBuffer state directly since WordBuffer lives on the client. | No |
 | MemorizeAction | Client fires `memorize_success` claim after `tryMemorize` returns `ok=true`. Server trusts the claim (no independent validation in MVP). | No (claim from `GameplayHudGui` call site) |
 | CastAction | Client fires `cast_success` claim after `castSpecific` returns `ok=true`. | No (claim from the `SpellCastController` call site) |
@@ -390,7 +392,7 @@ Ordered for implementation. Tasks within a phase are roughly parallelizable; pha
 - [ ] `src/shared/Tutorial/TutorialConstants.luau` — DataStore name `"BrainFighterTutorial"`, key prefix, idle-timeout seconds, completion-flag value.
 - [ ] `src/shared/Tutorial/TutorialConfig.luau` — STEPS table (6 entries) + `HighlightTarget`/`StepDef` types per spec above.
 - [ ] `src/server/Tutorial/Remotes.model.json` — Folder containing `TutorialStepChanged`, `TutorialClientEvent`, `TutorialSkipRequested` (all `RemoteEvent`).
-- [x] Server-side consume signal already exists as `src/server/BlockShoot/Events/BlockConsumed` (fired by `BlockShootService` with `(player, letter, color, arenaId, wasSpore)`); no shared-module change needed.
+- [x] Server-side consume signal already exists as `src/server/BlockShoot/Events/BlockConsumed` (fired by `BlockShootService` with `(player, letter, color, arenaId)`); no shared-module change needed.
 
 ### Phase B — Overlay UI
 

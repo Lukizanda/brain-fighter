@@ -25,8 +25,8 @@ That is why the policy is a *required argument* rather than an optional call.
 
 **Gate whole layout regions.** Dead on arrival: the regions mix policies.
 `DashButtonGui` and `SpellMenuGui` both register to `BottomRight`, and the
-lobby keeps movement while suppressing casting. `TopRight` mixes `BuffTrayGui`
-with `KillFeedGui`. Region granularity is coarser than the decision.
+lobby keeps movement while suppressing casting. `TopRight` mixes `SettingsGui`
+(`LobbyOnly`) with `KillFeedGui` (`ArenaOnly`). Region granularity is coarser than the decision.
 
 **Call `:disable()` on each controller.** There is nothing to call it on. Every
 file in `src/client/UI/` is a top-level LocalScript that builds, registers,
@@ -198,12 +198,13 @@ registers **three** elements and they do not agree.
 | `SpellMenuGui` | `Always` | you cannot cast at the dummy without it |
 | `MindFullIndicatorGui` | `Always` | part of the memorize loop |
 | `DashButtonGui` | `Always` | movement is not mode-specific |
-| `BuffTrayGui` | `Always` | self-buff spells are castable in the lobby. Moot today — the tray is unwired and awaiting a BuffAdapter (the `_G.PlayerHud.BuffTray` handle it used to publish was deleted in refactor chunk 3; nothing had ever read it) |
 | `BossHudGui` | `ArenaOnly` | own ScreenGui, gated via `.Enabled` |
 | `DamageFeedbackGui` | `ArenaOnly` | fires on damage *taken*; nothing in the lobby damages you |
 | `KillFeedGui`, `ScoreboardGui`, `RoundTimerGui`, `GameStateGui`, `DeathScreenGui` | `ArenaOnly` | round and competition surfaces with no lobby meaning |
 | `LeaveGui` button | `ArenaOnly` | the way out of an arena; its confirm panel is `Always` and closed by its owner on every state change |
 | portal confirm panel | `Always` | **corrected on implementation.** `LobbyOnly` stops being right the moment the arena contains a portal, and stage 4b put a return pad there. Proximity decides whether the panel is on screen; the arena check decides which portals are near you. `LobbyOnly` had no users until the settings surface (2026-09-20): `SettingsGui`'s gear button (region `TopRight`) and its panel (own ScreenGui) are both `LobbyOnly` — settings live on the hub wall, and the gate closing on arena entry is also what closes an open panel. |
+
+> `BuffTrayGui` (`Always`) had a row here; the empty buff tray was removed 2026-12-30.
 
 `TeamScoreGui` used to sit in that row, suppressed at boot by `TEAMS_ENABLED`;
 it was deleted with the team plumbing in refactor chunk 0 (`ba9891d`).

@@ -44,12 +44,10 @@ local HudConstants = {
 			ZIndex = 1,
 		},
 		TopRight = {
-			-- Two occupants with different lifetimes: the kill feed (grows
-			-- downward as entries arrive) and the buff tray. Without a stack
-			-- they both sat at the region's top-right corner and drew on top
-			-- of each other. KillFeedGui leaves LayoutOrder at 0 so the feed
-			-- keeps the position it has always had; the tray declares
-			-- BuffIconConfig.LAYOUT_ORDER and sits underneath it.
+			-- A stack: the kill feed (grows downward as entries arrive, at the
+			-- default LayoutOrder 0) under the settings gear in the hub or the
+			-- Leave button in an arena. Without it they would draw on top of
+			-- each other at the region's top-right corner.
 			Position = UDim2.new(1, -20, 0, 20),
 			AnchorPoint = Vector2.new(1, 0),
 			Size = UDim2.new(0, 400, 0, 0),

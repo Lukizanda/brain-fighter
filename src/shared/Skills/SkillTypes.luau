@@ -33,8 +33,8 @@ export type EffectSpec = {
 --   "predicted"     — the caster's local run, for immediate feedback.
 --                     May only write things that client already owns.
 --
--- Stage 1 of the migration only *carries* this; nothing reads it yet and
--- every existing IsServer() guard is untouched.
+-- SkillDelivery reads it: a predicted run spawns no projectile, deals no
+-- damage and places nothing in the world.
 export type DeliveryMode = "authoritative" | "predicted"
 
 -- Which of the two runs of a cast this is, and who — if anyone — already

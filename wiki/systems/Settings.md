@@ -108,14 +108,14 @@ Deliberately **not** on the palette: `VfxConfig.COLORS` (bursts are felt,
 not read — they stay the brighter VFX set), the reservoir numerals, and
 anything server-side. `LetterBlocks.COLOR_TINTS` survives as an alias of
 the default palette for the server-side readers (the collect stream's
-colour in `BlockShootService`, the spawn assert, and the boss's bomb, spore and
+colour in `BlockShootService`, the spawn assert, and the boss's bomb and
 ward letters) — the server never
 switches palette.
 
 ## The panel
 
 `SettingsGui` builds a gear button into the `TopRight` region stack
-(`LayoutOrder` −1, ahead of the kill feed and buff tray) and a panel in its
+(`LayoutOrder` −1, ahead of the kill feed) and a panel in its
 own `ScreenGui` at `LAYERS.Modal`. Both are **`LobbyOnly`** — the first
 users of that HudGate policy ([[concepts/HudGate]]): settings live on the
 hub wall beside the portals, and entering an arena gates them off. Leaving

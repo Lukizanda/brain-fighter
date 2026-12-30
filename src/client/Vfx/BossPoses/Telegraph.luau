@@ -17,8 +17,8 @@
 --   FireballVolley  draws back and up, lobes glow red, recoils on each shot
 --   GroundSlam      rises, hangs trembling, drops with stretch, lands in a
 --                   squash; a shadow grows on the ground meanwhile
---   SporeLob        swells, gulps twice, then spits (violet, never the
---                   volley's red: run TO the spores, do not dodge)
+--   BombLob         swells, gulps twice, then spits (violet, never the
+--                   volley's red: run TO the bomb, do not dodge)
 --   Eating          leans toward EatingAt, the stem reaches out
 ----------------------------------------------------------------------
 
@@ -187,31 +187,31 @@ local function slamTell(pose: PoseTypes.Pose, r: number, clock: number): number
 	return math.clamp((total - r) / total, 0, 1)
 end
 
-local function sporeTell(pose: PoseTypes.Pose, r: number)
+local function lobTell(pose: PoseTypes.Pose, r: number)
 	local t = -r
 	local swell: number
 	local pulse = 0
 	if r > 0 then
-		local x = math.clamp(1 - r / C.SPORE_GULP_SEC, 0, 1)
+		local x = math.clamp(1 - r / C.LOB_GULP_SEC, 0, 1)
 		swell = smooth(x)
 		-- Gulps: a pulse train that grows with the swell.
-		pulse = (1 - math.cos(TAU * C.SPORE_GULP_COUNT * x)) / 2 * x
+		pulse = (1 - math.cos(TAU * C.LOB_GULP_COUNT * x)) / 2 * x
 	else
-		swell = 1 - smooth(t / C.SPORE_SPIT_SEC)
+		swell = 1 - smooth(t / C.LOB_SPIT_SEC)
 	end
 
-	local scale = Vector3.one * (1 + C.SPORE_SWELL_FRACTION * swell + C.SPORE_GULP_PULSE_FRACTION * pulse)
-	local offset = CFrame.new(0, -C.SPORE_SINK_STUDS * swell, C.SPORE_HUNCH_BACK_STUDS * swell)
-		* CFrame.Angles(C.SPORE_HUNCH_TILT_RADIANS * swell, 0, 0)
-	local coreBoost = 1 + C.SPORE_SWELL_FRACTION * swell
-	if r <= 0 and t < C.SPORE_SPIT_SEC then
+	local scale = Vector3.one * (1 + C.LOB_SWELL_FRACTION * swell + C.LOB_GULP_PULSE_FRACTION * pulse)
+	local offset = CFrame.new(0, -C.LOB_SINK_STUDS * swell, C.LOB_HUNCH_BACK_STUDS * swell)
+		* CFrame.Angles(C.LOB_HUNCH_TILT_RADIANS * swell, 0, 0)
+	local coreBoost = 1 + C.LOB_SWELL_FRACTION * swell
+	if r <= 0 and t < C.LOB_SPIT_SEC then
 		-- The spit: a lurch forward and a flattening, easing back.
-		local spit = (1 - t / C.SPORE_SPIT_SEC) ^ 2
+		local spit = (1 - t / C.LOB_SPIT_SEC) ^ 2
 		offset = offset
-			* CFrame.new(0, 0, -C.SPORE_SPIT_FORWARD_STUDS * spit)
-			* CFrame.Angles(C.SPORE_SPIT_TILT_RADIANS * spit, 0, 0)
-		scale = scale * Vector3.one:Lerp(C.SPORE_SPIT_SCALE, spit)
-		coreBoost += C.SPORE_SPIT_CORE_LIGHT_BOOST * spit
+			* CFrame.new(0, 0, -C.LOB_SPIT_FORWARD_STUDS * spit)
+			* CFrame.Angles(C.LOB_SPIT_TILT_RADIANS * spit, 0, 0)
+		scale = scale * Vector3.one:Lerp(C.LOB_SPIT_SCALE, spit)
+		coreBoost += C.LOB_SPIT_CORE_LIGHT_BOOST * spit
 	end
 
 	pose.rootOffset = pose.rootOffset * offset
@@ -219,14 +219,14 @@ local function sporeTell(pose: PoseTypes.Pose, r: number)
 	-- The stem throbs down and out with each gulp (stemOffset can move the
 	-- stem but not swell it).
 	pose.stemOffset = pose.stemOffset
-		* CFrame.new(0, -C.SPORE_STEM_THROB_STUDS * pulse, -C.SPORE_STEM_THROB_STUDS * pulse)
-		* CFrame.Angles(-C.SPORE_STEM_THROB_TILT_RADIANS * pulse, 0, 0)
+		* CFrame.new(0, -C.LOB_STEM_THROB_STUDS * pulse, -C.LOB_STEM_THROB_STUDS * pulse)
+		* CFrame.Angles(-C.LOB_STEM_THROB_TILT_RADIANS * pulse, 0, 0)
 	pose.motionScale *= 1 - swell
-	pose.synapseGlow = math.max(pose.synapseGlow, C.SPORE_GLOW * swell)
+	pose.synapseGlow = math.max(pose.synapseGlow, C.LOB_GLOW * swell)
 	pose.coreLightScale *= coreBoost
-	pose.coreLightColor = C.SPORE_TINT
-	pose.tint = C.SPORE_TINT
-	pose.tintAlpha = math.max(pose.tintAlpha, C.SPORE_TINT_ALPHA * swell)
+	pose.coreLightColor = C.LOB_TINT
+	pose.tint = C.LOB_TINT
+	pose.tintAlpha = math.max(pose.tintAlpha, C.LOB_TINT_ALPHA * swell)
 end
 
 -- Leans toward the letter being eaten and reaches the stem out. `weight` is
@@ -316,8 +316,8 @@ local function tailSec(attack: string): number
 	if attack == BossConstants.VOLLEY_ATTACK then
 		local count, interval = volleyTiming()
 		return count * interval + C.RELEASE_SEC
-	elseif attack == BossConstants.SPORE_LOB_ATTACK then
-		return C.SPORE_SPIT_SEC
+	elseif attack == BossConstants.BOMB_LOB_ATTACK then
+		return C.LOB_SPIT_SEC
 	end
 	return math.max(C.SLAM_LAND_RECOVER_SEC, C.SHADOW_FADE_SEC)
 end
@@ -380,8 +380,8 @@ local layer: PoseTypes.Layer = {
 			local r = memory.endsAt - ctx.serverNow
 			if attack == BossConstants.VOLLEY_ATTACK then
 				volleyTell(pose, r)
-			elseif attack == BossConstants.SPORE_LOB_ATTACK then
-				sporeTell(pose, r)
+			elseif attack == BossConstants.BOMB_LOB_ATTACK then
+				lobTell(pose, r)
 			elseif attack == C.SLAM_ATTACK then
 				local grow = slamTell(pose, r, ctx.clock)
 				local fade = if r > 0 then 0 else math.clamp(-r / C.SHADOW_FADE_SEC, 0, 1)

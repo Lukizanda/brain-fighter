@@ -28,12 +28,10 @@
 -- (BossTypeSpec.stopRange, default attackRange). Patrol and Cooldown walk;
 -- AttackPrep and Attack stand still.
 --
--- Spore lob: a type with the `spore*` config has every Nth would-be
--- FireballVolley replaced by "SporeLob" in AttackPrep (BossSpores counts).
--- It winds up as the volley, and Attack hands the throw to BossSpores and
--- completes when the spores land. A type with the `bomb*` config (the scramble
--- bomb, BossBombs) takes the same slot under the same "SporeLob" name, so the
--- client telegraph still plays; a type with both prefers the bomb.
+-- Bomb lob: a type with the `bomb*` config has every Nth would-be
+-- FireballVolley replaced by "BombLob" in AttackPrep (BossBombs counts). It
+-- winds up as the volley, and Attack hands the throw to BossBombs and
+-- completes when the bomb lands.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage   = game:GetService("ReplicatedStorage")
@@ -81,10 +79,10 @@ local function bossOf(bb: Blackboard): BB
 end
 
 -- The skill whose telegraph and animation an attack winds up with: the
--- attack itself, or for a spore lob the FireballVolley it replaced (so the
+-- attack itself, or for a bomb lob the FireballVolley it replaced (so the
 -- two look the same until the throw).
 local function windupSkillName(attack: string): string
-	if attack == BossConstants.SPORE_LOB_ATTACK then
+	if attack == BossConstants.BOMB_LOB_ATTACK then
 		return BossConstants.VOLLEY_ATTACK
 	end
 	return attack
@@ -185,11 +183,10 @@ local AttackPrepState: StateDefinition = {
 		end
 		if #candidates > 0 then
 			bossbb.selectedAttack = candidates[math.random(1, #candidates)]
-			-- A volley that is due to be a lob is one (the lobber counts them): the
-			-- bomb when the type has one, else the spores.
-			local lobber = bossbb.bombs or bossbb.spores
-			if bossbb.selectedAttack == BossConstants.VOLLEY_ATTACK and lobber and lobber:replacesVolley() then
-				bossbb.selectedAttack = BossConstants.SPORE_LOB_ATTACK
+			-- A volley that is due to be a lob is one (BossBombs counts them).
+			local bombs = bossbb.bombs
+			if bossbb.selectedAttack == BossConstants.VOLLEY_ATTACK and bombs and bombs:replacesVolley() then
+				bossbb.selectedAttack = BossConstants.BOMB_LOB_ATTACK
 			end
 		else
 			-- No eligible attack at this range — skip
@@ -207,8 +204,8 @@ local AttackPrepState: StateDefinition = {
 			if skill then
 				-- A lob skips the volley's red charge orb: the body's own tell
 				-- (stem swells, gulp) is the warning, and the orb would read as
-				-- "dodge" when the answer is to run to the spores.
-				if skill.windupVfx and selectedAtk ~= BossConstants.SPORE_LOB_ATTACK then
+				-- "dodge" when the answer is to run to the bomb.
+				if skill.windupVfx and selectedAtk ~= BossConstants.BOMB_LOB_ATTACK then
 					-- The whole window the player has to react in, which for an
 					-- aoe is this boss's windup plus the delivery's own: the
 					-- disc has to still be pulsing when the circle fires.
@@ -269,18 +266,18 @@ local AttackState: StateDefinition = {
 			return
 		end
 
-		-- A lob delivers blocks or a bomb, not a skill: hand it to BossBombs (or
-		-- BossSpores) and finish when it lands.
-		if attack == BossConstants.SPORE_LOB_ATTACK then
+		-- A lob delivers a bomb, not a skill: hand it to BossBombs and finish
+		-- when it lands.
+		if attack == BossConstants.BOMB_LOB_ATTACK then
 			local windupTrack = bossbb.animations["windup_" .. windupSkillName(attack)]
 			if windupTrack then
 				local wt = windupTrack :: any
 				if wt.IsPlaying then wt:Stop(0.1) end
 			end
-			local lobber = bossbb.bombs or bossbb.spores
+			local bombs = bossbb.bombs
 			local target = bossbb.targetRootPart
-			local started = lobber ~= nil and target ~= nil and target.Parent ~= nil
-				and lobber:beginLob(target.Position, function()
+			local started = bombs ~= nil and target ~= nil and target.Parent ~= nil
+				and bombs:beginLob(target.Position, function()
 					bossbb.attackComplete = true
 				end, target)
 			if not started then

@@ -137,6 +137,8 @@ soft-launch order further down still gives the overall sequence.
 
 **After launch:** cloned human duel arenas (Phase 12 stage 3), the queue place kept
 through a bot duel, gamepad support, the rest of Phase 5.5 and leaderboards.
+(Music was on this list on 2026-12-25; it shipped early and has been in the game
+since 2026-12-30, `e0b0e9a`, Phase 16.)
 
 **Not checked:** dev-only content saved in the place file (Studio was in Play
 mode), anything at runtime (20-player load, phone frame rate), and the exact
@@ -158,11 +160,11 @@ evaluation threshold.
    duel they start ([[design/no-wait]]); the four boss-scaling defaults
    ([[design/boss-scaling]]); the blocklist review.
 4. **User actions:** set Maximum Visitor Count to 20 in the Creator Dashboard
-   (it showed 50); create the five badges.
+   (it showed 50); create the ~~five~~ four badges (changed 2026-12-25).
 5. **Next build stages:** no-wait stage 3 (cloned human duel arenas; needs a
    `Duel` template authored from the practice arena with pads on opposite
-   sides); boss-scaling stage 4 (join vote; shares `LobbyService` with no-wait 3,
-   so they take turns); then boss-scaling 3, 5, 6; the second art pass once the
+   sides); ~~boss-scaling stage 4 (join vote; shares `LobbyService` with no-wait 3,
+   so they take turns)~~ (join vote cut 2026-12-25); then boss-scaling 3, 5, 6; the second art pass once the
    layout settles.
 6. **Known weaknesses:** the intermittent NPC test; `TestAutoRunner` hides a
    test file that fails to load; a novice cannot score against the bot; the
@@ -177,12 +179,12 @@ The soft-launch order below still stands.
 
 **Goal: ship the Phase 5.4 soft launch.** The user picked this over more gameplay features or doing persistence first. Order:
 
-1. **Re-baseline.** Run all 8 suites after the six-week pause, and do the open client checks: the stage 6 two-client duel ([[design/lobby]]), the chunk 9 two-arena check, the charge-tier hold check Q4(a), and the nameplate check. *Suites done 2026-11-04: `RunTests=all` passed 43/43 with a clean boot, after the Studio MCP reconnected. The only new console noise was `ContentId rbxassetid://203785492 … Asset type does not match` ×3 on the client. That id is not in `src/` or the Edit DataModel, so something creates it at runtime. Traced 2026-11-18: it is the Rojo Studio plugin preloading its notification sound as an image, harmless and not part of the game ([[reference/rojo]] § Console noise from the Rojo plugin). The client checks are still open.*
-1a. **Boss arena layout (Phase 8), before the publish.** Added 2026-11-13: the user chose to land the new arena ahead of the unlisted publish, so the friends playtest sees it. All code stages (1, 2, 5–9) are in as of 2026-11-13; what remains is the user's walk-through, the swap and the tuning playtest (stages 3–4). See [[design/boss-arena]] § Pick up here.
+1. **Re-baseline.** Run all 8 suites (10 as of 2026-12-30) after the six-week pause, and do the open client checks: the stage 6 two-client duel ([[design/lobby]]), the chunk 9 two-arena check, the charge-tier hold check Q4(a), and the nameplate check. *Suites done 2026-11-04: `RunTests=all` passed 43/43 with a clean boot, after the Studio MCP reconnected. The only new console noise was `ContentId rbxassetid://203785492 … Asset type does not match` ×3 on the client. That id is not in `src/` or the Edit DataModel, so something creates it at runtime. Traced 2026-11-18: it is the Rojo Studio plugin preloading its notification sound as an image, harmless and not part of the game ([[reference/rojo]] § Console noise from the Rojo plugin). The client checks are still open.*
+1a. **Boss arena layout (Phase 8), before the publish.** Added 2026-11-13: the user chose to land the new arena ahead of the unlisted publish, so the friends playtest sees it. All code stages (1, 2, 5–9) are in as of 2026-11-13; what remains is the user's walk-through, the swap and the tuning playtest (stages 3–4). See [[design/boss-arena]] § Pick up here. **Corrected 2026-12-30:** the walk-through is done (`IslandReview` picked 2026-11-18) and no swap is needed: the lobby's `Portal_PvE` has targeted `IslandReview` since 2026-12-25. Left: the tuning fight (stage 4) and removing the old `Default` arena, `IslandGreybox` and `LevelArtShowcase` from the place.
 1b. **AI playtest of the boss arena (Phase 9), before a human playtest.** Added 2026-11-17 at the user's request: bots and a fight simulator score the arena against a fun-metric matrix, so the human playtest starts from a polished level. The simulator and its first results are in; the four design decisions were made 2026-11-17, and the tuning fixes, spores the word ward and key letters (2026-11-18) are built, and the bot has won a real fight on the new build. Next: a person taps a key letter on a client, then the human playtest. See [[design/ai-playtest]] § Pick up here.
 1c. **Bot duel (Phase 11), built; tuning open.** Added 2026-12-24: the user chose to build a practice duel against a bot ahead of the unlisted publish. Stages 1–7 and arena cloning (I0–I4) were built the same day. The place is saved (version 654, not published). Open: the two-client check, the user's playtest of the tuned bot, and the boss-fight simulator re-run with the new sight rule before it ships. See [[design/bot-duel]] § Pick up here.
 1d. **No waiting (Phase 12).** Added 2026-12-24: the user set the criterion "people should be able to start playing the game without waiting". Stages 1 (human duels fightable) and 2 (dead time) are built; no two-client play yet. See [[design/no-wait]].
-1e. **Boss scaling, join vote and rewards (Phase 13).** Added 2026-12-24. Stages 1 (damage base) and 2 (growth on join) are built; the vote is next. See [[design/boss-scaling]].
+1e. **Boss scaling, join vote and rewards (Phase 13).** Added 2026-12-24. Stages 1 (damage base) and 2 (growth on join) are built; the vote was next until it was cut on 2026-12-25 (§ Release plan). See [[design/boss-scaling]].
 1f. **Duel spells (Phase 14).** Added 2026-12-25: the user decided how spells differ in duels. Stages 0 (chill and melt) and 1 (duel damage, one defeat wins) are built; the re-run of the scripted duels with working cover (2026-12-25) misses the length and win-rate targets. **2026-12-30: stage 2 on hold**; the user wants to rethink Sanctuary (their idea: a plant clone that attacks) and Stasis, see [[design/pvp-spells]] § Ideas. Order: stage 2, stage 3, stage 4, then re-measure with mana recorded, then attack rate before damage, then the bot's search time; a person plays to judge cover. See [[design/pvp-spells]] § Measuring.
 1g. **Spell VFX overhaul (Phase 15).** Added 2026-12-25: the user asked for better spell visuals. Stages 0 and 1 and a first pass of all three schools are built, seen on the capture stage only; next are a real-cast check, the user's review, cast moments and the duel looks. See [[design/spell-vfx]].
 2. **Unlisted publish, early.** This is the only way to check analytics delivery to the dashboard. It also gives the friends playtest a build, and that playtest feeds the tuning pass.
@@ -351,7 +353,7 @@ The three stubs resolved into two real effects and one deletion — `wall` had n
 
 **Carried forward, not done here:**
 - **No placement reticle.** `world_spawn` honours an explicit `Vector3`, but no cast UI supplies one — Stone Wall drops 12 studs ahead of the caster's facing. Reticle UX belongs to 5.3 ([[design/gameplay-loop]] § Targeting).
-- **No shield HUD.** The pool is invisible to the player. `BuffTray` exists and boots as an empty tray "awaiting adapter wiring" — that's its adapter.
+- **No shield HUD.** The pool is invisible to the player. `BuffTray` exists and boots as an empty tray "awaiting adapter wiring" — that's its adapter. (The empty tray was removed 2026-12-30; a shield readout now exists on the health bar, [[systems/SkillPipeline]] § Shield.)
 
 ### Phase 5.3 — Polish & tutorial
 
@@ -369,8 +371,8 @@ Release target decided 2026-07-27: **public soft launch** (unlisted first, then 
 
 | Item | Detail |
 |---|---|
-| **Server trust hardening** | ✅ **Mostly done 2026-08-03.** `ConsumeBlock` validates payload / in-workspace / tag / range / rate; `SpellCastServer` validates spell / caster / target / range / rate. Covered by the `Hardening` suite (3/3) and a live playtest. See [[systems/BlockShoot]] § Trust model and [[systems/SpellCastService]] § Trust model. ⚠️ **Server-side affordability NOT delivered** — energy state lives only in `client/PlayerSession`, so the server has nothing to price a cast against. The cast rate limit is a flood guard standing in for it, not a price check. **Decided 2026-08-03: close it with an energy-ceiling ledger** (not a server-authoritative economy). Design + rationale in [[systems/SpellCastService]] § Blocked; scoped as its own item below. |
-| ~~Energy-ceiling ledger~~ → **Validated memorize** | Added 2026-08-03 as the energy-ceiling ledger; **redesigned 2026-08-10** after the bound was worked against the real constants and found to saturate at `CAP_PER_COLOR` within ~8 s of shooting — it would have passed nearly every cast an actively-shooting client made, catching cast-spam bots the rate limiter already handles while missing the cheat that matters (shoot normally, never memorize, cast freely). Replaced by **validated memorize**: the server tracks the letters each player has consumed, a new remote carries the word on memorize, and the server validates it against [[systems/Dictionary]] and credits exact `EnergyEconomy.splitByColor` energy; `spec.cost` debited per accepted cast. Ships in **shadow mode** first (log the verdict, reject nothing) and flips to enforce once the friends playtest shows zero false positives. Own session: needs its own suite plus a playtest. Full design + rejected alternative in [[systems/SpellCastService]] § Validated memorize. |
+| **Server trust hardening** | ✅ **Mostly done 2026-08-03.** `ConsumeBlock` validates payload / in-workspace / tag / range / rate; `SpellCastServer` validates spell / caster / target / range / rate. Covered by the `Hardening` suite (3/3) and a live playtest. See [[systems/BlockShoot]] § Trust model and [[systems/SpellCastService]] § Trust model. **Corrected 2026-12-30:** server-side affordability is delivered. The server `EnergyLedger` prices every cast and `EconomyConstants.ENFORCE = true` since 2026-09-08 (`37a170b`). The rest of this cell is the state of 2026-08-03: ⚠️ **Server-side affordability NOT delivered** — energy state lives only in `client/PlayerSession`, so the server has nothing to price a cast against. The cast rate limit is a flood guard standing in for it, not a price check. **Decided 2026-08-03: close it with an energy-ceiling ledger** (not a server-authoritative economy). Design + rationale in [[systems/SpellCastService]] § Blocked; scoped as its own item below. |
+| ~~Energy-ceiling ledger~~ → **Validated memorize** | Added 2026-08-03 as the energy-ceiling ledger; **redesigned 2026-08-10** after the bound was worked against the real constants and found to saturate at `CAP_PER_COLOR` within ~8 s of shooting — it would have passed nearly every cast an actively-shooting client made, catching cast-spam bots the rate limiter already handles while missing the cheat that matters (shoot normally, never memorize, cast freely). Replaced by **validated memorize**: the server tracks the letters each player has consumed, a new remote carries the word on memorize, and the server validates it against [[systems/Dictionary]] and credits exact `EnergyEconomy.splitByColor` energy; `spec.cost` debited per accepted cast. Ships in **shadow mode** first (log the verdict, reject nothing) and flips to enforce once the friends playtest shows zero false positives. Own session: needs its own suite plus a playtest. Full design + rejected alternative in [[systems/SpellCastService]] § Validated memorize. **Done 2026-09-08** (`37a170b`): the ledger enforces, no longer shadow mode (noted 2026-12-30). |
 | **Game page assets** | Icon, thumbnails, description, badge icons. **Made 2026-12-26**: files and copy sheet in `marketing/game-page/`, record and upload checklist in [[design/game-page]]. Nothing uploaded yet. The boss in the game wears the images' polished Brain look since 2026-12-29. |
 | **Analytics** | ✅ **2026-09-22.** Added 2026-07-27 (from the persistence discussion): `AnalyticsService` onboarding funnel (join → first shoot → first memorize → first cast → first boss damage → boss kill) + custom loop-health events. Pulled into the gate because the soft launch exists to observe retention — unobservable without it. See [[design/persistence-progression]]. Built as [[systems/Analytics]]: domains fire their own events on the accept branch, one listening reporter, budgeted sink; suite 2/2 and the engine acknowledged every call in a playtest. **Dashboard delivery from a published server is the one thing left to eyeball after the unlisted publish.** |
 | **Rollout** | Unlisted link → friends checkpoint → public listing. The friends checkpoint after 5.1 feeds tuning and the shield/wall/buff design pass before they're built. |
@@ -380,6 +382,8 @@ Release target decided 2026-07-27: **public soft launch** (unlisted first, then 
 **Milestone:** a cold player (no instructions) completes shoot → memorize → cast → boss damage inside their first session, with no placeholder audio and no client-trusted remotes.
 
 > The "no client-trusted remotes" half of this milestone is **not** met yet, and won't be by hardening alone: a client can still cast a spell it never earned the energy for. Whether that blocks the soft launch is a judgement call, but it should be a conscious decision rather than an assumption. See [[systems/SpellCastService]] § Validated memorize.
+>
+> **Corrected 2026-12-30:** that half is met for energy. `EconomyConstants.ENFORCE = true` since 2026-09-08 (`37a170b`), so the server refuses a cast the ledger cannot pay for. The two paragraphs around this note are kept as the record of the decision.
 >
 > **The judgement changed on 2026-08-10.** This was previously written off as "a self-cheat in a PvE game, not a way to grief other players". Phase 5.7 plans for PvP, and against other players a client casting spells it never spelled for is griefing, not self-cheating — and in a word game it makes the premise itself optional. That moves the item from *defensible to defer* toward *should ship*.
 
@@ -584,6 +588,8 @@ Not in the stages: the user is to set the server size to 20 in the Creator Dashb
 
 ## Phase 13 — Boss scaling, join vote and rewards (decided 2026-12-24; stages 1 and 2 built)
 
+> **Changed 2026-12-25 (§ Release plan):** the join vote (stage 4) is cut, and four achievement badges replace the five team-size ones. Noted here 2026-12-30.
+
 Boss health and time grow as players join, a vote admits late joiners once the boss is below 90%, and bigger winning teams earn badges. Plan, rules and decisions: [[design/boss-scaling]]. Starting values are from arithmetic; no group fight has been played or simulated.
 
 | Stage | Work | Status |
@@ -592,9 +598,9 @@ Boss health and time grow as players join, a vote admits late joiners once the b
 | 1 | Boss damage measured against a fixed base of 1,500 | Built |
 | 2 | Health (never falls) and time scale with fighters | Built; two-client check open |
 | 3 | Refill, attack rate, ward letters, target rotation | After 2 |
-| 4 | Join vote; a refusal lasts the round | After 2 |
+| 4 | ~~Join vote; a refusal lasts the round~~ | Superseded 2026-12-25: cut; joining stays open |
 | 5 | Team-size card and titles | After 2 |
-| 6 | Five badges (the user creates them; not created yet) | After 5 |
+| 6 | Four achievement badges, was five team-size ones (the user creates them; not created yet) | After 5; see § Release plan |
 | 7 | Two-player simulator, group recorder | Later |
 
 ## Phase 14 — Duel spells (decided 2026-12-25; not built)
@@ -642,7 +648,7 @@ One looping track each for the lobby, the boss fight and versus, synthesized wit
 | 4 | Test upload, then the three tracks (ask before each) | Done 2026-12-30 |
 | 5 | `MusicController`, Music slider, playtest | Built and measured 2026-12-30; the user has not listened in the game |
 
-## Phase 17 — Tech-debt audit batches (decided 2026-12-30; batches 1 and 2 built, 224/225 with one honest skip)
+## Phase 17 — Tech-debt audit batches (decided 2026-12-30; batches 1–3 built, 221/222 with one honest skip)
 
 Five batches from [[design/system-audit-2026-12]], each one session ending in a commit with the suites green. The audit found the September debt mostly paid and the live risk in the safety net: ungated dev tooling, a test runner that can drop tests, unsupervised yields in the transfer and round loops, refusals the client never hears. Decisions: all five batches; spores deleted; Patrollers kept but the `Test Area` marker removed; rock art archived under `tools/`; Frost Nip data kept; the big splits before launch as their own session.
 
@@ -650,12 +656,13 @@ Five batches from [[design/system-audit-2026-12]], each one session ending in a 
 |---|---|---|
 | 1 | Studio gates on every dev hook; runner counts load failures and skips honestly; transfer rechecks the player after yields (`CharacterPlacement`); round loop supervised; `PlayerAdded` before the spawn loop; boss abort helper; six tests | Built 2026-12-30. Left: tests for the boss abort/retry and the Studio gates; a real client leaving mid-transfer needs a two-client check |
 | 2 | Every refusal reaches the client: refund, or a resync to the ledger's balance when the cast was unaffordable; charge-tier validation in every phase; arena-scoped NPC/boss targeting and self-spell ignores a target (`TargetRules`); lobby cooldown stamps first; ledger tile cap; inert ice parts (`makeInert`); phone drag keeps its finger; pop on release; no dash while frozen, `LinearVelocity`; LaserBeam looked up lazily; projectile end cue on fuze; nine tests | Built 2026-12-30. Not played: near-miss fireball ending, dash feel, tapping through ice, the refusal sound, phone tap vs swipe. `LaserBeam` still lives only in the place file |
-| 3 | Spores deleted; `Test Area` marker; dead code (S21, G14, G17, C15, S14, G20); wally/aftman/rbxl cleanup; line endings; wiki drift W1–W10; release-gate trackers; assists fix | Not started |
+| 3 | Spores deleted (the lob is `BombLob`); `Test Area` marker and the orphaned Packages folder out of the place; dead code (S21, G14, G17, C15, S14, G20); wally Promise, aftman and the loadout plan removed; `.gitattributes` line endings; wiki drift W1–W10 and every spore/ForceField/BuffTray mention; 14 trackers; assists kept 1 s past `Died`; DeathHandler and DeathZone tests | Built 2026-12-30. Full run 220/222 then Arena 86/86 after a test fix; one honest skip |
 | 4 | Tests and Sim out of ReplicatedStorage; LevelArt (gym and rock) to `tools/`; selene in rokit and the hook; one colour list and shared helpers; constants moved; small arena-scoping fixes; HUD leaks and the Mind Full overlap | Not started |
 | 5 | Splits of SkillDelivery, VfxConfig, BlockSpawner, BossBombs, DuelBot and the three VFX files, each with its pure core tested first; `--!strict` on the session and damage core; teardown pattern; measure the VFX audience; client test runner | Not started |
 
 ## Plan changelog
 
+- **2026-12-30** (audit, later): **Phase 17 batches 1–3 built** — Studio gates on every dev hook, an honest test runner, a transfer that survives a leaver, a supervised round loop, a reply for every refused cast, arena-scoped targeting, phone tap and drag rules, inert ice, the fireball that ends where it detonated; then spores, the ForceField and the dead code gone and the wiki brought back in line with the code. Batches 4 and 5 (shipped-tree hygiene, the big splits) remain before launch ([[design/system-audit-2026-12]]).
 - **2026-12-30** (audit): **Phase 17 added** — the user asked for an engineering team to find accumulated tech debt before it hardens. Five read-only auditors covered the whole of `src/`; the September debt is mostly paid and the risk sits in the safety net around the code. Decided: all five batches, spores deleted, Patrollers kept dark, rock art archived, Frost Nip data kept, big splits before launch ([[design/system-audit-2026-12]]).
 
 - **2026-12-30** (level art): **Duel arenas dressed, arena props and cover polished** — the user asked for a team to polish the existing level art after mistaking a training cone for "robot poop". Both 1v1 pads went from greybox to a school match court ([[design/lobby]] § Decision 1); cones, dumbbells, centre emblem and padded cover on the island ([[design/boss-arena]] § Prop and cover polish). Left: the user's look, a two-player duel in the new hall.

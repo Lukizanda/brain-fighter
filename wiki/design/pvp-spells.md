@@ -1,6 +1,6 @@
 ---
 type: design
-description: Phase 14 plan (2026-12-25; decided by the user, nothing built or played) — one spell set, with higher damage and a few duel variants in PvP. One defeat wins, target 60–90 s. Inferno is held to 50 so nobody wins by saving for it; Shield gains a shockwave; Stasis is short and cannot chain; Inferno and Stasis warn the player they are aimed at. Holds the rule, the numbers, how a variant is expressed in code, seven stages and what is unverified.
+description: Phase 14 plan (2026-12-25; decided by the user; stages 0, 1, 1b and 1c built, no person has played them; stage 2 on hold since 2026-12-30) — one spell set, with higher damage and a few duel variants in PvP. One defeat wins, target 60–90 s. Inferno is held to 50 so nobody wins by saving for it; Shield gains a shockwave; Stasis is short and cannot chain; Inferno and Stasis warn the player they are aimed at. Holds the rule, the numbers, how a variant is expressed in code, seven stages and what is unverified.
 updated: 2026-12-30
 ---
 
@@ -11,7 +11,8 @@ Companion to [[design/gameplay-loop]] § Spell roster, [[design/bot-duel]] and
 [[systems/SpellRegistry]].
 
 **Status (2026-12-25): stage 1 built** (§ Stage 1 as built), stages 2 onward
-not. Apart from the measured damage, every number is from the code or from
+not. **2026-12-30:** stages 0, 1, 1b and 1c are built ([[design/build-plan]]
+§ Phase 14); stage 2 is on hold. Apart from the measured damage, every number is from the code or from
 arithmetic. No person has played the new damage.
 
 ## Why

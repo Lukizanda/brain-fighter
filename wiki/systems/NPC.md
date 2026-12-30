@@ -1,7 +1,7 @@
 ---
 type: system
 description: NPC AI — three-layer Perception → Decision → Action architecture, Patroller archetype shipped (MVP). One NPC set per arena session since refactor chunk 9; Perception scans only the NPC's own arena roster via the shared Hittables definition. The three generic layers live in server/AI since chunk 11 and are shared with the boss.
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # NPC System
@@ -80,7 +80,7 @@ NPCs used to be spawned once at boot from every `NPCSpawn` marker in the place a
 
 - `ServerStorage.AIWorldData.Rigs.Patroller` — R15 dummy
 - `ServerStorage.AIWorldData.Markers.SpawnMarker`, `PatrolMarker` — templates
-- `Workspace.Test Area.NPCSpawns.NPCSpawn_1` — tagged `NPCSpawn`, `ArenaId = Default` (set 2026-09-09 via MCP; `.rbxl` needs saving)
+- ~~`Workspace.Test Area.NPCSpawns.NPCSpawn_1` — tagged `NPCSpawn`, `ArenaId = Default`~~ **Removed from the place 2026-12-30** (user's decision), so no Patroller spawns. `server/NPC` is kept, dark, for a future NPC.
 - `Workspace.Test Area.PatrolPoints.PatrolPoint_1..4` — tagged `PatrolPoint`, all within ~21 studs of `NPCSpawn_1`. A rig spawned elsewhere (the Lobby fixture) takes none of them — see the patrol-route locality rule above.
 
 ## Tests

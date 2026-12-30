@@ -64,6 +64,8 @@ Actions.MoveToWithPath(npc, position) -> "Running" | "Success" | "Failure"
 Actions.StopMoving(npc) -> "Success"
 ```
 
+> **2026-12-30:** `Actions.MoveTo` was removed (no caller); `MoveToWithPath` and `StopMoving` remain.
+
 - `MoveTo` uses `Humanoid:MoveTo()` + `MoveToFinished` for short distances
 - `MoveToWithPath` wraps `PathfindingService:CreatePath()` for navigating around obstacles
 - Each function is **idempotent** — calling it again with the same target is a no-op if already moving there

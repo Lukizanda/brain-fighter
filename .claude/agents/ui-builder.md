@@ -83,7 +83,7 @@ local handle = MyBuilder.build()
 handle.gui.LayoutOrder = MyComponentConfig.LAYOUT_ORDER  -- only in stacked regions
 HudLayoutManager:register("TopCenter", handle.gui, HudGate.Policy.ArenaOnly)
 ```
-- `HudGate.Policy.Always`: shown everywhere (word buffer, spell menu, dash button, buff tray).
+- `HudGate.Policy.Always`: shown everywhere (word buffer, spell menu, dash button, MindFull indicator).
 - `HudGate.Policy.ArenaOnly`: hidden in the lobby (health bar, kill feed).
 - `HudGate.Policy.LobbyOnly`: hidden in arenas (settings gear).
 
@@ -92,7 +92,7 @@ HudLayoutManager:register("TopCenter", handle.gui, HudGate.Policy.ArenaOnly)
 - `BottomRight`: a vertical stack, with the spell menu on top and the mobile DASH button below it, raised clear of the native jump button. Set `LayoutOrder`.
 - `BottomCenter`: a centred vertical stack holding the word buffer, health bar and memorize button.
 - `TopCenter`: the MindFull indicator.
-- `TopRight`: a vertical stack holding the kill feed, the buff tray and the lobby settings gear. Set `LayoutOrder`.
+- `TopRight`: a vertical stack holding the kill feed under the lobby settings gear or the arena Leave button. Set `LayoutOrder`.
 - `Center`: full-screen panels (the lobby portal panel).
 
 All pixel values are authored at `HudConstants.REFERENCE_HEIGHT` (1080), and the HUD's UIScale scales them.
@@ -137,7 +137,7 @@ Each one has a `src/client/UI/<Name>Gui.client.luau` coordinator and, in most ca
 - **GameplayHudGui**: health/energy bars (AttributeBar), word buffer (BufferDisplay), memorize button, MindFull indicator
 - **SpellMenuGui**: the cast panel. **DashButtonGui**: mobile dash.
 - **BossHudGui**, **RoundTimerGui**, **GameStateGui** (end-of-round results), **DeathScreenGui**
-- **KillFeedGui**, **BuffTrayGui**, **ScoreboardGui** (Tab), **DamageFeedbackGui** (directional hit indicator)
+- **KillFeedGui**, **LeaveGui** (arena Leave button), **ScoreboardGui** (Tab), **DamageFeedbackGui** (directional hit indicator)
 - **NameplateGui**, **PortalGui** (lobby portal panel), **SettingsGui** (lobby gear + panel)
 
 ## Reserved Roblox keys (NEVER bind to these)

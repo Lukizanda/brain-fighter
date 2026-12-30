@@ -37,7 +37,7 @@ export type Actor = {
 
 local BlockConsume = {}
 
--- Server-side domain signal: (player, letter, color, arenaId, wasSpore) for every
+-- Server-side domain signal: (player, letter, color, arenaId) for every
 -- consume the server accepted from a player. Sibling Events folder, in the
 -- tree before this module is required.
 local blockConsumedEvent = script.Parent.Events.BlockConsumed :: BindableEvent
@@ -111,9 +111,6 @@ function BlockConsume.consume(actor: Actor, block: any): (boolean, string?)
 	-- thing that no longer exists arrives as nil on the receiving client.
 	local blockPos = model:GetPivot().Position
 	local blockLetter, blockColor = BlockShoot.readBlock(model)
-	-- The block's mark, carried on the event for whoever cares. This module
-	-- does nothing else with it: a spore pops like any other block.
-	local wasSpore = BlockShoot.isSpore(model)
 
 	model:Destroy()
 
@@ -133,7 +130,7 @@ function BlockConsume.consume(actor: Actor, block: any): (boolean, string?)
 	-- never hear about a pop the server refused (AnalyticsReporter).
 	-- Listeners take a Player, so a server-owned actor's pop is not fired.
 	if actor.player then
-		blockConsumedEvent:Fire(actor.player, blockLetter, blockColor, actor.arenaId, wasSpore)
+		blockConsumedEvent:Fire(actor.player, blockLetter, blockColor, actor.arenaId)
 	end
 
 	return true, nil

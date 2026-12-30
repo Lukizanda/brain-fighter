@@ -19,8 +19,7 @@ local SettingsConfig = {
 	GEAR_FONT           = Enum.Font.GothamBold,
 	GEAR_TEXT_SIZE      = 34,
 	GEAR_TEXT_COLOR     = Color3.fromRGB(230, 234, 244),
-	-- Ahead of the kill feed (0) and the buff tray (BuffIconConfig.LAYOUT_ORDER)
-	-- so it sits at the top of the stack; in the arena it is gated off anyway.
+	-- Ahead of the kill feed (0) so it sits at the top of the stack; in the arena it is gated off anyway.
 	GEAR_LAYOUT_ORDER   = -1,
 
 	----------------------------------------------------------------------

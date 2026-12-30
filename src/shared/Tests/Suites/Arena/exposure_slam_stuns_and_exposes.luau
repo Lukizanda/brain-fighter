@@ -1,7 +1,7 @@
 --!strict
 
 ----------------------------------------------------------------------
--- exposure_slam_stuns_and_exposes — after a Ground Slam the boss is stunned and exposed, hits do x1.5, spore pops included
+-- exposure_slam_stuns_and_exposes — after a Ground Slam the boss is stunned and exposed, hits do x1.5
 ----------------------------------------------------------------------
 -- MODULE LEVEL: a real BossController on a stand-in boss (so its wiring of
 -- BossExposure to the blackboard's onAttackFinished is what is tested), with
@@ -9,8 +9,7 @@
 --   * a volley finishing changes nothing;
 --   * a Ground Slam finishing sets the blackboard's stunnedUntil and
 --     publishes StunnedUntil and ExposedUntil, each exposedAfterAttackSec on;
---   * a spell hit in the window does x exposedDamageMultiplier, and so does a
---     spore pop (BossSpores' own pop path, with the harness player as popper);
+--   * a spell hit in the window does x exposedDamageMultiplier;
 --   * the controller going takes the window with it.
 --
 -- NOT covered: the stun hold in Cooldown (BossStates, read-only here; it
@@ -62,7 +61,6 @@ return {
 
 	run = function(ctx: any)
 		local spec: any = table.clone(BossConfig.BOSS_TYPES.Brain)
-		ctx.spec = spec
 		ctx.slamSec = spec.exposedAfterAttackSec and spec.exposedAfterAttackSec[SLAM]
 		ctx.mult = spec.exposedDamageMultiplier
 		local boss, humanoid = ctx.hf:fakeBoss(BOSS_MAX_HEALTH)
@@ -91,15 +89,6 @@ return {
 		ctx.stunnedLeft = (boss:GetAttribute(BossConstants.STUNNED_UNTIL_ATTRIBUTE) or 0) - serverNow
 		hit(humanoid, HIT)
 		ctx.exposedCost = before - humanoid.Health
-
-		-- A spore pop in the window, through BossSpores' own pop path.
-		local spores = controller._spores
-		local player: Player? = ctx.player
-		if spores and player then
-			local beforePop = humanoid.Health
-			spores:_onPopped(player)
-			ctx.popCost = beforePop - humanoid.Health
-		end
 
 		controller:destroy()
 		ctx.afterDestroyExposed = boss:GetAttribute(BossConstants.EXPOSED_UNTIL_ATTRIBUTE)
@@ -133,12 +122,6 @@ return {
 		end
 		if math.abs(ctx.exposedCost - HIT * ctx.mult) > HEALTH_TOLERANCE then
 			return false, string.format("an exposed hit did %s, expected %s", tostring(ctx.exposedCost), tostring(HIT * ctx.mult))
-		end
-		if ctx.player and ctx.spec.sporePopDamageFraction then
-			local expected = BOSS_MAX_HEALTH * ctx.spec.sporePopDamageFraction * ctx.mult
-			if ctx.popCost == nil or math.abs(ctx.popCost - expected) > HEALTH_TOLERANCE then
-				return false, string.format("an exposed spore pop did %s, expected %s", tostring(ctx.popCost), tostring(expected))
-			end
 		end
 		if ctx.afterDestroyExposed ~= nil or ctx.afterDestroyStunned ~= nil or ctx.afterDestroyMult ~= 1 then
 			return false, "the window outlived the controller"

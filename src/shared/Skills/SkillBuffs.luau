@@ -331,11 +331,4 @@ function SkillBuffs.getShield(target: any): number
 	return typeof(existing) == "number" and (existing :: number) or 0
 end
 
--- Exposed for tests and for future respawn wiring; normal teardown runs
--- off the Died/Destroying hooks.
-function SkillBuffs.purge(target: any)
-	local h = resolveHumanoid(target)
-	if h then purge(h) end
-end
-
 return SkillBuffs

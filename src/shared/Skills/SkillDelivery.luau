@@ -490,12 +490,6 @@ SkillDelivery.handlers = {
 		-- landing a stud wide of an enemy — or expiring in mid-air — dealt
 		-- nothing at all despite a 7-stud blast radius.
 		local function detonate(part: BasePart, hitPos: Vector3, victim: Hittable?, cause: string)
-			-- Did anything below already make this death audible? Drives the
-			-- fallback cue at the end. Splash never reaches it (destroyEffectId
-			-- is nil for impactRadius > 0), so only the direct-hit branch sets
-			-- it — a single-target spec with no impactEffectId lands silently
-			-- and wants the fallback.
-			local cued = false
 			if impactRadius > 0 then
 				-- Two ways to draw a splash, and they differ only in whether
 				-- the ground disc is part of it. Both put the burst at
@@ -533,13 +527,10 @@ SkillDelivery.handlers = {
 				-- Single-target: apply effects to the struck humanoid only.
 				-- Anchor the impact burst on its HRP.
 				applyImpactEffects(skill, victim.hum, source, mode)
-				-- Presence in EFFECTS still gates `cued`, not just a non-nil
-				-- id: a spec pointing at an entry that was never authored
-				-- announces nothing, and should still fall through to the
-				-- destroy cue below rather than dying silently.
+				-- An id pointing at an entry that was never authored draws
+				-- nothing.
 				if impactEffectId and VfxConfig.EFFECTS[impactEffectId] then
 					SkillVisuals.spawnEffectOn(impactEffectId, victim.hrp)
-					cued = true
 				end
 				log:info(("SkillProjectile hit %s cause=%s (skill=%s)"):format(
 					victim.hum.Parent and victim.hum.Parent.Name or "?", cause, skill.name
@@ -557,10 +548,6 @@ SkillDelivery.handlers = {
 			-- caster, whose client skipped the broadcast because it was
 			-- drawing its own shot. Nobody skips it now, so raising it here
 			-- as well would simply double it for everyone.
-			--
-			-- `cued` still matters: it is read by the shield-block and
-			-- impact paths above to decide whether this shot already
-			-- announced itself.
 			part:Destroy()
 		end
 

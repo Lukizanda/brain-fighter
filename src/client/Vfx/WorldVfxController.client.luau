@@ -21,8 +21,8 @@
 -- NPC fire at all — see wiki/systems/SkillPipeline.md § "Projectile
 -- visuals are client-local" for why the seen shot is client-local.
 --
--- `lob` payloads draw the boss's spore lob telegraph (CosmeticLob): pods in
--- flight and a landing marker each, drawn even with Reduced effects on.
+-- `lob` payloads draw the boss's bomb lob telegraph (CosmeticLob): a pod in
+-- flight and a landing marker, drawn even with Reduced effects on.
 ----------------------------------------------------------------------
 
 local CollectionService = game:GetService("CollectionService")
@@ -51,28 +51,6 @@ local MAX_LOB_LANDINGS = 16
 
 local Remotes       = ReplicatedStorage.Shared.Vfx.Remotes
 local WorldVfxEvent = Remotes:WaitForChild("WorldVfxEvent") :: RemoteEvent
-
--- Play a Sound that already exists on a replicated Instance, on this
--- client only.
---
--- We play the authored instance rather than building one from a SoundId:
--- its volume, pitch and rolloff were tuned where the designer can see
--- them, and a second Sound built here would drift from that silently.
--- Positional playback comes free from the parent being a BasePart, which
--- is the whole reason the staff's Sounds hang off the Handle.
---
--- Restarting a Sound already playing is deliberate — that is what a weapon
--- fired twice inside one sample's length should do.
-local function playNamedSound(parent: any, name: any)
-	if typeof(parent) ~= "Instance" or typeof(name) ~= "string" then return end
-	-- The character may have been destroyed, or the Tool unequipped,
-	-- between the server firing and this arriving.
-	if not parent:IsDescendantOf(workspace) then return end
-	local sound = parent:FindFirstChild(name)
-	if sound and sound:IsA("Sound") then
-		sound:Play()
-	end
-end
 
 ----------------------------------------------------------------------
 -- Gameplay seams for the drawn shot
@@ -189,7 +167,6 @@ local handlers: { [string]: (payload: any) -> () } = {
 		if typeof(payload.origin) ~= "Vector3" then return end
 		if typeof(payload.endPoint) ~= "Vector3" then return end
 		laserBeamEffect(payload.origin, payload.endPoint)
-		playNamedSound(payload.soundParent, payload.soundName)
 	end,
 
 	-- A block's mana streaming onto the player who popped it. Drawn by
@@ -277,10 +254,8 @@ local handlers: { [string]: (payload: any) -> () } = {
 			if typeof(index) ~= "number" or typeof(landing) ~= "table" then continue end
 			if typeof(landing.arrival) ~= "Vector3" or typeof(landing.ground) ~= "Vector3" then continue end
 			table.insert(landings, {
-				arrival    = landing.arrival,
-				ground     = landing.ground,
-				glyph      = if typeof(landing.glyph) == "string" then landing.glyph else nil,
-				glyphColor = if typeof(landing.glyphColor) == "Color3" then landing.glyphColor else nil,
+				arrival = landing.arrival,
+				ground  = landing.ground,
 			})
 		end
 		if #landings == 0 then return end

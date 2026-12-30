@@ -65,7 +65,7 @@ This works only where the code treats the player as a table of members; a real c
 
 ### Shape 2 — server-authoritative path E2E (synthetic enemy) — retired
 
-Historical: staged a `TargetDummy` clone with `BotTeam`/`BotDisplayName` attributes and called `applyDamage.process(...)` directly, relying on `BotSpawner.onPlayerEliminated` to credit the kill via `ScoreTracker.recordBotKill`. `BotSpawner` was deleted in the 2026-09 refactor (Chunk 0 — it was the only listener crediting synthetic bot kills, and it was dead dev tooling), and its test, `applydamage_credits_bot_kill.luau`, was deleted alongside the rest of the dead Multiplayer suite files in Chunk 1 (`wiki/design/refactor-plan-2026-09.md`). No replacement shape exists yet for exercising the server-authoritative damage path end-to-end without a real second client.
+Historical: staged a `TargetDummy` clone with `BotTeam`/`BotDisplayName` attributes and called `applyDamage.process(...)` directly, relying on `BotSpawner.onPlayerEliminated` to credit the kill via `ScoreTracker.recordBotKill`. `BotSpawner` was deleted in the 2026-09 refactor (Chunk 0 — it was the only listener crediting synthetic bot kills, and it was dead dev tooling), and its test, `applydamage_credits_bot_kill.luau`, was deleted alongside the rest of the dead Multiplayer suite files in Chunk 1 (`wiki/design/refactor-plan-2026-09.md`). Since 2026-12-30 `assist_survives_died` covers that path again without a second client: two sources (the harness player, then a killer with no Player) hurt a stand-in victim through the real `applyDamage.process`, and the kill is recorded on a `ScoreTracker` from `PlayerEliminated`.
 
 ## What this pattern does NOT cover
 

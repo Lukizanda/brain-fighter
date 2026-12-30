@@ -1,7 +1,7 @@
 ---
 type: design
 description: Canonical core loop — tap letter blocks, spell words in a 12-slot buffer, cast color-typed spells that drain per-color energy reservoirs to defeat the level monster
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 
 # Gameplay Loop
@@ -221,6 +221,6 @@ All major design decisions are now resolved (see the resolved-decisions sections
 - [`./hud.mockup.html`](./hud.mockup.html) — sibling HUD mockup showing buffer, color reservoirs, and tier picker (in progress).
 - [[design/ArtDirection]] — visual rules the HUD and block visuals must respect.
 - [[systems/HUD]] — current code-driven HUD system; the buffer + reservoir bars will land as new builders here.
-- [[systems/Weapon]] — the shooter side of the loop; the "shoot a letter block" path reuses this pipeline.
+- [[systems/BlockShoot]] — the "pop a letter block" side of the loop. (It replaced the link to [[systems/Weapon]], which was removed; corrected 2026-12-30.)
 - [[concepts/BuilderConfigLayout]] — HUD architecture pattern the buffer/reservoir UI will follow.
 - [[concepts/SingleOwnership]] — only one system writes the energy reservoirs and only one writes the buffer.

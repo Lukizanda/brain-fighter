@@ -235,12 +235,13 @@ These are instance-level checks. They bound *what* a client may destroy and *how
 ## Server signal — `BlockConsumed` (2026-09-22)
 
 `src/server/BlockShoot/Events/BlockConsumed` (BindableEvent) fires
-`(player, letter, color, arenaId, wasSpore)` at the end of the accept branch in
+`(player, letter, color, arenaId)` at the end of the accept branch in
 `BlockConsume`, for a player's pop only, — after the ledger credit and the pop broadcast, so a
 listener can never hear about a consume the server refused. First
 consumer: [[systems/Analytics]] (the `first_pop` funnel step and the
 per-session pop count). The domain's first server-side signal; the same
 seam shape as Health's `PlayerDamaged`.
+(A trailing `wasSpore` argument was removed 2026-12-30 with the spores.)
 
 ## See also
 

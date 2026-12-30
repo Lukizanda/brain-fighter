@@ -10,7 +10,6 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
 local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
 
 local BotDuelConstants = {}
@@ -21,7 +20,7 @@ local BotDuelConstants = {}
 BotDuelConstants.MAX_HEALTH = HealthConstants.DEFAULT_MAX_HEALTH
 BotDuelConstants.WALK_SPEED = 16
 -- Invulnerability a replacement rig arrives with.
-BotDuelConstants.RESPAWN_PROTECTION_SEC = GameModeConstants.SPAWN_PROTECTION_DURATION
+BotDuelConstants.RESPAWN_PROTECTION_SEC = 3
 -- Gap between the pad's top face and the rig's feet on spawn.
 BotDuelConstants.SPAWN_CLEARANCE_STUDS = 0.5
 

@@ -1,14 +1,13 @@
 ---
 type: design
 description: Phase 8 stage 12 plan (2026-11-21) for the scramble bomb, which replaces the boss's spore lob. The boss lobs one bomb carrying a scrambled 3- or 4-letter word; tapping the tiles in a spelling order defuses it and sends it back at the boss, a wrong tap costs fuse time, and a bomb left alone bursts. Chosen by the user after a design pass found that spores carry no risk and that every way of making the pop harder cost the novice its win. Holds the rule, the starting numbers, the simulator results, the contract and the stage plan. Built and committed 2026-11-25 (045a575) after three redesigns (§ As committed); retiring spores is not done.
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # Scramble bomb
 
 Companion to [[systems/Boss]] § Spore letters, [[design/ai-playtest]] and
-[[design/boss-movement]]. **Status: built and committed 2026-11-25 (045a575), and the user has played and tuned it (§ As committed).** "Not committed" notes in the dated sections below describe their own day. Spores are switched off for the
-Brain but their code and tests remain (stage 6 is not done).
+[[design/boss-movement]]. **Status: built and committed 2026-11-25 (045a575), and the user has played and tuned it (§ As committed).** "Not committed" notes in the dated sections below describe their own day. **Stage 6 (12f, retire spores) done 2026-12-30:** the spore code and tests are deleted; notes below that say they remain are history.
 
 ## As committed (2026-11-25)
 
@@ -59,7 +58,7 @@ their finding that plain strafing avoided the fireballs led to the dash numbers 
 - The simulator and the bot model none of the fireball flight changes and assume a
   solve hurts the boss; their numbers do not describe this build.
 - Spores are still in the code and tested, switched off for the Brain by precedence
-  (stage 12f not done). The lob still publishes `SporeLob` as the pending attack.
+  (stage 12f not done then; **done 2026-12-30**, spores deleted). The lob published `SporeLob` as the pending attack until that day; it is `BombLob` now.
 - No strict type check has been run (no Luau analyzer is installed here).
 - Not seen on a phone; co-op untested.
 
@@ -234,7 +233,7 @@ roof or in a wall, a few retries, then the target's own ground).
 | 3 | Landing guards, edge cases, no lob under the ward | S | 1 |
 | 4 | Phone-readable look: orbiting tiles, lock-in, fuse ring, hint glow, large tap targets | M | 1 |
 | 5 | Bot and recorder: a solve routine through `BombRules`, bomb events in the report | M | 1, 2 |
-| 6 | Retire spores: registry calls, `isSpore`, `wasSpore`, the `spore_*` suites become `bomb_*` | S | 1 to 5 |
+| 6 | Retire spores: registry calls, `isSpore`, `wasSpore`, the `spore_*` suites become `bomb_*`. **Done 2026-12-30** | S | 1 to 5 |
 
 Stages 1, 3 and 6 are one after another (they edit the Boss system). Stages 2, 4 and 5
 can run beside each other once stage 1's contract is merged.
@@ -450,10 +449,12 @@ session. What exists:
   `Shared/Boss/BombConstants` and the shared rules in `Shared/Boss/BombRules`. The
   bomb is a model tagged `ScrambleBomb` in `workspace.ScrambleBombs`; its state is
   attributes (`BombLetters`, `BombWords`, `BombAccepted`, `BombBurstAt`, `BombHintAt`…).
-  A bomb lob still publishes `SporeLob` as the pending attack, so the lob tell plays.
+  A bomb lob publishes `BombLob` (`BossConstants.BOMB_LOB_ATTACK`; `SporeLob` until
+  2026-12-30) as the pending attack, so the lob tell plays.
 - **The Brain keeps `sporeEveryNthAttack`**: a type with both configured lobs the bomb
   only (`bombs or spores` in `BossStates`), which keeps the spore tests meaningful
-  until stage 6.
+  until stage 6. **Removed 2026-12-30** with the spores: the config value, the
+  precedence rule and the spore tests are gone.
 - **Economy:** `EnergyLedger.creditWordGrant` (same scoring as a memorize, share
   rounded down, same clamp, held letters untouched), the remote and server event
   `WordGranted`, client `EnergyGrantReceiver`. The ceiling is raised before the client
@@ -524,3 +525,5 @@ The ward is only in the simulator when `tune.ward` is passed. The bomb's own cou
 `PlaytestMetrics`, not in `SimRunner`'s text report. `tune.spore` also gained opt-in
 knobs the same day (`popReach`, `landMinRadius`, `landTowardBoss`, `fuseSecs`,
 `ripeWindowSec`, `popTaps`, `withVolley`), used for the rows in § Why.
+(`tune.spore` was removed 2026-12-30; the bomb's flight time comes from
+`boss.bombFlightSec`.)

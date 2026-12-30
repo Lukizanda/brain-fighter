@@ -12,8 +12,7 @@
 --   2. BossPhaseManager.update()     — check HP thresholds, fire callback
 --   3. StateMachine.tick(bb)         — advance AI state
 --   4. BossHunger.tick(dt)           — pull a nearby letter in and eat it, on a timer
---   5. BossSpores.tick()             — land lobbed spores, burst the ones whose fuse ran out
---      BossBombs.tick(dt)            — land the lobbed puzzle, run its timer, hatch the unsolved letters, fly the seekers
+--   5. BossBombs.tick(dt)            — land the lobbed puzzle, run its timer, hatch the unsolved letters, fly the seekers
 --   6. BossWard.tick(dt)             — raise the word ward at its line, carry its letters round
 --   7. BossExposure.tick()           — take down the stun / exposed instants once they close
 --
@@ -44,7 +43,6 @@ local BossStates      = require(script.Parent.BossStates)
 local BossPhaseManager = require(script.Parent.BossPhaseManager)
 local BossHunger       = require(script.Parent.BossHunger)
 local BossBombs        = require(script.Parent.BossBombs)
-local BossSpores       = require(script.Parent.BossSpores)
 local BossWard         = require(script.Parent.BossWard)
 local BossExposure     = require(script.Parent.BossExposure)
 
@@ -76,7 +74,6 @@ export type BossControllerInstance = {
 	_decision: StateMachineInstance,
 	_phaseManager: PhaseManagerInstance,
 	_hunger: BossHunger.BossHungerInstance?,
-	_spores: BossSpores.BossSporesInstance?,
 	_bombs: BossBombs.BossBombsInstance?,
 	_ward: BossWard.BossWardInstance?,
 	_exposure: BossExposure.BossExposureInstance?,
@@ -104,10 +101,8 @@ function BossController.new(
 		return nil
 	end
 
-	-- The spore lob, nil for a type that does not lob. Built first: the blackboard
-	-- hands it to the attack states.
-	local spores = BossSpores.new(boss, humanoid, hrp :: BasePart, typeSpec)
-	-- The scramble bomb takes the same slot and is preferred when a type has both.
+	-- The scramble bomb, nil for a type that does not lob. Built first: the
+	-- blackboard hands it to the attack states.
 	local bombs = BossBombs.new(boss, humanoid, hrp :: BasePart, typeSpec)
 
 	local bb: BB = {
@@ -132,14 +127,10 @@ function BossController.new(
 		bossTypeSpec         = typeSpec,
 		currentPhaseIndex    = 1,
 		currentPhaseSpec     = typeSpec.phases[1],
-		lastAttackTime       = 0,
 		selectedAttack       = nil,
-		destroyedParts       = {},
-		minionCount          = 0,
 		attackWindupStart    = nil,
 		attackComplete       = false,
 		cooldownStart        = 0,
-		spores               = spores :: any,
 		bombs                = bombs :: any,
 	}
 
@@ -187,7 +178,6 @@ function BossController.new(
 		_decision       = decision,
 		_phaseManager   = phaseManager,
 		_hunger         = BossHunger.new(boss, humanoid, hrp :: BasePart, typeSpec),
-		_spores         = spores,
 		_bombs          = bombs,
 		_ward           = ward,
 		_exposure       = exposure,
@@ -278,13 +268,7 @@ function BossController:tick(dt: number)
 		hunger:tick(dt)
 	end
 
-	-- 5. Spores: a lob lands and a fuse runs out whatever the boss is doing.
-	local spores = self._spores
-	if spores then
-		spores:tick()
-	end
-
-	-- 5b. Bombs: land the puzzle, run its timer and hatch/move seekers with the real dt.
+	-- 5. Bombs: land the puzzle, run its timer and hatch/move seekers with the real dt.
 	local bombs = self._bombs
 	if bombs then
 		bombs:tick(dt)
@@ -320,12 +304,6 @@ function BossController:destroy()
 	local exposure = self._exposure
 	if exposure then
 		exposure:destroy()
-	end
-
-	-- So do the spores it lobbed, and a lob still in the air.
-	local spores = self._spores
-	if spores then
-		spores:destroy()
 	end
 
 	-- And the bombs: silently, no burst.

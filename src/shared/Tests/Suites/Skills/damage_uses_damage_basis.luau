@@ -15,7 +15,6 @@ local BossConfig = require(ReplicatedStorage.Shared.Boss.BossConfig)
 local DamageBasis = require(ReplicatedStorage.Shared.Health.DamageBasis)
 local SkillEffects = require(ReplicatedStorage.Shared.Skills.SkillEffects)
 local BossSpawner = require(ServerScriptService.Server.Boss.Scripts.BossSpawner)
-local BossSpores = require(ServerScriptService.Server.Boss.Scripts.BossSpores)
 local applyDamage = require(ServerScriptService.Server.Health.Scripts.HealthService.applyDamage)
 
 local DAMAGE_FRACTION = 0.32
@@ -96,16 +95,6 @@ return {
 		record(ctx, "scaled boss max", spec.maxHealth * BOSS_SCALE, bossHumanoid.MaxHealth)
 		record(ctx, "scaled boss basis", spec.maxHealth, DamageBasis.of(bossHumanoid))
 		record(ctx, "scaled boss hit", unscaledHit, hit(bossHumanoid))
-
-		-- A spore pop pays the same share of the same base.
-		bossHumanoid.Health = bossHumanoid.MaxHealth
-		local before = bossHumanoid.Health
-		BossSpores._onPopped({
-			_destroyed = false,
-			_popFraction = spec.sporePopDamageFraction,
-			_humanoid = bossHumanoid,
-		} :: any, ctx.player :: Player)
-		record(ctx, "scaled boss spore pop", spec.maxHealth * (spec.sporePopDamageFraction :: number), before - bossHumanoid.Health)
 	end,
 
 	verify = function(ctx: Ctx): (boolean, string?)

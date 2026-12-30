@@ -135,7 +135,8 @@ How that maps onto what exists:
   arrival pad. Contract: a `BasePart` tagged **`ArenaEntryPad`**, and a `BasePart`
   tagged **`ArenaArrivalPoint`**, matched by `ArenaId`. Server-owned; stepping on the
   pad teleports that player's character. With several arrival points one is picked at
-  random.
+  random. (Both tags are unused: the pad was removed 2026-12-30, and `SimLevel` no
+  longer reads `ArenaArrivalPoint`.)
 - With no bridge the ridge has no gap, which is the full boundary the user first asked
   for.
 
@@ -362,6 +363,8 @@ That is also the first physical-touch check of [[systems/ArenaEntry]].
 
 **Not done:** nobody has walked it; no boss has fought on it. The ready room, the entry
 pad, the `LobbyReturnPad` move and the bridge removal belong to the swap.
+
+> **Superseded (noted 2026-12-30).** No swap will happen: `Portal_PvE` targets `IslandReview` where it stands (2026-12-25), and the ready room and entry pad were removed on 2026-12-30 (`f12e558`, § Entry). The two paragraphs below are history.
 
 **The swap must give the ready-room pad `ArenaId = Default`**, or the boss entrance
 never engages and the boss spawns at once.
@@ -1320,7 +1323,10 @@ when the session ended**; check both models still exist before assuming they do.
    the tether, the letter's motion and tapping it in flight have never been seen. No
    boss spawns on either island, so this needs the swap or a boss in the old arena
    with a letter within 60 studs.
-3. **The swap** (§ Greybox staging lists the steps; apply them to whichever island was
+3. **Superseded (noted 2026-12-30):** no swap; the lobby door leads to `IslandReview`
+   since 2026-12-25 and the ready room is gone (`f12e558`). What is left of this item
+   is deleting `Default`, `IslandGreybox` and `LevelArtShowcase` from the place. The
+   old text: ~~**The swap**~~ (§ Greybox staging lists the steps; apply them to whichever island was
    picked, and delete the other and `TEMP_IslandWalkthrough`). Until then nothing has
    been seen under real boss fire: walls breaking, gates re-sealing and holding, the
    cave word, fossil glyphs and freed letters, the boss entrance, the letter pull, the

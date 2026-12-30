@@ -579,10 +579,9 @@ VfxConfig.EFFECTS = {
 	-- duration. The spec is still authored here so the look lives with
 	-- every other look in the game rather than as literals in a module.
 	--
-	-- Budget: one sustained emitter per charging player, against
-	-- PERF.maxEmitters = 32. ChargeOrbVfx enforces its own ceiling so a
-	-- crowded arena degrades to orb-without-halo instead of eating the
-	-- whole allowance — see CHARGE_MOTES_* there.
+	-- Budget: one sustained emitter per charging player. ChargeOrbVfx enforces
+	-- its own ceiling, so a crowded arena degrades to orb-without-halo — see
+	-- MOTE_EMITTER_CAP there.
 	charge_motes_red   = chargeMotesEntry(C.red),
 	charge_motes_green = chargeMotesEntry(C.green),
 	charge_motes_blue  = chargeMotesEntry(C.blue),
@@ -1391,18 +1390,11 @@ local PROJECTILE_BODIES: { [string]: ProjectileBodySpec } = {
 VfxConfig.PROJECTILE_BODIES = PROJECTILE_BODIES
 
 VfxConfig.PERF = {
-	maxEmitters      = 32,
-	maxBeams         = 6,
-	maxLights        = 2,
-	maxVfxInstances  = 80,
 	maxBlockPops     = 16,
 	-- Solid pieces alive at once across all effects (Vfx/SolidBurst). Past
 	-- it new pieces are dropped, not queued.
 	maxSolidPieces   = 120,
 	allowLights      = true,
-	reducedFpsCap    = 45,
-	restoredFpsCap   = 55,
-	fpsMeasureDurSec = 2,
 	-- Multiplier on every burst's emitCount when the player has chosen
 	-- Reduced effects (Settings). Lights and screen impact are skipped
 	-- outright; particles are thinned, not removed, so a cast still lands.

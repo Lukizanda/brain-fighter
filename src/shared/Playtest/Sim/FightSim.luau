@@ -88,26 +88,13 @@ local MAX_GOAL_RADIUS = 135
 -- and how far behind its centre they stand.
 local COVER_SEARCH_RADIUS = 45
 local COVER_STANDOFF = 9
--- Unbuilt mechanics (wiki/design/ai-playtest.md § Candidate fixes).
--- A lobbed spore is in the air this long, and floats this high once down.
-local SPORE_FLIGHT_SEC = 1.5
-local SPORE_HEIGHT = 4
--- Opt-in spore rules (`tune.spore.popReach`, `ripeWindowSec`, `popTaps`,
--- `landMinRadius`, `landTowardBoss`, `fuseSecs`, `withVolley`). A player
--- walking to a spore stops at this share of the pop reach.
-local SPORE_STAND_SHARE = 0.8
--- A player who waits for ripe and mistimes either pops this long before the
--- ripe window opens (unripe), or taps too late and eats the burst. This
--- share of the mistimes are early.
-local SPORE_MISTIME_EARLY_LEAD_SEC = 0.5
-local SPORE_MISTIME_EARLY_SHARE = 0.5
-local SPORE_LATE_MARGIN_SEC = 1
--- How often each persona waits for ripe instead of popping at once.
-local SPORE_GREED_DEFAULT = 0.6
-local SPORE_GREED_BY_PERSONA: { [string]: number } = { Novice = 0.3, Average = 0.6, Strong = 0.9, Combo = 0.9 }
--- Opt-in scramble bomb (`tune.bomb`; replaces the spore lob when set).
+-- Scramble bomb (`tune.bomb`; BossConfig's bomb* numbers by default).
 -- Everything below is a designer guess, see the tune.bomb doc comment.
 local BOMB_HINT_FUSE_SHARE = 0.5 -- the next letter glows after this share of the fuse
+-- A lobbed bomb is in the air this long when the boss type does not say.
+local BOMB_DEFAULT_FLIGHT_SEC = 1.5
+-- A player walking to a bomb stops at this share of its reach.
+local BOMB_STAND_SHARE = 0.8
 local BOMB_DEFAULT_REACH = 20
 local BOMB_DEFAULT_LAND_RADIUS = 12
 local BOMB_DEFAULT_BURST_DAMAGE = 25
@@ -164,8 +151,8 @@ local HATCH_DEFAULT_HOVER_STUDS = 5
 local HATCH_COVER_STANDOFF = 9
 -- Notice chance and unscramble seconds per letter live in PlaytestPersonas
 -- (the real bot reads the same).
--- Letters a player can carry outside a planned word (spores, ward
--- letters) before the 12-slot buffer would be in the way.
+-- Letters a player can carry outside a planned word (ward letters)
+-- before the 12-slot buffer would be in the way.
 local MAX_HELD_LETTERS = 6
 -- Ward letters orbit at this height.
 local WARD_HEIGHT = 6
@@ -319,18 +306,10 @@ end
 --   ampMult, freezeImmunitySec, minWordEnergy, eatHealFraction,
 --   popReach = { [tableName] = studs }, gateHealth, timeLimit,
 --   zoneQuota = { [tableName] = blocks } (starting letters per zone of that table),
---   spore = { everyNthAttack, count, landRadius, fuseSec, burstDmg, burstRadius, popDamage?,
---     (opt-in, absent = as built:) popReach (studs; walk there to pop), landMinRadius,
---     landTowardBoss (0..1 of landRadius), fuseSecs = {..} (cycled per spore),
---     ripeWindowSec + unripePopDamage (0) + ripeGreed + mistimeChance + mistimeEarlyShare,
---     popTaps, withVolley }
---     (defaults to BossConfig's spore numbers now that spores are built;
---     pass `spore = false` for a fight without them),
 --   ward = { atHp, letters, orbitRadius, cooldown, walkSpeed },
---   bomb = { (defaults to BossConfig's bomb* numbers now that the Brain configures one, with no
---     spores; `bomb = false` for a fight without; an explicit `spore = {...}` models spores instead.
---     Replaces the spore lob, no spores while set)
---     everyNthAttack (boss's spore cadence), count (1 bombs a lob), landRadius (12), reach (20),
+--   bomb = { (defaults to BossConfig's bomb* numbers now that the Brain configures one;
+--     `bomb = false` for a fight without)
+--     everyNthAttack (the boss's bombEveryNthAttack), count (1 bombs a lob), landRadius (12), reach (20),
 --     lettersByPhase ({3,4}: before / after the boss's ward fraction),
 --     fuseSecByLetters ({[3]=8,[4]=10}), defuseDamageByLetters ({[3]=.09,[4]=.12}),
 --     burstDmg (25), burstRadius (10), wrongTapPenaltySec (1), hint (true; half fuse),
@@ -366,7 +345,7 @@ end
 --       range steps behind it instead of popping), coverSearchStuds (45: how far a persona looks for
 --       cover), reactDelaySec (persona.reactDelaySec: pops start this long after the hatch if the
 --       puzzle was noticed; else after the first burst that hurts the player).
---       The AS-BUILT default (no `tune.bomb`, no `tune.spore`) is this model, every number read from
+--       The AS-BUILT default (no `tune.bomb`) is this model, every number read from
 --       the BossConfig bomb* fields. A `tune.bomb` without `hatch` or `missiles` is the static puzzle
 --       with its own defaults (fuse, land radius, count, wrong-tap penalty). }
 --   attackPrepSec = { [attack] = sec } (defaults to BossConfig's per-attack
@@ -427,13 +406,11 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 	elseif keys == false then
 		keys = nil
 	end
-	local spore = tune.spore
 	-- The game as built lobs a bomb when the Brain configures one: with no
-	-- `tune.bomb` and no `tune.spore` the bomb comes from BossConfig's bomb*
-	-- values and there are no spores. `bomb = false` switches it off (spores
-	-- then default from config as before); `spore = {...}` models spores.
+	-- `tune.bomb` the bomb comes from BossConfig's bomb* values. `bomb = false`
+	-- switches it off.
 	local bombTune: any = tune.bomb
-	if bombTune == nil and spore == nil and (boss.bombEveryNthAttack or boss.bombSeekerSpeed) then
+	if bombTune == nil and (boss.bombEveryNthAttack or boss.bombSeekerSpeed) then
 		bombTune = {
 			everyNthAttack = boss.bombEveryNthAttack,
 			reach = boss.bombTapReach, lettersByPhase = boss.bombLettersByPhase,
@@ -452,18 +429,6 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 	elseif bombTune == false then
 		bombTune = nil
 	end
-	if bombTune then
-		spore = nil
-	elseif spore == nil and boss.sporeEveryNthAttack then
-		spore = {
-			everyNthAttack = boss.sporeEveryNthAttack, count = boss.sporeCount, landRadius = boss.sporeLandRadius,
-			fuseSec = boss.sporeFuseSec, burstDmg = boss.sporeBurstDamage, burstRadius = boss.sporeBurstRadius,
-			popDamage = boss.sporePopDamageFraction,
-		}
-	elseif spore == false then
-		spore = nil
-	end
-	-- Opt-in scramble bomb: replaces the spore lob (no spores while it is on).
 	local bomb: any = bombTune
 	local bombs: { any } = {}
 	local bombReach: number = 0
@@ -474,7 +439,6 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 	local bombFuse: { [number]: number } = BOMB_DEFAULT_FUSE_BY_LETTERS
 	local bombDamage: { [number]: number } = BOMB_DEFAULT_DAMAGE_BY_LETTERS
 	if bomb then
-		spore = nil
 		bombReach = bomb.reach or BOMB_DEFAULT_REACH
 		bombWrongChance = bomb.wrongTapChance or persona.invalidRate
 		bombUnscrambleSec = bomb.unscrambleSecPerLetter or PlaytestPersonas.bombUnscrambleSecPerLetter(persona)
@@ -578,18 +542,7 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 	elseif exposure == false then
 		exposure = nil
 	end
-	-- Opt-in spore pop rules; with none set the player pops on sight from anywhere.
-	local sporeReach: number = (spore and spore.popReach) or BlockShoot.MAX_RAYCAST_DISTANCE
-	local sporeWindow: number = (spore and spore.ripeWindowSec) or 0
-	local sporeTaps: number = (spore and spore.popTaps) or 1
-	local sporeSteers = spore ~= nil and (spore.popReach ~= nil or spore.ripeWindowSec ~= nil)
-	local sporeGreed: number = (spore and spore.ripeGreed) or SPORE_GREED_BY_PERSONA[persona.name] or SPORE_GREED_DEFAULT
-	-- Chance a waiter taps off the ripe moment: the less they react and the
-	-- longer they take to, against the width of the window.
-	local sporeMistime: number = (spore and spore.mistimeChance)
-		or math.clamp((1 - persona.reactChance + persona.reactDelaySec / math.max(sporeWindow, 0.01)) / 2, 0, 1)
-	local sporeFlightSec: number = boss.sporeFlightSec or SPORE_FLIGHT_SEC
-	local sporeHeight: number = boss.sporeHoverHeight or SPORE_HEIGHT
+	local bombFlightSec: number = boss.bombFlightSec or BOMB_DEFAULT_FLIGHT_SEC
 	local center = flat(level.bossPoint)
 
 	local events: { Event } = {}
@@ -824,10 +777,6 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		gateForced = {},
 		trip = nil,
 		keyWord = false,
-		-- Opt-in spore steering: where the player is headed to pop one, and
-		-- the seconds of word search lost walking to it.
-		sporeGoal = nil,
-		sporeWalkSec = 0,
 		-- Opt-in scramble bomb: the one being solved, and where the player
 		-- is headed (or standing) to solve it.
 		bomb = nil,
@@ -1310,8 +1259,6 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		local goal: Vector3? = nil
 		if p.excursion then
 			goal = p.excursion.spot
-		elseif p.sporeGoal then
-			goal = p.sporeGoal
 		elseif p.seekerGoal then
 			goal = p.seekerGoal
 		elseif p.bombGoal then
@@ -2043,77 +1990,17 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 			return
 		end
 
-		-- Opt-in: a player who means to pop a spore out of reach walks to it
-		-- (pausing the word search); one waiting for ripe holds position.
-		local walkingToSpore = false
-		if sporeSteers then
-			local eye = p.pos + Vector3.new(0, EYE_HEIGHT, 0)
-			local pending: any, needWalk: any = nil, nil
-			for _, block in blocks do
-				if block.alive and block.spore and block.willPop and now >= block.popAfter then
-					pending = pending or block
-					local reached = (block.pos - eye).Magnitude <= sporeReach and clearBetween(eye, block.pos)
-					if not reached and (not needWalk or block.burstAt < needWalk.burstAt) then
-						needWalk = block
-					end
-				end
-			end
-			if p.excursion then
-				p.sporeGoal = nil
-			elseif needWalk then
-				local away = flat(p.pos) - flat(needWalk.pos)
-				if away.Magnitude < 1 then
-					away = Vector3.new(1, 0, 0)
-				end
-				if (needWalk.pos - eye).Magnitude <= sporeReach then
-					p.sporeGoal = flat(needWalk.pos) -- in reach but no line of sight: go closer
-				else
-					p.sporeGoal = flat(needWalk.pos) + away.Unit * sporeReach * SPORE_STAND_SHARE
-				end
-				walkingToSpore = true
-				p.sporeWalkSec += dt
-				p.nextTapAt += dt
-				if p.mode == "think" then
-					p.until_ += dt
-				end
-			elseif pending then
-				p.sporeGoal = p.pos
-			elseif p.sporeGoal then
-				p.sporeGoal = nil
-				p.goal = nil -- walk back to the usual spot
-				if p.sporeWalkSec > 0 then
-					emit("spore_walk", { sec = p.sporeWalkSec })
-					p.sporeWalkSec = 0
-				end
-			end
-		end
-
-		-- Spores and ward letters are popped on sight, one tap each.
+		-- Ward letters are popped on sight, one tap each.
 		if now >= p.nextTapAt then
 			local eye = p.pos + Vector3.new(0, EYE_HEIGHT, 0)
 			for _, block in blocks do
-				if block.alive and (block.ward or (block.spore and block.willPop and now >= block.targetAt))
-					and (block.pos - eye).Magnitude <= (if block.spore then sporeReach else BlockShoot.MAX_RAYCAST_DISTANCE)
+				if block.alive and block.ward
+					and (block.pos - eye).Magnitude <= BlockShoot.MAX_RAYCAST_DISTANCE
 					and clearBetween(eye, block.pos) then
-					if block.spore and sporeTaps > 1 then
-						block.tapsLeft = (block.tapsLeft or sporeTaps) - 1
-						if block.tapsLeft > 0 then
-							p.nextTapAt = now + 1 / persona.tapsPerSec
-							break
-						end
-					end
 					block.alive = false
 					holdLetter(block.letter, block.color)
 					p.nextTapAt = now + 1 / persona.tapsPerSec
-					local ripe = block.spore and (sporeWindow == 0 or now >= block.ripeAt)
-					emit("pop", { letter = block.letter, color = block.color, zone = if block.ward then "Ward" else "Spore", value = 0, ripe = ripe })
-					-- Optional rule: a popped spore snaps back at the boss.
-					if block.spore and spore and spore.popDamage then
-						local snap: number = if ripe then spore.popDamage else (spore.unripePopDamage or 0)
-						if snap > 0 then
-							hurtBoss(snap, "Spore", 1)
-						end
-					end
+					emit("pop", { letter = block.letter, color = block.color, zone = "Ward", value = 0 })
 					break
 				end
 			end
@@ -2263,15 +2150,11 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 					end
 				else
 					-- Out of reach: walk in to the edge of it.
-					p.bombGoal = flat(bs.pos) + away.Unit * bombReach * SPORE_STAND_SHARE
+					p.bombGoal = flat(bs.pos) + away.Unit * bombReach * BOMB_STAND_SHARE
 				end
 				return
 			end
 			p.bombGoal = nil
-		end
-
-		if walkingToSpore then
-			return -- the word search waits while the player walks to a spore
 		end
 
 		if p.mode == "travel" then
@@ -2482,10 +2365,10 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 				b.state = "AttackPrep"
 				b.attack = if d <= slam.maxSelectRange and rng:NextNumber() < SLAM_PICK_CHANCE then "GroundSlam" else "FireballVolley"
 				b.attacks += 1
-				local lobEvery: number? = if bomb then (bomb.everyNthAttack or boss.sporeEveryNthAttack) elseif spore then spore.everyNthAttack else nil
+				local lobEvery: number? = if bomb then (bomb.everyNthAttack or boss.bombEveryNthAttack) else nil
 				-- Missiles are never fired while the ward is up.
 				if lobEvery and b.attack == "FireballVolley" and b.attacks % lobEvery == 0 and not (missiles and b.warded) then
-					b.attack = "SporeLob"
+					b.attack = "BombLob"
 				end
 				b.stateUntil = now + prepSecFor(b.attack)
 				emit("boss_windup", { attack = b.attack, dist = d })
@@ -2500,21 +2383,11 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 				b.state = "Attack"
 				if b.attack == "GroundSlam" then
 					b.stateUntil = now + slam.deliveryParams.windupSec
-				elseif b.attack == "SporeLob" then
-					b.stateUntil = now + sporeFlightSec
+				elseif b.attack == "BombLob" then
+					b.stateUntil = now + bombFlightSec
 					if missiles then
 						-- A salvo: the attack lasts until the last missile launches.
 						b.stateUntil = now + spawnSalvo()
-					end
-					if spore and spore.withVolley then
-						-- Opt-in: the volley fires as well, inside the lob's
-						-- flight time (the lob adds no cycle time).
-						local params = volley.deliveryParams
-						b.shots = {}
-						for i = 0, params.count - 1 do
-							table.insert(b.shots, now + i * params.staggerSec)
-						end
-						b.stateUntil = math.max(b.stateUntil, now + params.count * params.staggerSec)
 					end
 				else
 					local params = volley.deliveryParams
@@ -2526,7 +2399,7 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 				end
 			end
 		elseif b.state == "Attack" then
-			if b.attack == "FireballVolley" or (b.attack == "SporeLob" and spore and spore.withVolley) then
+			if b.attack == "FireballVolley" then
 				while b.shots[1] and b.shots[1] <= now do
 					table.remove(b.shots, 1)
 					fireShot()
@@ -2544,7 +2417,7 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 						end
 					end
 				end
-				if b.attack == "SporeLob" and bomb and not missiles then
+				if b.attack == "BombLob" and bomb and not missiles then
 					local phaseIndex = if b.hp <= (boss.wardAtHpFraction or 0.5) then 2 else 1
 					local letters: number = bombLetters[math.min(phaseIndex, #bombLetters)]
 					for _ = 1, (bomb.count or BOMB_DEFAULT_COUNT) do
@@ -2561,45 +2434,6 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 						})
 						emit("bomb_land", { letters = letters })
 					end
-				elseif b.attack == "SporeLob" and spore then
-					local chance = math.max(persona.reactChance, persona.stealTow) / 2 + 0.5
-					-- Opt-in: the landing ring's centre moves toward the boss.
-					local ringShift = Vector3.zero
-					local toBoss = flat(b.pos) - flat(p.pos)
-					if (spore.landTowardBoss or 0) > 0 and toBoss.Magnitude > 1 then
-						ringShift = toBoss.Unit * spore.landTowardBoss * spore.landRadius
-					end
-					for i = 1, spore.count do
-						local angle = rng:NextNumber(0, math.pi * 2)
-						local offset = Vector3.new(math.cos(angle), 0, math.sin(angle))
-							* rng:NextNumber(spore.landMinRadius or 0, spore.landRadius)
-						local zoneLike = { letterTable = LetterTables.COMMON, name = "Spore" }
-						local fuse: number = if spore.fuseSecs then spore.fuseSecs[(i - 1) % #spore.fuseSecs + 1] else spore.fuseSec
-						local block: any = {
-							letter = rollLetter(rng, LetterTables.COMMON), color = if rng:NextNumber() < 0.5 then "red" else "blue",
-							pos = ground(p.pos + ringShift + offset) + Vector3.new(0, sporeHeight, 0), zone = zoneLike, alive = true,
-							spore = true, fossil = true, burstAt = now + fuse,
-							willPop = rng:NextNumber() < chance, popAfter = now + persona.reactDelaySec + (i - 1) / persona.tapsPerSec,
-						}
-						block.targetAt = block.popAfter
-						if sporeWindow > 0 then
-							block.ripeAt = block.burstAt - sporeWindow
-							-- A greedy player waits for ripe instead of popping at once.
-							if block.willPop and rng:NextNumber() < sporeGreed then
-								if rng:NextNumber() < sporeMistime then
-									if rng:NextNumber() < (spore.mistimeEarlyShare or SPORE_MISTIME_EARLY_SHARE) then
-										block.targetAt = math.max(block.popAfter, block.ripeAt - SPORE_MISTIME_EARLY_LEAD_SEC)
-									else
-										block.targetAt = block.burstAt + SPORE_LATE_MARGIN_SEC -- taps too late: the burst wins
-									end
-								else
-									block.targetAt = math.max(block.popAfter, block.ripeAt)
-								end
-							end
-						end
-						table.insert(blocks, block)
-					end
-					emit("spore_lob", { count = spore.count })
 				end
 				b.state = "Cooldown"
 				b.stateUntil = now + b.cooldown
@@ -2690,14 +2524,6 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		for _, block in blocks do
 			if block.alive and block.expiresAt and now >= block.expiresAt then
 				block.alive = false
-			end
-			if block.alive and block.spore and now >= block.burstAt then
-				block.alive = false
-				local hit = p.alive and hdist(block.pos, p.pos) <= spore.burstRadius
-				emit("spore_burst", { hit = hit })
-				if hit then
-					hurtPlayer(spore.burstDmg, "Spore")
-				end
 			end
 		end
 		for _, w in walls do

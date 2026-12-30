@@ -5,7 +5,6 @@ local GameModeConstants = {
 	-- Round Management
 	----------------------------------------------------------------------
 	MIN_PLAYERS = 1, -- minimum players to start (1 for solo testing, raise for production)
-	COUNTDOWN_DURATION = 10, -- pre-round countdown seconds
 	-- Seconds the result card stays up before the roster goes home. Cut
 	-- short when the roster is empty (RoundManager).
 	INTERMISSION_DURATION = 5,
@@ -65,7 +64,6 @@ local GameModeConstants = {
 	-- HealthConstants.NPC_RESPAWN_TIME for the unrelated non-player-rig
 	-- respawn default.
 	RESPAWN_TIME = 4,
-	SPAWN_PROTECTION_DURATION = 3, -- invincibility after spawn
 	-- The longest a transfer or respawn waits for a player's new character.
 	CHARACTER_LOAD_TIMEOUT_SEC = 10,
 

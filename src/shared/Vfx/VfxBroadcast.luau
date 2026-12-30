@@ -57,8 +57,6 @@ local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local log = Logger.new("VfxBroadcast")
 
 export type BeamPayloadOpts = {
-	soundParent: Instance?,
-	soundName: string?,
 	drawnLocallyBy: number?,
 }
 
@@ -104,9 +102,6 @@ export type LobLanding = {
 	arrival: Vector3,
 	-- The ground point under it, where the marker is drawn.
 	ground: Vector3,
-	-- Shown on the pod, as the players will see it on the block.
-	glyph: string?,
-	glyphColor: Color3?,
 }
 
 export type LobPayload = {
@@ -191,23 +186,11 @@ end
 -- A laser beam travelling from `origin` to `endPoint` — anything that
 -- wants a visible line between two points.
 --
--- CURRENTLY UNCALLED. Its only consumer was the blaster shot, which left
--- with the staff in Phase 5.7. Kept because it is a general primitive of
--- this layer rather than staff-specific code, and because NPC Actions
--- still draws a laser server-side by hand — that is the obvious next
--- caller. Delete it if that never happens.
+-- Used by the NPC shot (server/AI/Scripts/Actions).
 --
--- Positions rather than Instances on purpose. The endpoint was usually a
--- LetterBlock the server was about to destroy, and an Instance argument for
+-- Positions rather than Instances on purpose. An Instance argument for
 -- a thing that no longer exists by the time the payload lands arrives as
 -- nil; a Vector3 still draws the shot that was actually taken.
---
--- `opts.soundParent` + `opts.soundName` name a Sound that already exists on
--- a long-lived replicated Instance, and each client plays its own copy.
--- Naming an existing Sound rather than shipping a SoundId keeps its
--- authored volume and rolloff intact, and the parent being a BasePart is
--- what makes the playback positional. Same already-replicated requirement
--- as playOn: don't point this at something the server created this frame.
 function VfxBroadcast.beam(origin: Vector3, endPoint: Vector3, opts: BeamPayloadOpts?)
 	local r = outbound("beam")
 	if not r then return end
@@ -216,8 +199,6 @@ function VfxBroadcast.beam(origin: Vector3, endPoint: Vector3, opts: BeamPayload
 		kind           = "beam",
 		origin         = origin,
 		endPoint       = endPoint,
-		soundParent    = o.soundParent,
-		soundName      = o.soundName,
 		drawnLocallyBy = o.drawnLocallyBy,
 	})
 end
@@ -332,13 +313,12 @@ function VfxBroadcast.projectileEnded(shotId: number, position: Vector3)
 end
 
 -- A lob: pods flying from `origin` to their landing points, and a marker on
--- the ground at each that fills up as its pod arrives. Generic, not
--- spore-specific; see CosmeticLob for what a client draws.
+-- the ground at each that fills up as its pod arrives. See CosmeticLob for what a client draws.
 --
 -- `arriveAt` is `workspace:GetServerTimeNow()` seconds (never os.clock). The
 -- send time is stamped here as `launchedAt`: clients derive the pods' position
 -- from server time between the two, so latency does not move the arrival.
--- Landings hold plain Vector3s, never Instances (the blocks do not exist yet).
+-- Landings hold plain Vector3s, never Instances (what lands does not exist yet).
 function VfxBroadcast.lob(payload: LobPayload)
 	local r = outbound("lob")
 	if not r then return end

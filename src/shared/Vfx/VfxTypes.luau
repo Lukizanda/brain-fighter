@@ -217,16 +217,9 @@ export type ProjectileBodySpec = {
 }
 
 export type PerfConfig = {
-	maxEmitters: number,
-	maxBeams: number,
-	maxLights: number,
-	maxVfxInstances: number,
 	maxBlockPops: number,
 	maxSolidPieces: number,
 	allowLights: boolean,
-	reducedFpsCap: number,
-	restoredFpsCap: number,
-	fpsMeasureDurSec: number,
 }
 
 ----------------------------------------------------------------------

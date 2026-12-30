@@ -63,14 +63,6 @@ BotConstants.MAX_POP_FAILS = 20
 BotConstants.CAST_RETRY_SEC = 1
 BotConstants.COLORS = { "red", "green", "blue" }
 
--- Spores (FightSim "Spores and ward letters are popped on sight"). Each
--- spore is popped with chance max(reactChance, stealTow) / SPORE_CHANCE_DIVISOR
--- + SPORE_CHANCE_BASE, rolled once, and not before the persona's
--- reactDelaySec after it was first seen (later spores of one lob a tap
--- apart).
-BotConstants.SPORE_CHANCE_DIVISOR = 2
-BotConstants.SPORE_CHANCE_BASE = 0.5
-
 -- Scramble bombs (FightSim's bomb block; wiki/design/scramble-bomb.md). The
 -- notice chance and unscramble seconds per letter are the simulator's, read
 -- from PlaytestPersonas. The taps go through BombTapController's Studio-only
@@ -83,7 +75,7 @@ BotConstants.REQUEST_BOMB_TAP_NAME = "RequestBombTap"
 BotConstants.BOMB_BINDABLE_WAIT_SEC = 10
 -- The two-phase puzzle (FightSim `tune.bomb.hatch`; the same numbers, copied,
 -- so keep the two together). A resting puzzle is walked to and stood at this
--- share of the CENTRE reach from the centre (FightSim SPORE_STAND_SHARE).
+-- share of the CENTRE reach from the centre (FightSim BOMB_STAND_SHARE).
 BotConstants.PUZZLE_STAND_SHARE = 0.8
 -- Hurt this soon after a seeker vanished on its own = it burst on the bot
 -- (the bot cannot see a burst; this is how a persona that missed the puzzle

@@ -542,14 +542,6 @@ function SkillEffects.melt(caster: any): boolean
 	return release(h, true, true, true)
 end
 
--- Same read-only probe for the burn registry. Exists for the same reason:
--- a rig that died or despawned mid-burn must leave nothing behind, and the
--- only way to assert that is to ask the registry directly.
-function SkillEffects.isBurning(target: any): boolean
-	local h = resolveHumanoid(target)
-	return h ~= nil and _burnState[h] ~= nil
-end
-
 ----------------------------------------------------------------------
 -- Preconditions
 ----------------------------------------------------------------------
