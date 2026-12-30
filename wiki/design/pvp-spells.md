@@ -398,7 +398,9 @@ The name is the user's (2026-12-31).
   Not chosen: a living watering can, a pop-up storybook flower.
 - The bulb is the hit box; the whole plant can be tapped. The bloom sits near the
   top of the 8 stud cabinets, so check that cover still protects from seeds.
-- Twelve new sounds for this and Blizzard are uploaded (2026-12-31), picked without
+- **Sounds:** twelve in use for this and Blizzard, uploaded and approved by Roblox
+  (2026-12-31). Shot, hurt and destroyed were remade as a toot, an air leak and a
+  let-go balloon; `tools/sfx/chosen.json` keeps the ids they replaced. Picked without
   a listening round at the user's request; nobody has heard them.
 
 ### Tap to target (decided by the user, 2026-12-30; built with the plant)

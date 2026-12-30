@@ -690,6 +690,162 @@
       "game_hook": "VfxConfig.EFFECTS.status_freeze_end and status_chill_end.",
       "sha256": "3a593f14d4b32f3a75dc85a761263539a598b6d65a49c5d47238aebe3eb7f2f1",
       "assetId": 114700906882378
+    },
+    {
+      "cue": "storm_land",
+      "lane": "spells",
+      "kit": "a",
+      "name": "BF_Blue_Blizzard_Warning",
+      "chosen": "2026-12-31",
+      "plays_when": "Blizzard lands: its ring shows for 0.6 s before it acts. The build-up is baked in at 0.6 s = BLIZZARD_WARN_SEC (spells lane, take A; the lane's pick on the user's go-ahead of 2026-12-31, 'just choose the sound yourself'; unheard by anyone).",
+      "game_hook": "VfxConfig.EFFECTS.storm_land, in place of flightFrostNip; drop its pitchRange. Suggested volume 0.45.",
+      "sha256": "503cac491c7dedf0780a0e10a2fed0f6f3555d78afe31196d704c86c71f90ae8",
+      "assetId": 113605102290372
+    },
+    {
+      "cue": "storm_arm",
+      "lane": "spells",
+      "kit": "c",
+      "name": "BF_Blue_Blizzard_Landing",
+      "chosen": "2026-12-31",
+      "plays_when": "The storm starts to act, 0.6 s after it lands (spells lane, take C; the lane's pick on the user's go-ahead of 2026-12-31, 'just choose the sound yourself'; unheard by anyone).",
+      "game_hook": "VfxConfig.EFFECTS.storm_arm, in place of shieldShockwave; drop its pitchRange. Suggested volume 0.95.",
+      "sha256": "ff85a027f70ec48c7731021a5e7c4c4696f42f5e6ae4b3892feb767ce6e43690",
+      "assetId": 93794232038640
+    },
+    {
+      "cue": "storm_loop",
+      "lane": "spells",
+      "kit": "a",
+      "name": "BF_Blue_Blizzard_Loop",
+      "chosen": "2026-12-31",
+      "plays_when": "Loops while the storm acts (4 s) (spells lane, take A; the lane's pick on the user's go-ahead of 2026-12-31, 'just choose the sound yourself'; unheard by anyone).",
+      "game_hook": "None yet: LoopSound from StormVfx, from ARMS_AT until ENDS_AT or the marker goes. Suggested volume 0.35.",
+      "sha256": "2e30f1923d77fc42343c1f2d470163dfa3cb1c7400892392a9850c21aa29e21c",
+      "assetId": 114287286136985
+    },
+    {
+      "cue": "storm_end",
+      "lane": "spells",
+      "kit": "a",
+      "name": "BF_Blue_Blizzard_End",
+      "chosen": "2026-12-31",
+      "plays_when": "The storm is over: the wind drops away (spells lane, take A; the lane's pick on the user's go-ahead of 2026-12-31, 'just choose the sound yourself'; unheard by anyone).",
+      "game_hook": "None yet: when the storm marker is removed. Suggested volume 0.4.",
+      "sha256": "1031ac096d561f71418489fb59ce67b4f26a64a2ac8a00c4297b66af9c69c178",
+      "assetId": 140285800397248
+    },
+    {
+      "cue": "plant_sprout",
+      "lane": "spells",
+      "kit": "b",
+      "name": "BF_Green_Plant_Sprout",
+      "chosen": "2026-12-31",
+      "plays_when": "Pootunia appears and says its name (spells lane, take B; the lane's pick on the user's go-ahead of 2026-12-31, 'just choose the sound yourself'; unheard by anyone).",
+      "game_hook": "None yet. Suggested to replace the green tier 3 cast. Suggested volume 0.55.",
+      "sha256": "e72ea5a6c19342f9aea62184d4e99a321448befe8a331e7c2b1156d9b67cd53b",
+      "assetId": 113540869992195
+    },
+    {
+      "cue": "seed_shot",
+      "lane": "spells",
+      "kit": "d",
+      "name": "BF_Green_Plant_Shot",
+      "chosen": "2026-12-31",
+      "plays_when": "The whoopee flower toots a seed out (every 1.5 s) (spells lane, whoopee flower take; the lane's pick, upload approved by the user 2026-12-31; unheard by the user).",
+      "game_hook": "None yet. Suggested volume 0.13, SFX_JITTER. The seed leaves about 0.08 s in.",
+      "sha256": "f1df31064539aaf08dec07ebcec2cdef6e3647a887024d8150c525a1f805133c",
+      "assetId": 101346288943193,
+      "replaces": {
+        "name": "BF_Green_Plant_Shot",
+        "lane": "spells",
+        "kit": "b",
+        "cue": "seed_shot",
+        "assetId": 84384837052175,
+        "sha256": "5490b2ccc805061d34a1b3f5da9a6bfa7f6c5888528074a76e20020481bbab83"
+      }
+    },
+    {
+      "cue": "seed_hit",
+      "lane": "spells",
+      "kit": "a",
+      "name": "BF_Green_Seed_Hit",
+      "chosen": "2026-12-31",
+      "plays_when": "A seed hits a target (spells lane, take A; the lane's pick on the user's go-ahead of 2026-12-31, 'just choose the sound yourself'; unheard by anyone).",
+      "game_hook": "None yet. Suggested volume 0.35, SFX_JITTER.",
+      "sha256": "a8c1c41c2b978e753aa43f3a2ea8410771884e3e98c1b4d21428c642864ace7b",
+      "assetId": 78123342554499
+    },
+    {
+      "cue": "plant_heal",
+      "lane": "spells",
+      "kit": "a",
+      "name": "BF_Green_Plant_Heal",
+      "chosen": "2026-12-31",
+      "plays_when": "Pootunia is healing the player: once every 2 s, not on every tick (spells lane, take A; the lane's pick on the user's go-ahead of 2026-12-31, 'just choose the sound yourself'; unheard by anyone).",
+      "game_hook": "None yet. Suggested volume 0.25.",
+      "sha256": "e3b4dc715a97a901759ed90f80278a4c71140816624e927c89707a87f980de23",
+      "assetId": 102173088604061
+    },
+    {
+      "cue": "plant_hurt",
+      "lane": "spells",
+      "kit": "d",
+      "name": "BF_Green_Plant_Hurt",
+      "chosen": "2026-12-31",
+      "plays_when": "The whoopee flower is damaged and survives: a squeak of leaking air (spells lane, whoopee flower take; the lane's pick, upload approved by the user 2026-12-31; unheard by the user).",
+      "game_hook": "None yet. Suggested volume 0.6.",
+      "sha256": "2c194b449b7e5f49f1ed05ff30aabcca1d38c1bc4934b83bf965c48ecfc9b055",
+      "assetId": 120281393027354,
+      "replaces": {
+        "name": "BF_Green_Plant_Hurt",
+        "lane": "spells",
+        "kit": "a",
+        "cue": "plant_hurt",
+        "assetId": 128039916751204,
+        "sha256": "e613ff936998033cf2ea92acb64643bbee485455231f631d68248ed41faf7e0e"
+      }
+    },
+    {
+      "cue": "plant_die",
+      "lane": "spells",
+      "kit": "d",
+      "name": "BF_Green_Plant_Destroyed",
+      "chosen": "2026-12-31",
+      "plays_when": "The whoopee flower is killed: starts when it lets go; the snap is at 0.47 s (spells lane, whoopee flower take; the lane's pick, upload approved by the user 2026-12-31; unheard by the user).",
+      "game_hook": "None yet. Suggested volume 0.8. The bulb vanishes on the snap.",
+      "sha256": "43570646468067997d1c40669d4c626b28206a386296d665eef4025aeb9df331",
+      "assetId": 77575116315346,
+      "replaces": {
+        "name": "BF_Green_Plant_Destroyed",
+        "lane": "spells",
+        "kit": "a",
+        "cue": "plant_die",
+        "assetId": 92540371759869,
+        "sha256": "97c16097846a19fe29fd9bcb460db4c3ec8cb51aa40309da93994d4dfd279989"
+      }
+    },
+    {
+      "cue": "plant_wilt",
+      "lane": "spells",
+      "kit": "a",
+      "name": "BF_Green_Plant_Wilt",
+      "chosen": "2026-12-31",
+      "plays_when": "Pootunia's 10 s are up (spells lane, take A; the lane's pick on the user's go-ahead of 2026-12-31, 'just choose the sound yourself'; unheard by anyone).",
+      "game_hook": "None yet. Suggested volume 0.28.",
+      "sha256": "32837f1de9a1b8e08161389cbc453d3bc6784c1cc292bddf98e13b00366850b0",
+      "assetId": 108028439029499
+    },
+    {
+      "cue": "target_mark",
+      "lane": "spells",
+      "kit": "a",
+      "name": "BF_Target_Mark",
+      "chosen": "2026-12-31",
+      "plays_when": "The player taps a plant to target it (that client only) (spells lane, take A; the lane's pick on the user's go-ahead of 2026-12-31, 'just choose the sound yourself'; unheard by anyone).",
+      "game_hook": "None yet. Suggested volume 1.0; the same file slower (about 0.84) for switching back.",
+      "sha256": "89e7fca56dda95aaf821e672ae954d6d8f416385e290fd249dc3e65cd9e98b26",
+      "assetId": 105058289056587
     }
   ]
 }
