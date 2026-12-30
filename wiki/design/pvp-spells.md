@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 14 plan (2026-12-25; decided by the user; stages 0, 1, 1b and 1c built, no person has played them; stage 2 on hold since 2026-12-30) — one spell set, with higher damage and a few duel variants in PvP. One defeat wins, target 60–90 s. Inferno is held to 50 so nobody wins by saving for it; Shield gains a shockwave; Stasis is short and cannot chain; Inferno and Stasis warn the player they are aimed at. Holds the rule, the numbers, how a variant is expressed in code, seven stages and what is unverified.
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Duel Spells
@@ -213,7 +213,7 @@ this plan builds on and does not change.
 | Stage | Work | Test |
 |---|---|---|
 | 1 | `isDuel`, `duelSkill` and the one chooser; duel damage; human duels end at one defeat (`DUEL_KILL_LIMIT` and the place's `DuelKillLimit` attribute, then save the place); bot handicap 1.5 | Each spell's damage in both duel modes and in a boss arena; no spell takes a full-health duelist or bot to 0; client and server choose the same skill |
-| 2 | **Stasis's half replaced by Blizzard, Sanctuary's on hold (2026-12-30), see § Ideas.** Sanctuary's half heal, Stasis's length and protection (**Shield's block cost was built with the blue swap, 2026-12-26**) | A Fireball leaves 15 through one Shield tap; a boss shot still costs 5; a second Stasis neither extends nor amplifies; Sanctuary heals fully in a boss arena |
+| 2 | **Stasis's half replaced by Blizzard, Sanctuary's dropped for the turret plant (2026-12-31), see § Ideas.** Sanctuary's half heal, Stasis's length and protection (**Shield's block cost was built with the blue swap, 2026-12-26**) | A Fireball leaves 15 through one Shield tap; a boss shot still costs 5; a second Stasis neither extends nor amplifies; Sanctuary heals fully in a boss arena |
 | 3 | The warning for Inferno and Stasis, and the server's hold check | The receiver is warned about 1.8 s before release; not when the caster lacks 20 mana; not in a boss arena; it fades behind cover; an early release is refused and refunded, a laggy honest one is not |
 | 4 | Frost Nip as a shot: ice projectile look, sight rule no longer applied to it in duels | It misses a target that moves, slows one it hits, stops at a wall; still instant in a boss arena |
 | 5 | Shield's shockwave: `shove`, the ring, a sound | Pushes an opponent in reach and in sight; never a boss-fight teammate; nobody is pushed out of the arena |
@@ -349,7 +349,7 @@ The user wants to rethink Sanctuary and Stasis instead of only weakening them.
 | Colour | State |
 |---|---|
 | Blue | **Decided (user, 2026-12-30): Blizzard replaces Stasis.** Being built |
-| Green | **Leaning (user, 2026-12-30): a plain turret plant that shoots seeds.** It does not draw the boss: the user finds that too much on top of already complex fights. Not approved to build |
+| Green | **Decided (user, 2026-12-30/31): a turret plant that shoots seeds replaces Sanctuary**, and slowly heals its caster while they stand near it. It does not draw the boss: too much on top of already complex fights. Built after Blizzard |
 
 ### Blizzard: starting numbers (set by the director, not the user; tune in play)
 
@@ -366,15 +366,22 @@ The user wants to rethink Sanctuary and Stasis instead of only weakening them.
 - Red still melts the slow. Teammates are never hurt or slowed.
 - The floor ring is the warning, so stage 3 covers Inferno only.
 
-### Turret plant: suggestion, open
+### Turret plant: starting numbers (set by the director; tune in play)
+
+- 20 mana, 3 s hold, in duels and boss fights alike.
 
 - Rooted where the caster stands, one per caster, lasts about 10 s, dies to one
   Fireball. A seed every 1.5 s, slow enough to dodge, stopped by cover.
 - The rival destroys it by targeting it (below). It is never the default target,
   so it never soaks up an Inferno by surprise; shots that cross it hit it.
 - It works for the caster from behind cover, and Blizzard drives the rival out to it.
-- **Open:** green's only heal left would be Mend. Suggested: the plant also heals
-  its caster a little while they stand near it. Simulate the boss fight first.
+- **Heals its caster 5 a second within 8 studs**, so 50 at most over its life:
+  what the half heal would have given, but earned by holding a spot the rival can
+  attack. Sanctuary's 40 shield goes with it.
+- A seed does 8 in a duel, about 48 if all six hit. Its boss damage is set with
+  the simulator, which must also show what losing the full heal costs.
+- Boss attacks do not aim at it. It heals the caster only, not teammates.
+- **Open:** its name; whether teammates near it should heal too.
 
 ### Tap to target (decided by the user, 2026-12-30; built with the plant)
 
@@ -400,8 +407,9 @@ the plant with taps: destroying by tapping does not fit this game.
 
 ### Next
 
-Blizzard is built and measured first; then the user settles the plant. Sanctuary
-stays as it is until then, and its half heal in stage 2 stays on hold.
+Blizzard is built and measured first, then the plant with tap to target, because
+both change the same files. Sanctuary stays until the plant replaces it; its
+half heal in stage 2 is dropped.
 
 ## Measuring
 
