@@ -245,6 +245,7 @@ src/shared/Hud/
   -- Phase 4 gameplay widgets:
   BufferDisplayBuilder.luau       — letter-tile row from WordBuffer.tiles()
   BufferDisplayConfig.luau
+  BufferDragRules.luau           — which pointer's events belong to a held tile; other fingers ignored, a cancelled drag puts it back (2026-12-30)
   MemorizeButtonBuilder.luau      — Memorize action button (calls MemorizeAction.tryMemorize)
   MemorizeButtonConfig.luau
   SpellMenuBuilder.luau           — 3-color circular spell panels; mana fills outward from the centre,

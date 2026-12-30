@@ -159,6 +159,12 @@ local MOTE_CURVE_STUDS = 4
 -- once the charge has topped out.
 local MOTE_SPAWN_PER_SEC_PER_TIER = 7
 local CEILING_RATE_FACTOR = 1.8
+-- Most motes one frame may launch. Ordinary play launches one at a time and
+-- a long hitch a few; the tier comes from a replicated attribute, so a bad one
+-- must not be able to keep the loop running.
+local MAX_MOTES_PER_STEP = 8
+-- Launches carried into the next frame once the cap has cut a step short.
+local MAX_MOTE_BACKLOG = 1
 
 -- Hard ceiling on live mote Parts across every charging player on this
 -- client. Charges are *sustained*, unlike every burst in VfxConfig, so
@@ -582,10 +588,13 @@ local function step(character: Model, entry: Entry, dt: number)
 				rate *= CEILING_RATE_FACTOR
 			end
 			entry.moteBudget += rate * dt
-			while entry.moteBudget >= 1 do
+			local launched = 0
+			while entry.moteBudget >= 1 and launched < MAX_MOTES_PER_STEP do
 				entry.moteBudget -= 1
+				launched += 1
 				spawnMote(entry, target)
 			end
+			entry.moteBudget = math.min(entry.moteBudget, MAX_MOTE_BACKLOG)
 		end
 	end
 

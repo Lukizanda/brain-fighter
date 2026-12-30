@@ -1,7 +1,7 @@
 ---
 type: system
 description: Per-character systems (mostly REMOVED 2026-06-22, commit 6610291) — CameraController + LocomotionController deleted; only DashController + CharacterSystemsLoader (CoreGui config) survive. Retained as historical record of the TPS stack.
-updated: 2026-11-28
+updated: 2026-12-30
 ---
 
 # Character System
@@ -56,8 +56,9 @@ Works regardless of `TPS_CHARACTER_ENABLED` — runs on top of the default Roblo
 
 **Key implementation notes:**
 
-- Uses `BodyVelocity` with `MaxForce = Vector3.new(math.huge, 0, math.huge)`. Y = 0 so gravity and floor contact are unaffected. The `math.huge` XZ force is required — the default PlayerModule actively decelerates the character when no WASD is held, and `LinearVelocity` or smaller BodyVelocity forces cannot overcome it.
-- Direction is computed from `hrp.CFrame.LookVector` flattened to XZ in world space. Using `RelativeTo.Attachment0` with `VelocityConstraintMode.Plane` caused upward movement because `PlaneVelocity.Y` maps to the attachment's local Y axis (world-up with default attachment orientation).
+- Drives a `LinearVelocity` (since 2026-12-30; before that a `BodyVelocity`) in `Plane` mode on world X and Z, so gravity and floor contact are unaffected. `MaxForce = math.huge` is required: the default PlayerModule actively decelerates the character when no key is held, and smaller forces lose to it.
+- Direction is `hrp.CFrame.LookVector` flattened to XZ (world −Z if the flat part is under `GameConfig.DASH.MIN_LOOK_STUDS`). The constraint is `RelativeTo = World` with tangent axes X and Z: an attachment's own axes sent the character upward.
+- `trigger()` is refused while the character is frozen, since a freeze stops `WalkSpeed`, which a dash does not use (test `dash_refused_while_frozen`).
 - Animations loaded from `ReplicatedStorage.Shared.DashAnimations` (Dash, Roll). Sounds are the sound-only effects `VfxConfig.EFFECTS.dash` / `roll`, played through `spawnEffect` (since 2026-11-28; they used to be `Sound` instances in `ReplicatedStorage.Shared.DashSounds`, which is now unused). VFX template from `ReplicatedStorage.Shared.DashEffects.DashParticles`. **The animation and VFX instances live only in the `.rbxl` — re-create via MCP after a fresh place open.**
 - All timing and speed constants live in `GameConfig.DASH`.
 

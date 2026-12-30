@@ -225,8 +225,16 @@ One boss cycle per arena session. `BossService` listens to the GameMode
   `task.delay` thread, disconnect the tick, destroy the controller, fire the
   defeat sentinel (phase 0) to the arena roster so `BossHudGui` clears, destroy
   the Model.
-- `disable()` / `enable()` pause and resume every live cycle's tick;
+- `disable()` / `enable()` pause and resume every live cycle's tick **and pending
+  spawn** (retry, respawn or entrance; 2026-12-30): `enable()` waits out what was
+  left. A countdown tell hidden by `disable()` does not come back.
   `destroy()` is bound to `game:BindToClose`.
+
+**A boss that spawns broken** (no Humanoid, or `BossController` fails to create;
+2026-12-30): `abortSpawn` stops the fight (`BossFights.stop`), destroys the Model
+and retries once after `SPAWN_RETRY_SEC` (5). A second failure in a row is logged
+as an error and the arena has no boss until the next round. `BossSpawner`
+returning nil still retries every 5 s.
 
 **Why the stamp matters.** The boss shares the generic AI layer's `Perception` (`server/AI/Scripts`, chunk 11), which
 now scans `Hittables.collect(BroadcastAudience.forArena(id), id)` with the id
@@ -255,7 +263,7 @@ target rig carries the tag).
 
 No changes needed in other systems:
 
-- **SpellExecutor** — damages any Humanoid; Boss is `workspace.Boss` so [[systems/AutoTarget]] picks it (alongside `NPC`- and `Damageable`-tagged models); server-side the same three sources are `Hittables` (chunk 9), filtered to the caster's arena
+- **SpellExecutor** — damages any Humanoid; the rig is tagged `Boss`, which is how [[systems/AutoTarget]] finds it (since 2026-12-30; alongside `NPC`- and `Damageable`-tagged models); server-side the same three sources are `Hittables` (chunk 9), filtered to the caster's arena
 - **applyDamage.process()** — `sourcePlayer = nil` bypasses the PvP gate; firearm hits damage the boss normally
 - **DeathHandler** — only handles `DAMAGEABLE_TAG` models; Boss is tagged `"Boss"`, not `DAMAGEABLE_TAG`, so BossService owns the full death/respawn cycle
 
@@ -309,7 +317,7 @@ boss round's own 5 s countdown went with it, so there is one wait, not two.
   `VfxBroadcast.playAt`: `boss_entrance_start` at the start, `boss_entrance_land` when the
   boss lands. Each has its own sound since 2026-11-28 ([[systems/AudioSFX]]); the start
   rumble is 4 s, so it ends 4 s before the landing.
-- **Cancel.** The timer lives in the cycle's `pendingThread`, so `RoundEnded` cancels it
+- **Cancel.** The timer is the cycle's one pending spawn (`schedule`, `pendingThread`), so `RoundEnded` cancels it
   through the existing `stopArena`, exactly as it cancels a respawn.
 - Players who respawn or join mid-round get arrival protection ([[systems/Health]]).
 - **The bar.** `BossHudGui` hides itself when the player leaves an arena. A player who

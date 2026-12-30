@@ -1,7 +1,7 @@
 ---
 type: system
 description: Phase 5.8 — hold-to-charge tier selection. Press a colour panel and the charge climbs through the tiers you can afford; release fires what you reached. Mana is reserved, never drained, until release, so cancelling is free. The panels are circles that fill from the centre with concentric tier rings, and a character orb makes the windup a PvP tell.
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # ChargeCast
@@ -190,7 +190,7 @@ Four decisions worth keeping:
 
 What the server **cannot** verify is *hold duration*. There is no server-side clock on the gesture, so a client could claim to have charged instantly. That costs nothing: the tier it claims is priced by the ledger regardless, so charging instantly buys speed, not mana. Recorded explicitly in [[systems/SpellCastService]] § Trust model rather than left implied.
 
-`ChargeStateService` is its own file rather than a branch in `SpellCastService`: different remote, different lifecycle, different trust posture. A cast changes health and mana; a charge state moves pixels. What it *does* enforce is that the payload is well-formed — a real colour, a real tier for that colour, inside a rate budget derived from the cast budget (`CHARGE_EVENTS_PER_CAST = 6`) — so a malformed fire cannot write junk onto a replicated character. Both attributes are cleared on death and on `CharacterRemoving`, so a corpse never keeps an orb.
+`ChargeStateService` is its own file rather than a branch in `SpellCastService`: different remote, different lifecycle, different trust posture. A cast changes health and mana; a charge state moves pixels. What it *does* enforce is that the payload is well-formed — a real colour, a real tier for that colour, inside a rate budget derived from the cast budget (`CHARGE_EVENTS_PER_CAST = 6`) — so a malformed fire cannot write junk onto a replicated character. The tier is checked in every phase (`SpellCastValidation.chargeTier`, since 2026-12-30): a whole number from 0 to the top tier; NaN, infinity and out-of-range are rejected. A bad tier on `end` still ends the charge, as a cancel (test `chargestate_tier_validation`). As a second guard `ChargeOrbVfx` caps the motes launched per frame and the backlog carried over (`MAX_MOTES_PER_STEP`, `MAX_MOTE_BACKLOG`), since the tier it draws from is a replicated attribute. Both attributes are cleared on death and on `CharacterRemoving`, so a corpse never keeps an orb.
 
 ## Verification
 

@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- RoundManager
 ----------------------------------------------------------------------
@@ -16,7 +18,8 @@
 -- than from global flags, so two live sessions can run different rules.
 --
 -- Mode-agnostic: the game mode definition provides win conditions and
--- callbacks.
+-- callbacks. A callback that throws is logged and skipped, and a loop that
+-- throws anyway is started again, so a fault never ends an arena's rounds.
 --
 -- A mode with `botOpponent` also gets one `Combatant` per session: it has a
 -- score row and can win, but is not on the roster, so it neither fills a
@@ -78,6 +81,9 @@ export type RoundManager = typeof(setmetatable(
 		-- alongside the new one.
 		_generation: number,
 		_thread: thread?,
+		-- Callbacks that have thrown this round, so one that throws every
+		-- tick is logged once a round.
+		_failedCallbacks: { [string]: true },
 	},
 	RoundManager
 ))
@@ -96,6 +102,7 @@ function RoundManager.new(dependencies: Dependencies): RoundManager
 		_destroyed = false,
 		_generation = 0,
 		_thread = nil,
+		_failedCallbacks = {},
 	}, RoundManager)
 
 	if self._opponent then
@@ -116,7 +123,7 @@ end
 -- state never reaches players who aren't in it. The score tracker's
 -- membership follows the roster exactly.
 
-function RoundManager:addPlayer(player: Player)
+function RoundManager.addPlayer(self: RoundManager, player: Player)
 	if self._destroyed then
 		log:warn(string.format("[%s] addPlayer on a destroyed session: %s", self.arenaId, player.Name))
 		return
@@ -125,16 +132,16 @@ function RoundManager:addPlayer(player: Player)
 	self._scoreTracker:addPlayer(player)
 end
 
-function RoundManager:removePlayer(player: Player)
+function RoundManager.removePlayer(self: RoundManager, player: Player)
 	self._roster[player] = nil
 	self._scoreTracker:removePlayer(player)
 end
 
-function RoundManager:hasPlayer(player: Player): boolean
+function RoundManager.hasPlayer(self: RoundManager, player: Player): boolean
 	return self._roster[player] == true
 end
 
-function RoundManager:getPlayers(): { Player }
+function RoundManager.getPlayers(self: RoundManager): { Player }
 	local players: { Player } = {}
 	for player in self._roster do
 		table.insert(players, player)
@@ -142,7 +149,7 @@ function RoundManager:getPlayers(): { Player }
 	return players
 end
 
-function RoundManager:getPlayerCount(): number
+function RoundManager.getPlayerCount(self: RoundManager): number
 	local count = 0
 	for _ in self._roster do
 		count += 1
@@ -151,12 +158,12 @@ function RoundManager:getPlayerCount(): number
 end
 
 -- The session's bot opponent; nil unless the mode config says `botOpponent`.
-function RoundManager:getOpponent(): Combatant.Combatant?
+function RoundManager.getOpponent(self: RoundManager): Combatant.Combatant?
 	return self._opponent
 end
 
 -- Everyone who can fight in this session: the roster plus the opponent.
-function RoundManager:getCombatants(): { ScoreTracker.ScoreKey }
+function RoundManager.getCombatants(self: RoundManager): { ScoreTracker.ScoreKey }
 	local combatants: { ScoreTracker.ScoreKey } = self:getPlayers() :: any
 	if self._opponent then
 		table.insert(combatants, self._opponent)
@@ -168,13 +175,13 @@ end
 -- Scores
 ----------------------------------------------------------------------
 
-function RoundManager:getScoreTracker(): ScoreTracker.ScoreTracker
+function RoundManager.getScoreTracker(self: RoundManager): ScoreTracker.ScoreTracker
 	return self._scoreTracker
 end
 
 -- A kill whose victim is on this roster, or is this session's opponent.
 -- Returns the assistants credited.
-function RoundManager:recordKill(killer: ScoreTracker.ScoreKey?, victim: ScoreTracker.ScoreKey, cause: string): { Player }
+function RoundManager.recordKill(self: RoundManager, killer: ScoreTracker.ScoreKey?, victim: ScoreTracker.ScoreKey, cause: string): { Player }
 	return self._scoreTracker:recordKill(killer, victim, cause)
 end
 
@@ -185,15 +192,32 @@ end
 -- going". Every await point in the state machine is a `task.wait` guarded by
 -- this, which is what makes the flag-based `disable()` sufficient on its own.
 
-function RoundManager:_isLive(generation: number): boolean
+function RoundManager._isLive(self: RoundManager, generation: number): boolean
 	return self._running and not self._destroyed and self._generation == generation
+end
+
+----------------------------------------------------------------------
+-- Callback supervision
+----------------------------------------------------------------------
+-- Runs a callback this file does not own and returns its results, or
+-- nothing if it threw.
+function RoundManager._guarded(self: RoundManager, name: string, callback: (...any) -> ...any, ...: any): ...any
+	local results = table.pack(pcall(callback, ...))
+	if results[1] then
+		return table.unpack(results, 2, results.n)
+	end
+	if not self._failedCallbacks[name] then
+		self._failedCallbacks[name] = true
+		log:error(string.format("[%s] %s failed: %s", self.arenaId, name, tostring(results[2])))
+	end
+	return
 end
 
 ----------------------------------------------------------------------
 -- State broadcast
 ----------------------------------------------------------------------
 
-function RoundManager:_broadcastState(winnerId: number?, winnerName: string?, outcome: string?, timeAdded: number?)
+function RoundManager._broadcastState(self: RoundManager, winnerId: number?, winnerName: string?, outcome: string?, timeAdded: number?)
 	if self._destroyed then
 		return
 	end
@@ -241,7 +265,7 @@ end
 -- State handlers
 ----------------------------------------------------------------------
 
-function RoundManager:_waitForPlayers(generation: number)
+function RoundManager._waitForPlayers(self: RoundManager, generation: number)
 	self._currentState = RoundState.WaitingForPlayers
 	log:info(string.format("[%s] Waiting for players... (need %d)",
 		self.arenaId, self:minPlayers()))
@@ -258,7 +282,7 @@ function RoundManager:_waitForPlayers(generation: number)
 	end
 end
 
-function RoundManager:_countdown(generation: number)
+function RoundManager._countdown(self: RoundManager, generation: number)
 	local countdownSec: number? = self._refs.modeDefinition.getConfig().countdownSec
 	if not countdownSec or countdownSec <= 0 then
 		log:info(string.format("[%s] Mode has no countdown — skipping", self.arenaId))
@@ -285,7 +309,7 @@ function RoundManager:_countdown(generation: number)
 end
 
 -- Returns the winning user id (nil for none) and the outcome id.
-function RoundManager:_activeRound(generation: number): (number?, string?)
+function RoundManager._activeRound(self: RoundManager, generation: number): (number?, string?)
 	self._currentState = RoundState.Active
 	local config = self._refs.modeDefinition.getConfig()
 	-- Absent means unlimited: the round runs until the score limit is hit
@@ -296,7 +320,8 @@ function RoundManager:_activeRound(generation: number): (number?, string?)
 	-- Reset this session's scores and notify. Only this roster's scores
 	-- are in the tracker, so another arena's round is untouched.
 	self._scoreTracker:reset()
-	self._refs.modeDefinition.onRoundStart(self.arenaId)
+	table.clear(self._failedCallbacks)
+	self:_guarded("onRoundStart", self._refs.modeDefinition.onRoundStart, self.arenaId)
 	-- The roster rides along for the same reason the score reset is per
 	-- session: a round belongs to this arena, not to the server.
 	-- EconomyService zeroes each member's energy ledger off this, mirroring
@@ -327,7 +352,8 @@ function RoundManager:_activeRound(generation: number): (number?, string?)
 
 		-- Check win condition each tick, against this session's scores only.
 		local scores = self._scoreTracker:getAllScores()
-		local shouldEnd, winnerId, outcome = self._refs.modeDefinition.checkWinCondition(scores, self.arenaId)
+		local shouldEnd, winnerId, outcome =
+			self:_guarded("checkWinCondition", self._refs.modeDefinition.checkWinCondition, scores, self.arenaId)
 		if shouldEnd then
 			log:info(string.format("[%s] Win condition met! Winner: %s (%s)",
 				self.arenaId,
@@ -348,22 +374,23 @@ function RoundManager:_activeRound(generation: number): (number?, string?)
 
 	-- Time ran out — ask the mode who's leading, and what to call it.
 	local scores = self._scoreTracker:getAllScores()
-	local leaderId, outcome = self._refs.modeDefinition.getRoundLeader(scores, self.arenaId)
+	local leaderId, outcome =
+		self:_guarded("getRoundLeader", self._refs.modeDefinition.getRoundLeader, scores, self.arenaId)
 	return leaderId, outcome or RoundOutcome.TimeUp
 end
 
-function RoundManager:_postRound(generation: number, winnerId: number?, winnerName: string?, outcome: string?)
+function RoundManager._postRound(self: RoundManager, generation: number, winnerId: number?, winnerName: string?, outcome: string?)
 	self._currentState = RoundState.PostRound
 	self._timeRemaining = GameModeConstants.INTERMISSION_DURATION
 
-	self._refs.modeDefinition.onRoundEnd(self.arenaId)
+	self:_guarded("mode onRoundEnd", self._refs.modeDefinition.onRoundEnd, self.arenaId)
 	self._refs.roundEndedEvent:Fire(winnerId, winnerName, self.arenaId, outcome)
 
 	log:info(string.format("[%s] Round over! Winner: %s (%s). Intermission: %ds",
 		self.arenaId, winnerName or "none", tostring(outcome), self._timeRemaining))
 
 	if self._refs.onRoundEnd then
-		self._refs.onRoundEnd(winnerId, winnerName)
+		self:_guarded("session onRoundEnd", self._refs.onRoundEnd, winnerId, winnerName)
 	end
 
 	self:_broadcastState(winnerId, winnerName, outcome)
@@ -381,7 +408,7 @@ end
 -- Main loop
 ----------------------------------------------------------------------
 
-function RoundManager:_roundLoop(generation: number)
+function RoundManager._roundLoop(self: RoundManager, generation: number)
 	while self:_isLive(generation) do
 		self:_waitForPlayers(generation)
 		if not self:_isLive(generation) then break end
@@ -421,18 +448,45 @@ function RoundManager:_roundLoop(generation: number)
 		-- the session decides where these players go before the loop
 		-- returns to WaitingForPlayers.
 		if self._refs.onIntermissionEnd then
-			self._refs.onIntermissionEnd(self:getPlayers())
+			self:_guarded("onIntermissionEnd", self._refs.onIntermissionEnd, self:getPlayers())
 		end
 	end
 
 	log:info(string.format("[%s] Round loop stopped", self.arenaId))
 end
 
+-- Runs the loop until it is halted, starting it again after a throw the
+-- callback guard did not cover.
+function RoundManager._superviseLoop(self: RoundManager, generation: number)
+	while self:_isLive(generation) do
+		local ok, trace = xpcall(function()
+			self:_roundLoop(generation)
+		end, function(err: any): string
+			return debug.traceback(tostring(err))
+		end)
+		if ok or not self:_isLive(generation) then
+			return
+		end
+
+		log:error(string.format("[%s] Round loop failed, restarting in %ds: %s",
+			self.arenaId, GameModeConstants.ROUND_LOOP_RESTART_DELAY_SEC, tostring(trace)))
+		local wasActive = self:isActive()
+		self._currentState = RoundState.WaitingForPlayers
+		self._timeRemaining = 0
+		-- Whoever built something for the round has to hear it is over, or
+		-- the next RoundStarted finds it still standing.
+		if wasActive then
+			self._refs.roundEndedEvent:Fire(nil, nil, self.arenaId, nil)
+		end
+		task.wait(GameModeConstants.ROUND_LOOP_RESTART_DELAY_SEC)
+	end
+end
+
 ----------------------------------------------------------------------
 -- Public API
 ----------------------------------------------------------------------
 
-function RoundManager:getArenaId(): string
+function RoundManager.getArenaId(self: RoundManager): string
 	return self.arenaId
 end
 
@@ -440,22 +494,22 @@ end
 -- active mode" stops being a single answer: a player's respawn time and
 -- kill credit come from *their* session's mode, not from whichever one the
 -- server booted with.
-function RoundManager:getMode(): any
+function RoundManager.getMode(self: RoundManager): any
 	return self._refs.modeDefinition
 end
 
-function RoundManager:getState(): string
+function RoundManager.getState(self: RoundManager): string
 	return self._currentState
 end
 
-function RoundManager:getTimeRemaining(): number
+function RoundManager.getTimeRemaining(self: RoundManager): number
 	return self._timeRemaining
 end
 
 -- Put time on a running, timed round, never leaving more than
 -- `maxRemainingSec` on the clock, and tell the roster at once. Returns the
 -- seconds added.
-function RoundManager:extendTime(seconds: number, maxRemainingSec: number): number
+function RoundManager.extendTime(self: RoundManager, seconds: number, maxRemainingSec: number): number
 	if not self:isActive() or not self._refs.modeDefinition.getConfig().timeLimit then
 		return 0
 	end
@@ -469,13 +523,13 @@ function RoundManager:extendTime(seconds: number, maxRemainingSec: number): numb
 	return added
 end
 
-function RoundManager:isActive(): boolean
+function RoundManager.isActive(self: RoundManager): boolean
 	return self._currentState == RoundState.Active
 end
 
 -- Roster size the round waits for. From the mode config; absent means
 -- the global MIN_PLAYERS (1 — a lone player never waits).
-function RoundManager:minPlayers(): number
+function RoundManager.minPlayers(self: RoundManager): number
 	local configured: number? = self._refs.modeDefinition.getConfig().minPlayers
 	return configured or GameModeConstants.MIN_PLAYERS
 end
@@ -490,7 +544,7 @@ end
 --   maxPlayers, Waiting  → the empty seats.
 --   maxPlayers, running  → 0. A capped round fills before it starts, so
 --                          nobody lands in a duel already under way.
-function RoundManager:freeSeats(): number
+function RoundManager.freeSeats(self: RoundManager): number
 	if self._destroyed or self._currentState == RoundState.PostRound then
 		return 0
 	end
@@ -504,7 +558,7 @@ function RoundManager:freeSeats(): number
 	return math.max(0, maxPlayers - self:getPlayerCount())
 end
 
-function RoundManager:start()
+function RoundManager.start(self: RoundManager)
 	if self._destroyed then
 		log:warn(string.format("[%s] Cannot start a destroyed session", self.arenaId))
 		return
@@ -519,7 +573,7 @@ function RoundManager:start()
 
 	local generation = self._generation
 	self._thread = task.spawn(function()
-		self:_roundLoop(generation)
+		self:_superviseLoop(generation)
 	end)
 
 	log:info(string.format("[%s] Started", self.arenaId))
@@ -539,7 +593,7 @@ end
 -- rather than at a checkpoint. The one thing cancel bought — no overlap
 -- between an old loop and a `start()` issued in the same second — is covered
 -- by `_generation`.
-function RoundManager:disable()
+function RoundManager.disable(self: RoundManager)
 	self._running = false
 	self._thread = nil
 	self._currentState = RoundState.WaitingForPlayers
@@ -552,7 +606,7 @@ end
 -- more on its way out. The instance is dropped by its owner, so the
 -- dependency table goes with it; the roster and the tracker are what hold
 -- references worth clearing eagerly.
-function RoundManager:destroy()
+function RoundManager.destroy(self: RoundManager)
 	if self._destroyed then
 		return
 	end

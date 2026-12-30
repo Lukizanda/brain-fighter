@@ -24,6 +24,7 @@ local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
+local BufferDragRules = require(ReplicatedStorage.Shared.Hud.BufferDragRules)
 local Defaults = require(ReplicatedStorage.Shared.Hud.BufferDisplayConfig)
 local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
@@ -127,6 +128,8 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 	local currentTiles: { Tile } = {}
 	local selectedIdx: number? = nil
 	local dragFrom: number? = nil
+	-- The pointer that pressed the tile; set and cleared with `dragFrom`.
+	local dragInput: InputObject? = nil
 	local dragStartPos: Vector2? = nil
 	local isDragging = false
 	local dragGhost: Frame? = nil
@@ -175,12 +178,18 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 		end
 	end
 
-	local function cancelAll()
-		selectedIdx = nil
+	-- Let go of the held tile, leaving any tap-to-swap selection alone.
+	local function endDrag()
 		dragFrom = nil
+		dragInput = nil
 		dragStartPos = nil
 		isDragging = false
 		destroyGhost()
+	end
+
+	local function cancelAll()
+		selectedIdx = nil
+		endDrag()
 		clearSelectionStroke()
 	end
 
@@ -252,18 +261,14 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 	for i = 1, cap do
 		local idx = i
 		local conn = cells[i].InputBegan:Connect(function(input: InputObject)
-			if
-				input.UserInputType ~= Enum.UserInputType.MouseButton1
-				and input.UserInputType ~= Enum.UserInputType.Touch
-			then
+			if not BufferDragRules.canStart(dragInput :: any, input :: any) then
 				return
 			end
-			if dragFrom ~= nil then
-				return
-			end
+			-- Clears a drag whose release was missed.
+			endDrag()
 			dragFrom = idx
+			dragInput = input
 			dragStartPos = Vector2.new(input.Position.X, input.Position.Y)
-			isDragging = false
 			log:info(string.format("InputBegan cell %d", idx))
 		end)
 		table.insert(connections, conn)
@@ -271,13 +276,7 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 
 	-- ── Global: move ghost while dragging ─────────────────────────
 	local inputChangedConn = UserInputService.InputChanged:Connect(function(input: InputObject)
-		if dragFrom == nil then
-			return
-		end
-		if
-			input.UserInputType ~= Enum.UserInputType.MouseMovement
-			and input.UserInputType ~= Enum.UserInputType.Touch
-		then
+		if dragFrom == nil or not BufferDragRules.moves(dragInput :: any, input :: any) then
 			return
 		end
 		local pos = Vector2.new(input.Position.X, input.Position.Y)
@@ -290,7 +289,7 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 					moveGhost(dragGhost, pos)
 					log:info(string.format("Drag started cell %d", dragFrom))
 				else
-					dragFrom = nil
+					endDrag()
 				end
 			end
 		else
@@ -306,10 +305,12 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 		if dragFrom == nil then
 			return
 		end
-		if
-			input.UserInputType ~= Enum.UserInputType.MouseButton1
-			and input.UserInputType ~= Enum.UserInputType.Touch
-		then
+		local ending = BufferDragRules.ending(dragInput :: any, input :: any)
+		if ending == "ignore" then
+			return
+		end
+		if ending == "cancel" then
+			endDrag()
 			return
 		end
 
@@ -318,10 +319,7 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 
 		if isDragging then
 			-- ── Drag path ────────────────────────────────────────
-			destroyGhost()
-			dragFrom = nil
-			dragStartPos = nil
-			isDragging = false
+			endDrag()
 			local targetIdx = getCellIndexAtPos(endPos)
 			if targetIdx and targetIdx ~= fromIdx and currentTiles[fromIdx] and onReorder then
 				onReorder(fromIdx, targetIdx)
@@ -330,8 +328,7 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 			end
 		else
 			-- ── Tap path ─────────────────────────────────────────
-			dragFrom = nil
-			dragStartPos = nil
+			endDrag()
 			local tappedIdx = fromIdx
 
 			if not currentTiles[tappedIdx] then

@@ -2,7 +2,7 @@
 type: system
 description: Visual effects — particle effects for spell casts/impacts (the caster's client predicts the cast cue off SpellResolved; the authoritative run broadcasts cast + impact cues over the one VfxBroadcast → WorldVfxEvent lane), projectile bodies and trails, persistent status visuals (shield / freeze / burn / charge orb) bound by one shared CharacterAttributeWatcher, boss windup telegraphs, UI feedback animations, and per-color theming. Core, PERF guardrails and the block-pop collect stream are all shipped.
 status: implemented
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 
 # Visual Effects
@@ -36,6 +36,8 @@ updated: 2026-12-25
 `EffectSpec.solids` draws solid low-poly pieces through `Vfx/SolidBurst` (client only, refuses on the server like `spawnEffect`): shards, chunks, balls and leaves that burst, form a crown or rise, plus a growing ground ring. Pieces are anchored, never collide, are never queried and cast no shadow; `PERF.maxSolidPieces` (120) caps them per client. Types moved to `Vfx/VfxTypes` and are re-exported by `VfxConfig`. `Vfx/Effects/Red|Green|Blue.luau` return entries that replace the inline entry of the same id; `Effects/Probe.luau` holds Studio-only examples. Audition effects with the `VfxStage` dev tool. Direction, limits and measurements: [[design/spell-vfx]].
 
 > **2026-12-25:** the fire impacts, ice, shield and heal looks described further down this page were reworked in the Phase 15 first pass. Fire impact bodies are no longer additive (drawn on `FireSmoke` with `lightInfluence = 0`), the peak sizes quoted below are out of date, and blue and green hits are solid pieces. Current state: [[design/spell-vfx]] § First pass.
+
+**Welded status geometry** (`FreezeVfx`, `ShieldVfx`) is made with `shared/Vfx/makeInert` (2026-12-30): `CanCollide`, `CanQuery`, `CanTouch` and `CastShadow` off, `Massless` on, unanchored. `CanQuery` off is what keeps ice and the shield bubble out of targeting, projectile and block-tap rays.
 
 ## VfxTemplates and the third-party texture trap
 
@@ -108,6 +110,8 @@ Four things that had to be found by looking, not by reading:
 - **Neon clips a near-white tint to pure white.** Cores were first set to `FIRE.flame`'s white-hot birth colour, reasoning the sheath should be what is hotter; on screen every shot was a flat white disc with the silhouette lost inside the blowout. The core carries the *orange* and the particles carry the white — the opposite split, and the one that reads as molten. A colour this close to clipping cannot be judged from the hex.
 - **A Trail's gradient runs along its length, not over a lifetime.** Reusing `FIRE.flame` (built for a particle cooling as it ages) put the white end at the shot and dragged a wide pale band behind everything. Fire trails use their own `FIRE_TRAIL_GRADIENT`, start at the core's orange, and sit below `LightEmission` 1 so the colour survives the blend.
 - **Particle density must be judged at the real speed.** Fireball at rate 95 and 3-stud sprites, moving 55 studs/s, stacked ~5 additive layers at every point of its path and saturated to white cotton (now 40). A probe at an artificially slow speed piles every particle on one spot and is worthless for this — it will tell you a correct entry is broken.
+
+**One death is told by the server** (2026-12-30). `VfxBroadcast.projectile` returns a `shotId`; `CosmeticProjectile` keeps a registry of shots in flight, and `CosmeticProjectile.finish(shotId, position)` ends one. Only the splash proximity fuze uses it ([[systems/SkillPipeline]]); every other death the client still finds itself.
 
 **Death no longer erases the trail.** Destroying the Part on the impact frame took its `Attachment` with it, and killing an Attachment kills every particle already emitted from it — so a shot stopped by a wall 0.2 s into a 2 s flight deleted its own streak back to the muzzle. `CosmeticProjectile.retire()` hides the core, switches the emitters and Trail off, drops the light, and lets `Debris` collect the shell ~1.6 s later. Impact cues are unaffected: they spawn on their own throwaway anchors.
 
@@ -639,10 +643,11 @@ Every new method that creates Instances or Tweens must:
 |---|---|---|
 | `point` | `VfxBroadcast.playAt` | `SkillVisuals.spawnEffectAtPoint` — throwaway anchor at a Vector3 |
 | `attached` | `VfxBroadcast.playOn` | `spawnEffect` on an already-replicated Part/Attachment (a rig's HRP) |
-| `beam` | `VfxBroadcast.beam` | `laserBeamEffect` + a named Sound on a replicated parent. Called by NPC `Actions.Shoot` since chunk 11 — before that the server drew the tracer itself |
+| `beam` | `VfxBroadcast.beam` | `laserBeamEffect` + a named Sound on a replicated parent. Called by NPC `Actions.Shoot` since chunk 11 — before that the server drew the tracer itself. The `Shared.Weapon.Objects.LaserBeam` template (place file only) is looked up when a beam is drawn and warns once if missing, so `WorldVfxController` cannot fail to load on it (2026-12-30) |
 | `collect` | `VfxBroadcast.collect` | `collectStream.play` onto a UserId (block-pop mana stream) |
 | `shockwave` | `VfxBroadcast.shockwave` | `SkillVisuals.spawnShockwave` ground ring + optional burst |
 | `projectile` | `VfxBroadcast.projectile` | `CosmeticProjectile.launch` — the seen copy of the invisible server shot |
+| `projectile_ended` | `VfxBroadcast.projectileEnded` | `CosmeticProjectile.finish` — takes the drawn shot off screen at the given position; the blast is its own cue (2026-12-30) |
 | `lob` | `VfxBroadcast.lob` | `CosmeticLob`: pods arcing to their landing points with a filling ground marker (`CosmeticRing`) |
 | `telegraph` | `VfxBroadcast.telegraph` | `SkillVisuals.spawnTelegraph` — a rig's windup warning: `aoe_indicator` (a ground disc covering the danger zone, pulsing faster as the window closes) or `charge_glow` (a ball over the rig that swells). Carries the rig as an Instance, which is safe because a boss is long-lived; no `drawnLocallyBy`, because nothing predicts a warning about someone else's attack. |
 

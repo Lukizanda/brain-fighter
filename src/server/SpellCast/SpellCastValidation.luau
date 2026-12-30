@@ -5,22 +5,28 @@
 ----------------------------------------------------------------------
 -- Trust checks for the SpellCastServer remote, split out of the service
 -- so the Hardening suite can exercise them without a live remote fire.
--- Each check returns (value/ok, reason); the reason is server-log only.
+-- Each check returns (value/ok, reason); the reason is logged and sent to
+-- the casting client.
 --
 -- What these DO cover: the spell is one the registry actually defines,
--- the caster is a living character, and the target is a living Model
--- inside the range the client's auto-targeter could have locked.
+-- the caster is a living character, and the target is a living Model in
+-- the caster's arena, inside the range the client's auto-targeter could
+-- have locked (TargetRules is the shared rule).
 --
 -- What they do NOT cover: whether the caster could afford the spell.
--- That needs energy state the server does not hold — see
--- wiki/systems/SpellCastService.md § Trust model.
+-- CastPipeline asks EnergyLedger that, from the blocks and words the
+-- server itself validated — see wiki/systems/SpellCastService.md § Trust
+-- model.
 ----------------------------------------------------------------------
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
+local Hittables = require(ReplicatedStorage.Shared.Skills.Hittables)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
+local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
+local TargetRules = require(ReplicatedStorage.Shared.Skills.TargetRules)
 local SpellCastConstants = require(script.Parent.SpellCastConstants)
 local SessionRegistry = require(script.Parent.Parent.GameMode.Scripts.SessionRegistry)
 
@@ -42,24 +48,35 @@ SpellCastValidation.lookups = {
 	end,
 }
 
--- One player may target another only when the server has both in the same
--- session and that session's mode has `allowsPvP`. Read from the session
--- registry, never from attributes a client could set. True for every other
--- pairing: a server-owned caster (the bot), an NPC, the boss, oneself.
-function SpellCastValidation.mayTarget(caster: Model, target: any): boolean
+-- May `caster` target this rig at all, by `TargetRules` (the rule the client's
+-- picker uses)? Two players are judged by the session registry; any other
+-- pairing (an NPC, a boss, a dummy, the bot's casts) by the arena each rig is
+-- in, as the damage path reads it. True for oneself, and for a payload that is
+-- not a Model, which `checkTarget` judges.
+function SpellCastValidation.mayTarget(caster: Model, target: any): (boolean, string?)
 	if typeof(target) ~= "Instance" or not target:IsA("Model") or target == caster then
-		return true
+		return true, nil
 	end
 	local lookups = SpellCastValidation.lookups
 	local casterPlayer = lookups.playerOf(caster)
 	local targetPlayer = lookups.playerOf(target)
 	if not casterPlayer or not targetPlayer then
-		return true
+		if TargetRules.mayTarget(Hittables.arenaOfSource(caster), Hittables.arenaOfSource(target), false, false) then
+			return true, nil
+		end
+		return false, SkillConstants.ARENA_REFUSAL_REASON
 	end
-	local session = lookups.sessionOf(casterPlayer)
-	return session ~= nil
-		and session == lookups.sessionOf(targetPlayer)
-		and session:getMode().getConfig().allowsPvP == true
+	local casterSession = lookups.sessionOf(casterPlayer)
+	local targetSession = lookups.sessionOf(targetPlayer)
+	if casterSession and targetSession and TargetRules.mayTarget(
+		casterSession:getArenaId(),
+		targetSession:getArenaId(),
+		true,
+		casterSession:getMode().getConfig().allowsPvP == true
+	) then
+		return true, nil
+	end
+	return false, SpellCastConstants.PLAYER_TARGET_REFUSAL_REASON
 end
 
 -- Resolve (color, tier) to a registry Spec, or nil + reason.
@@ -114,7 +131,7 @@ function SpellCastValidation.checkCaster(character: any): (Model?, string?)
 		return nil, "caster has no Humanoid"
 	end
 	if humanoid.Health <= 0 then
-		return nil, "caster is dead"
+		return nil, SkillConstants.DEAD_CASTER_REFUSAL_REASON
 	end
 
 	return model, nil
@@ -137,8 +154,9 @@ function SpellCastValidation.checkTarget(target: any, caster: Model): (Model?, s
 	if not model:IsDescendantOf(workspace) then
 		return nil, "target not in workspace"
 	end
-	if not SpellCastValidation.mayTarget(caster, model) then
-		return nil, SpellCastConstants.PLAYER_TARGET_REFUSAL_REASON
+	local allowed, arenaReason = SpellCastValidation.mayTarget(caster, model)
+	if not allowed then
+		return nil, arenaReason
 	end
 
 	local casterPos = caster:GetPivot().Position
@@ -149,11 +167,7 @@ function SpellCastValidation.checkTarget(target: any, caster: Model): (Model?, s
 
 	local distance = (targetPos - casterPos).Magnitude
 	if distance > SpellCastConstants.MAX_TARGET_DISTANCE_STUDS then
-		return nil, string.format(
-			"target out of range (%.0f > %d studs)",
-			distance,
-			SpellCastConstants.MAX_TARGET_DISTANCE_STUDS
-		)
+		return nil, SkillConstants.OUT_OF_RANGE_REFUSAL_REASON
 	end
 
 	return model, nil
@@ -173,6 +187,22 @@ function SpellCastValidation.checkSight(spec: SpellRegistry.Spec, caster: Model,
 		return true
 	end
 	return LineOfSight.canSee(caster, model)
+end
+
+-- The tier a ChargeState payload names: a whole number from 0 (not yet T1, or
+-- a cancel) to the top tier of `color`, or of any colour when `color` is nil
+-- (the "end" phase names none). Nil for anything else, NaN and infinity
+-- included.
+function SpellCastValidation.chargeTier(color: SpellRegistry.Color?, tier: any): number?
+	if not validateNumber(tier) then
+		return nil
+	end
+	local n = tier :: number
+	local top = if color then SpellRegistry.tierCount(color) else SpellRegistry.NUM_TIERS
+	if n ~= math.floor(n) or n < 0 or n > top then
+		return nil
+	end
+	return n
 end
 
 return SpellCastValidation

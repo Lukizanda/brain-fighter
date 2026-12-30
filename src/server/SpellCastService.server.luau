@@ -17,7 +17,9 @@
 -- against the caster's own character.
 --
 -- The cast itself runs in SpellCast/CastPipeline, which a server-owned
--- caster also calls; only the rate limit and the refusal log live here.
+-- caster also calls. SpellCast/CastRequest puts the rate limit in front of it
+-- and answers every refusal; the limiter, the remote and the refusal log
+-- live here.
 --
 -- Phase 5.4 hardening. The remote now enforces:
 --   1. the spell is one SpellRegistry actually defines, resolved from
@@ -41,7 +43,8 @@
 -- nothing is refused and the cast proceeds and is debited as usual.
 -- See wiki/systems/SpellCastService.md § Validated memorize.
 --
--- Every rejection drops the request and logs; nothing throws, so one
+-- Every rejection drops the request and tells the client why, and whether it
+-- was charged. All but ordinary play is logged. Nothing throws, so one
 -- malformed payload can never take the handler down for other players.
 ----------------------------------------------------------------------
 
@@ -49,9 +52,9 @@ local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Logger        = require(ReplicatedStorage.Shared.Core.Logger)
-local SkillConstants     = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SpellCastConstants = require(script.Parent.SpellCast.SpellCastConstants)
 local CastPipeline       = require(script.Parent.SpellCast.CastPipeline)
+local CastRequest        = require(script.Parent.SpellCast.CastRequest)
 local RateLimiter        = require(script.Parent.Utility.RateLimiter)
 
 local log = Logger.new("SpellCastService")
@@ -77,25 +80,28 @@ local function reject(player: Player, reason: string)
 end
 
 spellCastRemote.OnServerEvent:Connect(function(player: Player, color: any, tier: any, target: any)
-	if not castLimiter:consume(player) then
-		reject(player, "rate limit")
-		return
-	end
-
 	-- predictedBy is known here rather than guessed: this handler only runs
 	-- because `player`'s client fired the relay, and SpellMenuGui only
 	-- relays a cast its own predicted run already accepted. So that client
 	-- has drawn this cast's cosmetics and must be skipped by the broadcast.
-	local ok, reason, quiet = CastPipeline.cast(player.UserId, player.Character, color, tier, target, player)
-	if not ok and not quiet then
-		reject(player, reason or "refused")
-		-- The refusals an honest client can meet: it saw the target, or was
-		-- not yet frozen, and the server a moment later disagreed. It has
-		-- drained its reservoir, so it is told: it refunds and shows why.
-		if reason == SkillConstants.SIGHT_REFUSAL_REASON or reason == SkillConstants.FROZEN_REFUSAL_REASON then
-			spellCastRemote:FireClient(player, color, tier, reason)
-		end
-	end
+	CastRequest.handle({
+		actorId = player.UserId,
+		character = player.Character,
+		color = color,
+		tier = tier,
+		target = target,
+		predictedBy = player,
+	}, {
+		allow = function(): boolean
+			return castLimiter:consume(player)
+		end,
+		reply = function(refusedColor: string, refusedTier: number, reason: string, debited: boolean, balance: number?)
+			spellCastRemote:FireClient(player, refusedColor, refusedTier, reason, debited, balance)
+		end,
+		report = function(reason: string)
+			reject(player, reason)
+		end,
+	})
 end)
 
 Players.PlayerRemoving:Connect(function(player: Player)

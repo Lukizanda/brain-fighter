@@ -59,7 +59,7 @@ Stash anything you need to carry between phases on `ctx` (e.g. `ctx.npc`, `ctx.i
 
 ### Location
 - Harness: `src/shared/Tests/TestRunner.luau`
-- Suites: `src/shared/Tests/Suites/<SystemName>/<test_name>.luau`. Current suites: Analytics, Economy, Hardening, Multiplayer, NPC, Phase3, Skills, Unit.
+- Suites: `src/shared/Tests/Suites/<SystemName>/<test_name>.luau`. Current suites: Analytics, Arena, BotDuel, Economy, Hardening, Multiplayer, NPC, Phase3, Skills, Unit.
 - Folders must have an `init.meta.json`: `{"className":"Folder","ignoreUnknownInstances":true}`
 
 ### Naming
@@ -88,7 +88,7 @@ The auto-runner is `src/server/Tests/TestAutoRunner.server.luau`. It checks `wor
 
 3. **Start the playtest** with `start_stop_play` (`is_start: true`).
 
-4. **Poll `get_console_output`** every 2-3 seconds until you see `[AUTORUN DONE] X/Y passed, Z failed`, or a reasonable timeout (~60s for small suites) passes. Do not poll tighter than 1s.
+4. **Poll `get_console_output`** every 2-3 seconds until you see `[AUTORUN DONE] X/Y passed, Z failed, K skipped`, or a reasonable timeout (~60s for small suites) passes. Do not poll tighter than 1s. A full `all` run takes about five minutes; polling the `TestRunSummary` workspace attribute from a `Server` `execute_luau` loop is cheaper than re-reading the console.
 
 5. **Stop the playtest** with `start_stop_play` (`is_start: false`), then release the lock:
    ```powershell
@@ -104,9 +104,10 @@ The auto-runner is `src/server/Tests/TestAutoRunner.server.luau`. It checks `wor
    - `[AUTORUN START] suite=<name>` — runner kicked off
    - `[TEST PASS] <name> (<secs>s)` — individual pass
    - `[TEST FAIL] <name> (<secs>s) — <message>` — individual fail with reason
-   - `[SUITE DONE] <suite> — X/Y passed, Z failed` — per-suite total
-   - `[AUTORUN DONE] X/Y passed, Z failed` — overall finish line
-   - `[AUTORUN ERROR] ...` / `[AUTORUN WARN] ...` — pipeline problems (missing folder, invalid module)
+   - `[TEST SKIP] <name> — <reason>` — the test chose not to run (client-only, template not authored). A skip counts in Y but not in X; `hud_tests` always skips on the server, so a clean `all` run reads N-1/N with 1 skipped
+   - `[SUITE DONE] <suite> — X/Y passed, Z failed, K skipped` — per-suite total
+   - `[AUTORUN DONE] X/Y passed, Z failed, K skipped` — overall finish line
+   - `[AUTORUN ERROR] ...` — pipeline problems (missing folder). A test module that fails to load is no longer skipped with a warning: `SuiteLoader` records it as a `[TEST FAIL]` under its file name, so compare nothing by hand
 
 ### If `[AUTORUN DONE]` never appears
 

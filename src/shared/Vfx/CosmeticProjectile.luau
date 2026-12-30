@@ -23,6 +23,10 @@
 -- bubble is drawn from it). Contact lands on the frame it looks like it
 -- should.
 --
+-- One death is not in that geometry: a splash shot's proximity fuze fires at
+-- its closest approach to the rig it was aimed at, which only the server
+-- knows. It sends the shot's id, and `finish` ends the drawn copy.
+--
 -- Divergence is bounded and harmless by construction: if the client and
 -- server disagree about a block, the client loses a cosmetic and the
 -- server still decides who took damage.
@@ -94,6 +98,9 @@ local TRAVEL_UP_FALLBACK  = Vector3.xAxis
 local TRAVEL_VERTICAL_DOT = 0.999
 
 export type LaunchParams = {
+	-- The server's id for this shot, for `finish`. Nil when nothing will end
+	-- it from outside.
+	shotId: number?,
 	origin: Vector3,
 	direction: Vector3,
 	speed: number,
@@ -149,6 +156,10 @@ export type LaunchParams = {
 }
 
 local CosmeticProjectile = {}
+
+-- Drawn shots still in flight, by the server's id: each entry ends its shot
+-- at the position given.
+local inFlight: { [number]: (position: Vector3) -> () } = {}
 
 -- The rig this ray stopped on, or nil for a wall or prop. Returns the Model
 -- that actually carries the Humanoid rather than the nearest Model ancestor
@@ -327,7 +338,14 @@ function CosmeticProjectile.launch(params: LaunchParams)
 	-- The light is destroyed rather than faded: whatever announces this
 	-- impact brings its own flash, and two overlapping read as one
 	-- badly-timed one.
+	local shotId = params.shotId
+	local function forget()
+		if shotId then
+			inFlight[shotId] = nil
+		end
+	end
 	local function retire()
+		forget()
 		projectile.Transparency = 1
 		for _, descendant in projectile:GetDescendants() do
 			if descendant:IsA("ParticleEmitter") or descendant:IsA("Trail") then
@@ -391,6 +409,7 @@ function CosmeticProjectile.launch(params: LaunchParams)
 	conn = RunService.Heartbeat:Connect(function(dt: number)
 		if not projectile.Parent then
 			conn:Disconnect()
+			forget()
 			return
 		end
 
@@ -480,6 +499,24 @@ function CosmeticProjectile.launch(params: LaunchParams)
 			end
 		end
 	end)
+
+	if shotId then
+		inFlight[shotId] = function(position: Vector3)
+			conn:Disconnect()
+			projectile.CFrame = CFrame.new(position) * rotation
+			retire()
+		end
+	end
+end
+
+-- End the drawn copy of `shotId` at `position`, where the server ended the
+-- real one. Draws nothing: the server sends the blast itself. No-op for a
+-- shot that already ended here.
+function CosmeticProjectile.finish(shotId: number, position: Vector3)
+	local finishShot = inFlight[shotId]
+	if finishShot then
+		finishShot(position)
+	end
 end
 
 return CosmeticProjectile

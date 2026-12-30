@@ -26,6 +26,8 @@ type Ctx = {
 
 return {
 	name = "bot_state_is_forgotten_on_removal",
+	-- Two waits of ACT_TIMEOUT_SEC, plus the fixture's wait for a rig.
+	timeoutSec = ACT_TIMEOUT_SEC * 2 + 15,
 
 	setup = function(ctx: Ctx)
 		ctx.problems = {}

@@ -21,6 +21,10 @@ local BlockTapConfig = {}
 -- the input moved, the pacing did not.
 BlockTapConfig.COOLDOWN = 0.25
 
+-- A finger that moves farther than this while down is turning the camera, not
+-- tapping (TapRules). Wide enough for the roll of a thumb.
+BlockTapConfig.TAP_MAX_MOVE_PX = 14
+
 ----------------------------------------------------------------------
 -- Hover affordance
 ----------------------------------------------------------------------

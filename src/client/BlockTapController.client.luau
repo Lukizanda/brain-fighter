@@ -34,6 +34,7 @@ local SkillVisuals   = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
 local VfxConfig      = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local PlayerSession  = require(script.Parent.PlayerSession)
 local BlockAim       = require(script.Parent.BlockAim)
+local TapInput       = require(script.Parent.TapInput)
 local BlockHoverGlow = require(script.Parent.Vfx.BlockHoverGlow)
 
 local log = Logger.new("BlockTapController")
@@ -357,31 +358,10 @@ task.spawn(function()
 	end
 end)
 
--- gameProcessedEvent is load-bearing, not defensive.
---
--- Tool.Activated used to suppress clicks that landed on GUI for free.
--- A raw InputBegan handler does not, and this game's mouse is unlocked
--- during play with a click-driven HUD — SpellMenuGui's spell buttons,
--- DashButtonGui, the buffer's tap-to-swap slots. Without this guard
--- every spell cast would also pop whatever block happened to be behind
--- the button, on every press.
-UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessedEvent: boolean)
-	if gameProcessedEvent then
-		return
-	end
-	if input.UserInputType ~= Enum.UserInputType.MouseButton1
-		and input.UserInputType ~= Enum.UserInputType.Touch then
-		return
-	end
-	-- input.Position rather than UserInputService:GetMouseLocation(): the
-	-- only correct answer for a touch, which has no cursor to read.
-	--
-	-- These are NOT the same value for a mouse click — they differ by the
-	-- GUI inset — and assuming they were is what broke aim when this
-	-- replaced LetterBlaster. tryPop pairs this with ScreenPointToRay;
-	-- see the note there before changing either.
-	tryPop(Vector2.new(input.Position.X, input.Position.Y))
-end)
+-- A click pops at once; a finger pops when it is lifted, unless it moved. The
+-- position is not GetMouseLocation's: see the inset note in tryPop.
+local stopTaps = TapInput.connect(tryPop)
+script.Destroying:Connect(stopTaps)
 
 -- Automation hook for the Studio playtest bot (src/client/Playtest). Created
 -- at runtime and only in Studio, so a published game has no such entry point.

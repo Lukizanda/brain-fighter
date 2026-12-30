@@ -1,7 +1,7 @@
 ---
 type: system
 description: 12-slot color-tagged word buffer — pure-Luau state container for the word being spelled. Append-on-shot, drag-to-reorder, double-tap-to-destroy. Drains on Memorize.
-updated: 2026-11-14
+updated: 2026-12-30
 ---
 
 # WordBuffer
@@ -38,7 +38,7 @@ Capacity is **12 tiles** (`DEFAULT_CAP`), wide enough for any word a curated K-1
 ## Semantics
 
 - **Append-on-shot, append-only.** The buffer is filled by [[systems/BlockShoot]] consuming letter-blocks. Tiles cannot be inserted at arbitrary positions — they always land at the end.
-- **Drag-to-reorder, double-tap-to-destroy.** The HUD (see [[systems/HUD]] / `wiki/design/hud.mockup.html`) is the only consumer that exposes these gestures. The module just provides `:reorder` and `:remove` as the underlying primitives.
+- **Drag-to-reorder, double-tap-to-destroy.** The HUD (see [[systems/HUD]] / `wiki/design/hud.mockup.html`) is the only consumer that exposes these gestures. The module just provides `:reorder` and `:remove` as the underlying primitives. A drag belongs to the pointer that started it (2026-12-30): a second finger cannot move, drop or tap the held tile, and a drag the system cancels puts the tile back. The rule is the pure `shared/Hud/BufferDragRules` (test `buffer_drag_rules`), which `BufferDisplayBuilder` acts on.
 - **Buffer-full blocks shooting.** When `:isFull()`, the shoot pipeline should reject the hit with diegetic feedback (fizzle / "mind full" indicator); see [[systems/MindFullManager]]. The buffer itself just returns `false` from `:append` — feedback is the caller's job.
 - **Per-color split happens elsewhere.** `:colorBag()` is informational. The actual energy split lives in [[systems/EnergyEconomy]] (`splitByColor(tiles)`), which the MemorizeAction calls with `buffer:tiles()`.
 - **`"wild"` is a tile color, not a reservoir color.** The buffer accepts it like any other; only [[systems/EnergyEconomy]] knows it means "spread this value across all three reservoirs". `:colorBag()` will report a `wild` count.

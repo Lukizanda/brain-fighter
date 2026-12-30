@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- LobbyService
 ----------------------------------------------------------------------
@@ -185,11 +187,11 @@ local function intake(session: Session, waiting: number): number
 end
 
 -- Move everyone the portal's sessions will take right now, in queue
--- order. Returns how many moved.
-local function flushPortal(portal: BasePart): number
+-- order. Does not wait for anyone to arrive: a transfer yields while a dead
+-- player's character loads, and the other queues must not wait on that.
+local function flushPortal(portal: BasePart)
 	pruneQueue(portal)
 	local queue = queueFor(portal)
-	local moved = 0
 
 	for _, session in candidateSessions(portal) do
 		local take = intake(session, #queue)
@@ -198,22 +200,22 @@ local function flushPortal(portal: BasePart): number
 			if not player then
 				break
 			end
-			if SessionRegistry.transferPlayer(player, session:getArenaId()) then
-				moved += 1
-				log:info(string.format("%s took %s -> %s", player.Name,
-					stringAttribute(portal, ATTR.ModeLabel), session:getArenaId()))
-			else
-				-- transferPlayer already said why. They are out of the
-				-- queue; make PlayerState agree.
-				syncQueuedFlag(player)
-			end
+			local arenaId = session:getArenaId()
+			SessionRegistry.transferDetached(player, arenaId, function(moved: boolean)
+				if moved then
+					log:info(string.format("%s took %s -> %s", player.Name,
+						stringAttribute(portal, ATTR.ModeLabel), arenaId))
+				else
+					-- The registry already said why. They are out of the
+					-- queue; make PlayerState agree.
+					syncQueuedFlag(player)
+				end
+			end)
 		end
 		if #queue == 0 then
 			break
 		end
 	end
-
-	return moved
 end
 
 ----------------------------------------------------------------------
@@ -387,9 +389,7 @@ local function onCancel(player: Player, portal: BasePart)
 end
 
 portalRequestRemote.OnServerEvent:Connect(function(player: Player, portal: any, action: any)
-	local now = os.clock()
-	local last = lastRequestAt[player]
-	if last and now - last < Lobby.REQUEST_COOLDOWN_SEC then
+	if not QueueRules.takeRequest(lastRequestAt, player, os.clock(), Lobby.REQUEST_COOLDOWN_SEC) then
 		return
 	end
 
@@ -397,7 +397,6 @@ portalRequestRemote.OnServerEvent:Connect(function(player: Player, portal: any, 
 	if not validated then
 		return
 	end
-	lastRequestAt[player] = now
 
 	if action == "join" then
 		onJoin(player, validated)
@@ -439,17 +438,27 @@ end)
 -- for a queue a few players long, and it keeps the signs' occupancy
 -- current as rounds send people home.
 
+-- One step of a pass. This loop is the only thing that retries a queue, so a
+-- step that throws is logged and the loop goes on.
+local function heartbeatStep(name: string, step: () -> ...any)
+	local ok, err = pcall(step)
+	if not ok then
+		log:error(string.format("Queue heartbeat: %s failed: %s", name, tostring(err)))
+	end
+end
+
 task.spawn(function()
 	while true do
 		task.wait(Lobby.QUEUE_FLUSH_SEC)
-		QueueRules.dropDeadPortals(queues, syncQueuedFlag)
+		heartbeatStep("dropping dead portals", function()
+			QueueRules.dropDeadPortals(queues, syncQueuedFlag)
+		end)
 		for portal in queues do
-			-- A flush can yield, so a portal may leave during this pass.
-			if portal:IsDescendantOf(workspace) then
+			heartbeatStep("flushing " .. portal.Name, function()
 				flushPortal(portal)
-			end
+			end)
 		end
-		publishAll()
+		heartbeatStep("publishing counts", publishAll)
 	end
 end)
 

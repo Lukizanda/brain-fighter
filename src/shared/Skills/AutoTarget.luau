@@ -6,11 +6,11 @@
 -- Which enemy an enemy-targeted spell locks. The client's cast path is the
 -- caller; it lives here so a test can hand it stand-ins for other players.
 --
--- Candidates: NPC-tagged models, Damageable-tagged models (the lobby's
--- TargetDummy), the Boss-system boss (tagged neither), and another player
--- only when they share the caster's arena and that arena's mode has
--- `allowsPvP`. So never in the hub, never a boss-fight teammate, never
--- across arenas.
+-- Candidates: every model carrying a `SkillConstants.DAMAGEABLE_TAGS` tag
+-- (NPCs, the lobby's TargetDummy, bosses) and every other player, each kept
+-- only if `TargetRules` allows it: same arena, and for a player an arena whose
+-- mode has `allowsPvP`. So never a player in the hub, never a boss-fight
+-- teammate, never anything across arenas.
 ----------------------------------------------------------------------
 
 local CollectionService = game:GetService("CollectionService")
@@ -18,13 +18,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local Modes = require(ReplicatedStorage.Shared.GameMode.Modes)
-local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
-local NPCConstants = require(ReplicatedStorage.Shared.NPC.NPCConstants)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
+local Hittables = require(ReplicatedStorage.Shared.Skills.Hittables)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
-
--- The Boss-system boss is named this in workspace and is not tagged NPC.
-local BOSS_MODEL_NAME = "Boss"
+local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
+local TargetRules = require(ReplicatedStorage.Shared.Skills.TargetRules)
 
 -- Another player, as the picker needs to know them.
 export type Participant = {
@@ -79,25 +77,19 @@ function AutoTarget.find(
 		end
 	end
 
-	for _, npc in CollectionService:GetTagged(NPCConstants.TAG_NPC) do
-		consider(npc)
-	end
-
-	for _, damageable in CollectionService:GetTagged(HealthConstants.DAMAGEABLE_TAG) do
-		consider(damageable)
-	end
-
-	local boss = workspace:FindFirstChild(BOSS_MODEL_NAME)
-	if boss then
-		consider(boss)
-	end
-
-	if allowsPvP(arenaId) then
-		for _, other in others do
-			local model = other.character
-			if other.arenaId == arenaId and model then
-				consider(model)
+	local pvp = allowsPvP(arenaId)
+	for _, tag in SkillConstants.DAMAGEABLE_TAGS do
+		for _, rig in CollectionService:GetTagged(tag) do
+			if TargetRules.mayTarget(arenaId, Hittables.arenaOfSource(rig), false, pvp) then
+				consider(rig)
 			end
+		end
+	end
+
+	for _, other in others do
+		local model = other.character
+		if model and TargetRules.mayTarget(arenaId, other.arenaId, true, pvp) then
+			consider(model)
 		end
 	end
 

@@ -1,7 +1,7 @@
 ---
 type: design
 description: Migration plan for retiring the Spelling Staff / LetterBlaster and replacing it with direct click/tap-to-pop on letter blocks, plus a client-local hover affordance (planned as an in-range glow; see stage 5 for why it shipped as a single hover outline). Phase 5.7.
-updated: 2026-09-20
+updated: 2026-12-30
 ---
 
 # Tap-to-Pop migration
@@ -407,6 +407,15 @@ and reach ended back at LetterBlaster's 200 after a raise-and-revert that
 uncovered [[systems/BlockShoot]] § Aiming — a screen/viewport coordinate
 mismatch that had capped effective reach at ~30 studs and was the actual cause of
 the "range is too short" report the raise was chasing.
+
+## Since shipping: touch pops on release (2026-12-30)
+
+Stage 1 bound `InputBegan` for both mouse and touch, so a camera swipe that
+started on a block popped it. A mouse click still acts on press; a touch now
+acts on release, and only if the finger stayed within
+`BlockTapConfig.TAP_MAX_MOVE_PX` (14). The rule is `shared/BlockShoot/TapRules`,
+fed by `client/TapInput`, which `BlockTapController` and `BombTapController`
+share. Not yet checked on a touch device.
 
 ## Milestone
 

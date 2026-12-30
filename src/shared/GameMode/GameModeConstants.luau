@@ -1,3 +1,5 @@
+--!strict
+
 local GameModeConstants = {
 	----------------------------------------------------------------------
 	-- Round Management
@@ -7,6 +9,9 @@ local GameModeConstants = {
 	-- Seconds the result card stays up before the roster goes home. Cut
 	-- short when the roster is empty (RoundManager).
 	INTERMISSION_DURATION = 5,
+	-- How long a session whose round loop threw waits before starting the
+	-- loop again. Long enough that a fault on every pass cannot flood the log.
+	ROUND_LOOP_RESTART_DELAY_SEC = 5,
 
 	----------------------------------------------------------------------
 	-- PvE boss round (Modes/PvEBoss, Phase 6 stage 5)
@@ -61,6 +66,8 @@ local GameModeConstants = {
 	-- respawn default.
 	RESPAWN_TIME = 4,
 	SPAWN_PROTECTION_DURATION = 3, -- invincibility after spawn
+	-- The longest a transfer or respawn waits for a player's new character.
+	CHARACTER_LOAD_TIMEOUT_SEC = 10,
 
 	----------------------------------------------------------------------
 	-- Spawn placement (SpawnManager)

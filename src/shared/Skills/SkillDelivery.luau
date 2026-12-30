@@ -708,30 +708,28 @@ SkillDelivery.handlers = {
 				-- No `drawnLocallyBy`. The prediction layer draws the cast
 				-- cue only, so every client — the caster included — needs
 				-- this shot.
-				do
-					projectile.Transparency = 1
-					VfxBroadcast.projectile({
-						origin           = muzzlePos,
-						direction        = dir,
-						speed            = speed,
-						size             = sizeVec,
-						color            = color,
-						lifetimeSec      = lifetimeSec,
-						cosmeticEffectId = cosmeticEffectId,
-						launchEffectId   = launchEffectId,
-						proximityRadius  = proximityRadius,
-						consumeOnHit     = consumeOnHit,
-						-- nil for splash shots, which already announce
-						-- every death server-side via the shockwave.
-						destroyEffectId  = destroyEffectId,
-						-- Not for playback — it tells the cosmetic whether
-						-- a *direct rig hit* is already covered by the
-						-- server's impact burst, so it can stay quiet for
-						-- that one cause and still thud on walls.
-						hasImpactCue     = impactEffectId ~= nil,
-						source           = source,
-					})
-				end
+				projectile.Transparency = 1
+				local shotId = VfxBroadcast.projectile({
+					origin           = muzzlePos,
+					direction        = dir,
+					speed            = speed,
+					size             = sizeVec,
+					color            = color,
+					lifetimeSec      = lifetimeSec,
+					cosmeticEffectId = cosmeticEffectId,
+					launchEffectId   = launchEffectId,
+					proximityRadius  = proximityRadius,
+					consumeOnHit     = consumeOnHit,
+					-- nil for splash shots, which already announce
+					-- every death server-side via the shockwave.
+					destroyEffectId  = destroyEffectId,
+					-- Not for playback — it tells the cosmetic whether
+					-- a *direct rig hit* is already covered by the
+					-- server's impact burst, so it can stay quiet for
+					-- that one cause and still thud on walls.
+					hasImpactCue     = impactEffectId ~= nil,
+					source           = source,
+				})
 
 				local startTime = os.clock()
 				local lastPos   = muzzlePos
@@ -895,6 +893,11 @@ SkillDelivery.handlers = {
 							local dist = (livePos - pos).Magnitude
 							if dist <= impactRadius and dist > lastTargetDist then
 								conn:Disconnect()
+								-- The one cause a drawn shot cannot find for
+								-- itself; it would fly on past the blast.
+								if shotId then
+									VfxBroadcast.projectileEnded(shotId, pos)
+								end
 								detonate(projectile, pos, nil, "fuze")
 								return
 							end

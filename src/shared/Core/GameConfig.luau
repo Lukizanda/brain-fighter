@@ -77,6 +77,7 @@ local GameConfig = {
 		ROLL_COOLDOWN = 0.2,  -- seconds (wait after roll ends before next roll)
 		ANIM_FADE_TIME = 0.1,
 		VFX_DURATION  = 0.3,
+		MIN_LOOK_STUDS = 0.01, -- flat part of the look vector under this: dash along world -Z
 	},
 }
 

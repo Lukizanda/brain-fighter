@@ -223,6 +223,7 @@ local handlers: { [string]: (payload: any) -> () } = {
 			return
 		end
 		CosmeticProjectile.launch({
+			shotId           = if typeof(payload.shotId) == "number" then payload.shotId else nil,
 			origin           = payload.origin,
 			direction        = payload.direction,
 			speed            = payload.speed,
@@ -253,6 +254,13 @@ local handlers: { [string]: (payload: any) -> () } = {
 			shellContactFor  = shellContactFor(payload.source),
 			rigWithin        = rigWithinFor(payload.source),
 		})
+	end,
+
+	-- The server ended a shot for a reason this client could not see.
+	projectile_ended = function(payload: any)
+		if typeof(payload.shotId) ~= "number" then return end
+		if typeof(payload.position) ~= "Vector3" then return end
+		CosmeticProjectile.finish(payload.shotId, payload.position)
 	end,
 
 	-- Pods in flight plus a landing marker each. Every field is checked; a

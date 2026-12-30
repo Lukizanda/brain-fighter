@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- GameModeService
 ----------------------------------------------------------------------
@@ -105,7 +107,7 @@ local function createSceneSlots(): number
 		end
 		SessionRegistry.create(arenaId, mode)
 		created += 1
-		log:info(string.format("Scene slot %s → session %s running %s", slot:GetFullName(), arenaId, resolvedKey))
+		log:info(string.format("Scene slot %s → session %s running %s", slot:GetFullName(), arenaId, tostring(resolvedKey)))
 	end
 	return created
 end
@@ -114,7 +116,16 @@ end
 -- Player lifecycle
 ----------------------------------------------------------------------
 
+-- Players already set up. A player who joins while `initialize` walks the
+-- existing ones is both in that list and announced by PlayerAdded.
+local welcomed: { [Player]: true } = {}
+
 local function onPlayerAdded(player: Player)
+	if welcomed[player] then
+		return
+	end
+	welcomed[player] = true
+
 	ScoreTracker.ensureLeaderstats(player)
 
 	-- Assign before the mode hook, so `onPlayerJoin` is the *lobby's* hook
@@ -129,7 +140,7 @@ local function onPlayerAdded(player: Player)
 	-- AND apply it to the very-first character (a player already in the
 	-- server when this Script initialized).
 	local function setupCharacter(character: Model)
-		local humanoid = character:WaitForChild("Humanoid")
+		local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 
 		-- Spawn protection: ForceField blocks all damage for a short duration
 		if SessionRegistry.isRoundActiveFor(player) then
@@ -166,15 +177,7 @@ local function onPlayerAdded(player: Player)
 				return
 			end
 
-			local arenaId = SessionRegistry.arenaIdFor(player)
-			local spawnCFrame = SpawnManager.getBestSpawn(player, arenaId, SessionRegistry.combatantsOf(arenaId))
-			player:LoadCharacter()
-
-			-- PivotTo after character loads
-			local newCharacter = player.Character or player.CharacterAdded:Wait()
-			task.wait() -- wait one frame for character to initialize
-			newCharacter:PivotTo(spawnCFrame)
-			SessionRegistry.announceEntered(player)
+			SessionRegistry.loadIntoArena(player)
 		end)
 	end
 
@@ -184,20 +187,21 @@ local function onPlayerAdded(player: Player)
 	--
 	-- `CharacterAutoLoads` is false (see `initialize`), so this is the only
 	-- thing that gives a joining player a body. Deliberately a bare
-	-- `LoadCharacter` rather than a pad pick: the engine's SpawnLocation
+	-- `LoadCharacterAsync` rather than a pad pick: the engine's SpawnLocation
 	-- choice is what auto-load used to do, and the first spawn is into the
 	-- lobby, which has no threat scoring to do.
 	player.CharacterAdded:Connect(setupCharacter)
 	if player.Character then
 		setupCharacter(player.Character)
 	else
-		player:LoadCharacter()
+		player:LoadCharacterAsync()
 	end
 
 	log:info("Player added:", player.Name)
 end
 
 local function onPlayerRemoving(player: Player)
+	welcomed[player] = nil
 	SessionRegistry.unassign(player)
 	ScoreTracker.forgetPlayer(player)
 	log:info("Player removing:", player.Name)
@@ -217,19 +221,20 @@ local function onPlayerEliminated(sourcePlayer: Player?, targetHumanoid: Humanoi
 	-- definition in the arena the kill happened in, whereas a killer could
 	-- in principle be reaching in from outside it.
 	local victim: any = Players:GetPlayerFromCharacter(targetCharacter)
-	local session
+	local victimSession: SessionRegistry.Session?
 	if victim then
-		session = SessionRegistry.forPlayer(victim)
-		if not session then
+		victimSession = SessionRegistry.forPlayer(victim)
+		if not victimSession then
 			log:warn("Kill on a player with no session:", victim.Name)
-			return
 		end
 	else
-		session, victim = SessionRegistry.opponentForCharacter(targetCharacter)
-		if not session then
-			return -- NPC/dummy kill, not tracked by game mode
-		end
+		-- Neither for an NPC or dummy, which game modes do not track.
+		victimSession, victim = SessionRegistry.opponentForCharacter(targetCharacter)
 	end
+	if not victimSession then
+		return
+	end
+	local session = victimSession
 
 	-- A bot has no Player to be `sourcePlayer`, so it is recognised by the
 	-- rig that dealt the damage. No source at all (a fall, the environment)
@@ -300,12 +305,14 @@ local function initialize()
 	local slotCount = createSceneSlots()
 	log:info(string.format("%d scene slot(s) created", slotCount))
 
-	-- Wire up player events
-	for _, player in Players:GetPlayers() do
-		onPlayerAdded(player)
-	end
+	-- Wire up player events. Connected before the loop, so nobody can join
+	-- between the two. Each existing player gets a thread: setting one up
+	-- yields on their character.
 	Players.PlayerAdded:Connect(onPlayerAdded)
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
 
 	-- Wire up Health system events
 	playerEliminatedEvent.Event:Connect(onPlayerEliminated)

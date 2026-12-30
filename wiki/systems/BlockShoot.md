@@ -14,6 +14,7 @@ Shared library and server handler for the letter-block consume pipeline. The inp
 - `src/shared/BlockShoot/BlockTapConfig.luau` — `COOLDOWN` (0.25 s), read on both VMs; the hover glow and sticky-aim numbers, client only.
 - `src/shared/BlockShoot/Remotes/ConsumeBlock.model.json` — RemoteEvent for client→server block destruction.
 - `src/client/BlockTapController.client.luau` — client input: always mounted, no Tool required.
+- `src/client/TapInput.luau`, `src/shared/BlockShoot/TapRules.luau` — what counts as a tap (2026-12-30).
 - `src/client/BlockAim.luau` — which block the pointer means; hover and tap both ask it.
 - `src/client/Vfx/BlockHoverGlow.luau` — the light behind that block.
 - `src/server/BlockShoot/BlockConsume.luau` — the one way a block is popped (2026-12-24): rate, block, arena and range checks, destroy (triggers BlockSpawner auto-refill), ledger credit, pop cues, `BlockConsumed`. Returns a reason instead of replying.
@@ -31,7 +32,7 @@ Steps 1–3 live in `BlockTapController`; 4–8 are this module.
 
 The duel bot ([[systems/BotDuel]]) calls `BlockConsume.consume` directly with its negative combatant id as the actor, so it obeys the same checks. Its pop excludes nobody from the burst, streams into its rig and does not fire `BlockConsumed`, whose listeners take a `Player`. The rate limit is keyed by actor id.
 
-1. Player clicks or taps (`UserInputService.InputBegan`, `MouseButton1` or `Touch`). **Input over GUI is dropped via `gameProcessedEvent`** — see below.
+1. Player clicks or taps (`client/TapInput`, over `UserInputService`). A mouse click acts on press; a touch acts on release, and only if the finger never moved more than `BlockTapConfig.TAP_MAX_MOVE_PX` (14) from where it landed, so a camera swipe starting on a block does not pop it (2026-12-30; the rule is the pure `shared/BlockShoot/TapRules`, test `tap_rules`). `BombTapController` shares both. **Input over GUI is dropped via `gameProcessedEvent`** — see below.
 2. A living-character check.
 3. `BlockAim.pick`: a raycast from the camera through the tap position, excluding the player's character, then sticky aim if that finds no block (§ Sticky aim).
 4. If that gives a tagged `LetterBlock` Model within reach, read `Block.Letter` + `Block.Color` attributes (`readBlock`); then the cooldown gate and `MindFullManager:isMindFull()`, which refuses when the buffer is at 12/12.
@@ -100,7 +101,7 @@ Orbs are much smaller than the cubes were, so the pointer does not have to be on
 - It stands aside when the pointer is on a scramble-puzzle letter, which `BombTapController` owns and which can be tapped through walls.
 - The server's checks are unchanged.
 
-Checked in the lobby: a click 47 px from the centre of a 24 px orb popped it, a click on open floor did nothing, and of 171 snaps in a 4,134-point sweep none was hidden, out of reach or past the margin; about 0.2 ms per pick. **Not checked:** puzzle letters in a real boss fight, and touch, where starting a camera drag beside an orb may now pop it.
+Checked in the lobby: a click 47 px from the centre of a 24 px orb popped it, a click on open floor did nothing, and of 171 snaps in a 4,134-point sweep none was hidden, out of reach or past the margin; about 0.2 ms per pick. **Not checked:** puzzle letters in a real boss fight, and touch on a device. (A camera drag starting beside an orb could pop it until 2026-12-30, when touch moved to release under a movement threshold.)
 
 ## Showing the consume
 

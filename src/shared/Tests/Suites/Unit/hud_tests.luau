@@ -11,12 +11,13 @@
 --
 -- Rather than report a false [TEST FAIL] for a harness gap instead of
 -- a real regression, this wrapper checks RunService:IsServer() and
--- reports a passing-but-explicit skip when there's no client to run
--- on. On an actual client VM it runs for real.
+-- reports itself skipped when there's no client to run on. On an actual client VM it runs for real.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+
+local TestConstants = require(ReplicatedStorage.Shared.Tests.TestConstants)
 
 type Ctx = { skipped: boolean? }
 
@@ -31,9 +32,9 @@ return {
 		require(ReplicatedStorage.Shared.Hud:FindFirstChild("__tests") :: ModuleScript).run()
 	end,
 
-	verify = function(ctx: Ctx): (boolean, string?)
+	verify = function(ctx: Ctx): (boolean | "SKIP", string?)
 		if ctx.skipped then
-			return true, "skipped — client-only (Players.LocalPlayer required); no client autorunner exists yet"
+			return TestConstants.SKIP, "client-only (Players.LocalPlayer required); no client autorunner exists yet"
 		end
 		return true
 	end,

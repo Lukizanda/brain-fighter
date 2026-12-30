@@ -256,13 +256,38 @@ function CastAction.castSpecific(
 end
 
 -- Hand back the cost of a cast this client predicted and the server then
--- refused without debiting (no line of sight). Invalid color/tier is
--- ignored.
+-- refused without debiting. Invalid color/tier is ignored.
 function CastAction.refund(color: Color, tier: number, reservoirs: EnergyReservoirs.EnergyReservoirs)
 	local ok, spec = pcall(SpellRegistry.getSpell, color, tier)
 	if ok and spec then
 		reservoirs:add((spec :: SpellRegistry.Spec).color, (spec :: SpellRegistry.Spec).cost)
 	end
+end
+
+-- Settle a server refusal on the predicting client, so both sides end at
+-- the same energy. Returns what was done:
+-- "charged" (the ledger kept the cost), "refunded" (the predicted drain is
+-- put back) or "resynced" (the server sent its balance for that colour,
+-- because the client's prediction had drifted from the ledger; a refund
+-- would only keep it ahead).
+export type RefusalOutcome = "charged" | "refunded" | "resynced"
+
+function CastAction.settleRefusal(
+	color: Color,
+	tier: number,
+	debited: boolean,
+	reservoirs: EnergyReservoirs.EnergyReservoirs,
+	balance: number?
+): RefusalOutcome
+	if debited then
+		return "charged"
+	end
+	if balance ~= nil then
+		reservoirs:set(color, balance)
+		return "resynced"
+	end
+	CastAction.refund(color, tier, reservoirs)
+	return "refunded"
 end
 
 return CastAction

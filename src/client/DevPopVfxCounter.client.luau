@@ -4,7 +4,8 @@
 -- DevPopVfxCounter
 ----------------------------------------------------------------------
 -- Counts the cosmetic instances each client actually builds for a block
--- pop, and logs one line per pop. Off unless GameConfig.DEV_COUNT_POP_VFX.
+-- pop, and logs one line per pop. Off unless GameConfig.DEV_COUNT_POP_VFX,
+-- and always off outside Studio.
 --
 -- Exists for one question that cannot be answered by looking: **is the
 -- popper's burst drawn twice?** The burst and the stream use deliberately
@@ -30,11 +31,12 @@
 
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService        = game:GetService("RunService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Core.GameConfig)
 local Logger     = require(ReplicatedStorage.Shared.Core.Logger)
 
-if not GameConfig.DEV_COUNT_POP_VFX then
+if not RunService:IsStudio() or not GameConfig.DEV_COUNT_POP_VFX then
 	return
 end
 

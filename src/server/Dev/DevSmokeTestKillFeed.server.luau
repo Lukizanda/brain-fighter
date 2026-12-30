@@ -1,9 +1,12 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- DevSmokeTestKillFeed
 ----------------------------------------------------------------------
 -- Dev helper: fires three synthetic KillFeed events at the first
 -- character spawn so the client UI can be visually verified without
--- staging real combat. Gated by GameConfig.DEV_SMOKE_KILLFEED.
+-- staging real combat. Gated by GameConfig.DEV_SMOKE_KILLFEED, and
+-- always off outside Studio.
 --
 -- Exercises all three render branches in src/client/UI/KillFeedGui:
 --   1. Normal kill        — killerId != victimId, both nonzero
@@ -17,13 +20,14 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Core.GameConfig)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 
 local log = Logger.new("DevSmokeTestKillFeed")
 
-if not GameConfig.DEV_SMOKE_KILLFEED then
+if not RunService:IsStudio() or not GameConfig.DEV_SMOKE_KILLFEED then
 	return
 end
 
@@ -31,7 +35,7 @@ local INTER_EVENT_DELAY = 0.4 -- seconds between fires
 local START_DELAY = 12 -- seconds after first character spawn before firing (sized to clear the round countdown so smoke captures land inside the entry-lifetime window)
 local LOOP_INTERVAL = 10 -- seconds between repeat fires; lets MCP screen captures land mid-cycle without timing the entry-lifetime window precisely
 
-local killFeedRemote = ReplicatedStorage.Shared.GameMode.Remotes.KillFeed
+local killFeedRemote = ReplicatedStorage.Shared.GameMode.Remotes.KillFeed :: RemoteEvent
 
 local started = false
 

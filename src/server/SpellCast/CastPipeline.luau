@@ -57,9 +57,16 @@ end
 -- `target`. It is ignored for other deliveries and for a player's cast,
 -- and the remote must never carry it.
 --
--- Returns (true) once applied. Otherwise (false, reason, quiet): `quiet`
--- means the refusal is ordinary play, or already logged, and the caller
--- should not report it.
+-- A spell that needs no enemy (a self-buff, a placement) ignores a supplied
+-- target: its own client never sends one, and applying it there would shield
+-- or heal whoever was named.
+--
+-- Returns (true) once applied. Otherwise (false, reason, quiet, debited,
+-- balance): `quiet` means the refusal is ordinary play, or already logged,
+-- and the caller should not report it; `debited` means the ledger kept the
+-- cost; `balance` is the ledger's amount of that colour, sent only when the
+-- client's prediction has drifted from it (an unaffordable cast), so the
+-- client can take the server's word instead of refunding itself further ahead.
 function CastPipeline.cast(
 	actorId: number,
 	character: Model?,
@@ -68,21 +75,27 @@ function CastPipeline.cast(
 	target: any,
 	predictedBy: Player?,
 	aimPoint: Vector3?
-): (boolean, string?, boolean?)
+): (boolean, string?, boolean?, boolean?, number?)
 	local spec, specReason = SpellCastValidation.resolveSpec(color, tier)
 	if not spec then
-		return false, specReason or "invalid spell"
+		return false, specReason or "invalid spell", false, false
 	end
 
 	local caster, casterReason = SpellCastValidation.checkCaster(character)
 	if not caster then
 		-- A cast arriving during the respawn gap is ordinary, so this
 		-- stays quiet unless the payload itself was malformed.
-		return false, casterReason or "invalid caster", casterReason == "caster is dead"
+		return false, casterReason or "invalid caster",
+			casterReason == SkillConstants.DEAD_CASTER_REFUSAL_REASON, false
 	end
 
 	-- Every check below judges the version this caster is casting.
 	spec = SpellRegistry.forCaster(spec, caster)
+
+	local needsTarget = SpellRegistry.needsEnemyTarget(spec)
+	if not needsTarget then
+		target = nil
+	end
 
 	local casterName = if predictedBy then predictedBy.Name else caster.Name
 
@@ -100,23 +113,25 @@ function CastPipeline.cast(
 	if not affordable then
 		noteUnaffordable(actorId, casterName, ledgerReason or "unaffordable")
 		if EconomyConstants.ENFORCE then
-			return false, ledgerReason or "unaffordable", true
+			local balance = EnergyLedger.snapshot(actorId).ceiling[spec.color] or 0
+			return false, SkillConstants.UNAFFORDABLE_REFUSAL_REASON, true, false, balance
 		end
 	end
 	-- Before the debit and before any effect (freeze and the other debuffs
-	-- never reach the damage path's PvP gate): a player the caster may not
-	-- fight is no target at all.
-	if not SpellCastValidation.mayTarget(caster, target) then
-		return false, SpellCastConstants.PLAYER_TARGET_REFUSAL_REASON
+	-- never reach the damage path's PvP gate): a rig in another arena, or a
+	-- player the caster may not fight, is no target at all.
+	local allowed, arenaReason = SpellCastValidation.mayTarget(caster, target)
+	if not allowed then
+		return false, arenaReason, false, false
 	end
 	-- Before the debit: the caster's client makes the same test and keeps
 	-- its mana, so a refusal here must cost nothing either.
 	if not SpellCastValidation.checkSight(spec, caster, target) then
-		return false, SkillConstants.SIGHT_REFUSAL_REASON
+		return false, SkillConstants.SIGHT_REFUSAL_REASON, false, false
 	end
 	-- Same place, same reason: a frozen caster's client refuses this too.
 	if SpellExecutor.isHeldByFreeze(spec, caster) then
-		return false, SkillConstants.FROZEN_REFUSAL_REASON
+		return false, SkillConstants.FROZEN_REFUSAL_REASON, false, false
 	end
 	EnergyLedger.debitCast(actorId, spec.color, spec.cost)
 
@@ -124,21 +139,21 @@ function CastPipeline.cast(
 	-- Anything else must name a living Model, or it's a malformed fire.
 	local targetModel: Model? = nil
 	if target == nil then
-		if SpellRegistry.needsEnemyTarget(spec) then
-			return false, string.format("%s sent with no target", spec.name)
+		if needsTarget then
+			return false, SkillConstants.NO_TARGET_REFUSAL_REASON, false, true
 		end
 		log:info(string.format("%s cast %s on self (server apply)", casterName, spec.name))
 	else
 		local checked, targetReason = SpellCastValidation.checkTarget(target, caster)
 		if not checked then
-			return false, targetReason or "invalid target"
+			return false, targetReason or "invalid target", false, true
 		end
 
 		-- Liveness last, and quiet: a target dying between the lock and
 		-- this call is ordinary play, not an exploit.
 		local humanoid = checked:FindFirstChildOfClass("Humanoid")
 		if not humanoid or humanoid.Health <= 0 then
-			return false, "target is dead", true
+			return false, SkillConstants.DEAD_TARGET_REFUSAL_REASON, true, true
 		end
 
 		targetModel = checked
@@ -150,10 +165,17 @@ function CastPipeline.cast(
 		deliveryTarget = aimPoint
 	end
 
-	SpellExecutor.cast(spec, caster, deliveryTarget, {
+	local result = SpellExecutor.cast(spec, caster, deliveryTarget, {
 		mode = "authoritative",
 		predictedBy = if predictedBy then predictedBy.UserId else nil,
 	})
+	-- Should not happen: every check above passed. No refund, because an
+	-- earlier effect of the same spell may have landed.
+	if not result.ok then
+		local reason = result.reason or SkillConstants.CAST_FAILED_REFUSAL_REASON
+		log:warn(string.format("%s's %s passed every check but failed — %s", casterName, spec.name, reason))
+		return false, reason, true, true
+	end
 
 	-- Listeners take a Player, so a server-owned caster's cast is not fired.
 	if predictedBy then

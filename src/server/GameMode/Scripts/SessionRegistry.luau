@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- SessionRegistry
 ----------------------------------------------------------------------
@@ -15,7 +17,7 @@
 -- Consumers:
 --   GameModeService   — boot wiring, join/leave, kill routing (including
 --                       `opponentForCharacter` for a bot victim)
---   LobbyService      — transferPlayer / setQueued from the portals
+--   LobbyService      — transferDetached / setQueued from the portals
 --   HealthService     — allowsPvPFor(victim)
 --   BroadcastAudience — resolver registered here at initialize()
 ----------------------------------------------------------------------
@@ -26,6 +28,8 @@ local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local BroadcastAudience = require(ReplicatedStorage.Shared.GameMode.BroadcastAudience)
 local Combatant = require(ReplicatedStorage.Shared.GameMode.Combatant)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+
+local CharacterPlacement = require(script.Parent.CharacterPlacement)
 
 -- Sibling ModuleScripts under the GameModeService Script. Required from here
 -- rather than injected: a session *is* a RoundManager, and this registry is
@@ -128,7 +132,7 @@ local function sendRosterHome(arenaId: string, roster: { Player })
 
 	for _, player in roster do
 		if playerSessions[player] == session then
-			SessionRegistry.transferPlayer(player, Arena.LOBBY_ID)
+			SessionRegistry.transferDetached(player, Arena.LOBBY_ID)
 		else
 			session:removePlayer(player)
 		end
@@ -295,7 +299,7 @@ end
 -- old singleton's global `isActive()`.
 function SessionRegistry.isRoundActiveFor(player: Player): boolean
 	local session = playerSessions[player]
-	return session ~= nil and session:isActive()
+	return if session then session:isActive() else false
 end
 
 -- HealthService's PvP gate: may other players damage this one? Answered
@@ -347,18 +351,60 @@ function SessionRegistry.setQueued(player: Player, isQueued: boolean): boolean
 	if not playerSessions[player] then
 		return false
 	end
-	queued[player] = if isQueued then true else nil
+	if isQueued then
+		queued[player] = true
+	else
+		queued[player] = nil
+	end
 	publishPlayerState(player)
 	return true
 end
 
 -- Tell listeners the player's character now stands in their arena. Called
--- after the pivot, here and by GameModeService's respawn.
-function SessionRegistry.announceEntered(player: Player)
+-- after the pivot.
+local function announceEntered(player: Player)
 	local session = playerSessions[player]
 	if session then
 		playerEnteredEvent:Fire(player, session:getArenaId())
 	end
+end
+
+----------------------------------------------------------------------
+-- Load and place
+----------------------------------------------------------------------
+-- Give the player a new character and stand it on a pad of the arena they
+-- belong to: the one path for a respawn and for a transfer of a player with
+-- no living body. Yields. Returns false, having placed nothing, when the
+-- player left, changed session or got no character in time.
+function SessionRegistry.loadIntoArena(player: Player): boolean
+	local session = playerSessions[player]
+	local arenaId = SessionRegistry.arenaIdFor(player)
+
+	local placed, problem = CharacterPlacement.loadAndPlace({
+		body = CharacterPlacement.bodyOf(player),
+		isCurrent = function(): boolean
+			if player.Parent == nil then
+				return false
+			end
+			local current: Session? = playerSessions[player]
+			return rawequal(current, session)
+		end,
+		pickSpawn = function(): CFrame
+			return SpawnManager.getBestSpawn(player, arenaId, SessionRegistry.combatantsOf(arenaId))
+		end,
+	})
+	if placed then
+		announceEntered(player)
+		return true
+	end
+
+	log:warn(string.format("[%s] %s was not placed: %s", arenaId, player.Name, tostring(problem)))
+	-- Normally PlayerRemoving did this. If it ran before the roster move,
+	-- nothing else would ever take them off, and the arena would wait on them.
+	if not player.Parent then
+		SessionRegistry.unassign(player)
+	end
+	return false
 end
 
 ----------------------------------------------------------------------
@@ -374,7 +420,11 @@ end
 -- crosses several times a session. Restoring health belongs to a mode's
 -- round start, where it can mean something; a transfer just moves you.
 -- A player with no living character is reloaded, because there is nothing
--- to pivot.
+-- to pivot — and only then does this yield. The roster and attributes have
+-- moved before it does.
+--
+-- Returns whether the player ended up standing in the target arena. A caller
+-- with other players to look after uses `transferDetached`.
 function SessionRegistry.transferPlayer(player: Player, targetArenaId: string): boolean
 	if not player.Parent then
 		return false
@@ -402,26 +452,37 @@ function SessionRegistry.transferPlayer(player: Player, targetArenaId: string): 
 	queued[player] = nil
 	publishPlayerState(player)
 
-	-- After the roster move, so the spawn scoring sees the player as
-	-- belonging to the arena it is picking a pad in, and scores threats
-	-- from that arena's roster alone.
-	local spawnCFrame = SpawnManager.getBestSpawn(player, targetArenaId, target:getCombatants())
-
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if character and humanoid and humanoid.Health > 0 then
-		character:PivotTo(spawnCFrame)
-	else
-		player:LoadCharacter()
-		local newCharacter = player.Character or player.CharacterAdded:Wait()
-		task.wait() -- one frame for the character to initialize
-		newCharacter:PivotTo(spawnCFrame)
+		-- After the roster move, so the spawn scoring sees the player as
+		-- belonging to the arena it is picking a pad in, and scores threats
+		-- from that arena's roster alone.
+		character:PivotTo(SpawnManager.getBestSpawn(player, targetArenaId, target:getCombatants()))
+		announceEntered(player)
+	elseif not SessionRegistry.loadIntoArena(player) then
+		return false
 	end
-	SessionRegistry.announceEntered(player)
 
 	log:info(string.format("Transferred %s: %s → %s",
 		player.Name, current and current:getArenaId() or "<none>", targetArenaId))
 	return true
+end
+
+-- `transferPlayer` on its own thread, for a caller moving several players:
+-- one who is slow to load, leaves or errors cannot hold up the rest. The
+-- roster and attributes have moved by the time this returns. `onDone` hears
+-- `transferPlayer`'s answer, false if it threw.
+function SessionRegistry.transferDetached(player: Player, targetArenaId: string, onDone: ((moved: boolean) -> ())?)
+	task.spawn(function()
+		local ok, result = pcall(SessionRegistry.transferPlayer, player, targetArenaId)
+		if not ok then
+			log:error(string.format("Transfer of %s to %s failed: %s", player.Name, targetArenaId, tostring(result)))
+		end
+		if onDone then
+			onDone(ok and result == true)
+		end
+	end)
 end
 
 return SessionRegistry

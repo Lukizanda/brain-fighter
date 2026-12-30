@@ -24,6 +24,7 @@
 --                                                    onto a moving player
 --   VfxBroadcast.projectile(payload)               — the seen copy of a
 --                                                    server-simulated shot
+--   VfxBroadcast.projectileEnded(shotId, position) — that copy stops here
 --   VfxBroadcast.lob(payload)                      — pods in flight plus a
 --                                                    landing marker each
 --   VfxBroadcast.telegraph(style, rig, ...)        — a rig's windup
@@ -132,6 +133,9 @@ local function remote(): RemoteEvent?
 end
 
 local VfxBroadcast = {}
+
+-- The id of the last shot broadcast. Counts up for the life of the server.
+local lastShotId = 0
 
 -- Shared guard. Returns the remote when this VM is allowed to broadcast,
 -- nil otherwise. The client warning is deliberately loud and throttled
@@ -284,11 +288,15 @@ end
 -- draws the cast cue only, so the caster needs this shot as much as
 -- anyone. It stays on the payload for the same reason it is on the
 -- others — the day a client predicts its own shot, this is the switch.
-function VfxBroadcast.projectile(payload: ProjectilePayload)
+--
+-- Returns the shot's id for `projectileEnded`, or nil if nothing was sent.
+function VfxBroadcast.projectile(payload: ProjectilePayload): number?
 	local r = outbound("projectile")
-	if not r then return end
+	if not r then return nil end
+	lastShotId += 1
 	r:FireAllClients({
 		kind             = "projectile",
+		shotId           = lastShotId,
 		origin           = payload.origin,
 		direction        = payload.direction,
 		speed            = payload.speed,
@@ -303,6 +311,23 @@ function VfxBroadcast.projectile(payload: ProjectilePayload)
 		hasImpactCue     = payload.hasImpactCue,
 		source           = payload.source,
 		drawnLocallyBy   = payload.drawnLocallyBy,
+	})
+	return lastShotId
+end
+
+-- The drawn copy of `shotId` stops at `position`. For a death no client can
+-- work out for itself: a drawn shot finds walls, shields, bodies and its own
+-- expiry, but not the proximity fuze, which knows whom the shot was aimed at.
+-- Takes the copy off screen and nothing more; the blast is its own cue.
+--
+-- The same reliable remote as the launch, so it cannot arrive first.
+function VfxBroadcast.projectileEnded(shotId: number, position: Vector3)
+	local r = outbound("projectileEnded")
+	if not r then return end
+	r:FireAllClients({
+		kind     = "projectile_ended",
+		shotId   = shotId,
+		position = position,
 	})
 end
 

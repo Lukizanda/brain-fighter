@@ -1,7 +1,7 @@
 ---
 type: concept
 description: How to write integration tests for server-authoritative multiplayer paths using the existing TestRunner harness + a synthetic enemy
-updated: 2026-09-14
+updated: 2026-12-30
 ---
 
 # Multiplayer Test Pattern
@@ -37,7 +37,7 @@ The autorunner waits up to 10s for at least one player; if you start the playtes
 
 ## How to write a multiplayer test
 
-Three test shapes are in use:
+Four test shapes are described here; one is retired:
 
 ### Shape 1 — structural invariants (fast, cheap, catches placement bugs)
 
@@ -56,6 +56,12 @@ Multiplayer-shaped bugs that are really "two sessions share a table" bugs do not
 - `transfer_moves_roster_and_attributes` — a transfer moves both the roster entry and the `ArenaId` / `PlayerState` Player attributes, in both directions.
 
 The character genuinely pivots between arenas during these, so a following test in an `"all"` run inherits a player standing on a lobby pad, not wherever it left them.
+
+### Shape 4 — a stand-in Player (2026-12-30)
+
+For what a second client would do to the server, such as leaving while its character loads, `transfer_survives_a_leaver` passes a plain table with the members the code under test uses (`Name`, `UserId`, `Parent`, `Character`, `SetAttribute`, `LoadCharacterAsync`) into the real `SessionRegistry.transferDetached`. The body of `LoadCharacterAsync` is the scenario: it waits while the test clears `Parent` or unassigns the stand-in, or it throws. The same test drives `CharacterPlacement.loadAndPlace` through its `BodySource` seam (`load`, `current`, `isPresent`) for a load that never returns, and to check the pad is picked after the load. Teardown unassigns every stand-in and destroys the throwaway session.
+
+This works only where the code treats the player as a table of members; a real client disconnecting is still not covered.
 
 ### Shape 2 — server-authoritative path E2E (synthetic enemy) — retired
 

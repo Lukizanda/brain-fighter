@@ -201,11 +201,14 @@ the local player", which the coordinator does directly.
 | `HealthService` `RequestRespawn` remote | client could ask for a `LoadCharacter` | **deleted**, remote and `.meta.json` with it |
 | `GameModeService` `Humanoid.Died` handler | one of three | the only one |
 
-`grep -rn LoadCharacter src/server` hits `GameModeService/init.server.luau` and
-nothing else. The reason it is the owner rather than this system: respawn needs
-the player's session, because the session picks both the delay (the mode's
-`respawnTime`) and the pad (`SpawnManager.getBestSpawn` in that session's arena).
-`HealthService` knows about Humanoids, not sessions.
+Since 2026-12-30 `grep -rn LoadCharacter src/server` (outside comments) finds two
+`LoadCharacterAsync` calls: a joiner's first body in
+`GameModeService/init.server.luau`, and `CharacterPlacement`, which
+`SessionRegistry.loadIntoArena` uses for every respawn and for transferring a dead
+player ([[systems/GameMode]] § Respawn). The GameMode domain owns this rather than
+this system because respawn needs the player's session: it picks both the delay
+(the mode's `respawnTime`) and the pad (`SpawnManager.getBestSpawn` in that
+session's arena). `HealthService` knows about Humanoids, not sessions.
 
 Consequences worth knowing:
 

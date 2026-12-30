@@ -38,9 +38,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Logger           = require(ReplicatedStorage.Shared.Core.Logger)
 local Colors           = require(ReplicatedStorage.Shared.Core.Colors)
 local SkillConstants   = require(ReplicatedStorage.Shared.Skills.SkillConstants)
-local SpellRegistry    = require(ReplicatedStorage.Shared.SpellRegistry)
 
 local SpellCastConstants = require(script.Parent.SpellCastConstants)
+local SpellCastValidation = require(script.Parent.SpellCastValidation)
 local RateLimiter        = require(script.Parent.Parent.Utility.RateLimiter)
 local ChargeState        = require(script.Parent.ChargeState)
 
@@ -69,16 +69,6 @@ local function reject(player: Player, reason: string)
 	end
 end
 
--- Tier 0 is legal: it is the transient between the press landing and the
--- charge reaching T1, and it is what `end` carries for a cancel.
-local function validTier(color: string, tier: any): number?
-	if typeof(tier) ~= "number" then return nil end
-	local n = tier :: number
-	if n ~= math.floor(n) or n < 0 then return nil end
-	if n > SpellRegistry.tierCount(color :: any) then return nil end
-	return n
-end
-
 chargeRemote.OnServerEvent:Connect(function(player: Player, phase: any, color: any, tier: any)
 	if not chargeLimiter:consume(player) then
 		reject(player, "rate limit")
@@ -98,8 +88,13 @@ chargeRemote.OnServerEvent:Connect(function(player: Player, phase: any, color: a
 	end
 
 	if phase == "end" then
-		local finalTier = if typeof(tier) == "number" then math.max(math.floor(tier :: number), 0) else 0
-		ChargeState.finish(character, finalTier)
+		-- A bad tier still ends the charge, as a cancel: dropping the whole
+		-- message would leave the orb up.
+		local finalTier = SpellCastValidation.chargeTier(nil, tier)
+		if finalTier == nil then
+			reject(player, "invalid end tier")
+		end
+		ChargeState.finish(character, finalTier or 0)
 		return
 	end
 
@@ -109,7 +104,7 @@ chargeRemote.OnServerEvent:Connect(function(player: Player, phase: any, color: a
 	end
 	local validatedColor = color :: string
 
-	local validatedTier = validTier(validatedColor, tier)
+	local validatedTier = SpellCastValidation.chargeTier(validatedColor :: any, tier)
 	if validatedTier == nil then
 		reject(player, "invalid tier")
 		return

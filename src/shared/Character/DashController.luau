@@ -1,9 +1,20 @@
+--!strict
+
+----------------------------------------------------------------------
+-- DashController
+----------------------------------------------------------------------
+-- The dash (airborne) and roll (grounded) of one character. Client only:
+-- DashManager, a LocalScript, is its one user, which is what lets `_playSound`
+-- call `spawnEffect`.
+----------------------------------------------------------------------
+
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Core.GameConfig)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local spawnEffect = require(ReplicatedStorage.Shared.Vfx.spawnEffect)
 
@@ -28,6 +39,15 @@ type DashControllerImpl = DashController & {
 	_canDash: boolean,
 	_lastRollTime: number,
 	_enabled: boolean,
+	_isGrounded: (self: DashControllerImpl) -> boolean,
+	_canRoll: (self: DashControllerImpl) -> boolean,
+	_loadAnimations: (self: DashControllerImpl) -> (),
+	_playTrack: (self: DashControllerImpl, track: AnimationTrack?) -> (),
+	_playSound: (self: DashControllerImpl, effectId: string) -> (),
+	_playVFX: (self: DashControllerImpl) -> (),
+	_applyLinearVelocity: (self: DashControllerImpl, speed: number, duration: number, decelerate: boolean) -> (),
+	_performDash: (self: DashControllerImpl) -> (),
+	_performRoll: (self: DashControllerImpl) -> (),
 }
 
 local DashController = {}
@@ -63,16 +83,16 @@ function DashController.new(character: Model): DashController
 end
 
 -- Returns true when the character is standing on something
-function DashController:_isGrounded(): boolean
+function DashController._isGrounded(self: DashControllerImpl): boolean
 	return (self._humanoid :: Humanoid).FloorMaterial ~= Enum.Material.Air
 end
 
-function DashController:_canRoll(): boolean
+function DashController._canRoll(self: DashControllerImpl): boolean
 	return os.clock() - self._lastRollTime >= CFG.ROLL_DURATION + CFG.ROLL_COOLDOWN
 end
 
 -- Load animations lazily (character Animator must exist)
-function DashController:_loadAnimations()
+function DashController._loadAnimations(self: DashControllerImpl)
 	local animFolder = ReplicatedStorage.Shared:FindFirstChild(DASH_ANIM_FOLDER)
 	if not animFolder then
 		log:warn("DashAnimations folder not found in ReplicatedStorage.Shared")
@@ -83,16 +103,18 @@ function DashController:_loadAnimations()
 	local rollAnim = animFolder:FindFirstChild("Roll") :: Animation?
 
 	if dashAnim then
-		self._dashTrack = self._animator:LoadAnimation(dashAnim)
-		self._dashTrack.Priority = Enum.AnimationPriority.Action
+		local track = self._animator:LoadAnimation(dashAnim)
+		track.Priority = Enum.AnimationPriority.Action
+		self._dashTrack = track
 	end
 	if rollAnim then
-		self._rollTrack = self._animator:LoadAnimation(rollAnim)
-		self._rollTrack.Priority = Enum.AnimationPriority.Action
+		local track = self._animator:LoadAnimation(rollAnim)
+		track.Priority = Enum.AnimationPriority.Action
+		self._rollTrack = track
 	end
 end
 
-function DashController:_playTrack(track: AnimationTrack?)
+function DashController._playTrack(self: DashControllerImpl, track: AnimationTrack?)
 	if not track then return end
 	track:Play(CFG.ANIM_FADE_TIME)
 end
@@ -100,13 +122,13 @@ end
 -- `effectId` is a sound-only VfxConfig.EFFECTS entry. Until 2026-11-28
 -- these were Sound instances kept in the place file
 -- (ReplicatedStorage.Shared.DashSounds), outside Rojo.
-function DashController:_playSound(effectId: string)
+function DashController._playSound(self: DashControllerImpl, effectId: string)
 	local effect = VfxConfig.EFFECTS[effectId]
 	if not effect then return end
 	spawnEffect(effect, self._hrp)
 end
 
-function DashController:_playVFX()
+function DashController._playVFX(self: DashControllerImpl)
 	local folder = ReplicatedStorage.Shared:FindFirstChild(DASH_EFFECTS_FOLDER)
 	if not folder then return end
 	local template = folder:FindFirstChild("DashParticles") :: BasePart?
@@ -128,45 +150,53 @@ function DashController:_playVFX()
 end
 
 -- Apply a velocity burst in the character's horizontal look direction.
--- Uses BodyVelocity with MaxForce.Y = 0 so gravity and floor contact are
--- unaffected — only XZ is driven. LinearVelocity.VectorVelocity constrains
--- all three axes and fights the Humanoid physics stepper on Y.
-function DashController:_applyLinearVelocity(speed: number, duration: number, decelerate: boolean)
+-- A LinearVelocity in Plane mode drives world X and Z only, so gravity and
+-- floor contact are unaffected; Vector mode would also hold Y and fight the
+-- Humanoid. World-relative: an attachment's own axes sent the character up.
+function DashController._applyLinearVelocity(self: DashControllerImpl, speed: number, duration: number, decelerate: boolean)
 	local hrp = self._hrp
 
 	local look = hrp.CFrame.LookVector
 	local forward = Vector3.new(look.X, 0, look.Z)
-	if forward.Magnitude < 0.01 then
+	if forward.Magnitude < CFG.MIN_LOOK_STUDS then
 		forward = Vector3.new(0, 0, -1)
 	else
 		forward = forward.Unit
 	end
 
-	local bv = Instance.new("BodyVelocity")
-	bv.Name = "DashBodyVelocity"
-	bv.Velocity = forward * speed
-	-- 1e6 is needed to overwhelm the default Humanoid's active deceleration braking.
-	-- The Platformer Template's 1500×mass formula works for its custom controller
-	-- but is orders of magnitude too weak against the default PlayerModule.
-	-- Y=0 so gravity and floor contact are unaffected.
-	bv.MaxForce = Vector3.new(math.huge, 0, math.huge)
-	bv.Parent = hrp
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "DashAttachment"
+	attachment.Parent = hrp
+
+	local drive = Instance.new("LinearVelocity")
+	drive.Name = "DashVelocity"
+	drive.Attachment0 = attachment
+	drive.RelativeTo = Enum.ActuatorRelativeTo.World
+	drive.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	drive.PrimaryTangentAxis = Vector3.xAxis
+	drive.SecondaryTangentAxis = Vector3.zAxis
+	drive.PlaneVelocity = Vector2.new(forward.X, forward.Z) * speed
+	-- Unlimited: the default Humanoid brakes hard with no key held, and any
+	-- smaller force loses to it.
+	drive.MaxForce = math.huge
+	drive.Parent = hrp
+
+	local function finish()
+		drive:Destroy()
+		attachment:Destroy()
+	end
 
 	if decelerate then
 		local tweenInfo = TweenInfo.new(duration, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
-		local tween = TweenService:Create(bv, tweenInfo, { Velocity = Vector3.new(0, 0, 0) })
+		local tween = TweenService:Create(drive, tweenInfo, { PlaneVelocity = Vector2.zero })
+		tween.Completed:Once(finish)
 		tween:Play()
-		tween.Completed:Connect(function()
-			if bv.Parent then bv:Destroy() end
-		end)
 	else
-		task.delay(duration, function()
-			if bv.Parent then bv:Destroy() end
-		end)
+		task.delay(duration, finish)
 	end
 end
 
-function DashController:_performDash()
+function DashController._performDash(self: DashControllerImpl)
 	if not self._canDash then
 		log:info("dash blocked — already used in this airtime")
 		return
@@ -183,8 +213,13 @@ end
 -- Shared entry point for keyboard input and mobile button.
 -- Dispatches to roll (grounded) or dash (airborne) so both code paths
 -- share the same cooldown gates inside _performDash / _performRoll.
-function DashController:trigger()
+-- Refused while frozen: a freeze stops WalkSpeed, which a dash does not use.
+function DashController.trigger(self: DashControllerImpl)
 	if not self._enabled then return end
+	if self._character:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) == true then
+		log:info("dash blocked — frozen")
+		return
+	end
 	if self:_isGrounded() then
 		self:_performRoll()
 	else
@@ -192,7 +227,7 @@ function DashController:trigger()
 	end
 end
 
-function DashController:_performRoll()
+function DashController._performRoll(self: DashControllerImpl)
 	if not self:_canRoll() then
 		log:info("roll blocked — cooldown active")
 		return
@@ -206,7 +241,7 @@ function DashController:_performRoll()
 	self:_playVFX()
 end
 
-function DashController:enable()
+function DashController.enable(self: DashControllerImpl)
 	if self._enabled then return end
 	self._enabled = true
 
@@ -231,7 +266,7 @@ function DashController:enable()
 	log:info("enabled")
 end
 
-function DashController:disable()
+function DashController.disable(self: DashControllerImpl)
 	if not self._enabled then return end
 	self._enabled = false
 
@@ -254,7 +289,7 @@ function DashController:disable()
 	log:info("disabled")
 end
 
-function DashController:destroy()
+function DashController.destroy(self: DashControllerImpl)
 	self:disable()
 
 	if self._dashTrack then

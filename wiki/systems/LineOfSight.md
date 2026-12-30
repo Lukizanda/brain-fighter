@@ -1,7 +1,7 @@
 ---
 type: system
 description: The sight rule for instant spells — one shared test (LineOfSight) used by the server's cast check, the caster's prediction and the duel bot; a refused cast costs nothing and shows "Blocked". Applies to every mode, built 2026-12-24.
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 
 # LineOfSight
@@ -55,11 +55,13 @@ boxes, walls and pads.
 - **On release**, the orb breaks into shards under a "Blocked" label.
 - **Server-only refusal** (visible on the client, hidden a moment later on the
   server): `SpellCastServer` fires back to the caster, who gets the mana back
-  (`CastAction.refund`), the sound and the cue. A later charge's orb is left
+  (`CastAction.settleRefusal`), the sound and the cue. A later charge's orb is left
   alone.
 
 Auto-target picks the nearest **visible** enemy for a spell that needs sight
-([[systems/CastAction]] § Consumers).
+([[systems/CastAction]] § Consumers). Which models are candidates at all is the
+separate arena/PvP rule, `shared/Skills/TargetRules`, shared by client and server
+([[systems/AutoTarget]]); the boss is found by its `Boss` tag.
 
 ## Verification
 

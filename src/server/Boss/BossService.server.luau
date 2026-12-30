@@ -91,7 +91,7 @@ local log = Logger.new("BossService")
 -- phaseIndex = 0 is the client sentinel meaning "boss defeated / no boss"
 local PHASE_DEFEATED      = 0
 local HEALTH_THROTTLE_SEC = 0.1  -- max frequency of BossHealthChanged fires
--- Seconds before retrying a spawn BossSpawner refused.
+-- Seconds before retrying a spawn that was refused or came out broken.
 local SPAWN_RETRY_SEC     = 5
 -- Seconds the corpse stays for the death effect before the Model goes.
 -- Long enough for the client's death sequence (deflate, spin, burst: see
@@ -112,6 +112,12 @@ type Cycle = {
 	-- The pending retry, respawn or entrance timer, so a round ending
 	-- mid-wait doesn't spawn a boss into an arena with no round.
 	pendingThread: thread?,
+	-- What `pendingThread` will run and when (os.clock), kept while the
+	-- service is disabled so `enable` can schedule the rest of the wait.
+	pendingRun: (() -> ())?,
+	pendingDueAt: number,
+	-- The last spawn was aborted, so the next abort gives up.
+	retriedAbort: boolean,
 	stopped: boolean,
 }
 
@@ -134,17 +140,65 @@ local function scaleOf(arenaId: string): number
 end
 
 -- ---------------------------------------------------------------
+-- Pending spawns
+-- ---------------------------------------------------------------
+
+-- Every wait that ends in a spawn (retry, respawn, entrance) goes through
+-- here. A cycle has at most one.
+local function schedule(cycle: Cycle, delaySec: number, run: () -> ())
+	cycle.pendingRun = run
+	cycle.pendingDueAt = os.clock() + delaySec
+	cycle.pendingThread = task.delay(delaySec, function()
+		cycle.pendingThread = nil
+		cycle.pendingRun = nil
+		run()
+	end)
+end
+
+-- Stop the wait but remember what it was for.
+local function pausePending(cycle: Cycle)
+	local pending = cycle.pendingThread
+	if pending then
+		cycle.pendingThread = nil
+		pcall(task.cancel, pending)
+	end
+end
+
+local function cancelPending(cycle: Cycle)
+	pausePending(cycle)
+	cycle.pendingRun = nil
+end
+
+local startBossCycle: (cycle: Cycle) -> ()
+
+-- A boss that spawned broken: take it and its fight away and try once more.
+-- A second failure in a row leaves the arena without a boss.
+local function abortSpawn(cycle: Cycle, boss: Model, reason: string)
+	BossFights.stop(cycle.arenaId)
+	boss:Destroy()
+	cycle.boss = nil
+	if cycle.retriedAbort then
+		log:error(string.format("[%s] %s again — no boss until the next round", cycle.arenaId, reason))
+		return
+	end
+	cycle.retriedAbort = true
+	log:warn(string.format("[%s] %s — retrying once in %d s", cycle.arenaId, reason, SPAWN_RETRY_SEC))
+	schedule(cycle, SPAWN_RETRY_SEC, function()
+		startBossCycle(cycle)
+	end)
+end
+
+-- ---------------------------------------------------------------
 -- startBossCycle
 -- Spawns a boss and wires up its lifetime. Called again on respawn
 -- — each call is fully self-contained with its own Heartbeat
 -- connection and Died listener, all recorded on the cycle so a stop
 -- can undo them.
 -- ---------------------------------------------------------------
-local function startBossCycle(cycle: Cycle)
+function startBossCycle(cycle: Cycle)
 	if cycle.stopped then
 		return
 	end
-	cycle.pendingThread = nil
 
 	local arenaId = cycle.arenaId
 	local bossPoint = cycle.bossPoint
@@ -161,7 +215,7 @@ local function startBossCycle(cycle: Cycle)
 	local boss = BossSpawner.spawn(bossPoint, typeSpec)
 	if not boss then
 		log:warn(string.format("BossSpawner returned nil — retrying in %d s", SPAWN_RETRY_SEC))
-		cycle.pendingThread = task.delay(SPAWN_RETRY_SEC, function()
+		schedule(cycle, SPAWN_RETRY_SEC, function()
 			startBossCycle(cycle)
 		end)
 		return
@@ -174,9 +228,7 @@ local function startBossCycle(cycle: Cycle)
 
 	local humanoid = boss:FindFirstChildOfClass("Humanoid")
 	if not humanoid then
-		log:warn("Spawned boss has no Humanoid — aborting cycle")
-		boss:Destroy()
-		cycle.boss = nil
+		abortSpawn(cycle, boss, "Spawned boss has no Humanoid")
 		return
 	end
 
@@ -204,11 +256,10 @@ local function startBossCycle(cycle: Cycle)
 	end)
 
 	if not controller then
-		log:warn("BossController failed to create — aborting cycle")
-		boss:Destroy()
-		cycle.boss = nil
+		abortSpawn(cycle, boss, "BossController failed to create")
 		return
 	end
+	cycle.retriedAbort = false
 	cycle.controller = controller
 	local live = controller :: BossControllerInstance
 
@@ -269,7 +320,7 @@ local function startBossCycle(cycle: Cycle)
 		end)
 
 		-- Respawn cycle
-		cycle.pendingThread = task.delay(typeSpec.respawnDelaySec, function()
+		schedule(cycle, typeSpec.respawnDelaySec, function()
 			startBossCycle(cycle)
 		end)
 	end)
@@ -296,7 +347,7 @@ local function clearEntranceTell(bossPoint: BasePart)
 end
 
 -- Publish when the boss appears, play the start cue, and schedule the
--- spawn. The timer lives in `pendingThread`, so `stopArena` cancels it
+-- spawn. The timer is the cycle's pending spawn, so `stopArena` cancels it
 -- exactly as it cancels a respawn.
 local function beginEntrance(cycle: Cycle, delaySec: number)
 	local bossPoint = cycle.bossPoint
@@ -308,7 +359,7 @@ local function beginEntrance(cycle: Cycle, delaySec: number)
 	VfxBroadcast.playAt(BossConstants.ENTRANCE_START_VFX, entrancePoint(bossPoint))
 	log:info(string.format("[%s] Entrance — boss appears in %d s", cycle.arenaId, delaySec))
 
-	cycle.pendingThread = task.delay(delaySec, function()
+	schedule(cycle, delaySec, function()
 		-- A stop cancels this thread before it can run, but a cycle stopped in
 		-- the same frame the timer fires would otherwise spawn into a dead arena.
 		if cycle.stopped then
@@ -345,6 +396,9 @@ local function startArena(arenaId: string)
 		controller = nil,
 		heartbeatConn = nil,
 		pendingThread = nil,
+		pendingRun = nil,
+		pendingDueAt = 0,
+		retriedAbort = false,
 		stopped = false,
 	}
 	cycles[arenaId] = cycle
@@ -371,11 +425,7 @@ local function stopArena(arenaId: string)
 	-- A countdown tell still up (round ended mid-entrance) comes off with it.
 	clearEntranceTell(cycle.bossPoint)
 
-	local pending = cycle.pendingThread
-	if pending then
-		pcall(task.cancel, pending)
-		cycle.pendingThread = nil
-	end
+	cancelPending(cycle)
 	if cycle.heartbeatConn then
 		cycle.heartbeatConn:Disconnect()
 		cycle.heartbeatConn = nil
@@ -473,16 +523,19 @@ local hudSync: BossHudSync.Watcher? = nil
 -- ---------------------------------------------------------------
 local BossService = {}
 
--- Pause: every live boss stops ticking but stays standing. Reversible
--- via enable().
+-- Pause: every live boss stops ticking but stays standing, and no pending
+-- spawn runs. Reversible via enable(), which waits out what was left; an
+-- entrance's countdown tell comes off and does not come back.
 function BossService.disable()
 	for _, cycle in cycles do
+		pausePending(cycle)
+		clearEntranceTell(cycle.bossPoint)
 		if cycle.heartbeatConn then
 			cycle.heartbeatConn:Disconnect()
 			cycle.heartbeatConn = nil
 		end
 	end
-	log:info("Disabled — boss ticks stopped")
+	log:info("Disabled — boss ticks and pending spawns stopped")
 end
 
 function BossService.enable()
@@ -492,6 +545,10 @@ function BossService.enable()
 			cycle.heartbeatConn = RunService.Heartbeat:Connect(function(dt: number)
 				controller:tick(dt)
 			end)
+		end
+		local run = cycle.pendingRun
+		if run and not cycle.pendingThread then
+			schedule(cycle, math.max(0, cycle.pendingDueAt - os.clock()), run)
 		end
 	end
 	log:info("Enabled — boss ticks running")
@@ -527,9 +584,10 @@ end
 table.insert(eventConns, roundStartedEvent.Event:Connect(onRoundStarted))
 table.insert(eventConns, roundEndedEvent.Event:Connect(onRoundEnded))
 reconcile()
-hudSync = BossHudSync.new(liveBossState, sendBossState)
+local watcher = BossHudSync.new(liveBossState, sendBossState)
+hudSync = watcher
 for _, player in Players:GetPlayers() do
-	hudSync:watch(player)
+	watcher:watch(player)
 end
 table.insert(eventConns, Players.PlayerAdded:Connect(function(player: Player)
 	if hudSync then

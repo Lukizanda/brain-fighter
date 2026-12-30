@@ -15,6 +15,7 @@
 
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService        = game:GetService("RunService")
 local UserInputService  = game:GetService("UserInputService")
 
 local Logger            = require(ReplicatedStorage.Shared.Core.Logger)
@@ -46,19 +47,21 @@ HudGate.bindScreenGui(handle.screenGui, HudGate.Policy.ArenaOnly)
 HudLayoutManager:attachScale(handle.screenGui)
 
 -- ---------------------------------------------------------------
--- Debug hotkey
+-- Debug hotkey (Studio only)
 -- ---------------------------------------------------------------
 
-local phaseDebugVisible = false
+if RunService:IsStudio() then
+	local phaseDebugVisible = false
 
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
-	if gameProcessed then return end
-	if input.KeyCode == BossHudConfig.PHASE_DEBUG_KEY then
-		phaseDebugVisible = not phaseDebugVisible
-		handle.phaseLabel.Visible = phaseDebugVisible
-		log:info("phase label " .. (phaseDebugVisible and "ON" or "OFF"))
-	end
-end)
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if gameProcessed then return end
+		if input.KeyCode == BossHudConfig.PHASE_DEBUG_KEY then
+			phaseDebugVisible = not phaseDebugVisible
+			handle.phaseLabel.Visible = phaseDebugVisible
+			log:info("phase label " .. (phaseDebugVisible and "ON" or "OFF"))
+		end
+	end)
+end
 
 -- ---------------------------------------------------------------
 -- Remote event connections

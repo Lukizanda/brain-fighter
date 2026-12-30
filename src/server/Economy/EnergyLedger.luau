@@ -50,6 +50,8 @@ local log = Logger.new("EnergyLedger")
 
 local EMPTY = 0
 local SINGLE_LETTER_LENGTH = 1
+local FIRST_TILE = 1
+local NON_ARRAY_REASON = "tiles are not a plain list"
 
 -- The three reservoir colors plus "wild", which is a legal tile color
 -- but never a cast color — see EnergyEconomy.splitByColor.
@@ -212,13 +214,21 @@ function EnergyLedger.reportMemorize(
 		}
 	end
 
+	-- `#` does not see a string key or one past a gap, so such a table would
+	-- walk past the cap. Stops at the first bad key.
+	for key in tiles :: { [any]: any } do
+		if typeof(key) ~= "number" or key < FIRST_TILE or key > reported or key ~= math.floor(key) then
+			return { ok = false, reason = NON_ARRAY_REASON }
+		end
+	end
+
 	local account = accountFor(userId)
 
 	local normalized: { WordBuffer.Tile } = {}
 	local required: { [string]: { [string]: number } } = {}
 
-	for _, tile in tiles :: { any } do
-		local letter, color = normalizeTile(tile)
+	for index = FIRST_TILE, reported do
+		local letter, color = normalizeTile((tiles :: { any })[index])
 		if not letter or not color then
 			return { ok = false, reason = "malformed tile" }
 		end

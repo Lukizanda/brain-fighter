@@ -29,6 +29,8 @@ type Ctx = {
 
 return {
 	name = "bot_hunts_for_sight",
+	-- The hunt, plus the fixture's waits for a rig and for protection to end.
+	timeoutSec = TIMEOUT_SEC + 30,
 
 	setup = function(ctx: Ctx)
 		ctx.hunted = false

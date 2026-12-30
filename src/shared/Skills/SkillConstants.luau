@@ -199,6 +199,22 @@ local SIGHT_REFUSAL_REASON = "no_line_of_sight"
 -- The refusal reason of any other colour cast while frozen. Carried to the
 -- client the same way, for a cast that crossed the freeze on the wire.
 local FROZEN_REFUSAL_REASON = "frozen"
+
+-- The other reasons the server refuses a cast. Every refusal is sent to the
+-- casting client as (color, tier, reason, debited); `debited` says whether the
+-- ledger kept the cost, and the client refunds its prediction when it did not
+-- (CastAction.settleRefusal).
+local RATE_LIMIT_REFUSAL_REASON = "rate limit"
+local DEAD_CASTER_REFUSAL_REASON = "caster is dead"
+local UNAFFORDABLE_REFUSAL_REASON = "cannot afford"
+-- An NPC, boss or dummy in another arena (TargetRules).
+local ARENA_REFUSAL_REASON = "target is in another arena"
+local NO_TARGET_REFUSAL_REASON = "no target"
+local OUT_OF_RANGE_REFUSAL_REASON = "target out of range"
+local DEAD_TARGET_REFUSAL_REASON = "target is dead"
+-- SpellExecutor gave no reason of its own.
+local CAST_FAILED_REFUSAL_REASON = "cast failed"
+
 -- Attribute, set to true on an invisible part that must block sight all the
 -- same: the hidden collision box of cover whose visible art does not collide.
 -- Without it LineOfSight looks through any fully transparent part.
@@ -219,6 +235,14 @@ return {
 	SIGHT_BODY_INSET       = SIGHT_BODY_INSET,
 	SIGHT_MAX_PASS_THROUGH = SIGHT_MAX_PASS_THROUGH,
 	FROZEN_REFUSAL_REASON  = FROZEN_REFUSAL_REASON,
+	RATE_LIMIT_REFUSAL_REASON   = RATE_LIMIT_REFUSAL_REASON,
+	DEAD_CASTER_REFUSAL_REASON  = DEAD_CASTER_REFUSAL_REASON,
+	UNAFFORDABLE_REFUSAL_REASON = UNAFFORDABLE_REFUSAL_REASON,
+	ARENA_REFUSAL_REASON        = ARENA_REFUSAL_REASON,
+	NO_TARGET_REFUSAL_REASON    = NO_TARGET_REFUSAL_REASON,
+	OUT_OF_RANGE_REFUSAL_REASON = OUT_OF_RANGE_REFUSAL_REASON,
+	DEAD_TARGET_REFUSAL_REASON  = DEAD_TARGET_REFUSAL_REASON,
+	CAST_FAILED_REFUSAL_REASON  = CAST_FAILED_REFUSAL_REASON,
 	FROZEN_ATTRIBUTE   = FROZEN_ATTRIBUTE,
 	CHILLED_ATTRIBUTE  = CHILLED_ATTRIBUTE,
 	MELTED_AT_ATTRIBUTE = MELTED_AT_ATTRIBUTE,

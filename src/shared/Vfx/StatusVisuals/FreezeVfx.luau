@@ -38,6 +38,7 @@ local TweenService      = game:GetService("TweenService")
 
 local Logger    = require(ReplicatedStorage.Shared.Core.Logger)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
+local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 
 local log = Logger.new("FreezeVfx")
 
@@ -116,9 +117,7 @@ local function spawnIce(
 	icePart.Material    = Enum.Material.Ice
 	icePart.Color       = ICE_COLOR
 	icePart.Transparency = transparency
-	icePart.CanCollide  = false
-	icePart.Anchored    = false
-	icePart.CastShadow  = false
+	makeInert(icePart)
 	icePart.Size        = Vector3.new(0.1, 0.1, 0.1)
 	icePart.CFrame      = limb.CFrame * turn
 	icePart.Parent      = parent

@@ -83,10 +83,16 @@ flowchart TD
     F --> PR["pruneQueue: drop players who left,<br/>or are in a round (except at a return pad)"]
     PR --> C["candidateSessions(P)<br/>one session, or every session of TargetMode<br/>sorted fullest-first, then by arena id"]
     C --> I{"for each session:<br/>intake = freeSeats,<br/>but 0 unless queue ≥ seats still needed for minPlayers"}
-    I -- "take N" --> T["transferPlayer × N, in queue order"]
+    I -- "take N" --> T["transferDetached × N, in queue order"]
     T --> P2["publishCounts on every portal"]
     I -- "0" --> P2
 ```
+
+`flushPortal` does not wait for anyone to arrive (2026-12-30): each transfer
+runs on its own thread (`SessionRegistry.transferDetached`), so a dead player's
+slow load cannot hold up the other queues, and a failed one re-syncs that
+player's `Queued` flag when it answers. Each step of the heartbeat (dropping
+dead portals, each portal's flush, publishing counts) is in its own `pcall`.
 
 **`intake(session, waiting)`** is the one rule: the session's free seats, but
 only when the queue can bring it up to its minimum. Two duel seats and one
@@ -140,7 +146,7 @@ reply, when:
 | Player has no `HumanoidRootPart` | Dead or loading — nothing to move |
 | Farther than `Lobby.SERVER_RANGE_STUDS` (34) | The client offers the panel at 22; the server is looser so a player walking as they tap is not refused for a stud of latency, and still far too tight to use a portal from across the hub |
 | `Arena.idOf(portal) ~= player.ArenaId` | Stops a lobby player reaching an arena's return pad and an arena player reaching the hub's portals |
-| Under `Lobby.REQUEST_COOLDOWN_SEC` (1) since the last accepted request | A transfer moves a character and re-picks a spawn; click-speed transfers are a physics problem |
+| Under `Lobby.REQUEST_COOLDOWN_SEC` (1) since the last request that started a cooldown | A transfer moves a character and re-picks a spawn; click-speed transfers are a physics problem. `QueueRules.takeRequest` is checked first and stamps before the request is looked at, so an invalid request is throttled too (silently). `LeaveRequest` shares the table but stamps only after its own check |
 | Portal has no candidate session (`TargetArenaId` unknown, `TargetMode` not registered) | Logged as a scene error; the player is not queued |
 | Unknown `action` | Only `"join"` / `"cancel"` exist (`Lobby.Action`) |
 
@@ -272,7 +278,7 @@ src/shared/Lobby/
   Remotes/LeaveRequest.model.json  — no payload; take me home
 src/server/Lobby/
   LobbyService.server.luau         — queues, validation, flush heartbeat, published counts
-  QueueRules.luau                  — prune, instanced-portal detection, arena request, publish, dead-portal drop
+  QueueRules.luau                  — prune, instanced-portal detection, arena request, publish, dead-portal drop, request cooldown
 src/client/UI/
   PortalGui.client.luau            — signs + panel + proximity
   LeaveGui.client.luau             — the arena's Leave button + confirm
@@ -297,7 +303,7 @@ src/shared/Hud/
 
 The queue tables are Script-local in `LobbyService`. The rules around them
 moved to `QueueRules` on 2026-12-24, covered in the Arena suite by
-`lobby_portal_rules` and `return_pad_keeps_its_user`. What the Multiplayer suite
+`lobby_portal_rules`, `return_pad_keeps_its_user` and `lobby_request_cooldown`. What the Multiplayer suite
 pins ([[systems/Tests]]):
 
 - `duel_waits_for_two` — the seat rule the queue relies on (`freeSeats`,

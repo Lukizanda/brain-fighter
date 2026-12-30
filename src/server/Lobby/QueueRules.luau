@@ -4,7 +4,7 @@
 -- QueueRules
 ----------------------------------------------------------------------
 -- LobbyService's portal and queue decisions, in a module so a test can reach
--- them (the service is a Script). Nothing here holds state or knows about
+-- them (the service is a Script). Nothing here keeps state or knows about
 -- sessions: the service passes in what it knows.
 ----------------------------------------------------------------------
 
@@ -108,6 +108,18 @@ function QueueRules.dropDeadPortals<T>(queues: { [BasePart]: { T } }, onDropped:
 			end
 		end
 	end
+end
+
+-- May `who` make a portal request at `now`? Starts their cooldown when it says
+-- yes, before the request is looked at, so a bad request costs the same wait
+-- as a good one. `lastRequestAt` is the service's table.
+function QueueRules.takeRequest<T>(lastRequestAt: { [T]: number }, who: T, now: number, cooldownSec: number): boolean
+	local last = lastRequestAt[who]
+	if last and now - last < cooldownSec then
+		return false
+	end
+	lastRequestAt[who] = now
+	return true
 end
 
 return QueueRules

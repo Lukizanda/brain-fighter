@@ -1,7 +1,7 @@
 ---
 type: system
 description: Unified data + dispatch pipeline shared by player spells and boss attacks. SkillSpec (data) + SkillEffects (effects) + SkillDelivery (deliveries), with caller-resolved origin so any caster (player, boss, future NPC) plugs in the same way.
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Skill Pipeline
@@ -162,6 +162,8 @@ A projectile is a physics `Part` on a straight `LinearVelocity` — it never cur
 | `fuze` | closest approach to `ctx.target` while inside `impactRadius` — splash spells only | **the actual fix for "Fireball sometimes does no damage"** |
 
 The `fuze` is the load-bearing one. Because the shot is aimed where the target stood at launch, a target strafing during a ~1 s flight is routinely missed by the 3-stud shell while still well inside a 7-stud blast radius — and `expiry` doesn't save it, since a Fireball outruns its target by ~80 studs before the timer runs out. Fuzing at closest approach converts those near-misses into full splash damage. It is deliberately restricted to `ctx.target` so a bystander near the muzzle can't detonate the shot as it leaves the staff.
+
+**The fuze tells the clients** (2026-12-30): a drawn shot cannot work this cause out for itself, so the fuze branch sends `VfxBroadcast.projectileEnded(shotId, pos)` before detonating and the cosmetic ends where the blast is, not beyond it (test `cosmetic_shot_ends_on_cue`).
 
 When `impactRadius == 0` (Firebolt, Volley, both boss FireballVolleys) the fuze is off and only a direct hit damages — `expiry` and a wall `impact` deal nothing, they just stop the Part.
 
@@ -585,6 +587,8 @@ The rule and the full rationale live on [[systems/VisualEffects]] § "Nothing pl
 - **Collidable objects stay server-owned.** `spawnBarrier` still builds the Stone Wall slab on the server (it has to be one solid object for everyone) and broadcasts only its cosmetic overlay — by position, because an Instance reference created on the same frame arrives `nil` on clients that haven't replicated it yet.
 
 Six sites were fixed when this landed, the loudest being the shield-block spark: boss fire is server-only, so that burst had been emitted where no player could see it and the bubble looked inert while it was in fact blocking every shot.
+
+Parts a status visual welds onto a rig go through `shared/Vfx/makeInert` (`FreezeVfx`, `ShieldVfx`; 2026-12-30): no collide, query, touch or shadow, massless, unanchored because it is welded. Ice therefore no longer blocks block-tap rays.
 
 ## Modularity Invariants
 

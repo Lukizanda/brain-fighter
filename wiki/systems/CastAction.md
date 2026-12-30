@@ -1,7 +1,7 @@
 ---
 type: system
 description: Phase 2 action — the cast pipeline. castSpecific fires an explicitly-picked tier (the production path since 5.8's hold-to-charge); resolveSpecAtCharge picks that tier from a hold duration. Checks the cast can resolve, then drains the reservoir and fires the client-local `spellResolved` signal on success. (The tap-era `tapReservoir` / `resolveTapSpec` have been removed.)
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # CastAction
@@ -54,6 +54,11 @@ CastAction.castSpecific(
 ) -> CastResult
 
 CastAction.spellResolved: RBXScriptSignal   -- (spec, caster, target), see Signal
+
+-- A refusal from the server (§ Settling a server refusal).
+CastAction.settleRefusal(color, tier, debited: boolean, reservoirs, balance: number?)
+    -> "charged" | "refunded" | "resynced"
+CastAction.refund(color, tier, reservoirs)  -- adds that spell's cost back; used by settleRefusal
 ```
 
 ## Tier selection (Phase 5.8)
@@ -96,7 +101,17 @@ The `reason` is carried in the resulting `CastResult` so the HUD can surface why
 
 Neither the refusal nor the refund touches the reservoir if the affordability check at step 2 fails — `drain` was never called.
 
-**Sight (2026-12-24).** An instant spell at a hidden target never reaches `castSpecific`: `SpellCastController` refuses it first, so nothing drains. If only the server saw the target hidden, the client has already drained, and `CastAction.refund(color, tier, reservoirs)` hands the cost back ([[systems/LineOfSight]]).
+**Sight (2026-12-24).** An instant spell at a hidden target never reaches `castSpecific`: `SpellCastController` refuses it first, so nothing drains. If only the server saw the target hidden, the client has already drained, and the refusal is settled as below ([[systems/LineOfSight]]).
+
+## Settling a server refusal (2026-12-30)
+
+The server's refusals are a normal path, not only a backstop: the client has already drained when one arrives ([[systems/SpellCastService]] § Refusal replies). `SpellCastController` hands each to `settleRefusal`:
+
+| Outcome | When | Reservoir |
+|---|---|---|
+| `"charged"` | `debited` is true: the ledger kept the cost (no target, out of range, dead target, executor failure) | left drained |
+| `"resynced"` | not debited and a `balance` came with it (unaffordable) | `reservoirs:set(color, balance)`. A refund would only keep a drifted client ahead of the ledger |
+| `"refunded"` | every other refusal | cost added back |
 
 ## Errors
 
@@ -121,7 +136,7 @@ No throttling — casts are rare-per-frame.
 - **VFX: VfxController** — listens on `Remotes/SpellResolved` and draws the caster's **cast cue only** (see [Signal](#signal)). Impact cues and the copy other players see come from the authoritative run over `VfxBroadcast`; the client-originated relay was deleted 2026-09-08 ([[design/client-server-boundary]]).
 - **Tutorial / scripted first cast** — may call either entry point directly to drive a scripted cast in an intro level.
 
-Beyond its three dependencies and the `spellResolved` BindableEvent it owns, this module does not touch the HUD or write to attributes — the HUD reads `CastResult` from the caller. Per [[concepts/SingleOwnership]], only CastAction writes via `:drain` on the reservoirs (and only it refunds via `:add` in the failure path); the other `:add` writers are MemorizeAction (on Memorize success) and `client/EnergyGrantReceiver` (the scramble-bomb word grant).
+Beyond its three dependencies and the `spellResolved` BindableEvent it owns, this module does not touch the HUD or write to attributes — the HUD reads `CastResult` from the caller. Per [[concepts/SingleOwnership]], only CastAction writes via `:drain` on the reservoirs (and only it refunds via `:add`, or resyncs via `:set`); the other `:add` writers are MemorizeAction (on Memorize success) and `client/EnergyGrantReceiver` (the scramble-bomb word grant).
 
 ## Verification
 
@@ -165,7 +180,7 @@ Tests are synchronous — CastAction itself is synchronous, and `EnergyReservoir
 
 - [[design/gameplay-loop]] — § "Cast (reservoir-driven)": dual-gesture surface, tier menu, placement-mode markers.
 - [[design/build-plan]] — Phase 2, gated on [[systems/SpellExecutor]].
-- [[systems/EnergyReservoirs]] — drained via `:drain(color, cost)`; refunded via `:add(color, cost)` on executor failure.
+- [[systems/EnergyReservoirs]] — drained via `:drain(color, cost)`; refunded via `:add(color, cost)` on executor failure or a server refusal, resynced via `:set` on an unaffordable one.
 - [[systems/SpellRegistry]] — spec lookup via `getSpell` (explicit) and `listAffordableSpells` (used by `resolveSpecAtCharge`).
 - [[systems/SpellExecutor]] — `cast(spec, caster, target)`; its `CastResult.reason` propagates through ours.
 - [[systems/MemorizeAction]] — sibling action; only writer to reservoirs via `:add`. Same module style.

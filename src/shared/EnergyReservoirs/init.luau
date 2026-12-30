@@ -132,6 +132,19 @@ function EnergyReservoirs:add(color: Color, amount: number)
 	self._changedEvent:Fire(color)
 end
 
+-- Put `color` at exactly `amount` (clamped to 0..CAP_PER_COLOR). For taking
+-- the server's word when a prediction has drifted from the ledger. Fires
+-- `.changed` only when the value moves.
+function EnergyReservoirs:set(color: Color, amount: number)
+	assertColor(color)
+	local nextValue = math.clamp(math.floor(amount), 0, CAP_PER_COLOR)
+	if nextValue == self._values[color] then
+		return
+	end
+	self._values[color] = nextValue
+	self._changedEvent:Fire(color)
+end
+
 function EnergyReservoirs:canAfford(color: Color, n: number): boolean
 	assertColor(color)
 	return self._values[color] >= n

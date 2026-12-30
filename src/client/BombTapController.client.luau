@@ -36,7 +36,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
-local UserInputService = game:GetService("UserInputService")
 
 local BlockShoot = require(ReplicatedStorage.Shared.BlockShoot)
 local BombConstants = require(ReplicatedStorage.Shared.Boss.BombConstants)
@@ -44,6 +43,7 @@ local BombRules = require(ReplicatedStorage.Shared.Boss.BombRules)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 
+local TapInput = require(script.Parent.TapInput)
 local BombClientConstants = require(script.Parent.Vfx.BombClientConstants)
 local BombClientState = require(script.Parent.Vfx.BombClientState)
 
@@ -301,16 +301,10 @@ local function tryTap(screenPosition: Vector2)
 	end
 end
 
--- gameProcessedEvent keeps a press on a HUD button from also tapping a letter.
-UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessedEvent: boolean)
-	if gameProcessedEvent then
-		return
-	end
-	if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
-		return
-	end
-	tryTap(Vector2.new(input.Position.X, input.Position.Y))
-end)
+-- The same taps BlockTapController acts on: a click at once, a finger when it
+-- is lifted without having moved.
+local stopTaps = TapInput.connect(tryTap)
+script.Destroying:Connect(stopTaps)
 
 -- Automation hook for the Studio playtest bot (src/client/Playtest):
 -- Invoke(puzzleModel, tileIndex) -> boolean, true only if a tap was sent.

@@ -14,6 +14,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local C = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants)
 local PvPBotDuel = require(ReplicatedStorage.Shared.GameMode.Modes.PvPBotDuel)
+local TestConstants = require(ReplicatedStorage.Shared.Tests.TestConstants)
 local ArenaInstancer = require(ServerScriptService.Server.Arena.ArenaInstancer)
 
 local COVER_FOLDER = "Cover"
@@ -30,11 +31,11 @@ end
 return {
 	name = "bot_duel_cover_is_authored",
 
-	verify = function(_ctx: any): (boolean, string?)
+	verify = function(_ctx: any): (boolean | "SKIP", string?)
 		local template = ArenaInstancer.findTemplate((PvPBotDuel :: any).getConfig().arenaTemplate)
 		local folder = template and template:FindFirstChild(COVER_FOLDER)
 		if not folder then
-			return true, "SKIPPED: no template with a Cover folder in this place"
+			return TestConstants.SKIP, "no template with a Cover folder in this place"
 		end
 
 		local marked = 0
@@ -60,7 +61,7 @@ return {
 			end
 		end
 		if marked == 0 then
-			return true, "SKIPPED: no cover is marked breakable"
+			return TestConstants.SKIP, "no cover is marked breakable"
 		end
 		return #problems == 0, if #problems > 0 then table.concat(problems, "; ") else nil
 	end,

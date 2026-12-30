@@ -23,6 +23,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local EnergyReservoirs = require(ReplicatedStorage.Shared.EnergyReservoirs)
 local MemorizeAction = require(ReplicatedStorage.Shared.MemorizeAction)
+local TestConstants = require(ReplicatedStorage.Shared.Tests.TestConstants)
 local AnalyticsConstants = require(ServerScriptService.Server.Analytics.AnalyticsConstants)
 local EconomyConstants = require(ServerScriptService.Server.Economy.EconomyConstants)
 local EnergyLedger = require(ServerScriptService.Server.Economy.EnergyLedger)
@@ -116,7 +117,7 @@ return {
 		ctx.grantCredited = EnergyLedger.snapshot(player.UserId).ceiling[COLOR] or 0
 	end,
 
-	verify = function(ctx: Ctx): (boolean, string?)
+	verify = function(ctx: Ctx): (boolean | "SKIP", string?)
 		local scored = MemorizeAction.scoreTiles(tilesOf(WORD, COLOR) :: any)
 		if not scored then
 			return false, WORD .. " does not score; the fixture word is wrong"
@@ -209,7 +210,7 @@ return {
 		----------------------------------------------------------------
 		local player = ctx.player
 		if not player then
-			return true, "ledger checks passed; no player, real-event checks skipped"
+			return TestConstants.SKIP, "ledger checks passed; no player for the real-event checks"
 		end
 
 		-- The event above carried HALF, and the grant uses the event's scale

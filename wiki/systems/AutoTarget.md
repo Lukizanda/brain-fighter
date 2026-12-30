@@ -1,7 +1,7 @@
 ---
 type: system
 description: Which enemy an enemy-targeted spell locks — shared/Skills/AutoTarget, called by SpellCastController; NPCs, Damageable rigs, the boss, and another player only in the caster's own PvP arena. The server enforces the player rule too. Built 2026-12-24, never played with two clients.
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # AutoTarget
@@ -15,12 +15,15 @@ considered players, so from the code a human duel could not be fought.
 A living model within `SpellRegistry.AUTO_TARGET_RANGE_STUDS`, under
 `workspace`:
 
-- `NPC`-tagged models (the duel bot is one);
-- `Damageable`-tagged models (the lobby's dummy);
-- the boss (`workspace.Boss`, tagged neither);
-- another player's character, **only** when they share the caster's arena and
-  that arena's mode has `allowsPvP`. So never in the hub, never a boss-fight
-  teammate, never across arenas.
+- every model tagged with one of `SkillConstants.DAMAGEABLE_TAGS`: `Damageable`
+  (the lobby's dummy), `NPC` (the duel bot is one) and `Boss` (found by tag since
+  2026-12-30, not as `workspace.Boss`);
+- other players' characters.
+
+Each is kept only if `shared/Skills/TargetRules.mayTarget` allows it: same arena,
+and between two players only where that arena's mode has `allowsPvP`. So never a
+player in the hub, never a boss-fight teammate, never anything across arenas. A
+rig's arena is `Hittables.arenaOfSource`, the reading the damage path uses.
 
 With `needsSight` it returns the nearest one the caster can see, else the
 nearest hidden one flagged unseen, so the caller can show "Blocked"
@@ -38,12 +41,14 @@ keep the slot tag and `Mode`**, or the opponent will not be picked.
 
 ## The server's half
 
-`SpellCastValidation.mayTarget` allows player against player only when
-`SessionRegistry` has both in one session whose mode has `allowsPvP`
-([[systems/SpellCastService]]).
+`SpellCastValidation.mayTarget` asks the same `TargetRules`, so the client never
+offers a target the server refuses
+([[concepts/ClientServerPredictionParity]]). Two players are judged by
+`SessionRegistry`; any other pairing (NPC, boss, dummy, the bot's casts) by the
+arena each rig is in (since 2026-12-30; [[systems/SpellCastService]]).
 
 ## Tests and verification
 
 `Suites/Skills/autotarget_picks_only_opponents`,
-`Suites/Hardening/spellcast_player_target_arena`. **Never played with two
+`Suites/Hardening/spellcast_player_target_arena`, `spellcast_target_arena`. **Never played with two
 clients** ([[design/build-plan]] § Pick up here).

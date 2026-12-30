@@ -1,7 +1,7 @@
 --!strict
 ----------------------------------------------------------------------
 -- DevDebug — keyboard shortcuts for feature playtesting.
--- Remove before shipping.
+-- Studio only: the script returns at once anywhere else.
 --
 --   [  append next letter of TEST_WORD cycling (default: "CATALOG"),
 --       and credit it to the server's EnergyLedger as held
@@ -15,14 +15,19 @@
 --        cheated cast is refused as unaffordable — see fillToTier)
 --   M  toggle mobile-input override (forces InputCategorizer to "Touch"
 --       so touch-only HUD widgets like the dash button appear on desktop)
---   ;  toggle boss phase label visibility
+--   ;  toggle boss phase label visibility (lives in UI/BossHudGui)
 --
 -- Automation hook (no keyboard):
 --   workspace:SetAttribute("DevFillMana", <1-4>)  — same as pressing 1-4
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService        = game:GetService("RunService")
 local UserInputService  = game:GetService("UserInputService")
+
+if not RunService:IsStudio() then
+	return
+end
 
 local Logger            = require(ReplicatedStorage.Shared.Core.Logger)
 local PlayerSession     = require(script.Parent.PlayerSession)

@@ -28,9 +28,9 @@ local TARGET_DRIFT_ALLOWANCE_STUDS = 50
 SpellCastConstants.MAX_TARGET_DISTANCE_STUDS =
 	CLIENT_AUTO_TARGET_RANGE_STUDS + TARGET_DRIFT_ALLOWANCE_STUDS
 
--- Server-log reason for a cast at a player the caster may not fight (see
--- `SpellCastValidation.mayTarget`). The client is sent nothing: its own
--- picker never offers such a target.
+-- Refusal reason for a cast at a player the caster may not fight (see
+-- `SpellCastValidation.mayTarget`). The caster's own picker never offers such
+-- a target. The other refusal reasons are in SkillConstants.
 SpellCastConstants.PLAYER_TARGET_REFUSAL_REASON = "no target: player outside the caster's PvP arena"
 
 -- Flood guard, NOT an affordability check — the server cannot price a

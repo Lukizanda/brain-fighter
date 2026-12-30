@@ -1,12 +1,12 @@
 ---
 type: concept
 description: How to test server-only Roblox logic deterministically when MCP only gives you client-side execute_luau — write a gated `.server.luau` driver
-updated: 2026-09-14
+updated: 2026-12-30
 ---
 
 # Server-Logic Test Harness
 
-**Files in the pattern:** `src/server/Dev/DevSmokeTestKillFeed.server.luau` (the one surviving example, gated on `GameConfig.DEV_SMOKE_KILLFEED`). `SimulateLoadoutCycling`, `DevAutoEquipTool` and `BotSpawner` — the original working examples — were deleted as dead dev tooling in refactor chunk 0 (`ba9891d`, 2026-09-08) along with their `GameConfig` flags.
+**Files in the pattern:** `src/server/Dev/DevSmokeTestKillFeed.server.luau` (the one surviving example; needs Studio **and** `GameConfig.DEV_SMOKE_KILLFEED`). `SimulateLoadoutCycling`, `DevAutoEquipTool` and `BotSpawner` — the original working examples — were deleted as dead dev tooling in refactor chunk 0 (`ba9891d`, 2026-09-08) along with their `GameConfig` flags.
 
 > **Status (2026-09):** mostly superseded. The reason this pattern existed — server-only logic is unreachable from client-context `execute_luau` — is now solved by the in-Studio harness in [[systems/Tests]]: `TestAutoRunner` is itself a server Script, so a suite module can `require(ServerScriptService.Server.*)` and drive `applyDamage`, `EnergyLedger`, `BlockShootValidation` or `SessionRegistry` directly, with results in `workspace.TestResult_*` attributes. The Hardening, Economy and Multiplayer suites all do exactly this. **Prefer writing a suite test.** Reach for a gated dev script only when the check is a one-off visual smoke (like the kill-feed script) or needs to run outside a test suite's lifecycle. The mechanics below still apply to that case.
 
@@ -24,7 +24,7 @@ So a fix in `LoadoutService` cannot be validated by an MCP probe. The probe will
 
 ## The pattern
 
-Write a **server-side `.server.luau` script** under `src/server/Dev/` that drives the test. Gate it on a `GameConfig.DEV_*` boolean so it ships in the repo dormant and only runs when explicitly enabled for a session.
+Write a **server-side `.server.luau` script** under `src/server/Dev/` that drives the test. Gate it on `RunService:IsStudio()` **and** a `GameConfig.DEV_*` boolean (both, since 2026-12-30) so it ships in the repo dormant, only runs when explicitly enabled for a session, and a flag left on cannot reach a live server.
 
 The script:
 
@@ -59,7 +59,7 @@ The result attribute is the source of truth — Studio's console truncates the t
 
 ## Why a `.server.luau` instead of a server-side ModuleScript
 
-The harness should be a top-level `.server.luau` that runs unconditionally at boot (gated by `GameConfig`), not a module that something else calls. Reasons:
+The harness should be a top-level `.server.luau` that runs unconditionally at boot (gated by Studio and `GameConfig`), not a module that something else calls. Reasons:
 
 1. The gating flag is one place to flip; no second consumer to wire up.
 2. The harness self-cleans — when the flag is off it returns early at the top of the script.

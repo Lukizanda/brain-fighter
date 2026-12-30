@@ -42,19 +42,23 @@ SessionRegistry.opponentForCharacter(model)    -- the session and Combatant embo
 
 SessionRegistry.assign(player)      -- join → the Lobby session, always
 SessionRegistry.unassign(player)
-SessionRegistry.transferPlayer(player, targetArenaId)  -- roster move + attributes + pivot to a pad; false if no session
+SessionRegistry.transferPlayer(player, targetArenaId)  -- roster move + attributes + pivot to a pad; false if not placed; yields only for a dead player
+SessionRegistry.transferDetached(player, targetArenaId, onDone?)  -- the same on its own thread, pcall'd; for moving several players
+SessionRegistry.loadIntoArena(player)                  -- new character onto a pad of their arena; yields; false if not placed
 SessionRegistry.setQueued(player, isQueued)            -- false for a player with no session
 
 SessionRegistry.modeFor(player) · arenaIdFor(player) · isRoundActiveFor(player) · allowsPvPFor(victim)
 ```
 
-Consumers: `GameModeService` (wiring), `LobbyService` (`transferPlayer` / `setQueued` / `all` / `forArena` from the portal queue — a pool portal's candidates are every session whose `getMode()` is the portal's `TargetMode`, sorted fullest-first, and a session takes queued players only when `freeSeats()` allows and the queue can bring it to `minPlayers()`), `HealthService` (`allowsPvPFor` injected into `applyDamage`), and `BroadcastAudience`, whose resolver `initialize()` registers over these tables.
+Consumers: `GameModeService` (wiring), `LobbyService` (`transferDetached` from the queue flush, `transferPlayer` from the Leave button, `setQueued` / `all` / `forArena` from the portal queue — a pool portal's candidates are every session whose `getMode()` is the portal's `TargetMode`, sorted fullest-first, and a session takes queued players only when `freeSeats()` allows and the queue can bring it to `minPlayers()`), `HealthService` (`allowsPvPFor` injected into `applyDamage`), and `BroadcastAudience`, whose resolver `initialize()` registers over these tables.
 
 **`allowsPvPFor` before boot is false.** A hit that lands before `GameModeService.initialize()` has assigned the victim gets "no PvP", not a hang — the BindableFunction it replaced would have yielded forever if invoked unbound, which is why the old one had to be bound at file scope.
 
-**A finished round sends its roster home** (stage 5). `create` passes RoundManager an `onIntermissionEnd` that calls the module-local `sendRosterHome(arenaId, roster)`: every roster member the registry maps to that session is `transferPlayer`ed to `Arena.LOBBY_ID`; a roster-only member (the suite's pattern) is just dropped from the roster. Only a session whose round actually ends ever fires it — the lobby never runs one, NoOp's never ends.
+**A finished round sends its roster home** (stage 5). `create` passes RoundManager an `onIntermissionEnd` that calls the module-local `sendRosterHome(arenaId, roster)`: every roster member the registry maps to that session is sent to `Arena.LOBBY_ID` with `transferDetached`; a roster-only member (the suite's pattern) is just dropped from the roster. Only a session whose round actually ends ever fires it — the lobby never runs one, NoOp's never ends.
 
 **`transferPlayer` pivots, it does not reload.** Reloading resets health, drops the Tool and rebuilds every `ResetOnSpawn` ScreenGui on a path a player crosses several times a session. A dead player is reloaded because there is nothing to pivot. The spawn pick runs *after* the roster move so threat scoring sees the target arena's roster.
+
+**Loading and placing** (2026-12-30) goes through `Scripts/CharacterPlacement`, behind `loadIntoArena`: the one path for a respawn and for a transfer of a dead player. It calls `LoadCharacterAsync`, waits at most `CHARACTER_LOAD_TIMEOUT_SEC` (10), rechecks after every wait that the player is still on the server and in the same session, and picks the pad only once the character has loaded. `transferPlayer` returns false if the player was not placed, though the roster and attributes have already moved. The character source is a `BodySource` table, so `transfer_survives_a_leaver` can stand in a player who leaves mid-load. A real client disconnecting mid-load has not been tested.
 
 ## RoundManager — one session
 
@@ -66,6 +70,7 @@ Consumers: `GameModeService` (wiring), `LobbyService` (`transferPlayer` / `setQu
 - **Broadcast is per roster.** `_broadcastState` does `FireClient` per member with `{ roundState, timeRemaining, timeLimit, winnerId, winnerName, outcome, respawnTime, returnsToHub, timeAdded }`. `timeLimit` is the new field: `RoundTimerGui` shows its chrome only when it is present, so an untimed mode never puts "0:00" on screen and two sessions can differ. `winnerTeamName` is gone from the payload and from `GameStateGui`.
 - **`RoundStarted` fires with the roster** (chunk 6) — `EconomyService` zeroes each member's energy ledger off it. `RoundEnded` fires `(winnerId, winnerName, arenaId, outcome)`.
 - **Roster bounds** (stage 6). `minPlayers()` is the mode's `minPlayers` or `MIN_PLAYERS`; `_waitForPlayers` gates on it and the loop re-checks it after the countdown (a duellist who leaves during the 5 s sends the pad back to waiting instead of handing the other a win on the first Active tick). Since 2026-12-24 the countdown also stops as soon as the roster falls under the minimum, so the seats reopen at once. `freeSeats()` is the one rule the portal queue asks: `PostRound` → 0; no `maxPlayers` → unbounded; capped and `WaitingForPlayers` → the empty seats; capped and running → 0.
+- **A fault does not end an arena's rounds** (2026-12-30). The mode callbacks (`onRoundStart`, `checkWinCondition`, `getRoundLeader`, `onRoundEnd`), the session's `onRoundEnd` and `onIntermissionEnd` run through `_guarded` (pcall), and each failing callback is logged once a round. If the loop still throws, `_superviseLoop` restarts it after `ROUND_LOOP_RESTART_DELAY_SEC` (5), firing `RoundEnded` first if a round was active. Test: `round_loop_survives_throws`.
 - **`onIntermissionEnd(roster)`** (stage 5) is an optional dependency fired once the PostRound wait runs its course while the session is still live, before the loop re-enters `WaitingForPlayers`. RoundManager still knows nothing about lobbies; `SessionRegistry` supplies the callback.
 - **No empty-room waiting (2026-12-24).** The intermission (now 5 s,
   `INTERMISSION_DURATION`) ends early when the roster is empty. `returnsToHub`
@@ -74,8 +79,9 @@ Consumers: `GameModeService` (wiring), `LobbyService` (`transferPlayer` / `setQu
 - **`extendTime(seconds, maxRemainingSec)`** puts time on a running timed round,
   never past the cap, and broadcasts `timeAdded` once ([[systems/Boss]]
   § Scaling with fighters).
-- **`PlayerEntered(player, arenaId)`** (2026-12-30): `SessionRegistry.announceEntered`
-  fires it after every transfer and respawn, once the character stands in the arena.
+- **`PlayerEntered(player, arenaId)`** (2026-12-30): `SessionRegistry` (the private
+  `announceEntered`) fires it after every transfer and respawn, once the character
+  stands in the arena.
 - **A respawn is dropped if the player already has a new body**: they left, or the round
   sent them home, while dead (2026-12-30).
 - **`Arena.slotModeOf(arenaId)`** reads a scene slot's `Mode` on either side
@@ -172,8 +178,9 @@ Mode resolution: `workspace:GetAttribute("ActiveGameMode")` looked up in `Modes/
 **GameModeService is the only thing that gives a player a character** (chunk 5):
 
 - `Players.CharacterAutoLoads = false` is the first statement of `initialize()`.
-- `onPlayerAdded` connects `setupCharacter` to `CharacterAdded` **before** the bare `LoadCharacter()` that gives a joiner their first body (the engine's SpawnLocation pick lands in the lobby, which has no threat scoring to do). Adopts an already-loaded character for a player who was in the server before the Script initialized.
-- Every later character comes from the `humanoid.Died` handler: wait `SessionRegistry.modeFor(player).getConfig().respawnTime`, then `SpawnManager.getBestSpawn(player, arenaId, SessionRegistry.combatantsOf(arenaId))`, `LoadCharacter`, `PivotTo`. Gated on "has a session", not "round active", so a player who falls off the hub comes back.
+- `onPlayerAdded` connects `setupCharacter` to `CharacterAdded` **before** the bare `LoadCharacterAsync()` that gives a joiner their first body (the engine's SpawnLocation pick lands in the lobby, which has no threat scoring to do). Adopts an already-loaded character for a player who was in the server before the Script initialized.
+- `initialize()` connects `PlayerAdded` / `PlayerRemoving` **before** looping over the players already present, and runs each of those on its own thread; a `welcomed` set stops a player being set up twice (2026-12-30).
+- Every later character comes from the `humanoid.Died` handler: wait `SessionRegistry.modeFor(player).getConfig().respawnTime`, then `SessionRegistry.loadIntoArena(player)` (§ SessionRegistry). Gated on "has a session", not "round active", so a player who falls off the hub comes back. A respawn that times out is logged and **not retried** (before 2026-12-30 the wait was unbounded).
 - Spawn protection (`ForceField` for `SPAWN_PROTECTION_DURATION`) uses `SessionRegistry.isRoundActiveFor(player)` — the player's own session, not a global round state.
 
 Measured (chunk 5): one `CharacterAdded` per death, in the hub and in the arena.
@@ -203,6 +210,7 @@ src/shared/GameMode/
 src/server/GameMode/
   Events/                           — RoundStarted, RoundEnded BindableEvents (.model.json each). No BindableFunctions.
   Scripts/SessionRegistry.luau      — the session tables (module)
+  Scripts/CharacterPlacement.luau   — load a character, then stand it on a pad; knows nothing about sessions
   Scripts/GameModeService/
     init.server.luau                — boot wiring (incl. createSceneSlots for ArenaSlot-tagged pads), player lifecycle, kill routing
     RoundManager.luau               — per-session state machine + roster + its ScoreTracker
@@ -212,6 +220,7 @@ src/shared/Tests/Suites/Multiplayer/
   sessions_isolate_scores · transfer_moves_roster_and_attributes · registry_views_agree · multiplayer_invariants
   pve_round_ends_on_boss_defeated · pve_round_ends_on_empty_roster · pve_intermission_returns_roster_to_lobby (stage 5)
   duel_win_condition · duel_waits_for_two · scene_slots_have_sessions (stage 6)
+  transfer_survives_a_leaver · transfer_places_dead_player · round_loop_survives_throws (2026-12-30)
 ```
 
 ## Verification (2026-09-09, chunk 8)

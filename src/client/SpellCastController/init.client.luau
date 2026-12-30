@@ -140,16 +140,20 @@ requestCast.OnInvoke = function(color: any, tier: any): CastRequestResult
 	return castSpell(color, tier)
 end
 
--- The server refused a cast this client had predicted.
-local refusalConnection = spellCastRemote.OnClientEvent:Connect(function(color: any, tier: any, reason: any)
-	local noSight = reason == SkillConstants.SIGHT_REFUSAL_REASON
-	if not noSight and reason ~= SkillConstants.FROZEN_REFUSAL_REASON then
-		return
-	end
-	log:info(string.format("server refused %s t%s — %s; refunding", tostring(color), tostring(tier), tostring(reason)))
-	CastAction.refund(color, tier, session.energyReservoirs)
+-- The server refused a cast this client had predicted. `debited` is true when
+-- the ledger was charged all the same (the target died, or got out of range).
+local refusalConnection = spellCastRemote.OnClientEvent:Connect(function(color: any, tier: any, reason: any, debited: any, balance: any)
+	local outcome = CastAction.settleRefusal(
+		color,
+		tier,
+		debited == true,
+		session.energyReservoirs,
+		if typeof(balance) == "number" then balance else nil
+	)
+	log:info(string.format("server refused %s t%s — %s; %s",
+		tostring(color), tostring(tier), tostring(reason), outcome))
 	blockedSound:Play()
-	if noSight and player.Character then
+	if reason == SkillConstants.SIGHT_REFUSAL_REASON and player.Character then
 		-- A round trip has passed: an orb live now belongs to a later charge.
 		ChargeOrbVfx.showBlocked(player.Character, true)
 	end

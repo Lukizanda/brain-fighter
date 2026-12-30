@@ -6,7 +6,7 @@
 -- Every `Cover` box of the place's bot duel template stops an instant spell,
 -- whatever its art pass did to the box. Checked with the real sight rule on
 -- a copy of each box, with a rig on either side of its thin axis. Without
--- the template it passes as skipped.
+-- the template it is skipped.
 ----------------------------------------------------------------------
 
 local CollectionService = game:GetService("CollectionService")
@@ -16,6 +16,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local BreakableWallConstants = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
 local PvPBotDuel = require(ReplicatedStorage.Shared.GameMode.Modes.PvPBotDuel)
+local TestConstants = require(ReplicatedStorage.Shared.Tests.TestConstants)
 local breakableWallFixture = require(ReplicatedStorage.Shared.Tests.Helpers.breakableWallFixture)
 local ArenaInstancer = require(ServerScriptService.Server.Arena.ArenaInstancer)
 
@@ -67,9 +68,9 @@ return {
 		end
 	end,
 
-	verify = function(ctx: any): (boolean, string?)
+	verify = function(ctx: any): (boolean | "SKIP", string?)
 		if ctx.skipped then
-			return true, "SKIPPED: no template with a Cover folder in this place"
+			return TestConstants.SKIP, "no template with a Cover folder in this place"
 		end
 		if ctx.checked == 0 then
 			return false, "the Cover folder holds no parts"

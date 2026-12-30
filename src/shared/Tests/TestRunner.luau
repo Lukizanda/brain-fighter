@@ -1,162 +1,233 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- TestRunner
 ----------------------------------------------------------------------
--- Runs individual tests or suites and reports pass/fail via log output.
--- Designed to be called from MCP execute_luau during a playtest.
+-- Runs individual tests or suites and reports pass/fail/skip via log output.
+-- Driven by TestAutoRunner on the server during a playtest.
 --
 -- Each test module returns a table:
 --   {
 --     name = "human-readable description",
 --     setup = function(ctx) ... end,   -- prepare state (optional)
 --     run = function(ctx) ... end,     -- perform the action (may yield)
---     verify = function(ctx) -> (bool, string?)  -- returns (pass, message)
+--     verify = function(ctx) -> (bool | "SKIP", string?)  -- (pass, message)
 --     teardown = function(ctx) ... end, -- cleanup (optional, always runs)
+--     timeoutSec = 60, -- optional, overrides TestConstants.TEST_TIMEOUT_SEC
 --   }
+--
+-- `verify` returning TestConstants.SKIP and a reason reports the test as
+-- skipped: neither a pass nor a failure.
+--
+-- Teardown runs even when setup threw or the test timed out, so it must cope
+-- with a ctx that setup never finished filling.
 --
 -- The context (ctx) is a shared table passed through all phases so tests
 -- can stash intermediate state. By default it contains:
 --   ctx.player     — the local player (if one exists)
---   ctx.startTime  — os.clock() when setup ran
+--   ctx.startTime  — os.clock() when the test started
 ----------------------------------------------------------------------
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local TestConstants = require(script.Parent.TestConstants)
+
 local log = Logger.new("TestRunner")
 
 local TestRunner = {}
 
+export type Status = "PASS" | "FAIL" | "SKIP"
+
 export type TestResult = {
 	name: string,
-	passed: boolean,
+	status: Status,
 	message: string?,
 	elapsed: number,
 }
 
--- Run a single test module. Returns the TestResult.
--- Logs "[TEST PASS]" or "[TEST FAIL]" so external tools (MCP) can parse results.
-function TestRunner.run(testModule): TestResult
-	if type(testModule) ~= "table" or not testModule.name then
-		local err = "Invalid test module (must have .name)"
-		log:warn(err)
-		return { name = "<unknown>", passed = false, message = err, elapsed = 0 }
-	end
+export type Totals = {
+	total: number,
+	passed: number,
+	failed: number,
+	skipped: number,
+}
 
-	local ctx: { [string]: any } = {
-		player = Players:GetPlayers()[1],
-		startTime = os.clock(),
-	}
+export type SuiteResult = Totals & {
+	suiteName: string,
+	results: { TestResult },
+}
 
-	log:info("[TEST RUN] " .. testModule.name)
-
-	-- Pre-test isolation: ensure the player is alive and at full HP before setup
-	-- runs, so accumulated damage from a previous test can't poison this one.
-	if ctx.player then
-		local char = ctx.player.Character or ctx.player.CharacterAdded:Wait()
-		local hum = char:FindFirstChildOfClass("Humanoid")
-		if hum and hum.Health > 0 then
-			hum.Health = hum.MaxHealth
-		end
-	end
-
-	-- Setup
-	if testModule.setup then
-		local ok, err = pcall(testModule.setup, ctx)
+-- Calls `body` on its own thread and waits for it, at most `timeoutSec`.
+-- Returns why it did not finish cleanly, or nil.
+local function runBounded(body: () -> ...any, timeoutSec: number): string?
+	local state: { finished: boolean, problem: string? } = { finished = false, problem = nil }
+	local thread = task.spawn(function()
+		local ok, err = pcall(body)
 		if not ok then
-			log:warn("[TEST FAIL] " .. testModule.name .. " — setup error: " .. tostring(err))
-			return {
-				name = testModule.name,
-				passed = false,
-				message = "setup error: " .. tostring(err),
-				elapsed = os.clock() - ctx.startTime,
-			}
+			state.problem = tostring(err)
 		end
-	end
+		state.finished = true
+	end)
 
-	-- Run
-	if testModule.run then
-		local ok, err = pcall(testModule.run, ctx)
-		if not ok then
-			-- Try teardown before returning
-			if testModule.teardown then
-				pcall(testModule.teardown, ctx)
-			end
-			log:warn("[TEST FAIL] " .. testModule.name .. " — run error: " .. tostring(err))
-			return {
-				name = testModule.name,
-				passed = false,
-				message = "run error: " .. tostring(err),
-				elapsed = os.clock() - ctx.startTime,
-			}
-		end
+	local deadline = os.clock() + timeoutSec
+	while not state.finished and os.clock() < deadline do
+		task.wait()
 	end
-
-	-- Verify
-	local passed = false
-	local message: string? = nil
-	if testModule.verify then
-		local ok, res, msg = pcall(testModule.verify, ctx)
-		if not ok then
-			passed = false
-			message = "verify error: " .. tostring(res)
-		else
-			passed = res == true
-			message = msg
-		end
-	else
-		passed = true -- no verify = always pass (only useful for run-only tests)
+	if not state.finished then
+		-- Not every wait can be cancelled; what is left then runs on unheard.
+		pcall(task.cancel, thread)
+		return string.format("timed out after %.1fs", timeoutSec)
 	end
-
-	-- Teardown (always runs, ignore errors)
-	if testModule.teardown then
-		pcall(testModule.teardown, ctx)
-	end
-
-	local elapsed = os.clock() - ctx.startTime
-	local status = passed and "[TEST PASS]" or "[TEST FAIL]"
-	local logLine = string.format("%s %s (%.2fs)%s",
-		status,
-		testModule.name,
-		elapsed,
-		message and (" — " .. message) or ""
-	)
-	if passed then
-		log:info(logLine)
-	else
-		log:warn(logLine)
-	end
-
-	return { name = testModule.name, passed = passed, message = message, elapsed = elapsed }
+	return state.problem
 end
 
--- Run a suite (list of test modules). Returns { results, total, passed, failed }.
-function TestRunner.runSuite(suiteName: string, testModules: { any })
+-- Pre-test isolation: ensure the player is alive and at full HP before setup
+-- runs, so accumulated damage from a previous test can't poison this one.
+local function healPlayer(player: Player)
+	local character = player.Character or player.CharacterAdded:Wait()
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.Health > 0 then
+		humanoid.Health = humanoid.MaxHealth
+	end
+end
+
+-- Runs one test module and returns its result without logging the outcome.
+function TestRunner.evaluate(testModule: any): TestResult
+	if type(testModule) ~= "table" or not testModule.name then
+		return { name = "<unknown>", status = "FAIL", message = "Invalid test module (must have .name)", elapsed = 0 }
+	end
+	-- SuiteLoader's stand-in for a file that gave no test.
+	if testModule.loadError then
+		return { name = testModule.name, status = "FAIL", message = testModule.loadError, elapsed = 0 }
+	end
+
+	local startTime = os.clock()
+	local timeoutSec: number = testModule.timeoutSec or TestConstants.TEST_TIMEOUT_SEC
+	local ctx: { [string]: any } = {
+		player = Players:GetPlayers()[1],
+		startTime = startTime,
+	}
+
+	local outcome: { phase: string, status: Status, message: string? } =
+		{ phase = "player", status = "FAIL", message = nil }
+	local problem = runBounded(function()
+		if ctx.player then
+			healPlayer(ctx.player)
+		end
+		if testModule.setup then
+			outcome.phase = "setup"
+			testModule.setup(ctx)
+		end
+		if testModule.run then
+			outcome.phase = "run"
+			testModule.run(ctx)
+		end
+		if testModule.verify then
+			outcome.phase = "verify"
+			local verdict, message = testModule.verify(ctx)
+			outcome.message = message
+			if verdict == TestConstants.SKIP then
+				outcome.status = "SKIP"
+			elseif verdict == true then
+				outcome.status = "PASS"
+			end
+		else
+			outcome.status = "PASS" -- no verify = always pass (only useful for run-only tests)
+		end
+	end, timeoutSec)
+
+	-- Copied before teardown: a timed-out body may still be running.
+	local result: TestResult = {
+		name = testModule.name,
+		status = if problem then "FAIL" else outcome.status,
+		message = if problem then string.format("%s error: %s", outcome.phase, problem) else outcome.message,
+		elapsed = 0,
+	}
+
+	if testModule.teardown then
+		local teardownProblem = runBounded(function()
+			testModule.teardown(ctx)
+		end, timeoutSec)
+		if teardownProblem then
+			log:warn(string.format("%s — teardown error: %s", testModule.name, teardownProblem))
+		end
+	end
+
+	result.elapsed = os.clock() - startTime
+	return result
+end
+
+-- Run a single test module. Returns the TestResult.
+-- Logs "[TEST PASS]", "[TEST FAIL]" or "[TEST SKIP]" so external tools (MCP)
+-- can parse results.
+function TestRunner.run(testModule: any): TestResult
+	log:info("[TEST RUN] " .. tostring(type(testModule) == "table" and testModule.name or testModule))
+	local result = TestRunner.evaluate(testModule)
+	local logLine = string.format("[TEST %s] %s (%.2fs)%s",
+		result.status,
+		result.name,
+		result.elapsed,
+		if result.message then " — " .. result.message else "")
+	if result.status == "FAIL" then
+		log:warn(logLine)
+	else
+		log:info(logLine)
+	end
+	return result
+end
+
+function TestRunner.tally(results: { TestResult }): Totals
+	local totals: Totals = { total = #results, passed = 0, failed = 0, skipped = 0 }
+	for _, result in results do
+		if result.status == "PASS" then
+			totals.passed += 1
+		elseif result.status == "SKIP" then
+			totals.skipped += 1
+		else
+			totals.failed += 1
+		end
+	end
+	return totals
+end
+
+-- "N/M passed, F failed, K skipped". A skip is in M but not in N.
+function TestRunner.summaryOf(totals: Totals): string
+	return string.format("%d/%d passed, %d failed, %d skipped",
+		totals.passed, totals.total, totals.failed, totals.skipped)
+end
+
+-- Where and what a result is published as on the Workspace. Attribute names
+-- allow only [A-Za-z0-9_], so test names need sanitising.
+function TestRunner.attributeOf(suiteName: string, result: TestResult): (string, string)
+	local name = string.gsub(result.name, "[^%w]", "_")
+	name = string.gsub(name, "_+", "_")
+	name = string.gsub(name, "^_", "")
+	name = string.gsub(name, "_$", "")
+	local value = if result.status == "PASS" then "PASS" else result.status .. ": " .. (result.message or "")
+	return TestConstants.RESULT_ATTRIBUTE_PREFIX .. suiteName .. "_" .. name, value
+end
+
+-- Run a suite (list of test modules).
+function TestRunner.runSuite(suiteName: string, testModules: { any }): SuiteResult
 	log:info(string.format("[SUITE START] %s (%d tests)", suiteName, #testModules))
 
 	local results: { TestResult } = {}
-	local passed = 0
-	local failed = 0
-
 	for _, testModule in testModules do
-		local result = TestRunner.run(testModule)
-		table.insert(results, result)
-		if result.passed then
-			passed += 1
-		else
-			failed += 1
-		end
+		table.insert(results, TestRunner.run(testModule))
 	end
 
-	log:info(string.format("[SUITE DONE] %s — %d/%d passed, %d failed",
-		suiteName, passed, #testModules, failed))
+	local totals = TestRunner.tally(results)
+	log:info(string.format("[SUITE DONE] %s — %s", suiteName, TestRunner.summaryOf(totals)))
 
 	return {
 		suiteName = suiteName,
 		results = results,
-		total = #testModules,
-		passed = passed,
-		failed = failed,
+		total = totals.total,
+		passed = totals.passed,
+		failed = totals.failed,
+		skipped = totals.skipped,
 	}
 end
 

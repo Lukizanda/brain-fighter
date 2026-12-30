@@ -57,15 +57,15 @@ soft-launch order further down still gives the overall sequence.
 **Before anyone else plays:**
 
 1. Build safety.
-   - Gate `DevDebug.client.luau`, the `;` boss debug label and `TestAutoRunner` to
-     Studio.
-   - `GameModeService` connects `PlayerAdded` before it spawns existing players. A
-     player joining during server boot can get no character today.
-   - A cast's target must be in the caster's arena, and a self-only spell takes no
-     target (`SpellCastValidation.checkTarget`).
-   - A `pcall` for each pass of the round loop, the portal queue flush and the bot
-     watchdog.
-   - `TestAutoRunner` counts a test file that fails to load as a failure.
+   - ✅ 2026-12-30 (audit batch 1): `DevDebug.client.luau`, the `;` boss debug label and `TestAutoRunner` are
+     gated to Studio.
+   - ✅ 2026-12-30 (batch 1): `GameModeService` connects `PlayerAdded` before it spawns existing players.
+   - ✅ 2026-12-30 (batch 2): a cast's target must be in the caster's arena for every target kind, and a
+     self-only spell ignores a supplied target (`TargetRules`, `SpellCastValidation`).
+   - ✅ 2026-12-30 (batch 1): the round loop's callbacks run in `pcall` and the loop restarts if it throws;
+     the portal queue flush is per-player `pcall`. **Open:** the bot watchdog still wraps only `brain.tick`.
+   - ✅ 2026-12-30 (batch 1): `TestAutoRunner` counts a test file that fails to load as a failure, and a
+     skip is reported as a skip, not a pass.
    - Commit the open work from the other sessions and run the full suite.
 2. Half-built states that are unsafe to leave.
    - `BlocksSight` on the 76 invisible parts on `IslandReview`.
@@ -75,8 +75,10 @@ soft-launch order further down still gives the overall sequence.
      one-defeat duels are likely to stall to the clock.
    - The blocklist review. Also reject kit and bomb shuffles that contain a blocked
      word; 20 of the 225 kit and key words hold the letters of a shorter one.
-   - Two touch bugs: lifting any other finger cancels a charge or hijacks a buffer
-     drag, and a camera swipe that starts on a block pops it.
+   - ✅ 2026-12-30: two touch bugs closed. A second finger no longer cancels a charge
+     (`SpellPressRules`, 2026-12-29) or hijacks a buffer drag (`BufferDragRules`, batch 2), and a camera
+     swipe that starts on a block no longer pops it: touch pops on release under a move threshold
+     (`TapRules`, batch 2). Not yet tried on a phone.
 3. The user's checks.
    - One boss fight on the island and one bot duel at the current numbers.
    - The two-client checks under § Pick up here.
@@ -640,7 +642,21 @@ One looping track each for the lobby, the boss fight and versus, synthesized wit
 | 4 | Test upload, then the three tracks (ask before each) | Done 2026-12-30 |
 | 5 | `MusicController`, Music slider, playtest | Built and measured 2026-12-30; the user has not listened in the game |
 
+## Phase 17 — Tech-debt audit batches (decided 2026-12-30; batches 1 and 2 built, 224/225 with one honest skip)
+
+Five batches from [[design/system-audit-2026-12]], each one session ending in a commit with the suites green. The audit found the September debt mostly paid and the live risk in the safety net: ungated dev tooling, a test runner that can drop tests, unsupervised yields in the transfer and round loops, refusals the client never hears. Decisions: all five batches; spores deleted; Patrollers kept but the `Test Area` marker removed; rock art archived under `tools/`; Frost Nip data kept; the big splits before launch as their own session.
+
+| Batch | Work | Status |
+|---|---|---|
+| 1 | Studio gates on every dev hook; runner counts load failures and skips honestly; transfer rechecks the player after yields (`CharacterPlacement`); round loop supervised; `PlayerAdded` before the spawn loop; boss abort helper; six tests | Built 2026-12-30. Left: tests for the boss abort/retry and the Studio gates; a real client leaving mid-transfer needs a two-client check |
+| 2 | Every refusal reaches the client: refund, or a resync to the ledger's balance when the cast was unaffordable; charge-tier validation in every phase; arena-scoped NPC/boss targeting and self-spell ignores a target (`TargetRules`); lobby cooldown stamps first; ledger tile cap; inert ice parts (`makeInert`); phone drag keeps its finger; pop on release; no dash while frozen, `LinearVelocity`; LaserBeam looked up lazily; projectile end cue on fuze; nine tests | Built 2026-12-30. Not played: near-miss fireball ending, dash feel, tapping through ice, the refusal sound, phone tap vs swipe. `LaserBeam` still lives only in the place file |
+| 3 | Spores deleted; `Test Area` marker; dead code (S21, G14, G17, C15, S14, G20); wally/aftman/rbxl cleanup; line endings; wiki drift W1–W10; release-gate trackers; assists fix | Not started |
+| 4 | Tests and Sim out of ReplicatedStorage; LevelArt (gym and rock) to `tools/`; selene in rokit and the hook; one colour list and shared helpers; constants moved; small arena-scoping fixes; HUD leaks and the Mind Full overlap | Not started |
+| 5 | Splits of SkillDelivery, VfxConfig, BlockSpawner, BossBombs, DuelBot and the three VFX files, each with its pure core tested first; `--!strict` on the session and damage core; teardown pattern; measure the VFX audience; client test runner | Not started |
+
 ## Plan changelog
+
+- **2026-12-30** (audit): **Phase 17 added** — the user asked for an engineering team to find accumulated tech debt before it hardens. Five read-only auditors covered the whole of `src/`; the September debt is mostly paid and the risk sits in the safety net around the code. Decided: all five batches, spores deleted, Patrollers kept dark, rock art archived, Frost Nip data kept, big splits before launch ([[design/system-audit-2026-12]]).
 
 - **2026-12-30** (level art): **Duel arenas dressed, arena props and cover polished** — the user asked for a team to polish the existing level art after mistaking a training cone for "robot poop". Both 1v1 pads went from greybox to a school match court ([[design/lobby]] § Decision 1); cones, dumbbells, centre emblem and padded cover on the island ([[design/boss-arena]] § Prop and cover polish). Left: the user's look, a two-player duel in the new hall.
 - **2026-12-30** (music): **Phase 16 built to stage 5** — the user picked "Closing in" for the boss, approved it at full length and approved the uploads. The three tracks play in their modes with a Music slider. Left: the user listens in the game ([[systems/Music]]).

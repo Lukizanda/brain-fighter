@@ -25,6 +25,7 @@ local TweenService      = game:GetService("TweenService")
 
 local LoopSound   = require(ReplicatedStorage.Shared.Vfx.LoopSound)
 local VfxConfig   = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
+local makeInert   = require(ReplicatedStorage.Shared.Vfx.makeInert)
 local spawnEffect = require(ReplicatedStorage.Shared.Vfx.spawnEffect)
 
 -- Sparkle burst played when the pool is emptied. Carries the break SFX
@@ -151,12 +152,7 @@ local function addPiece(
 	part.Color        = color
 	part.Transparency = 1
 	part.CFrame       = root.CFrame * offset
-	part.Anchored     = false
-	part.CanCollide   = false
-	part.CanQuery     = false
-	part.CanTouch     = false
-	part.CastShadow   = false
-	part.Massless     = true
+	makeInert(part)
 	-- A child of the bubble, so destroying the bubble takes the shell.
 	part.Parent       = bubble
 
@@ -299,16 +295,7 @@ function ShieldVfx.start(character: Model, strength: number, diameterStuds: numb
 	-- Centred on the root, not on the rig's bounding-box centre, because
 	-- that's where SkillDelivery centres the shell it tests against.
 	bubble.CFrame       = root.CFrame
-	bubble.Anchored     = false
-	bubble.CanCollide   = false
-	-- CanQuery off is load-bearing, not hygiene: spell targeting and the
-	-- projectile raycasts sweep workspace, and a body-sized ball around
-	-- the caster would swallow every one of their own shots.
-	bubble.CanQuery     = false
-	bubble.CanTouch     = false
-	bubble.CastShadow   = false
-	-- Welded to a live rig, so it must not add weight to the assembly.
-	bubble.Massless     = true
+	makeInert(bubble)
 	-- Parented to workspace rather than the character: FreezeVfx shards
 	-- every BasePart under the character, and a bubble living in there
 	-- would grow its own ice shell on a freeze.
