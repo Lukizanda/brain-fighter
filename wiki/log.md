@@ -2545,3 +2545,15 @@ Batch 5 of Phase 17. Every production file under `src/` is now `--!strict` (abou
 ## [2026-12-30] decision | Blizzard replaces Stasis; the plant is a plain turret
 
 The user chose Blizzard for blue. For green they lean to a turret that shoots seeds and dropped drawing the boss, as too much complexity. Starting numbers and open questions: design/pvp-spells § Ideas.
+
+## [2026-12-30] ingest | Gameplay camera: no clipping, see-through walls
+
+The user's playtest found the camera clipping into walls and going through the floor. Cause: the stock occlusion only stops at visible, colliding parts, and our levels are invisible colliders plus non-colliding art. New `src/client/Camera/`: `CameraBoom` (floors never crossed, walls pull in to 10 studs, cover ignored), `SeeThrough` (own grid of level art, fades what is in the way), installed in `Poppercam.Update`. `BlockAim` taps through see-through walls. Zoom cap 40. An independent review found six defects, all fixed before the full run (231/231). The whole-view fade came after the last playtest and was seen in Edit only. New page Camera; updated BlockShoot, Tests, boss-arena, roblox-engine, build-plan, index, project-structure.
+
+## [2026-12-30] ingest | Lobby door signs no longer cut into the door
+
+The user saw the text over the lobby portals clip from the side. The signs turned to the camera and swung into the door frame; they now hang flat on the doors (`SignMount` on the three pads, in the place file) with a thicker outline. Seen on a client from the spawn, the side and close up. Updated systems/Lobby.
+
+## [2026-12-30] decision | Tap to target
+
+The user wants a target mechanic for destroying plants in a duel: tap a plant to aim spells at it, tap the rival to switch back. Popping a plant with taps was turned down. Built together with the plant: design/pvp-spells § Ideas.

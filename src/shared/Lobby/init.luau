@@ -43,6 +43,11 @@ Lobby.Attributes = {
 	-- taller than the default clears -- the lobby arches, whose lintels
 	-- the sign would otherwise hang inside.
 	SignHeight = "SignHeight",
+	-- Optional Vector3, in world studs from the pad centre: mounts the sign flat,
+	-- this far out and facing that way, instead of turning it to the camera.
+	-- Authored on portals with a door behind the sign: a turning sign swings
+	-- its ends into the door frame when seen from the side.
+	SignMount = "SignMount",
 }
 
 -- How close the player must be for the confirm panel to appear. The pad

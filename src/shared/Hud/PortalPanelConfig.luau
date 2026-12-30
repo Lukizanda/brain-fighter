@@ -67,6 +67,14 @@ local PortalPanelConfig = {
 	-- size on screen however far away it is, so from the lobby spawn the
 	-- three doors' signs, 42 studs apart, lay on top of each other.
 	SIGN_SIZE           = UDim2.fromScale(26, 10),
+	-- The same size for a sign mounted flat on a door (`SignMount`).
+	MOUNTED_SIGN_SIZE_STUDS = Vector3.new(26, 10, 0.05),
+	-- Text sharpness of a mounted sign.
+	MOUNTED_SIGN_PIXELS_PER_STUD = 20,
+	-- In the sign's own pixels, so 0.3 stud. A mounted sign's outline shrinks with
+	-- distance; the default one vanished against the white doors from the spawn.
+	MOUNTED_SIGN_OUTLINE_THICKNESS = 6,
+	MOUNTED_SIGN_OUTLINE_COLOR = Color3.fromRGB(0, 0, 0),
 	-- Studs the sign floats toward the camera from its anchor point, so a
 	-- sign hung in front of a door is not buried in the door's frame.
 	SIGN_TOWARD_CAMERA_STUDS = 5,

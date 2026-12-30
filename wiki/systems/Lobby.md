@@ -191,6 +191,11 @@ a portal with no numbers reads as broken when nobody else is on.
   lobby doors carry `SignHeight = 20`, a banner across the top of the door
   leaves; hung above the wall, the roof trusses hid it. Checked from the spawn
   on a client.
+  Since 2026-12-30 the lobby doors' signs hang **flat on the door** (a client-made
+  `SurfaceGui` plate, from the pad's `SignMount`): a sign that turns to the camera
+  swung its ends into the door frame when seen from the side, and the text was
+  cut off (user). They carry a thick outline of their own, because a flat sign's
+  outline shrinks with distance. The return pads keep the turning sign.
   Portals are discovered by tag at start, by `GetInstanceAddedSignal`, and by
   a second scan after connecting — tags replicate asynchronously and
   `addSign` is idempotent, so the belt-and-braces scan is free.
@@ -274,6 +279,7 @@ puts them back.
 | `Attributes.TargetArenaId` / `TargetMode` / `ModeLabel` | — | Destination and label, authored |
 | `Attributes.Occupancy` / `Capacity` / `Waiting` | — | Published by the server |
 | `Attributes.SignHeight` | — | Optional per-portal sign height, authored |
+| `Attributes.SignMount` | — | Optional `Vector3` from the pad centre: hang the sign flat there, facing that way. Lobby doors: `(-3.8, 0, 0)` |
 | `PANEL_RANGE_STUDS` | 22 | Client offers the panel |
 | `SERVER_RANGE_STUDS` | 34 | Server honours a request |
 | `REQUEST_COOLDOWN_SEC` | 1 | Per-player accepted-request spacing |

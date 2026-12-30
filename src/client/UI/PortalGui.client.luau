@@ -73,6 +73,15 @@ local function signHeightOf(portal: BasePart): number
 	return type(override) == "number" and override or Lobby.SIGN_HEIGHT_STUDS
 end
 
+-- Set on portals with a door behind the sign; nil means the sign turns.
+local function signMountOf(portal: BasePart): Vector3?
+	local mount = portal:GetAttribute(ATTR.SignMount)
+	if typeof(mount) ~= "Vector3" or mount.Magnitude == 0 then
+		return nil
+	end
+	return mount
+end
+
 local function labelOf(portal: BasePart): string
 	local label = portal:GetAttribute(ATTR.ModeLabel)
 	return type(label) == "string" and label or portal.Name
@@ -113,8 +122,7 @@ local function addSign(portal: BasePart)
 		return
 	end
 
-	local sign = PortalPanelBuilder.buildSign(portal, signHeightOf(portal))
-	sign.gui.Parent = portal
+	local sign = PortalPanelBuilder.buildSign(portal, signHeightOf(portal), signMountOf(portal))
 
 	local connections = {}
 	for _, name in { ATTR.ModeLabel, ATTR.Occupancy, ATTR.Capacity, ATTR.Waiting } do

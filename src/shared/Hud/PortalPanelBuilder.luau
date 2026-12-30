@@ -30,7 +30,6 @@ export type PortalPanel = {
 }
 
 export type PortalSign = {
-	gui: BillboardGui,
 	setLabel: (self: PortalSign, text: string) -> (),
 	setCounts: (self: PortalSign, text: string) -> (),
 	destroy: (self: PortalSign) -> (),
@@ -203,25 +202,75 @@ function PortalPanelBuilder.build(): PortalPanel
 	return panel
 end
 
--- Floating world-space sign above a portal pad. World-space, so it is not
--- a HUD element and carries no HudGate policy — it is culled by distance
--- like any other part of the scene.
-function PortalPanelBuilder.buildSign(adornee: BasePart, heightStuds: number): PortalSign
+local function buildMountedGui(portal: BasePart, heightStuds: number, mount: Vector3): (SurfaceGui, Instance)
+	local plate = Instance.new("Part")
+	plate.Name = "PortalSignPlate"
+	plate.Anchored = true
+	plate.CanCollide = false
+	plate.CanQuery = false
+	plate.CanTouch = false
+	plate.CastShadow = false
+	plate.Transparency = 1
+	plate.Size = PortalPanelConfig.MOUNTED_SIGN_SIZE_STUDS
+	plate.CFrame = CFrame.lookAlong(portal.Position + mount + Vector3.yAxis * heightStuds, mount.Unit)
+
+	local surface = Instance.new("SurfaceGui")
+	surface.Name = "PortalSign"
+	surface.Face = Enum.NormalId.Front
+	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	surface.PixelsPerStud = PortalPanelConfig.MOUNTED_SIGN_PIXELS_PER_STUD
+	surface.MaxDistance = PortalPanelConfig.SIGN_MAX_DISTANCE
+	surface.LightInfluence = 0
+	surface.Parent = plate
+
+	plate.Parent = portal
+	return surface, plate
+end
+
+local function buildTurningGui(portal: BasePart, heightStuds: number): BillboardGui
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "PortalSign"
-	billboard.Adornee = adornee
+	billboard.Adornee = portal
 	billboard.Size = PortalPanelConfig.SIGN_SIZE
 	billboard.StudsOffsetWorldSpace = Vector3.new(0, heightStuds, 0)
 	billboard.StudsOffset = Vector3.new(0, 0, PortalPanelConfig.SIGN_TOWARD_CAMERA_STUDS)
 	billboard.AlwaysOnTop = false
 	billboard.MaxDistance = PortalPanelConfig.SIGN_MAX_DISTANCE
 	billboard.LightInfluence = 0
+	billboard.Parent = portal
+	return billboard
+end
+
+-- Replaces a label's own hairline outline with one that reads across the hub.
+local function thickenOutline(label: TextLabel)
+	label.TextStrokeTransparency = 1
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = PortalPanelConfig.MOUNTED_SIGN_OUTLINE_COLOR
+	stroke.Thickness = PortalPanelConfig.MOUNTED_SIGN_OUTLINE_THICKNESS
+	stroke.Parent = label
+end
+
+-- Floating world-space sign above a portal pad. World-space, so it is not
+-- a HUD element and carries no HudGate policy — it is culled by distance
+-- like any other part of the scene.
+--
+-- With `mount` the sign hangs flat, that far from the portal and facing that
+-- way. Without it the sign turns to the camera, which suits a pad in the open.
+function PortalPanelBuilder.buildSign(portal: BasePart, heightStuds: number, mount: Vector3?): PortalSign
+	local gui: Instance
+	local root: Instance
+	if mount then
+		gui, root = buildMountedGui(portal, heightStuds, mount)
+	else
+		gui = buildTurningGui(portal, heightStuds)
+		root = gui
+	end
 
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Vertical
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Parent = billboard
+	layout.Parent = gui
 
 	local label = Instance.new("TextLabel")
 	label.Name = "Label"
@@ -233,7 +282,7 @@ function PortalPanelBuilder.buildSign(adornee: BasePart, heightStuds: number): P
 	label.TextStrokeTransparency = PortalPanelConfig.SIGN_LABEL_STROKE_TRANSPARENCY
 	label.Text = ""
 	label.LayoutOrder = PortalPanelConfig.SIGN_ORDER.LABEL
-	label.Parent = billboard
+	label.Parent = gui
 
 	local counts = Instance.new("TextLabel")
 	counts.Name = "Counts"
@@ -245,10 +294,14 @@ function PortalPanelBuilder.buildSign(adornee: BasePart, heightStuds: number): P
 	counts.TextStrokeTransparency = PortalPanelConfig.SIGN_COUNT_STROKE_TRANSPARENCY
 	counts.Text = ""
 	counts.LayoutOrder = PortalPanelConfig.SIGN_ORDER.COUNTS
-	counts.Parent = billboard
+	counts.Parent = gui
+
+	if mount then
+		thickenOutline(label)
+		thickenOutline(counts)
+	end
 
 	local sign = {} :: PortalSign
-	sign.gui = billboard
 
 	function sign:setLabel(text: string)
 		label.Text = text
@@ -259,7 +312,7 @@ function PortalPanelBuilder.buildSign(adornee: BasePart, heightStuds: number): P
 	end
 
 	function sign:destroy()
-		billboard:Destroy()
+		root:Destroy()
 	end
 
 	return sign
