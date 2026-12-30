@@ -425,11 +425,19 @@ the plant with taps: destroying by tapping does not fit this game.
   `SpellCastController` calls it on release and for the orb's "Blocked". The
   server must accept a plant as a target through `TargetRules`.
 
-### Next
+### Next (pick-up list, 2026-12-31)
 
-Blizzard is built and measured first, then the plant with tap to target, because
-both change the same files. Sanctuary stays until the plant replaces it; its
-half heal in stage 2 is dropped.
+1. **The user has feedback on Pootunia's look**, not given yet. Ask first. They have
+   seen pictures of the whoopee flower; it is built but not committed.
+2. Pootunia's gameplay, tap to target and Sanctuary's removal are being built
+   (uncommitted). Review it, above all boss fights without the full heal and
+   whether cover still protects from seeds, then commit it with the look.
+3. The practice room's wall sign still says "Frost Nip and Stasis can't hit you".
+   It exists only in the place file: change it to leave Blizzard out, then save.
+4. The user plays Blizzard and Pootunia and judges the new sounds, unheard so far.
+
+Sanctuary stays in the game until the plant is committed; its half heal in stage 2
+is dropped.
 
 ## Measuring
 
