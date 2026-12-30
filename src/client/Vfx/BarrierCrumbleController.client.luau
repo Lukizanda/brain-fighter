@@ -364,6 +364,7 @@ type CrackSegment = {
 -- keying the sound on the crack would hit twice for every one the player
 -- perceives. Ascending, and consumed in order by `played`.
 type CrackState = {
+	guis: { SurfaceGui },
 	segments: { CrackSegment },
 	moments: { number },
 	played: number,
@@ -371,6 +372,7 @@ type CrackState = {
 
 local active: { Crumble } = {}
 local cracking: { [BasePart]: CrackState } = {}
+local connections: { RBXScriptConnection } = {}
 
 local function jitter(magnitude: number): number
 	return (math.random() * 2 - 1) * magnitude
@@ -691,6 +693,7 @@ local function chooseCracks(count: number): { Reveal }
 end
 
 local function buildCracks(barrier: BasePart)
+	local guis: { SurfaceGui } = {}
 	local segments: { CrackSegment } = {}
 	local moments: { number } = {}
 	local canvasPx = Vector2.new(
@@ -711,6 +714,7 @@ local function buildCracks(barrier: BasePart)
 		-- Parented to the slab, so they replicate nowhere and are cleaned
 		-- up by the same Destroy that triggers the crumble.
 		gui.Parent = barrier
+		table.insert(guis, gui)
 
 		-- Belt and braces on staying inside the wall. The atlas is
 		-- authored in range and validated at startup, but a segment has
@@ -753,7 +757,7 @@ local function buildCracks(barrier: BasePart)
 	-- order, so it has to actually be in order.
 	table.sort(moments)
 
-	cracking[barrier] = { segments = segments, moments = moments, played = 0 }
+	cracking[barrier] = { guis = guis, segments = segments, moments = moments, played = 0 }
 end
 
 local function stepCracks(barrier: BasePart, state: CrackState)
@@ -931,7 +935,7 @@ local function stepCrumble(crumble: Crumble, dt: number): boolean
 	return false
 end
 
-RunService.Heartbeat:Connect(function(dt: number)
+local function onHeartbeat(dt: number)
 	ChargingWallVfx.step(dt)
 
 	for barrier, state in pairs(cracking) do
@@ -950,7 +954,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 			table.remove(active, i)
 		end
 	end
-end)
+end
 
 ----------------------------------------------------------------------
 -- Trigger
@@ -967,17 +971,7 @@ local function isUsableSlab(instance: Instance): BasePart?
 	return slab
 end
 
-for _, tagged in ipairs(CollectionService:GetTagged(SkillConstants.BARRIER_TAG)) do
-	local slab = isUsableSlab(tagged)
-	-- Walls already standing when this client joined. The deadline is
-	-- absolute, so a late joiner picks up mid-life cracking correctly.
-	if slab then
-		buildCracks(slab)
-		ChargingWallVfx.watch(slab)
-	end
-end
-
-CollectionService:GetInstanceAddedSignal(SkillConstants.BARRIER_TAG):Connect(function(instance: Instance)
+local function onBarrierAdded(instance: Instance)
 	local slab = isUsableSlab(instance)
 	if not slab then
 		log:warnThrottled("bad_size_add", 5, "barrier tagged with a degenerate Size — no cracks")
@@ -985,9 +979,9 @@ CollectionService:GetInstanceAddedSignal(SkillConstants.BARRIER_TAG):Connect(fun
 	end
 	buildCracks(slab)
 	ChargingWallVfx.watch(slab)
-end)
+end
 
-CollectionService:GetInstanceRemovedSignal(SkillConstants.BARRIER_TAG):Connect(function(instance: Instance)
+local function onBarrierRemoved(instance: Instance)
 	local slab = isUsableSlab(instance)
 	if not slab then
 		log:warnThrottled("bad_size", 5, "barrier removed with a degenerate Size — no crumble")
@@ -996,6 +990,57 @@ CollectionService:GetInstanceRemovedSignal(SkillConstants.BARRIER_TAG):Connect(f
 
 	cracking[slab] = nil
 	startCrumble(ChargingWallVfx.release(slab) or slab.CFrame, slab.Size, slab.Color)
-end)
+end
+
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+local function enable()
+	if #connections > 0 then
+		return
+	end
+	for _, tagged in ipairs(CollectionService:GetTagged(SkillConstants.BARRIER_TAG)) do
+		local slab = isUsableSlab(tagged)
+		-- Walls already standing when this client joined. The deadline is
+		-- absolute, so a late joiner picks up mid-life cracking correctly.
+		if slab then
+			buildCracks(slab)
+			ChargingWallVfx.watch(slab)
+		end
+	end
+	table.insert(connections, CollectionService:GetInstanceAddedSignal(SkillConstants.BARRIER_TAG):Connect(onBarrierAdded))
+	table.insert(connections, CollectionService:GetInstanceRemovedSignal(SkillConstants.BARRIER_TAG):Connect(onBarrierRemoved))
+	table.insert(connections, RunService.Heartbeat:Connect(onHeartbeat))
+end
+
+-- Reversible: cracks, wall copies and rubble go, and the server's slabs show
+-- again; `enable` redraws the walls still standing.
+local function disable()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	for barrier, state in cracking do
+		ChargingWallVfx.release(barrier)
+		barrier.LocalTransparencyModifier = 0
+		for _, gui in state.guis do
+			gui:Destroy()
+		end
+	end
+	table.clear(cracking)
+	for _, crumble in active do
+		crumble.folder:Destroy()
+	end
+	table.clear(active)
+end
+
+-- `disable` already leaves nothing behind.
+local function destroy()
+	disable()
+end
+
+enable()
+script.Destroying:Connect(destroy)
 
 log:info("ready")

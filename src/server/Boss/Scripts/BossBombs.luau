@@ -603,7 +603,8 @@ function BossBombs._land(self: BossBombsInstance, lob: Lob, now: number)
 	local arenaId = Arena.idOf(self._boss)
 	local centre = lob.ground + Vector3.new(0, self._hoverHeight, 0)
 	local fuseSec = self._fuseSecByLetters[lob.letterCount]
-	local tint = LetterBlocks.COLOR_TINTS[lob.color]
+	-- Lob colours come from Colors.SPELL_COLORS, every one of which has a tint.
+	local tint = LetterBlocks.COLOR_TINTS[lob.color] :: Color3
 
 	local model = Instance.new("Model")
 	model.Name = BombConstants.MODEL_NAME

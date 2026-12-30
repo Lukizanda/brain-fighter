@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- DamageFeedbackGui
 ----------------------------------------------------------------------
@@ -17,10 +19,17 @@ local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
 local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local DamageFeedbackBuilder = require(ReplicatedStorage.Shared.Hud.DamageFeedbackBuilder)
 
+-- The fields of the DamageFeedback payload this script reads (HealthService).
+type DamagePayload = {
+	finalDamage: number?,
+	damageType: string?,
+	wasLethal: boolean?,
+}
+
 local log = Logger.new("DamageFeedback")
 
 local player = Players.LocalPlayer
-local damageFeedbackRemote = ReplicatedStorage.Shared.Health.Remotes.DamageFeedback
+local damageFeedbackRemote = ReplicatedStorage.Shared.Health.Remotes.DamageFeedback :: RemoteEvent
 
 local handle = DamageFeedbackBuilder.build()
 handle.screenGui.DisplayOrder = HudConstants.LAYERS.Feedback -- above attribute bars, below death screen
@@ -30,7 +39,7 @@ handle.screenGui.Parent = player:WaitForChild("PlayerGui")
 HudGate.bindScreenGui(handle.screenGui, HudGate.Policy.ArenaOnly)
 HudLayoutManager:attachScale(handle.screenGui)
 
-damageFeedbackRemote.OnClientEvent:Connect(function(data: { [string]: any })
+damageFeedbackRemote.OnClientEvent:Connect(function(data: DamagePayload)
 	handle:flash(data.finalDamage or 0)
 
 	log:info(string.format("Took %d %s damage%s",

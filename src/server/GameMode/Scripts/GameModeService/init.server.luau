@@ -119,6 +119,87 @@ end
 -- existing ones is both in that list and announced by PlayerAdded.
 local welcomed: { [Player]: true } = {}
 
+local connections: { RBXScriptConnection } = {}
+-- A player's CharacterAdded and Died listeners. The list's identity is also the
+-- token for setup that waited: a listener is only added to the current one.
+local playerConnections: { [Player]: { RBXScriptConnection } } = {}
+-- Pending respawns, by the character that died.
+local respawnTimers: { [Model]: thread } = {}
+local destroyed = false
+
+-- Wait the configured respawn time, then respawn at the best pad in whichever
+-- arena the player belongs to.
+--
+-- Gated on "has a session", not on "round active". The hub's session never
+-- enters Active, and a player who fell off the lobby still has to come back.
+local function scheduleRespawn(player: Player, character: Model)
+	if respawnTimers[character] or not SessionRegistry.forPlayer(player) then
+		return
+	end
+
+	local config = SessionRegistry.modeFor(player).getConfig()
+	respawnTimers[character] = task.delay(config.respawnTime, function()
+		respawnTimers[character] = nil
+
+		-- Player may have left during respawn wait
+		if player.Parent == nil then
+			return
+		end
+		-- Moved to another arena while dead (Leave, or the round ended):
+		-- the transfer already gave them a new body.
+		if player.Character ~= character then
+			return
+		end
+
+		SessionRegistry.loadIntoArena(player)
+	end)
+end
+
+-- Per-character setup: the Died → respawn loop. (Arrival protection is
+-- Health's: `Protection.grant` in HealthService.)
+local function watchCharacters(player: Player)
+	if playerConnections[player] then
+		return
+	end
+	local watched: { RBXScriptConnection } = {}
+	playerConnections[player] = watched
+
+	-- Defined as a local so we can both Connect it for future spawns
+	-- AND apply it to the very-first character (a player already in the
+	-- server when this Script initialized).
+	local function setupCharacter(character: Model)
+		local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+		if playerConnections[player] ~= watched then
+			return -- left, or the service was disabled, during the wait
+		end
+		-- An old body's listener dropped with its humanoid.
+		for index = #watched, 1, -1 do
+			if not watched[index].Connected then
+				table.remove(watched, index)
+			end
+		end
+		table.insert(watched, humanoid.Died:Connect(function()
+			scheduleRespawn(player, character)
+		end))
+	end
+
+	-- Connect FIRST so the character we load below gets its Died handler.
+	-- Then either adopt a character that already exists (a player who was
+	-- in the server before this Script initialized) or spawn the first one.
+	--
+	-- `CharacterAutoLoads` is false (see `initialize`), so this is the only
+	-- thing that gives a joining player a body. Deliberately a bare
+	-- `LoadCharacterAsync` rather than a pad pick: the engine's SpawnLocation
+	-- choice is what auto-load used to do, and the first spawn is into the
+	-- lobby, which has no threat scoring to do.
+	table.insert(watched, player.CharacterAdded:Connect(setupCharacter))
+	if player.Character then
+		setupCharacter(player.Character)
+	else
+		player:LoadCharacterAsync()
+	end
+end
+
 local function onPlayerAdded(player: Player)
 	if welcomed[player] then
 		return
@@ -134,63 +215,20 @@ local function onPlayerAdded(player: Player)
 	SessionRegistry.assign(player)
 	SessionRegistry.modeFor(player).onPlayerJoin(player)
 
-	-- Per-character setup: the Died → respawn loop. (Arrival protection is
-	-- Health's: `Protection.grant` in HealthService.)
-	-- Defined as a local so we can both Connect it for future spawns
-	-- AND apply it to the very-first character (a player already in the
-	-- server when this Script initialized).
-	local function setupCharacter(character: Model)
-		local humanoid = character:WaitForChild("Humanoid") :: Humanoid
-
-		-- Auto-respawn: wait the configured respawn time, then respawn at
-		-- the best pad in whichever arena the player belongs to.
-		--
-		-- Gated on "has a session", not on "round active". The hub's
-		-- session never enters Active, and a player who fell off the lobby
-		-- still has to come back.
-		humanoid.Died:Connect(function()
-			if not SessionRegistry.forPlayer(player) then
-				return
-			end
-
-			local config = SessionRegistry.modeFor(player).getConfig()
-			task.wait(config.respawnTime)
-
-			-- Player may have left during respawn wait
-			if player.Parent == nil then
-				return
-			end
-			-- Moved to another arena while dead (Leave, or the round ended):
-			-- the transfer already gave them a new body.
-			if player.Character ~= character then
-				return
-			end
-
-			SessionRegistry.loadIntoArena(player)
-		end)
-	end
-
-	-- Connect FIRST so the character we load below gets its Died handler.
-	-- Then either adopt a character that already exists (a player who was
-	-- in the server before this Script initialized) or spawn the first one.
-	--
-	-- `CharacterAutoLoads` is false (see `initialize`), so this is the only
-	-- thing that gives a joining player a body. Deliberately a bare
-	-- `LoadCharacterAsync` rather than a pad pick: the engine's SpawnLocation
-	-- choice is what auto-load used to do, and the first spawn is into the
-	-- lobby, which has no threat scoring to do.
-	player.CharacterAdded:Connect(setupCharacter)
-	if player.Character then
-		setupCharacter(player.Character)
-	else
-		player:LoadCharacterAsync()
-	end
+	watchCharacters(player)
 
 	log:info("Player added:", player.Name)
 end
 
 local function onPlayerRemoving(player: Player)
 	welcomed[player] = nil
+	local watched = playerConnections[player]
+	if watched then
+		playerConnections[player] = nil
+		for _, connection in watched do
+			connection:Disconnect()
+		end
+	end
 	SessionRegistry.unassign(player)
 	ScoreTracker.forgetPlayer(player)
 	log:info("Player removing:", player.Name)
@@ -249,6 +287,90 @@ local function onPlayerEliminated(sourcePlayer: Player?, targetHumanoid: Humanoi
 end
 
 ----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+local GameModeService = {}
+
+function GameModeService.enable()
+	if destroyed or #connections > 0 then
+		return
+	end
+
+	-- Who left while this was disabled, and who is still here: new listeners,
+	-- and a respawn for anyone who died meanwhile. Nobody at boot.
+	for player in table.clone(welcomed) do
+		if not player.Parent then
+			onPlayerRemoving(player)
+			continue
+		end
+		task.spawn(watchCharacters, player)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if character and humanoid and humanoid.Health <= 0 then
+			scheduleRespawn(player, character)
+		end
+	end
+
+	-- Wire up player events. Connected before the loop, so nobody can join
+	-- between the two. Each existing player gets a thread: setting one up
+	-- yields on their character.
+	table.insert(connections, Players.PlayerAdded:Connect(onPlayerAdded))
+	table.insert(connections, Players.PlayerRemoving:Connect(onPlayerRemoving))
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
+
+	-- Wire up Health system events
+	table.insert(connections, playerEliminatedEvent.Event:Connect(onPlayerEliminated))
+
+	-- Start each session's round loop. The lobby session is deliberately
+	-- left unstarted: it holds a roster and owns spawn pads like any other
+	-- session, it just has no round. That is the whole of how RoundManager
+	-- avoids learning what a lobby is — see `Modes/LobbyMode.luau`.
+	for arenaId, session in SessionRegistry.all() do
+		if SessionRegistry.runsRounds(session:getMode()) then
+			session:start()
+			log:info("Session started:", arenaId)
+		else
+			log:info("Session idle (mode runs no rounds):", arenaId)
+		end
+	end
+end
+
+-- Reversible: every round halts, nobody respawns and no kill is scored. The
+-- sessions keep their rosters.
+function GameModeService.disable()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	for _, watched in playerConnections do
+		for _, connection in watched do
+			connection:Disconnect()
+		end
+	end
+	table.clear(playerConnections)
+	for _, timer in respawnTimers do
+		task.cancel(timer)
+	end
+	table.clear(respawnTimers)
+	for _, session in SessionRegistry.all() do
+		session:disable()
+	end
+end
+
+-- Permanent teardown: every session goes, and its players are unassigned.
+function GameModeService.destroy()
+	GameModeService.disable()
+	destroyed = true
+	for arenaId in table.clone(SessionRegistry.all()) do
+		SessionRegistry.destroy(arenaId)
+	end
+	table.clear(welcomed)
+end
+
+----------------------------------------------------------------------
 -- Initialize
 ----------------------------------------------------------------------
 
@@ -294,30 +416,8 @@ local function initialize()
 	local slotCount = createSceneSlots()
 	log:info(string.format("%d scene slot(s) created", slotCount))
 
-	-- Wire up player events. Connected before the loop, so nobody can join
-	-- between the two. Each existing player gets a thread: setting one up
-	-- yields on their character.
-	Players.PlayerAdded:Connect(onPlayerAdded)
-	Players.PlayerRemoving:Connect(onPlayerRemoving)
-	for _, player in Players:GetPlayers() do
-		task.spawn(onPlayerAdded, player)
-	end
-
-	-- Wire up Health system events
-	playerEliminatedEvent.Event:Connect(onPlayerEliminated)
-
-	-- Start each session's round loop. The lobby session is deliberately
-	-- left unstarted: it holds a roster and owns spawn pads like any other
-	-- session, it just has no round. That is the whole of how RoundManager
-	-- avoids learning what a lobby is — see `Modes/LobbyMode.luau`.
-	for arenaId, session in SessionRegistry.all() do
-		if SessionRegistry.runsRounds(session:getMode()) then
-			session:start()
-			log:info("Session started:", arenaId)
-		else
-			log:info("Session idle (mode runs no rounds):", arenaId)
-		end
-	end
+	GameModeService.enable()
+	game:BindToClose(GameModeService.destroy)
 
 	log:info("Initialized — round loop started")
 end

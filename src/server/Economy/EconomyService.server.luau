@@ -63,6 +63,8 @@ local reportLimiter = RateLimiter.new(
 
 local rejectionLog = RejectionLog.new()
 
+local connections: { RBXScriptConnection } = {}
+
 -- Shadow-mode findings are the entire product of this phase, so they log
 -- as warnings even though nothing is refused — a line nobody reads is
 -- the same as not having shipped the mode.
@@ -74,7 +76,7 @@ local function noteFailure(player: Player, reason: string)
 	log:warn(string.format("%s memorize from %s — %s", verb, player.Name, reason))
 end
 
-reportRemote.OnServerEvent:Connect(function(player: Player, tiles: any)
+local function onReportMemorize(player: Player, tiles: any)
 	if not reportLimiter:consume(player) then
 		noteFailure(player, "rate limit")
 		return
@@ -94,7 +96,7 @@ reportRemote.OnServerEvent:Connect(function(player: Player, tiles: any)
 
 	log:info(string.format("%s memorized %s", player.Name, verdict.word or "?"))
 	wordMemorizedEvent:Fire(player, verdict.word or "", verdict.energyByColor)
-end)
+end
 
 ----------------------------------------------------------------------
 -- Word grant: the scramble bomb's defuse
@@ -113,7 +115,7 @@ end)
 -- the grant arrives is debited on the server before the credit but on the
 -- client possibly after it; near the cap that can leave the server up to
 -- the clipped amount richer or poorer than the client (see the report).
-bombDefusedEvent.Event:Connect(function(player: Player?, word: string, color: string, _arenaId: string, _letterCount: number, scale: number?)
+local function onBombDefused(player: Player?, word: string, color: string, _arenaId: string, _letterCount: number, scale: number?)
 	if not player or not player.Parent then
 		return
 	end
@@ -136,7 +138,7 @@ bombDefusedEvent.Event:Connect(function(player: Player?, word: string, color: st
 	log:info(string.format("%s defused a bomb — granted share of %s (%s)", player.Name, verdict.word or "?", table.concat(granted, "; ")))
 	wordGrantedRemote:FireClient(player, verdict.energyByColor, verdict.word)
 	wordGrantedEvent:Fire(player, verdict.word, verdict.energyByColor, EconomyConstants.GRANT_SOURCE_BOMB)
-end)
+end
 
 -- The ledger's ceiling has to zero where the client's reservoirs zero,
 -- and the client zeroes them on the transition into Active
@@ -150,7 +152,7 @@ end)
 -- because a round belongs to one arena session and not to the server.
 -- Until SessionRegistry exists (chunk 8) a missing payload means an
 -- older caller, and every player on the server is the honest guess.
-roundStartedEvent.Event:Connect(function(roster: { Player }?)
+local function onRoundStarted(roster: { Player }?)
 	local members = roster or Players:GetPlayers()
 
 	local userIds: { number } = {}
@@ -164,7 +166,7 @@ roundStartedEvent.Event:Connect(function(roster: { Player }?)
 		cleared, #userIds,
 		if roster then "" else " (no roster on the event, fell back to all players)"
 	))
-end)
+end
 
 ----------------------------------------------------------------------
 -- Changing arena
@@ -188,11 +190,6 @@ local function watchArena(player: Player)
 	end)
 end
 
-Players.PlayerAdded:Connect(watchArena)
-for _, player in Players:GetPlayers() do
-	watchArena(player)
-end
-
 ----------------------------------------------------------------------
 -- Dev mana cheat
 ----------------------------------------------------------------------
@@ -213,7 +210,7 @@ end
 -- half survives to production.
 local DEV_CHEAT_ALLOWED = RunService:IsStudio()
 
-devGrantRemote.OnServerEvent:Connect(function(player: Player, tier: any)
+local function onDevGrant(player: Player, tier: any)
 	if not DEV_CHEAT_ALLOWED then
 		log:warn(string.format("dev mana grant from %s refused — not a Studio session", player.Name))
 		return
@@ -233,7 +230,7 @@ devGrantRemote.OnServerEvent:Connect(function(player: Player, tier: any)
 
 	log:info(string.format("dev mana grant — %s ledger set to T%d (%d per colour)",
 		player.Name, tier, amount))
-end)
+end
 
 -- DevDebug's `[` key conjures a letter into the buffer without popping a
 -- block, so the ledger never saw it arrive and the `]` memorize that
@@ -250,7 +247,7 @@ end)
 -- worth.
 --
 -- Same Studio-only guard, for the same reason.
-devCreditRemote.OnServerEvent:Connect(function(player: Player, letter: any, color: any)
+local function onDevCredit(player: Player, letter: any, color: any)
 	if not DEV_CHEAT_ALLOWED then
 		log:warn(string.format("dev letter credit from %s refused — not a Studio session", player.Name))
 		return
@@ -265,9 +262,13 @@ devCreditRemote.OnServerEvent:Connect(function(player: Player, letter: any, colo
 	-- come from a real block, so a malformed pair costs a warn and not a
 	-- corrupt held set.
 	EnergyLedger.creditBlock(player.UserId, letter, color)
-end)
+end
 
-Players.PlayerRemoving:Connect(function(player: Player)
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+local function forgetPlayer(player: Player)
 	EnergyLedger.forget(player.UserId)
 	reportLimiter:forget(player)
 	rejectionLog:forget(player.UserId)
@@ -276,7 +277,56 @@ Players.PlayerRemoving:Connect(function(player: Player)
 		connection:Disconnect()
 		arenaConnections[player] = nil
 	end
-end)
+end
+
+local EconomyService = {}
+local destroyed = false
+
+function EconomyService.enable()
+	if destroyed or #connections > 0 then
+		return
+	end
+	-- Who left while this was disabled.
+	for player in table.clone(arenaConnections) do
+		if not player.Parent then
+			forgetPlayer(player)
+		end
+	end
+
+	table.insert(connections, reportRemote.OnServerEvent:Connect(onReportMemorize))
+	table.insert(connections, bombDefusedEvent.Event:Connect(onBombDefused))
+	table.insert(connections, roundStartedEvent.Event:Connect(onRoundStarted))
+	table.insert(connections, devGrantRemote.OnServerEvent:Connect(onDevGrant))
+	table.insert(connections, devCreditRemote.OnServerEvent:Connect(onDevCredit))
+	table.insert(connections, Players.PlayerAdded:Connect(watchArena))
+	table.insert(connections, Players.PlayerRemoving:Connect(forgetPlayer))
+	for _, player in Players:GetPlayers() do
+		watchArena(player)
+	end
+end
+
+-- Reversible: nothing is credited, granted or reset, and the ledger keeps what
+-- it holds. `arenaConnections` keeps its players so `enable` can tell who left.
+function EconomyService.disable()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	for _, connection in arenaConnections do
+		connection:Disconnect()
+	end
+end
+
+function EconomyService.destroy()
+	EconomyService.disable()
+	destroyed = true
+	for player in table.clone(arenaConnections) do
+		forgetPlayer(player)
+	end
+end
+
+EconomyService.enable()
+game:BindToClose(EconomyService.destroy)
 
 log:info(string.format(
 	"ready — validated memorize active (%s), dev mana grant %s",

@@ -24,7 +24,7 @@ local C = require(script.Parent.DeathHandlerConstants)
 local log = Logger.new("DeathHandler")
 
 local healthEvents = ServerScriptService.Server.Health.Events
-local playerEliminatedEvent = healthEvents.PlayerEliminated
+local playerEliminatedEvent = healthEvents.PlayerEliminated :: BindableEvent
 
 local function findOrCreateTemplateFolder(): Instance
 	local existing = ServerStorage:FindFirstChild(C.TEMPLATE_FOLDER_NAME)
@@ -41,17 +41,37 @@ local templateFolder = findOrCreateTemplateFolder()
 
 -- Each live rig's untouched copy.
 local templates: { [Model]: Model } = {}
+-- Each of those rigs' Destroying listener.
+local templateConnections: { [Model]: RBXScriptConnection } = {}
+
+-- A dead rig waiting to be cleared away: `finish` runs at `dueAt` (os.clock).
+type Pending = { finish: () -> (), dueAt: number, thread: thread? }
 -- Rigs whose death is being handled.
-local dying: { [Model]: true } = {}
+local dying: { [Model]: Pending } = {}
+
+local connections: { RBXScriptConnection } = {}
+local enabled = false
+local destroyed = false
+
+-- Unties a rig from its template and returns the template, still standing.
+local function takeTemplate(model: Model): Model?
+	local template = templates[model]
+	templates[model] = nil
+	local connection = templateConnections[model]
+	if connection then
+		connection:Disconnect()
+		templateConnections[model] = nil
+	end
+	return template
+end
 
 -- Ties `template` to `model`: it goes when the model does. A respawn takes it
--- out of the table first, so destroying the body leaves it standing.
+-- first, so destroying the body leaves it standing.
 local function assignTemplate(model: Model, template: Model)
 	templates[model] = template
-	model.Destroying:Once(function()
-		local current = templates[model]
+	templateConnections[model] = model.Destroying:Once(function()
+		local current = takeTemplate(model)
 		if current then
-			templates[model] = nil
 			current:Destroy()
 		end
 	end)
@@ -108,6 +128,10 @@ local function spawnExplosionEffect(model: Model)
 	end
 end
 
+local function schedule(pending: Pending)
+	pending.thread = task.delay(math.max(0, pending.dueAt - os.clock()), pending.finish)
+end
+
 local function handleDeath(sourcePlayer: Player?, targetHumanoid: Humanoid)
 	local character = targetHumanoid:FindFirstAncestorOfClass("Model")
 	if not character then
@@ -124,12 +148,14 @@ local function handleDeath(sourcePlayer: Player?, targetHumanoid: Humanoid)
 
 	local targetName = character.Name
 	local sourceName = sourcePlayer and sourcePlayer.Name or "Environment"
-	local respawnTime = character:GetAttribute(HealthConstants.RESPAWN_TIME_ATTRIBUTE) or HealthConstants.NPC_RESPAWN_TIME
+	local respawnAttribute = character:GetAttribute(HealthConstants.RESPAWN_TIME_ATTRIBUTE)
+	local respawnTime = if type(respawnAttribute) == "number"
+		then respawnAttribute
+		else HealthConstants.NPC_RESPAWN_TIME
 
 	if dying[character] then
 		return
 	end
-	dying[character] = true
 
 	log:info(string.format("%s eliminated %s (respawn in %ds)", sourceName, targetName, respawnTime))
 
@@ -137,29 +163,15 @@ local function handleDeath(sourcePlayer: Player?, targetHumanoid: Humanoid)
 	local spawnCFrame = character:GetPivot()
 	local parentInstance = character.Parent
 
-	-- Explosion effect then hide the model
-	spawnExplosionEffect(character)
-	for _, part in character:GetDescendants() do
-		if part:IsA("BasePart") then
-			part.Transparency = 1
-			part.CanCollide = false
-		end
+	local function removeBody()
+		dying[character] = nil
+		character:Destroy()
 	end
 
-	if respawnTime <= 0 then
-		-- No respawn — destroy after explosion finishes
-		task.delay(C.FRAGMENT_LIFETIME_SEC, function()
-			dying[character] = nil
-			character:Destroy()
-		end)
-		return
-	end
-
-	task.delay(respawnTime, function()
+	local function respawn()
 		dying[character] = nil
 		-- Taken before the body goes, which would take the template with it.
-		local template = templates[character]
-		templates[character] = nil
+		local template = takeTemplate(character)
 		character:Destroy()
 
 		if not template then
@@ -175,25 +187,93 @@ local function handleDeath(sourcePlayer: Player?, targetHumanoid: Humanoid)
 		newModel:PivotTo(spawnCFrame)
 		newModel.Parent = parentInstance
 		log:info(string.format("%s respawned (fresh clone)", targetName))
-	end)
-end
+	end
 
-local function initialize()
-	-- Create templates for all existing Damageable objects
-	for _, instance in CollectionService:GetTagged(HealthConstants.DAMAGEABLE_TAG) do
-		if instance:IsA("Model") and not Players:GetPlayerFromCharacter(instance) then
-			ensureTemplate(instance)
+	-- With no respawn, the body still stays until the explosion has finished.
+	local respawns = respawnTime > 0
+	local pending: Pending = {
+		finish = if respawns then respawn else removeBody,
+		dueAt = os.clock() + (if respawns then respawnTime else C.FRAGMENT_LIFETIME_SEC),
+		thread = nil,
+	}
+	dying[character] = pending
+
+	-- Explosion effect then hide the model
+	spawnExplosionEffect(character)
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Transparency = 1
+			part.CanCollide = false
 		end
 	end
 
-	CollectionService:GetInstanceAddedSignal(HealthConstants.DAMAGEABLE_TAG):Connect(function(instance)
-		if instance:IsA("Model") and not Players:GetPlayerFromCharacter(instance) then
-			ensureTemplate(instance)
-		end
-	end)
-
-	playerEliminatedEvent.Event:Connect(handleDeath)
-	log:info("Initialized")
+	schedule(pending)
 end
 
-initialize()
+local function onDamageableAdded(instance: Instance)
+	if instance:IsA("Model") and not Players:GetPlayerFromCharacter(instance) then
+		ensureTemplate(instance)
+	end
+end
+
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+local DeathHandler = {}
+
+-- Reversible: no deaths handled, and a rig already dead stays gone until
+-- enable(). Templates stay, each still going when its rig does.
+function DeathHandler.disable()
+	enabled = false
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	for _, pending in dying do
+		if pending.thread then
+			task.cancel(pending.thread)
+			pending.thread = nil
+		end
+	end
+end
+
+function DeathHandler.enable()
+	if enabled or destroyed then
+		return
+	end
+	enabled = true
+
+	for _, instance in CollectionService:GetTagged(HealthConstants.DAMAGEABLE_TAG) do
+		-- A body waiting to respawn is not something to copy.
+		if not (instance:IsA("Model") and dying[instance]) then
+			onDamageableAdded(instance)
+		end
+	end
+	table.insert(connections,
+		CollectionService:GetInstanceAddedSignal(HealthConstants.DAMAGEABLE_TAG):Connect(onDamageableAdded))
+	table.insert(connections, playerEliminatedEvent.Event:Connect(handleDeath))
+
+	-- Deaths a disable() interrupted.
+	for _, pending in dying do
+		schedule(pending)
+	end
+end
+
+function DeathHandler.destroy()
+	DeathHandler.disable()
+	destroyed = true
+	table.clear(dying)
+	for _, connection in templateConnections do
+		connection:Disconnect()
+	end
+	table.clear(templateConnections)
+	for _, template in templates do
+		template:Destroy()
+	end
+	table.clear(templates)
+end
+
+DeathHandler.enable()
+game:BindToClose(DeathHandler.destroy)
+log:info("Initialized")

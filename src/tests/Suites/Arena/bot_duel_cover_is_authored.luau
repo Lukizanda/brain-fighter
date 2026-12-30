@@ -11,11 +11,10 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
-local ServerStorage = game:GetService("ServerStorage")
 
 local C = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants)
 local PvPBotDuel = require(ReplicatedStorage.Shared.GameMode.Modes.PvPBotDuel)
-local TestConstants = require(ServerStorage.Tests.TestConstants)
+local TestConstants = require(ReplicatedStorage.TestHarness.TestConstants)
 local ArenaInstancer = require(ServerScriptService.Server.Arena.ArenaInstancer)
 
 local COVER_FOLDER = "Cover"

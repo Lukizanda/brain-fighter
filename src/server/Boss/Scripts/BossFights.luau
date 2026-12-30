@@ -31,6 +31,7 @@ local bossScaledEvent = server.Boss.Events.BossScaled :: BindableEvent
 type Fight = { scaling: BossScaling.BossScaling, humanoid: Humanoid }
 
 local fights: { [string]: Fight } = {}
+local connections: { RBXScriptConnection } = {}
 
 local BossFights = {}
 
@@ -75,14 +76,14 @@ local function fightOf(player: Player): Fight?
 	return if session then fights[session:getArenaId()] else nil
 end
 
-blockConsumedEvent.Event:Connect(function(player: Player)
+local function onBlockConsumed(player: Player)
 	local fight = fightOf(player)
 	if fight then
 		fight.scaling:recordFighterAction(player)
 	end
-end)
+end
 
-playerDamagedEvent.Event:Connect(function(sourcePlayer: Player?, targetHumanoid: Humanoid)
+local function onPlayerDamaged(sourcePlayer: Player?, targetHumanoid: Humanoid)
 	if not sourcePlayer then
 		return
 	end
@@ -90,7 +91,7 @@ playerDamagedEvent.Event:Connect(function(sourcePlayer: Player?, targetHumanoid:
 	if fight and fight.humanoid == targetHumanoid then
 		fight.scaling:recordFighterAction(sourcePlayer)
 	end
-end)
+end
 
 local function onActivity(player: Player)
 	local fight = fightOf(player)
@@ -99,7 +100,34 @@ local function onActivity(player: Player)
 	end
 end
 
-spellCastEvent.Event:Connect(onActivity)
-wordMemorizedEvent.Event:Connect(onActivity)
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+function BossFights.enable()
+	if #connections > 0 then
+		return
+	end
+	table.insert(connections, blockConsumedEvent.Event:Connect(onBlockConsumed))
+	table.insert(connections, playerDamagedEvent.Event:Connect(onPlayerDamaged))
+	table.insert(connections, spellCastEvent.Event:Connect(onActivity))
+	table.insert(connections, wordMemorizedEvent.Event:Connect(onActivity))
+end
+
+-- Reversible: the fights stay readable but nobody new joins their scale.
+function BossFights.disable()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+end
+
+function BossFights.destroy()
+	BossFights.disable()
+	table.clear(fights)
+end
+
+BossFights.enable()
+game:BindToClose(BossFights.destroy)
 
 return BossFights

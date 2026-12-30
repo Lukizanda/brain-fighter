@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- RoundTimerGui
 ----------------------------------------------------------------------
@@ -23,10 +25,22 @@ local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local RoundTimerBuilder = require(ReplicatedStorage.Shared.Hud.RoundTimerBuilder)
 
+-- The fields of the GameStateChanged payload this script reads
+-- (RoundManager._broadcastState).
+type GameStatePayload = {
+	roundState: string,
+	timeRemaining: number?,
+	timeLimit: number?,
+	timeAdded: number?,
+	winnerName: string?,
+	outcome: string?,
+	returnsToHub: boolean?,
+}
+
 local log = Logger.new("RoundTimerGui")
 
 local player = Players.LocalPlayer
-local gameStateChangedRemote = ReplicatedStorage.Shared.GameMode.Remotes.GameStateChanged
+local gameStateChangedRemote = ReplicatedStorage.Shared.GameMode.Remotes.GameStateChanged :: RemoteEvent
 
 local RoundState = GameModeConstants.RoundState
 
@@ -44,7 +58,7 @@ HudLayoutManager:attachScale(handle.screenGui)
 ----------------------------------------------------------------------
 -- State updates
 ----------------------------------------------------------------------
-gameStateChangedRemote.OnClientEvent:Connect(function(state)
+gameStateChangedRemote.OnClientEvent:Connect(function(state: GameStatePayload)
 	local roundState = state.roundState
 	local timeLeft = state.timeRemaining or 0
 

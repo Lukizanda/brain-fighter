@@ -5,11 +5,14 @@
 ----------------------------------------------------------------------
 -- At playtest start, checks workspace:GetAttribute("RunTests").
 -- If set to a suite name (e.g. "NPC"), requires every ModuleScript under
--- ServerStorage.Tests.Suites.<name> and runs them as a suite.
--- If set to "all", runs every suite folder. Studio only: the attribute is
--- saved in the place, and a live server must never run a suite.
+-- ServerStorage.Tests.Suites.<name> and runs them as a suite. A name under
+-- ReplicatedStorage.ClientTests.Suites (e.g. "Hud") runs on a client instead
+-- (TestClientRunner, collected by ClientSuites).
+-- If set to "all", runs every suite folder of both. Studio only: the attribute
+-- is saved in the place, and a live server must never run a suite.
 --
--- A module that fails to load counts as a failed test (SuiteLoader).
+-- A module that fails to load counts as a failed test (SuiteLoader), and so
+-- does a client that never reports (ClientSuites).
 --
 -- The attribute is set by the test-runner agent via edit-time execute_luau
 -- before calling start_playtest. Results are logged with [TEST PASS] /
@@ -26,26 +29,38 @@ if not RunService:IsStudio() then
 	return
 end
 
-local ATTRIBUTE_NAME = "RunTests"
 local STARTUP_DELAY_SECONDS = 3 -- let world + NPCs initialize
 local PLAYER_WAIT_TIMEOUT = 10
 
-local suiteAttr = Workspace:GetAttribute(ATTRIBUTE_NAME)
+local TestConstants = require(ReplicatedStorage.TestHarness.TestConstants)
+
+local suiteAttr = Workspace:GetAttribute(TestConstants.RUN_ATTRIBUTE)
 if type(suiteAttr) ~= "string" or suiteAttr == "" then
 	return
 end
 
+local ClientSuites = require(ServerStorage.Tests.ClientSuites)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
-local SuiteLoader = require(ServerStorage.Tests.SuiteLoader)
-local TestConstants = require(ServerStorage.Tests.TestConstants)
-local TestRunner = require(ServerStorage.Tests.TestRunner)
+local SuiteLoader = require(ReplicatedStorage.TestHarness.SuiteLoader)
+local TestRunner = require(ReplicatedStorage.TestHarness.TestRunner)
 
 local log = Logger.new("TestAutoRunner")
 
 local suitesRoot = ServerStorage.Tests:FindFirstChild("Suites")
-if not suitesRoot then
+local clientSuitesRoot = ReplicatedStorage.ClientTests:FindFirstChild("Suites")
+if not suitesRoot or not clientSuitesRoot then
 	log:error("[AUTORUN ERROR] Suites folder not found")
 	return
+end
+
+-- Write per-test results to workspace attributes so external probes
+-- (MCP execute_luau, CI scripts) can read pass/fail without parsing
+-- console output (which truncates the tail in long playtests).
+local function publish(suiteName: string, results: { TestRunner.TestResult })
+	for _, testResult in results do
+		local key, value = TestRunner.attributeOf(suiteName, testResult)
+		Workspace:SetAttribute(key, value)
+	end
 end
 
 local function runSuiteFolder(suiteName: string, folder: Instance): { TestRunner.TestResult }
@@ -54,15 +69,7 @@ local function runSuiteFolder(suiteName: string, folder: Instance): { TestRunner
 		log:warn(string.format("[AUTORUN WARN] Suite %s has no tests", suiteName))
 		return {}
 	end
-	local result = TestRunner.runSuite(suiteName, tests)
-	-- Write per-test results to workspace attributes so external probes
-	-- (MCP execute_luau, CI scripts) can read pass/fail without parsing
-	-- console output (which truncates the tail in long playtests).
-	for _, testResult in result.results do
-		local key, value = TestRunner.attributeOf(suiteName, testResult)
-		Workspace:SetAttribute(key, value)
-	end
-	return result.results
+	return TestRunner.runSuite(suiteName, tests).results
 end
 
 task.spawn(function()
@@ -76,23 +83,27 @@ task.spawn(function()
 
 	log:info(string.format("[AUTORUN START] suite=%s", suiteAttr))
 
-	local results: { TestRunner.TestResult } = {}
+	local folders = SuiteLoader.select(suitesRoot, suiteAttr)
+	local clientFolders = SuiteLoader.select(clientSuitesRoot, suiteAttr)
+	if #folders == 0 and #clientFolders == 0 then
+		log:error(string.format("[AUTORUN ERROR] Suite folder not found: %s", suiteAttr))
+		log:info("[AUTORUN DONE]")
+		return
+	end
 
-	if suiteAttr == "all" then
-		for _, folder in suitesRoot:GetChildren() do
-			if folder:IsA("Folder") then
-				local suiteResults = runSuiteFolder(folder.Name, folder)
-				table.move(suiteResults, 1, #suiteResults, #results + 1, results)
-			end
-		end
-	else
-		local folder = suitesRoot:FindFirstChild(suiteAttr)
-		if not folder then
-			log:error(string.format("[AUTORUN ERROR] Suite folder not found: %s", suiteAttr))
-			log:info("[AUTORUN DONE]")
-			return
-		end
-		results = runSuiteFolder(suiteAttr, folder)
+	local results: { TestRunner.TestResult } = {}
+	local function add(suiteName: string, suiteResults: { TestRunner.TestResult })
+		publish(suiteName, suiteResults)
+		table.move(suiteResults, 1, #suiteResults, #results + 1, results)
+	end
+
+	-- Client suites first and on their own: the server suites move the player
+	-- and rewrite the attributes the client suites read.
+	for _, report in ClientSuites.run(Players:GetPlayers()[1], clientFolders) do
+		add(report.suiteName, report.results)
+	end
+	for _, folder in folders do
+		add(folder.Name, runSuiteFolder(folder.Name, folder))
 	end
 
 	local summary = TestRunner.summaryOf(TestRunner.tally(results))

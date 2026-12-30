@@ -167,6 +167,13 @@ Verified live end-to-end: buffer `[N,Y]`, two more taps → `[N,Y,W,T]`, reject 
 
 Unanswered entries expire after `PENDING_TTL_SEC` (10 s), since the server replies only on refusal — an ack per success would double this remote's traffic on the most frequent action in the game to carry one bit that is almost always "fine". A rejection arriving after expiry is logged rather than silent; if that ever appears in real play the TTL is too short for the round trip.
 
+## Lifecycle (2026-12-30)
+
+`BlockTapController` has `enable()` / `disable()` / `destroy()`, with `destroy`
+bound to `script.Destroying`. `disable()` drops the hover, rejection and tap
+listeners and the pending-append sweep; unsettled appends stay recorded, so a
+rejection arriving after `enable()` still rolls its letter back.
+
 ## PlayerSession
 
 `PlayerSession.luau` is a client ModuleScript that lazy-creates and caches the player's per-session state:

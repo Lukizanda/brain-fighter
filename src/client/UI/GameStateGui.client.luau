@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- GameStateGui
 ----------------------------------------------------------------------
@@ -19,12 +21,22 @@ local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local RoundOutcomeCopy = require(ReplicatedStorage.Shared.Hud.RoundOutcomeCopy)
 local GameStateBuilder = require(ReplicatedStorage.Shared.Hud.GameStateBuilder)
 
+-- The fields of the GameStateChanged payload this script reads
+-- (RoundManager._broadcastState).
+type GameStatePayload = {
+	roundState: string,
+	timeRemaining: number?,
+	winnerName: string?,
+	outcome: string?,
+	returnsToHub: boolean?,
+}
+
 local log = Logger.new("GameStateGui")
 
 local player = Players.LocalPlayer
 local gameModeRemotes = ReplicatedStorage.Shared.GameMode.Remotes
-local gameStateChangedRemote = gameModeRemotes.GameStateChanged
-local scoreUpdateRemote = gameModeRemotes.ScoreUpdate
+local gameStateChangedRemote = gameModeRemotes.GameStateChanged :: RemoteEvent
+local scoreUpdateRemote = gameModeRemotes.ScoreUpdate :: RemoteEvent
 
 local RoundState = GameModeConstants.RoundState
 
@@ -42,7 +54,7 @@ HudLayoutManager:attachScale(handle.screenGui)
 ----------------------------------------------------------------------
 -- Events
 ----------------------------------------------------------------------
-gameStateChangedRemote.OnClientEvent:Connect(function(state)
+gameStateChangedRemote.OnClientEvent:Connect(function(state: GameStatePayload)
 	local roundState = state.roundState
 
 	if roundState == RoundState.PostRound then
@@ -65,7 +77,7 @@ gameStateChangedRemote.OnClientEvent:Connect(function(state)
 	end
 end)
 
-scoreUpdateRemote.OnClientEvent:Connect(function(scores)
+scoreUpdateRemote.OnClientEvent:Connect(function(scores: { [number]: GameStateBuilder.ScoreEntry })
 	handle:setScores(scores, player.UserId)
 end)
 

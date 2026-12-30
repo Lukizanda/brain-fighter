@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- DeathZoneService
 ----------------------------------------------------------------------
@@ -26,6 +28,12 @@ local log = Logger.new("DeathZoneService")
 
 local TAG = "DeathZone"
 
+-- Each watched zone's Touched listener. Dropped when the zone leaves the game.
+local zoneConnections: { [Instance]: RBXScriptConnection } = {}
+local tagConnections: { RBXScriptConnection } = {}
+local enabled = false
+local destroyed = false
+
 local function onTouched(zone: BasePart, hit: BasePart)
 	local character = hit.Parent
 	if not character then
@@ -50,17 +58,59 @@ local function onTouched(zone: BasePart, hit: BasePart)
 end
 
 local function watchZone(zone: Instance)
-	if not zone:IsA("BasePart") then
+	if zoneConnections[zone] or not zone:IsA("BasePart") then
 		return
 	end
-	zone.Touched:Connect(function(hit)
+	zoneConnections[zone] = zone.Touched:Connect(function(hit)
 		onTouched(zone, hit)
 	end)
 end
 
-for _, zone in CollectionService:GetTagged(TAG) do
-	watchZone(zone)
+local function unwatchZone(zone: Instance)
+	local connection = zoneConnections[zone]
+	if connection then
+		connection:Disconnect()
+		zoneConnections[zone] = nil
+	end
 end
-CollectionService:GetInstanceAddedSignal(TAG):Connect(watchZone)
+
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+local DeathZoneService = {}
+
+-- Reversible: no zone kills until enable().
+function DeathZoneService.disable()
+	enabled = false
+	for _, connection in tagConnections do
+		connection:Disconnect()
+	end
+	table.clear(tagConnections)
+	for _, connection in zoneConnections do
+		connection:Disconnect()
+	end
+	table.clear(zoneConnections)
+end
+
+function DeathZoneService.enable()
+	if enabled or destroyed then
+		return
+	end
+	enabled = true
+	table.insert(tagConnections, CollectionService:GetInstanceAddedSignal(TAG):Connect(watchZone))
+	table.insert(tagConnections, CollectionService:GetInstanceRemovedSignal(TAG):Connect(unwatchZone))
+	for _, zone in CollectionService:GetTagged(TAG) do
+		watchZone(zone)
+	end
+end
+
+function DeathZoneService.destroy()
+	DeathZoneService.disable()
+	destroyed = true
+end
+
+DeathZoneService.enable()
+game:BindToClose(DeathZoneService.destroy)
 
 log:info("Initialized")

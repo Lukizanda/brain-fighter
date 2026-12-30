@@ -200,6 +200,20 @@ roster lookup to the hottest path in the game to save work the distance culling
 mostly saves anyway. Recorded here so the next person to grep `FireAllClients`
 doesn't have to re-derive which of the eleven are load-bearing.
 
+**Update 2026-12-30 (audit S5).** The counts above are as of 2026-08-20. Outside
+the dev harness, the only `FireAllClients` calls left in `src/` are in
+`VfxBroadcast`, so the screen-space half is closed. The world-space half was
+measured in one bot duel: 46 world-VFX remotes to one client in 99 s (0.47/s,
+about 30 B/s; `point` 22, `collect` 22, `attached` 2; none farther than 400
+studs, the player being in that arena). With N concurrent arenas each client
+receives (N-1) times that from arenas it cannot see and instantiates the effects
+anyway: `WorldVfxController` has no distance cull, so the "distance culling
+mostly saves" above does not mean the client skips them. **Decision: no change
+before launch**, as the cost is small at expected concurrency. The cheapest
+future fix is a client-side cull in `WorldVfxController` against
+`ARENA_ROLLOFF_MAX_DISTANCE` (400, `VfxConfig`), or a
+`BroadcastAudience.forArena` audience if payloads gain an `arenaId`.
+
 `DevSmokeTestKillFeed.server.luau` also has three sites. It is a dev harness —
 leave it.
 

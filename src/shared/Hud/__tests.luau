@@ -36,6 +36,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
+local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+
+local log = Logger.new("Hud.__tests")
 
 local M = {}
 
@@ -186,7 +189,7 @@ function M.run(): boolean
 	player:SetAttribute(Arena.STATE_ATTRIBUTE, savedState)
 	settle()
 
-	print("[Hud.__tests] all scenarios passed")
+	log:info("all scenarios passed")
 	return true
 end
 

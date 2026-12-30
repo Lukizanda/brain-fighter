@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- KillFeedConfig
 ----------------------------------------------------------------------
@@ -12,7 +14,7 @@ local KillFeedConfig = {
 	ENTRY_PADDING = 4,
 
 	NAME_FONT = Enum.Font.GothamBold,
-	WEAPON_FONT = Enum.Font.GothamSemibold,
+	WEAPON_FONT = Enum.Font.GothamMedium,
 	NAME_TEXT_SIZE = 14,
 	WEAPON_TEXT_SIZE = 13,
 

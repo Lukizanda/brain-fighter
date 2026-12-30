@@ -4,7 +4,8 @@
 -- TestRunner
 ----------------------------------------------------------------------
 -- Runs individual tests or suites and reports pass/fail/skip via log output.
--- Driven by TestAutoRunner on the server during a playtest.
+-- Driven during a playtest by TestAutoRunner on the server and by
+-- TestClientRunner on a client.
 --
 -- Each test module returns a table:
 --   {
@@ -24,12 +25,13 @@
 --
 -- The context (ctx) is a shared table passed through all phases so tests
 -- can stash intermediate state. By default it contains:
---   ctx.player     — the local player (if one exists)
+--   ctx.player     — the local player on a client, the first player on the server
 --   ctx.startTime  — os.clock() when the test started
 ----------------------------------------------------------------------
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local TestConstants = require(script.Parent.TestConstants)
@@ -85,6 +87,7 @@ end
 
 -- Pre-test isolation: ensure the player is alive and at full HP before setup
 -- runs, so accumulated damage from a previous test can't poison this one.
+-- Server only: a client's write to Health does not replicate.
 local function healPlayer(player: Player)
 	local character = player.Character or player.CharacterAdded:Wait()
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -106,14 +109,14 @@ function TestRunner.evaluate(testModule: any): TestResult
 	local startTime = os.clock()
 	local timeoutSec: number = testModule.timeoutSec or TestConstants.TEST_TIMEOUT_SEC
 	local ctx: { [string]: any } = {
-		player = Players:GetPlayers()[1],
+		player = if RunService:IsServer() then Players:GetPlayers()[1] else Players.LocalPlayer,
 		startTime = startTime,
 	}
 
 	local outcome: { phase: string, status: Status, message: string? } =
 		{ phase = "player", status = "FAIL", message = nil }
 	local problem = runBounded(function()
-		if ctx.player then
+		if ctx.player and RunService:IsServer() then
 			healPlayer(ctx.player)
 		end
 		if testModule.setup then

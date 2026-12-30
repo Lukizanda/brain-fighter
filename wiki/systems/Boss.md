@@ -495,7 +495,7 @@ are unsimulated starting values.
 |---|---|
 | `BossScaleRules` | the arithmetic |
 | `BossScaling` | one fight's fighters, peak and added time; clock, presence and round clock are injected |
-| `BossFights` | the live fight per arena and the events feeding it; `get(arenaId)` is read-only |
+| `BossFights` | the live fight per arena and the events feeding it; `get(arenaId)` is read-only. `enable()` / `disable()` / `destroy()` (2026-12-30): a module, it enables itself on require and binds `destroy` to `game:BindToClose` |
 | `BossHudSync` | catching up a late joiner |
 
 - The roster at boss spawn counts at once. Anyone else becomes a fighter on a

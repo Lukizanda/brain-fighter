@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- AttributeBarBuilder
 ----------------------------------------------------------------------
@@ -109,11 +111,10 @@ function AttributeBarBuilder.build(config: Config): Handle
 	fillCorner.Parent = fill
 
 	-- Label (top-left) and numeric (top-right) share the row above the bar
-	local labelText: TextLabel?
 	local numericText: TextLabel?
 
 	if showLabel then
-		labelText = Instance.new("TextLabel")
+		local labelText = Instance.new("TextLabel")
 		labelText.Name = "Label"
 		labelText.AnchorPoint = Vector2.new(0, 1)
 		labelText.Position = UDim2.new(0, Defaults.LABEL_INSET, 1, -height - Defaults.LABEL_INSET)
@@ -130,21 +131,22 @@ function AttributeBarBuilder.build(config: Config): Handle
 	end
 
 	if showNumeric then
-		numericText = Instance.new("TextLabel")
-		numericText.Name = "Numeric"
-		numericText.AnchorPoint = Vector2.new(1, 0.5)
-		numericText.Position = UDim2.new(1, -Defaults.NUMERIC_RIGHT_INSET, 0.5, 0)
-		numericText.Size = UDim2.new(Defaults.NUMERIC_WIDTH_FRACTION, 0, 1, 0)
-		numericText.BackgroundTransparency = 1
-		numericText.Font = Defaults.TEXT_FONT
-		numericText.TextSize = Defaults.TEXT_SIZE
-		numericText.TextColor3 = Defaults.TEXT_COLOR
-		numericText.TextStrokeTransparency = Defaults.TEXT_STROKE_TRANSPARENCY
-		numericText.TextXAlignment = Enum.TextXAlignment.Right
-		numericText.TextYAlignment = Enum.TextYAlignment.Center
-		numericText.ZIndex = fill.ZIndex + 1
-		numericText.Text = Defaults.NUMERIC_PLACEHOLDER
-		numericText.Parent = track
+		local numeric = Instance.new("TextLabel")
+		numeric.Name = "Numeric"
+		numeric.AnchorPoint = Vector2.new(1, 0.5)
+		numeric.Position = UDim2.new(1, -Defaults.NUMERIC_RIGHT_INSET, 0.5, 0)
+		numeric.Size = UDim2.new(Defaults.NUMERIC_WIDTH_FRACTION, 0, 1, 0)
+		numeric.BackgroundTransparency = 1
+		numeric.Font = Defaults.TEXT_FONT
+		numeric.TextSize = Defaults.TEXT_SIZE
+		numeric.TextColor3 = Defaults.TEXT_COLOR
+		numeric.TextStrokeTransparency = Defaults.TEXT_STROKE_TRANSPARENCY
+		numeric.TextXAlignment = Enum.TextXAlignment.Right
+		numeric.TextYAlignment = Enum.TextYAlignment.Center
+		numeric.ZIndex = fill.ZIndex + 1
+		numeric.Text = Defaults.NUMERIC_PLACEHOLDER
+		numeric.Parent = track
+		numericText = numeric
 	end
 
 	local shieldStrip = Instance.new("Frame")
@@ -315,10 +317,11 @@ function AttributeBarBuilder.build(config: Config): Handle
 				newStroke.Parent = track
 				stroke = newStroke
 			end
-			capGlowTween = TweenService:Create(stroke :: UIStroke, Defaults.CAP_GLOW_TWEEN, {
+			local tween = TweenService:Create(stroke :: UIStroke, Defaults.CAP_GLOW_TWEEN, {
 				Thickness = Defaults.CAP_STROKE_MAX,
 			})
-			capGlowTween:Play()
+			capGlowTween = tween
+			tween:Play()
 		elseif stroke then
 			stroke:Destroy()
 		end

@@ -178,12 +178,20 @@ Mode resolution: `workspace:GetAttribute("ActiveGameMode")` looked up in `Modes/
 **GameModeService is the only thing that gives a player a character** (chunk 5):
 
 - `Players.CharacterAutoLoads = false` is the first statement of `initialize()`.
-- `onPlayerAdded` connects `setupCharacter` to `CharacterAdded` **before** the bare `LoadCharacterAsync()` that gives a joiner their first body (the engine's SpawnLocation pick lands in the lobby, which has no threat scoring to do). Adopts an already-loaded character for a player who was in the server before the Script initialized.
-- `initialize()` connects `PlayerAdded` / `PlayerRemoving` **before** looping over the players already present, and runs each of those on its own thread; a `welcomed` set stops a player being set up twice (2026-12-30).
-- Every later character comes from the `humanoid.Died` handler: wait `SessionRegistry.modeFor(player).getConfig().respawnTime`, then `SessionRegistry.loadIntoArena(player)` (§ SessionRegistry). Gated on "has a session", not "round active", so a player who falls off the hub comes back. A respawn that times out is logged and **not retried** (before 2026-12-30 the wait was unbounded).
+- `onPlayerAdded` calls `watchCharacters`, which connects `setupCharacter` to `CharacterAdded` **before** the bare `LoadCharacterAsync()` that gives a joiner their first body (the engine's SpawnLocation pick lands in the lobby, which has no threat scoring to do). Adopts an already-loaded character for a player who was in the server before the Script initialized.
+- `GameModeService.enable()` (called by `initialize()`) connects `PlayerAdded` / `PlayerRemoving` **before** looping over the players already present, and runs each of those on its own thread; a `welcomed` set stops a player being set up twice (2026-12-30).
+- Every later character comes from the `humanoid.Died` handler, `scheduleRespawn`: a cancellable `task.delay` of `SessionRegistry.modeFor(player).getConfig().respawnTime`, then `SessionRegistry.loadIntoArena(player)` (§ SessionRegistry). Gated on "has a session", not "round active", so a player who falls off the hub comes back. A respawn that times out is logged and **not retried** (before 2026-12-30 the wait was unbounded).
 - Spawn protection is `Protection.grant` from `HealthService` when the player's own arena has a running round ([[systems/Health]] § Protection). Removed 2026-12-30: the 3 s `ForceField` `GameModeService` also gave (`SPAWN_PROTECTION_DURATION`), which stopped no damage.
 
 Measured (chunk 5): one `CharacterAdded` per death, in the hub and in the arena.
+
+**Lifecycle** (2026-12-30): `GameModeService` has `enable()` / `disable()` /
+`destroy()`, with `destroy` bound to `game:BindToClose`. `disable()` drops the
+player and kill listeners, cancels pending respawns and disables every session;
+rosters stay. `enable()` watches the players still here again, schedules a
+respawn for anyone who died meanwhile and starts the round sessions.
+`destroy()` also destroys every session. `Players.CharacterAutoLoads` stays
+`false`.
 
 ## Kill routing
 
@@ -198,7 +206,7 @@ src/shared/GameMode/
   Arena.luau                        — arena slot vocabulary: ArenaId attribute, Default/Lobby ids, SpawnTags (Default, Lobby, PvEArena, PvPArena, BotDuel), idOf(); SLOT_TAG + MODE_ATTRIBUTE for scene-authored slots (stage 6)
   GameModeConstants.luau            — MIN_PLAYERS, INTERMISSION_DURATION, PVE_*, DUEL_* (players, tunable attribute names + fallbacks, countdown), RESPAWN_TIME, spawn offsets, RoundState + RoundOutcome enums
   GameModeDefinition.luau           — the interface each mode implements; exports ModeConfig, PlayerScore, Scores
-  Modes/init.luau                   — mode registry (PvEBoss + PvPDuel + NoOp + Lobby; DEFAULT_MODE = "PvEBoss"; get() lenient, find() strict)
+  Modes/init.luau                   — mode registry (PvEBoss + PvPDuel + NoOp + Lobby; DEFAULT_MODE = "PvEBoss"; get() lenient, find() strict; both return `GameModeDefinition`-typed values since 2026-12-30)
   Modes/PvEBoss.luau                — the shipped arena's mode: co-op boss fight, clock, BossDefeated objective (Phase 6 stage 5)
   Modes/PvPDuel.luau                — 1v1 on a duel pad: exactly two, kill limit + clock from Workspace attributes, forfeit rule (Phase 6 stage 6)
   Modes/PvPBotDuel.luau             — one human against the bot; delegates to PvPDuel

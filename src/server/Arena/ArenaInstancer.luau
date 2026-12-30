@@ -12,7 +12,8 @@
 -- hub while it streams in, checks nothing changed and transfers them. After
 -- that a sweep (`start`) closes the arena once its roster is empty, which is
 -- what every exit comes to: round over, return pad, disconnect, leaving the
--- countdown. `close` sends home whoever is still mapped to its session.
+-- countdown. `close` sends home whoever is still mapped to its session, and
+-- `stop` ends the sweep and closes every arena.
 --
 -- Only `enter` yields.
 ----------------------------------------------------------------------
@@ -429,6 +430,23 @@ function ArenaInstancer.close(arenaId: string, reason: string): boolean
 	end
 	teardown(arena, reason)
 	return true
+end
+
+function ArenaInstancer.isSweeping(): boolean
+	return sweepThread ~= nil
+end
+
+-- Undoes `start`: ends the sweep and closes every live arena. An `enter` still
+-- waiting finds its arena gone and gives up. Safe to call twice, and `start`
+-- works again after it.
+function ArenaInstancer.stop()
+	if sweepThread then
+		task.cancel(sweepThread)
+		sweepThread = nil
+	end
+	for arenaId in table.clone(arenas) do
+		ArenaInstancer.close(arenaId, "instancer stopped")
+	end
 end
 
 return ArenaInstancer

@@ -132,6 +132,7 @@ type Frame_ = {
 
 local views: { [Model]: PuzzleView } = {}
 local trackSeq = 0
+local connections: { RBXScriptConnection } = {}
 local clientFolder: Folder = Instance.new("Folder")
 clientFolder.Name = K.CLIENT_FOLDER_NAME
 clientFolder.Parent = workspace
@@ -539,16 +540,6 @@ local function trackPuzzle(instance: Instance)
 	log:info(string.format("tracking puzzle '%s'", model.Name))
 end
 
-for _, puzzle in ipairs(CollectionService:GetTagged(BombConstants.TAG)) do
-	trackPuzzle(puzzle)
-end
-CollectionService:GetInstanceAddedSignal(BombConstants.TAG):Connect(trackPuzzle)
-CollectionService:GetInstanceRemovedSignal(BombConstants.TAG):Connect(function(instance)
-	if instance:IsA("Model") then
-		removePuzzle(instance)
-	end
-end)
-
 ----------------------------------------------------------------------
 -- Per frame
 ----------------------------------------------------------------------
@@ -895,7 +886,7 @@ groundParams.FilterType = Enum.RaycastFilterType.Exclude
 -- Heartbeat, as LetterBlockAnimator: RenderStepped does
 -- not fire at all in an MCP-driven Studio playtest (0 in 1 s, Heartbeat 60),
 -- so on RenderStepped nothing here ever ran for the playtest bot.
-RunService.Heartbeat:Connect(function(dt: number)
+local function onHeartbeat(dt: number)
 	-- No puzzle up, which is most of every fight.
 	if next(views) == nil then
 		stripGui.Enabled = false
@@ -918,6 +909,51 @@ RunService.Heartbeat:Connect(function(dt: number)
 		end
 	end
 	updateStrip()
-end)
+end
+
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+local function enable()
+	if #connections > 0 then
+		return
+	end
+	for _, puzzle in ipairs(CollectionService:GetTagged(BombConstants.TAG)) do
+		trackPuzzle(puzzle)
+	end
+	table.insert(connections, CollectionService:GetInstanceAddedSignal(BombConstants.TAG):Connect(trackPuzzle))
+	table.insert(connections, CollectionService:GetInstanceRemovedSignal(BombConstants.TAG):Connect(function(instance)
+		if instance:IsA("Model") then
+			removePuzzle(instance)
+		end
+	end))
+	table.insert(connections, RunService.Heartbeat:Connect(onHeartbeat))
+end
+
+-- Reversible: every drawing comes down and the server's parts show again;
+-- `enable` redraws from the puzzles still up.
+local function disable()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	for model, view in table.clone(views) do
+		for _, letterView in view.letterViews do
+			letterView.part.LocalTransparencyModifier = 0
+		end
+		removePuzzle(model)
+	end
+	stripGui.Enabled = false
+end
+
+local function destroy()
+	disable()
+	clientFolder:Destroy()
+	stripGui:Destroy()
+end
+
+enable()
+script.Destroying:Connect(destroy)
 
 log:info("BombVisuals started")

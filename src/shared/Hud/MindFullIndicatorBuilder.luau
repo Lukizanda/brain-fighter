@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- MindFullIndicatorBuilder
 ----------------------------------------------------------------------
@@ -65,12 +67,13 @@ function MindFullIndicatorBuilder.build(): Handle
 			then Defaults.BACKGROUND_TRANSPARENCY
 			else 1
 
-		activeTween = TweenService:Create(
+		local tween = TweenService:Create(
 			container,
 			if active then Defaults.TWEEN_IN else Defaults.TWEEN_OUT,
 			{ BackgroundTransparency = targetTransparency }
 		)
-		activeTween:Play()
+		activeTween = tween
+		tween:Play()
 
 		-- Fade the label in sync
 		TweenService:Create(

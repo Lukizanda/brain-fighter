@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- DeathScreenGui
 ----------------------------------------------------------------------
@@ -21,19 +23,25 @@ local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
 local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local DeathScreenBuilder = require(ReplicatedStorage.Shared.Hud.DeathScreenBuilder)
 
+-- The fields of the GameStateChanged payload this script reads
+-- (RoundManager._broadcastState).
+type GameStatePayload = {
+	respawnTime: number?,
+}
+
 local log = Logger.new("DeathScreen")
 
 local player = Players.LocalPlayer
 local gameModeRemotes = ReplicatedStorage.Shared.GameMode.Remotes
 
-local gameStateChangedRemote = gameModeRemotes:WaitForChild("GameStateChanged")
+local gameStateChangedRemote = gameModeRemotes:WaitForChild("GameStateChanged") :: RemoteEvent
 
 -- Server-reported respawn delay for the player's current session (see
 -- RoundManager._broadcastState). Defaults to the active-round value so a
 -- death that lands before the first GameState broadcast still counts down
 -- sanely.
 local currentRespawnTime: number = GameModeConstants.RESPAWN_TIME
-gameStateChangedRemote.OnClientEvent:Connect(function(state)
+gameStateChangedRemote.OnClientEvent:Connect(function(state: GameStatePayload)
 	currentRespawnTime = state.respawnTime or currentRespawnTime
 end)
 

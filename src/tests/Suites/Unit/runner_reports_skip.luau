@@ -4,10 +4,10 @@
 -- runner_reports_skip — a skipped test is not a passed one
 ----------------------------------------------------------------------
 
-local ServerStorage = game:GetService("ServerStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local TestConstants = require(ServerStorage.Tests.TestConstants)
-local TestRunner = require(ServerStorage.Tests.TestRunner)
+local TestConstants = require(ReplicatedStorage.TestHarness.TestConstants)
+local TestRunner = require(ReplicatedStorage.TestHarness.TestRunner)
 
 local EXPECTED_SUMMARY = "0/1 passed, 0 failed, 1 skipped"
 

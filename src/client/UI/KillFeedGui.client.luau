@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- KillFeedGui
 ----------------------------------------------------------------------
@@ -18,12 +20,12 @@ local KillFeedBuilder = require(ReplicatedStorage.Shared.Hud.KillFeedBuilder)
 local log = Logger.new("KillFeedGui")
 
 local localPlayer = Players.LocalPlayer
-local killFeedRemote = ReplicatedStorage.Shared.GameMode.Remotes.KillFeed
+local killFeedRemote = ReplicatedStorage.Shared.GameMode.Remotes.KillFeed :: RemoteEvent
 
 local handle = KillFeedBuilder.build()
 HudLayoutManager:register("TopRight", handle.container, HudGate.Policy.ArenaOnly)
 
-killFeedRemote.OnClientEvent:Connect(function(entryData)
+killFeedRemote.OnClientEvent:Connect(function(entryData: KillFeedBuilder.KillFeedEntryData)
 	handle:addEntry(entryData, localPlayer.UserId)
 end)
 

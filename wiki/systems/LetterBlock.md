@@ -88,8 +88,14 @@ Yaw advances at exactly **6°/s**, matching `ROTATION_DEGREES_PER_SECOND`. Y bob
 | `.TAG` | `string` | `"LetterBlock"` — the CollectionService tag the animator listens for. |
 | `.LETTER_ATTRIBUTE` | `string` | `"Block.Letter"`. |
 | `.COLOR_ATTRIBUTE` | `string` | `"Block.Color"`. |
-| `.COLOR_TINTS` | `{[color]: Color3}` | Alias of `Colors.PALETTES.default` since 2026-09-20 — red `#dc2626`, green `#16a34a`, blue `#2563eb`, wild `#eab308`. Server-side readers only; `applyVisualState` draws through `Colors.tint`, which follows the player's palette on the client ([[systems/Settings]]). |
+| `.COLOR_TINTS` | `{ [string]: Color3? }` | Alias of `Colors.PALETTES.default` since 2026-09-20 — red `#dc2626`, green `#16a34a`, blue `#2563eb`, wild `#eab308`. Server-side readers only; `applyVisualState` draws through `Colors.tint`, which follows the player's palette on the client ([[systems/Settings]]). |
 | `.Template` | `Instance` | The Template Model under the module script. |
+
+Since 2026-12-30 a colour outside the palette types as `nil` from
+`COLOR_TINTS`, and `applyVisualState` uses the default letter or colour when the
+attribute is missing or not a string. `LetterBlockAnimator` has `enable()` /
+`disable()` / `destroy()` (bound to `script.Destroying`); `disable()` settles any
+intro still playing.
 
 ## Color tints
 

@@ -46,6 +46,9 @@ local PROXIMITY_POLL_SEC = 0.1
 local panel = PortalPanelBuilder.build()
 HudLayoutManager:register("Center", panel.gui, HudGate.Policy.Always)
 
+local connections: { RBXScriptConnection } = {}
+local proximityPoll: thread? = nil
+
 ----------------------------------------------------------------------
 -- Signs
 ----------------------------------------------------------------------
@@ -253,7 +256,7 @@ local function updateProximity()
 	end
 end
 
-panel.confirmed:Connect(function()
+local function onConfirmed()
 	local portal = nearestPortal
 	if not portal then
 		return
@@ -265,9 +268,9 @@ panel.confirmed:Connect(function()
 		action = "join"
 	end
 	portalRequestRemote:FireServer(portal, action)
-end)
+end
 
-portalRequestRemote.OnClientEvent:Connect(function(portal: any, key: any)
+local function onRefused(portal: any, key: any)
 	local text = Lobby.RefusalText[key]
 	if typeof(portal) ~= "Instance" or not portal:IsA("BasePart") or not text then
 		return
@@ -278,56 +281,85 @@ portalRequestRemote.OnClientEvent:Connect(function(portal: any, key: any)
 		startedPortal = nil
 	end
 	refreshPanel()
-end)
+end
 
-panel.cancelled:Connect(function()
+local function onCancelled()
 	-- Dismiss only. Queue membership is untouched — that is what the
 	-- primary button is for when it reads "Leave queue".
 	dismissedPortal = nearestPortal
 	nearestPortal = nil
 	panel:setShown(false)
-end)
+end
 
 ----------------------------------------------------------------------
--- Wiring
+-- Lifecycle
 ----------------------------------------------------------------------
 
-for _, portal in CollectionService:GetTagged(Lobby.PORTAL_TAG) do
+local function onPortalAdded(portal: Instance)
 	if portal:IsA("BasePart") and portal:IsDescendantOf(workspace) then
 		addSign(portal)
 	end
 end
 
-CollectionService:GetInstanceAddedSignal(Lobby.PORTAL_TAG):Connect(function(portal)
-	if portal:IsA("BasePart") and portal:IsDescendantOf(workspace) then
-		addSign(portal)
+local function enable()
+	if proximityPoll then
+		return
 	end
-end)
 
--- Re-scan after connecting. Tags replicate to the client asynchronously,
--- so a portal that arrives between the scan above and the Connect would
--- be caught by neither. `addSign` is idempotent, which is what makes the
--- belt-and-braces scan free.
-for _, portal in CollectionService:GetTagged(Lobby.PORTAL_TAG) do
-	if portal:IsA("BasePart") and portal:IsDescendantOf(workspace) then
-		addSign(portal)
+	table.insert(connections, panel.confirmed:Connect(onConfirmed))
+	table.insert(connections, panel.cancelled:Connect(onCancelled))
+	table.insert(connections, portalRequestRemote.OnClientEvent:Connect(onRefused))
+
+	-- Listen first, then scan: tags replicate to the client asynchronously,
+	-- and a portal that arrived between a scan and the Connect would be
+	-- caught by neither. `addSign` is idempotent.
+	table.insert(connections, CollectionService:GetInstanceAddedSignal(Lobby.PORTAL_TAG):Connect(onPortalAdded))
+	table.insert(connections, CollectionService:GetInstanceRemovedSignal(Lobby.PORTAL_TAG):Connect(function(portal)
+		if portal:IsA("BasePart") then
+			removeSign(portal)
+		end
+	end))
+	for _, portal in CollectionService:GetTagged(Lobby.PORTAL_TAG) do
+		onPortalAdded(portal)
 	end
+
+	table.insert(connections, HudGate.stateChanged:Connect(refreshPanel))
+
+	proximityPoll = task.spawn(function()
+		while true do
+			updateProximity()
+			task.wait(PROXIMITY_POLL_SEC)
+		end
+	end)
 end
 
-CollectionService:GetInstanceRemovedSignal(Lobby.PORTAL_TAG):Connect(function(portal)
-	if portal:IsA("BasePart") then
+-- Reversible: the panel hides and every sign comes down; `enable` puts them up again.
+local function disable()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	if proximityPoll then
+		task.cancel(proximityPoll)
+		proximityPoll = nil
+	end
+	for portal in table.clone(signs) do
 		removeSign(portal)
 	end
-end)
+	nearestPortal = nil
+	dismissedPortal = nil
+	startedPortal = nil
+	refusal = nil
+	panel:setShown(false)
+end
 
-HudGate.stateChanged:Connect(refreshPanel)
+local function destroy()
+	disable()
+	panel:destroy()
+end
 
-task.spawn(function()
-	while true do
-		updateProximity()
-		task.wait(PROXIMITY_POLL_SEC)
-	end
-end)
+enable()
+script.Destroying:Connect(destroy)
 
 log:info(string.format("ready — %d portal(s) in range of this client", (function()
 	local n = 0

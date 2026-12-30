@@ -214,6 +214,16 @@ bottom edge plus 8 (it was y = 8, on top of the bar). Its only registrant is the
 Mind Full banner. `RoundTimerGui` does not register there; it has its own
 ScreenGui.
 
+## Strict typing (2026-12-30)
+
+Every module in `src/shared/Hud/` is `--!strict`, as is all production code
+under `src/server`, `src/shared` and `src/client`. `bash tools/typecheck.sh
+src/shared/Hud` runs the checker; strict mode is on, but the tree still has type
+errors awaiting burn-down. Two changes came with it: `HudLayoutManager` waits for
+`player:WaitForChild("PlayerGui")`, and `KillFeedConfig.WEAPON_FONT` is
+`Enum.Font.GothamMedium` (was the deprecated `GothamSemibold`, which renders the
+same).
+
 ## Settings — REBUILT (2026-09-20, BRA.21)
 
 A new surface, not the old one restored: `SettingsGui` (gear button in the `TopRight` stack + a panel at `LAYERS.Modal`, both **`LobbyOnly`** — the first users of that policy), `SettingsBuilder` + `SettingsConfig`, three settings that each have a reader (SFX volume via a `SoundGroup`, Reduced effects read by `spawnEffect`/`ScreenImpact`, letter palette through `Colors.tint`). Own page: [[systems/Settings]]. The cut below is the history.

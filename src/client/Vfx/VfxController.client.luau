@@ -43,6 +43,8 @@ local spellResolved = ReplicatedStorage.Shared.CastAction
 	:WaitForChild("Remotes")
 	:WaitForChild("SpellResolved") :: BindableEvent
 
+local connections: { RBXScriptConnection } = {}
+
 -- Where the cast burst is drawn from. Casts originate at the caster's
 -- chest while hands are empty (Phase 5.7 deleted the Spelling Staff); if
 -- a cosmetic prop lands, give it an attachment and resolve it here.
@@ -50,7 +52,7 @@ local function resolveCastAnchor(character: Model): BasePart?
 	return CharacterRefs.rootOf(character)
 end
 
-spellResolved.Event:Connect(function(
+local function onSpellResolved(
 	spec   : any,  -- SpellRegistry.Spec (typed loosely to avoid the require)
 	_caster: any,
 	_target: any
@@ -62,6 +64,33 @@ spellResolved.Event:Connect(function(
 
 	SkillVisuals.spawnCastCue(spec.color, spec.tier, anchor)
 	log:infoThrottled("cast_vfx", 2, string.format("cast cue: %s t%d @ %s", tostring(spec.color), spec.tier, anchor.Name))
-end)
+end
+
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+local function enable()
+	if #connections > 0 then
+		return
+	end
+	table.insert(connections, spellResolved.Event:Connect(onSpellResolved))
+end
+
+-- Reversible. An effect already playing ends by itself.
+local function disable()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+end
+
+-- Nothing else to clear: the effects own what they create.
+local function destroy()
+	disable()
+end
+
+enable()
+script.Destroying:Connect(destroy)
 
 log:info("ready")

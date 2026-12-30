@@ -1,3 +1,5 @@
+--!strict
+
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -121,7 +123,7 @@ function applyDamage.process(request: DamageRequest): DamageResult?
 		local attackerModel = (request.sourcePlayer and request.sourcePlayer.Character) or request.sourceModel
 		if attackerModel then
 			local hrp = attackerModel:FindFirstChild("HumanoidRootPart")
-			if hrp then
+			if hrp and hrp:IsA("BasePart") then
 				attackerPosition = hrp.Position
 			end
 		end

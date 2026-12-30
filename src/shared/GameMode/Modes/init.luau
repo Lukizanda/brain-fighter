@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- GameMode registry
 ----------------------------------------------------------------------
@@ -14,16 +16,21 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
+local GameModeDefinition = require(ReplicatedStorage.Shared.GameMode.GameModeDefinition)
 
-local Modes = {
+type GameModeDefinition = GameModeDefinition.GameModeDefinition
+
+-- The `any` casts: those modules leave `getConfig` unannotated, so its inferred
+-- table is not exactly a ModeConfig.
+local Modes: { [string]: GameModeDefinition } = {
 	-- The shipped arena's mode: co-op boss fight with a clock, back to the
 	-- hub when it ends (Phase 6 stage 5). Also the default, so a place file
 	-- with no "ActiveGameMode" attribute boots into the fight.
-	PvEBoss = require(script.PvEBoss),
+	PvEBoss = require(script.PvEBoss) :: any,
 	-- 1v1 on a duel pad: kill limit + clock, exactly two players, PvP on.
 	-- Never the arena default — bound to the scene's `ArenaSlot` pads by
 	-- their `Mode` attribute (Phase 6 stage 6).
-	PvPDuel = require(script.PvPDuel),
+	PvPDuel = require(script.PvPDuel) :: any,
 	-- One human against the session's bot opponent. Like PvPDuel, only ever
 	-- bound to a scene `ArenaSlot` by its `Mode` attribute.
 	PvPBotDuel = require(script.PvPBotDuel),
@@ -36,7 +43,7 @@ local Modes = {
 	-- which mode the *arena* runs and the existence of a lobby are separate
 	-- questions. Registered here anyway so the registry stays the one list
 	-- of modes.
-	Lobby = require(script.LobbyMode),
+	Lobby = require(script.LobbyMode) :: any,
 }
 
 local DEFAULT_MODE = "PvEBoss"
@@ -45,7 +52,7 @@ local Registry = {}
 
 Registry.DEFAULT_MODE = DEFAULT_MODE
 
-function Registry.get(key: string?)
+function Registry.get(key: string?): (GameModeDefinition, string)
 	if key and Modes[key] then
 		return Modes[key], key
 	end
@@ -55,7 +62,7 @@ end
 -- Strict lookup: nil for an unknown key rather than the default. For the
 -- scene's `ArenaSlot` `Mode` attributes, where silently running a duel pad
 -- as the boss fight would be worse than not creating it.
-function Registry.find(key: any): (any?, string?)
+function Registry.find(key: any): (GameModeDefinition?, string?)
 	if type(key) == "string" and Modes[key] then
 		return Modes[key], key
 	end
@@ -71,7 +78,7 @@ function Registry.isDuelArena(arenaId: string): boolean
 end
 
 function Registry.list(): { string }
-	local out = {}
+	local out: { string } = {}
 	for k in Modes do
 		table.insert(out, k)
 	end

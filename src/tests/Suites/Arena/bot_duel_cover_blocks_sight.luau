@@ -17,7 +17,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local BreakableWallConstants = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
 local PvPBotDuel = require(ReplicatedStorage.Shared.GameMode.Modes.PvPBotDuel)
-local TestConstants = require(ServerStorage.Tests.TestConstants)
+local TestConstants = require(ReplicatedStorage.TestHarness.TestConstants)
 local breakableWallFixture = require(ServerStorage.Tests.Helpers.breakableWallFixture)
 local ArenaInstancer = require(ServerScriptService.Server.Arena.ArenaInstancer)
 

@@ -45,6 +45,12 @@ local consumeRemote = ReplicatedStorage.Shared.BlockShoot.Remotes.ConsumeBlock :
 local LocalPlayer = Players.LocalPlayer
 local session     = PlayerSession.get()
 
+local connections: { RBXScriptConnection } = {}
+local pendingSweep: thread? = nil
+-- Stops the tap listeners; nil while disabled.
+local stopTaps: (() -> ())? = nil
+local requestPop: BindableFunction? = nil
+
 local lastPopped: number = -math.huge
 
 -- The block that is glowing now. A click prefers it, so the pop always
@@ -183,6 +189,9 @@ end
 -- Studio only: the playtest bot reaches this through `RequestPop` below.
 -- Takes the same cooldown and mind-full gate and the same send path as a tap.
 local function popBlock(block: Model): boolean
+	if not stopTaps then
+		return false
+	end
 	if not beginPop() then
 		return false
 	end
@@ -289,14 +298,6 @@ local function updateHover()
 	showHover(block, inRange and not session.mindFullManager:isMindFull(), color)
 end
 
--- Hover is a mouse affordance and has no touch equivalent: a finger has
--- no position until it is already tapping, by which point the highlight
--- would be telling the player something they just committed to. Touch
--- players get the same information from the fizzle and the pop itself.
-if UserInputService.MouseEnabled then
-	RunService.RenderStepped:Connect(updateHover)
-end
-
 -- The consume was refused. Give the letter back.
 --
 -- Every rejection rolls back identically. The client does not need to
@@ -330,11 +331,9 @@ local function onRejected(requestId: any)
 	))
 end
 
-consumeRemote.OnClientEvent:Connect(onRejected)
-
 -- Retire entries the server never refused, so the table cannot grow
 -- across a long round. Every successful pop leaves one behind by design.
-task.spawn(function()
+local function sweepPending()
 	while true do
 		task.wait(PENDING_SWEEP_SEC)
 		local now = os.clock()
@@ -344,25 +343,76 @@ task.spawn(function()
 			end
 		end
 	end
-end)
+end
 
--- A click pops at once; a finger pops when it is lifted, unless it moved. The
--- position is not GetMouseLocation's: see the inset note in tryPop.
-local stopTaps = TapInput.connect(tryPop)
-script.Destroying:Connect(stopTaps)
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+local function enable()
+	if stopTaps then
+		return
+	end
+
+	-- Hover is a mouse affordance and has no touch equivalent: a finger has
+	-- no position until it is already tapping, by which point the highlight
+	-- would be telling the player something they just committed to. Touch
+	-- players get the same information from the fizzle and the pop itself.
+	if UserInputService.MouseEnabled then
+		table.insert(connections, RunService.RenderStepped:Connect(updateHover))
+	end
+	table.insert(connections, consumeRemote.OnClientEvent:Connect(onRejected))
+	pendingSweep = task.spawn(sweepPending)
+
+	-- A click pops at once; a finger pops when it is lifted, unless it moved. The
+	-- position is not GetMouseLocation's: see the inset note in tryPop.
+	stopTaps = TapInput.connect(tryPop)
+end
+
+-- Reversible. Unsettled appends stay recorded, so a rejection that arrives
+-- after `enable` still rolls its letter back.
+local function disable()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	if pendingSweep then
+		task.cancel(pendingSweep)
+		pendingSweep = nil
+	end
+	if stopTaps then
+		stopTaps()
+		stopTaps = nil
+	end
+	clearHover()
+end
+
+local function destroy()
+	disable()
+	table.clear(pending)
+	hoverGlow.gui:Destroy()
+	if requestPop then
+		requestPop:Destroy()
+		requestPop = nil
+	end
+end
+
+enable()
+script.Destroying:Connect(destroy)
 
 -- Automation hook for the Studio playtest bot (src/client/Playtest). Created
 -- at runtime and only in Studio, so a published game has no such entry point.
 if RunService:IsStudio() then
-	local requestPop = Instance.new("BindableFunction")
-	requestPop.Name = "RequestPop"
-	requestPop.OnInvoke = function(block: any): boolean
+	local bindable = Instance.new("BindableFunction")
+	bindable.Name = "RequestPop"
+	bindable.OnInvoke = function(block: any): boolean
 		if typeof(block) ~= "Instance" or not block:IsA("Model") then
 			return false
 		end
 		return popBlock(block)
 	end
-	requestPop.Parent = script
+	bindable.Parent = script
+	requestPop = bindable
 end
 
 log:info("BlockTapController started — tap a block to pop it")

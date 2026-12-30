@@ -50,6 +50,8 @@ local MAX_LOB_LANDINGS = 16
 local Remotes       = ReplicatedStorage.Shared.Vfx.Remotes
 local WorldVfxEvent = Remotes:WaitForChild("WorldVfxEvent") :: RemoteEvent
 
+local connections: { RBXScriptConnection } = {}
+
 ----------------------------------------------------------------------
 -- Gameplay seams for the drawn shot
 ----------------------------------------------------------------------
@@ -280,7 +282,7 @@ local handlers: { [string]: (payload: any) -> () } = {
 	end,
 }
 
-WorldVfxEvent.OnClientEvent:Connect(function(payload: any)
+local function onWorldVfx(payload: any)
 	if typeof(payload) ~= "table" then
 		log:warnThrottled("bad_payload", 5, "dropped non-table payload")
 		return
@@ -295,6 +297,33 @@ WorldVfxEvent.OnClientEvent:Connect(function(payload: any)
 		return
 	end
 	handler(payload)
-end)
+end
+
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+local function enable()
+	if #connections > 0 then
+		return
+	end
+	table.insert(connections, WorldVfxEvent.OnClientEvent:Connect(onWorldVfx))
+end
+
+-- Reversible. An effect already playing ends by itself.
+local function disable()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+end
+
+-- Nothing else to clear: the effects own what they create.
+local function destroy()
+	disable()
+end
+
+enable()
+script.Destroying:Connect(destroy)
 
 log:info("ready")

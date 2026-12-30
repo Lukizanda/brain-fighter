@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- NoOpMode
 ----------------------------------------------------------------------
@@ -27,12 +29,16 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
+local GameModeDefinition = require(ReplicatedStorage.Shared.GameMode.GameModeDefinition)
+
+type ModeConfig = GameModeDefinition.ModeConfig
+type Scores = GameModeDefinition.Scores
 
 local NoOpMode = {}
 
 NoOpMode.name = "No-Op"
 
-function NoOpMode.getConfig()
+function NoOpMode.getConfig(): ModeConfig
 	return {
 		scoreLimit = math.huge,
 		-- timeLimit and countdownSec deliberately absent: unlimited, no
@@ -54,18 +60,18 @@ function NoOpMode.onPlayerKill(_killer: Player?, _victim: Player, _cause: string
 	return 0
 end
 
-function NoOpMode.checkWinCondition(_scores): (boolean, number?)
-	return false, nil
+function NoOpMode.checkWinCondition(_scores: Scores, _arenaId: string): (boolean, number?, string?)
+	return false, nil, nil
 end
 
-function NoOpMode.getRoundLeader(_scores): number?
-	return nil
+function NoOpMode.getRoundLeader(_scores: Scores, _arenaId: string): (number?, string?)
+	return nil, nil
 end
 
-function NoOpMode.onRoundStart()
+function NoOpMode.onRoundStart(_arenaId: string)
 end
 
-function NoOpMode.onRoundEnd()
+function NoOpMode.onRoundEnd(_arenaId: string)
 end
 
 return NoOpMode

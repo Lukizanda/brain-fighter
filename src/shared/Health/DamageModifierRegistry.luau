@@ -1,3 +1,5 @@
+--!strict
+
 local HealthConstants = require(script.Parent.HealthConstants)
 local DamageTypes = require(script.Parent.DamageTypes)
 local HealthFloor = require(script.Parent.HealthFloor)
@@ -42,7 +44,7 @@ local function armorModifier(request: DamageRequest): (DamageRequest, string?)
 	end
 
 	local armor = character:GetAttribute(HealthConstants.ARMOR_ATTRIBUTE)
-	if not armor or armor <= 0 then
+	if type(armor) ~= "number" or armor <= 0 then
 		return request, nil
 	end
 
@@ -58,7 +60,7 @@ local function shieldModifier(request: DamageRequest): (DamageRequest, string?)
 	end
 
 	local shield = character:GetAttribute(HealthConstants.SHIELD_ATTRIBUTE)
-	if not shield or shield <= 0 then
+	if type(shield) ~= "number" or shield <= 0 then
 		return request, nil
 	end
 
@@ -66,11 +68,10 @@ local function shieldModifier(request: DamageRequest): (DamageRequest, string?)
 	character:SetAttribute(HealthConstants.SHIELD_ATTRIBUTE, shield - absorbed)
 	request.baseDamage = request.baseDamage - absorbed
 
-	if not request.metadata then
-		request.metadata = {}
-	end
-	request.metadata._shieldAbsorbed = absorbed
-	request.metadata._heldByShield = absorbed > 0 and request.baseDamage <= 0
+	local metadata: { [string]: any } = request.metadata or {}
+	metadata._shieldAbsorbed = absorbed
+	metadata._heldByShield = absorbed > 0 and request.baseDamage <= 0
+	request.metadata = metadata
 
 	return request, string.format("Shield(-%d)", absorbed)
 end

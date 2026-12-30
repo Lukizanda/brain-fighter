@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- ScoreboardBuilder
 ----------------------------------------------------------------------
@@ -21,6 +23,8 @@ export type Scoreboard = {
 	setScores: (self: Scoreboard, scores: { [number]: ScoreEntry }, localUserId: number) -> (),
 	destroy: (self: Scoreboard) -> (),
 }
+
+type RankedScore = { userId: number, data: ScoreEntry }
 
 local ScoreboardBuilder = {}
 
@@ -118,11 +122,11 @@ function ScoreboardBuilder.build(): Scoreboard
 			end
 		end
 
-		local sorted = {}
+		local sorted: { RankedScore } = {}
 		for userId, data in scores do
 			table.insert(sorted, { userId = userId, data = data })
 		end
-		table.sort(sorted, function(a, b)
+		table.sort(sorted, function(a: RankedScore, b: RankedScore): boolean
 			return a.data.kills > b.data.kills
 		end)
 
@@ -172,21 +176,21 @@ function ScoreboardBuilder.build(): Scoreboard
 
 	local handle: Scoreboard = {
 		screenGui = screenGui,
-		setVisible = function(_self, visible: boolean)
+		setVisible = function(_self: Scoreboard, visible: boolean)
 			dimmer.Visible = visible
 			panel.Visible = visible
 			if visible then
 				refreshRows(lastScores, lastLocalUserId)
 			end
 		end,
-		setScores = function(_self, scores: { [number]: ScoreEntry }, localUserId: number)
+		setScores = function(_self: Scoreboard, scores: { [number]: ScoreEntry }, localUserId: number)
 			lastScores = scores
 			lastLocalUserId = localUserId
 			if panel.Visible then
 				refreshRows(scores, localUserId)
 			end
 		end,
-		destroy = function(self)
+		destroy = function(self: Scoreboard)
 			self.screenGui:Destroy()
 		end,
 	}

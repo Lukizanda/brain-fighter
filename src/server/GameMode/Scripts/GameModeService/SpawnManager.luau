@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- SpawnManager
 ----------------------------------------------------------------------
@@ -254,7 +256,11 @@ end
 -- SessionRegistry as each session is created. `spawnsHideFromBoss` is the
 -- mode config field of that name.
 function SpawnManager.registerArena(arenaId: string, spawnTag: string?, spawnsHideFromBoss: boolean?)
-	hidesFromBoss[arenaId] = if spawnsHideFromBoss then true else nil
+	if spawnsHideFromBoss then
+		hidesFromBoss[arenaId] = true
+	else
+		hidesFromBoss[arenaId] = nil
+	end
 	if spawnTag then
 		arenaSpawnTags[arenaId] = spawnTag
 	else

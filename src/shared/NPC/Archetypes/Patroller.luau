@@ -1,3 +1,5 @@
+--!strict
+
 --[[
 	Patroller archetype
 	-------------------
@@ -8,8 +10,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local NPCConstants = require(ReplicatedStorage.Shared.NPC.NPCConstants)
+local NPCTypes = require(ReplicatedStorage.Shared.NPC.NPCTypes)
 
-local Patroller = {
+local Patroller: NPCTypes.Archetype = {
 	name = "Patroller",
 	templateName = "Patroller", -- looks up ServerStorage.AIWorldData.Rigs.Patroller
 	walkSpeed = NPCConstants.DEFAULT_WALK_SPEED,

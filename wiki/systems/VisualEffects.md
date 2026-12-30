@@ -201,6 +201,25 @@ Three modules used to break it, and each was fixed by taking the gameplay fact a
 
 Measured: freezing the boss draws **15** shards on the client — one set, where the old path gave 30 — and **0** on the server. Expiry (then `purgeFreeze`, now `release`) clears the flag, the shards, and restores WalkSpeed.
 
+## Controller lifecycle (2026-12-30)
+
+`VfxController`, `WorldVfxController`, `BombVisuals`,
+`BarrierCrumbleController`, `KeyLetterVisuals`, `LetterTowTether` and
+`BossPuppet` have `enable()` / `disable()` / `destroy()`, with `destroy` bound to
+`script.Destroying`. For the two spell-VFX controllers `disable()` only stops
+listening; an effect already playing ends by itself. The others also take down
+what they drew (`BossPuppet` restores the bodies).
+
+## Broadcast audience: measured cost (2026-12-30, audit S5)
+
+`VfxBroadcast` still uses `FireAllClients`, and `WorldVfxController` has no
+distance cull. In one bot duel a client received 46 world-VFX remotes in 99 s
+(0.47/s, about 30 B/s; `point` 22, `collect` 22, `attached` 2; none farther than
+400 studs, because the player was in that arena). With N concurrent arenas each
+client gets (N-1) times that from arenas it cannot see, and instantiates the
+effects anyway. **Decision: no change before launch**; the fix options are in
+[[design/lobby]] § Broadcast audience.
+
 ## Scope
 
 Two categories:

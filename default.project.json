@@ -9,6 +9,12 @@
       },
       "Utility": {
         "$path": "src/utility"
+      },
+      "TestHarness": {
+        "$path": "src/testharness"
+      },
+      "ClientTests": {
+        "$path": "src/tests_client"
       }
     },
 

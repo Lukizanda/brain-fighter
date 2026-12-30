@@ -52,14 +52,15 @@ return {
 ```
 
 `ctx` is shared across phases. It comes pre-populated with:
-- `ctx.player`: the first Player in the session (tests run on the server)
+- `ctx.player`: the first Player in the session (in a client suite, the local player)
 - `ctx.startTime` — `os.clock()` at setup
 
 Stash anything you need to carry between phases on `ctx` (e.g. `ctx.npc`, `ctx.initialHealth`).
 
 ### Location
-- Harness: `src/tests/TestRunner.luau`. `src/tests` syncs to `ServerStorage.Tests`, so it never reaches a client. Tests require helpers as `ServerStorage.Tests.Helpers.<name>`.
+- Harness: `src/testharness/` (`TestRunner`, `SuiteLoader`, `TestConstants`), synced to `ReplicatedStorage.TestHarness` and shared by server and client. `src/tests` syncs to `ServerStorage.Tests`, so it never reaches a client. Tests require helpers as `ServerStorage.Tests.Helpers.<name>`.
 - Suites: `src/tests/Suites/<SystemName>/<test_name>.luau`. Current suites: Analytics, Arena, BotDuel, Economy, Hardening, Multiplayer, NPC, Phase3, Skills, Unit.
+- Client suites: `src/tests_client/Suites/<SystemName>/<test_name>.luau`, for tests that need `Players.LocalPlayer`. Synced to `ReplicatedStorage.ClientTests.Suites`, so they reach every player: keep them small and never `require` server code. Current suite: Hud.
 - Folders must have an `init.meta.json`: `{"className":"Folder","ignoreUnknownInstances":true}`
 
 ### Naming
@@ -68,11 +69,12 @@ Stash anything you need to carry between phases on `ctx` (e.g. `ctx.npc`, `ctx.i
 
 ## Running tests (workflow)
 
-**Why an auto-runner:** `execute_luau` can reach the playtest VMs (`datamodel_type` `"Server"` / `"Client"`), but injected code gets its **own copies** of every ModuleScript, so it can't drive the game's real module state. Tests therefore run in a server-side auto-runner that reads an attribute when the playtest starts. Use `datamodel_type` `"Edit"` to set the attribute, and `"Server"` / `"Client"` only for read-only inspection during a run.
+**Why an auto-runner:** `execute_luau` can reach the playtest VMs (`datamodel_type` `"Server"` / `"Client"`), but injected code gets its **own copies** of every ModuleScript, so it can't drive the game's real module state. Tests therefore run in a server-side auto-runner that reads an attribute when the playtest starts. It has `src/client/Tests/TestClientRunner.client.luau` run the client suites, and publishes their results with its own. Use `datamodel_type` `"Edit"` to set the attribute, and `"Server"` / `"Client"` only for read-only inspection during a run.
 
 The auto-runner is `src/server/Tests/TestAutoRunner.server.luau`. It checks `workspace:GetAttribute("RunTests")` on start:
 - Attribute = a suite folder name (e.g. `"NPC"`) → runs every test in `ServerStorage.Tests.Suites.<name>`.
-- Attribute = `"all"` → runs every suite folder.
+- Attribute = a client suite folder name (`"Hud"`) → runs `ReplicatedStorage.ClientTests.Suites.<name>` on the first player's client.
+- Attribute = `"all"` → runs every suite folder, client suites first.
 - Attribute unset/empty → does nothing (normal playtest).
 
 ### Standard run loop
@@ -104,15 +106,17 @@ The auto-runner is `src/server/Tests/TestAutoRunner.server.luau`. It checks `wor
    - `[AUTORUN START] suite=<name>` — runner kicked off
    - `[TEST PASS] <name> (<secs>s)` — individual pass
    - `[TEST FAIL] <name> (<secs>s) — <message>` — individual fail with reason
-   - `[TEST SKIP] <name> — <reason>` — the test chose not to run (client-only, template not authored). A skip counts in Y but not in X; `hud_tests` always skips on the server, so a clean `all` run reads N-1/N with 1 skipped
+   - `[TEST SKIP] <name> — <reason>` — the test chose not to run (for example, a template is not authored). A skip counts in Y but not in X. No test skips by default any more, so a clean `all` run reads N/N with 0 skipped
    - `[SUITE DONE] <suite> — X/Y passed, Z failed, K skipped` — per-suite total
+   - `[CLIENT SUITE] <suite> — X/Y passed, ...` — the server's total for a client suite; the client prints that suite's `[TEST ...]` and `[SUITE DONE]` lines itself. If the client's lines are missing from the console, read the `TestResult_<suite>_*` attributes
+   - `[TEST FAIL] client_reported_every_test` — the client did not report every test within 90s. Look for errors from `TestClientRunner` in the client output
    - `[AUTORUN DONE] X/Y passed, Z failed, K skipped` — overall finish line
    - `[AUTORUN ERROR] ...` — pipeline problems (missing folder). A test module that fails to load is no longer skipped with a warning: `SuiteLoader` records it as a `[TEST FAIL]` under its file name, so compare nothing by hand
 
 ### If `[AUTORUN DONE]` never appears
 
 - Check for `[AUTORUN ERROR]` (bad suite name, missing folder).
-- Check Rojo actually synced `TestAutoRunner.server.luau` — inspect `ServerScriptService.Server.Tests` and `ServerStorage.Tests` with `inspect_instance` or `search_game_tree`.
+- Check Rojo actually synced `TestAutoRunner.server.luau` — inspect `ServerScriptService.Server.Tests`, `ServerStorage.Tests` and `ReplicatedStorage.TestHarness` with `inspect_instance` or `search_game_tree`.
 - `start_stop_play` sometimes wedges. Try at most twice, then stop, release the lock and report. Don't loop.
 - Look for uncaught errors from test setup functions in the output (stack traces include the failing script path).
 
@@ -150,7 +154,7 @@ If you need to assert on internal state that isn't exposed, ask the user before 
 
 ## Reference files
 
-- `src/tests/TestRunner.luau` — harness, log format
+- `src/testharness/TestRunner.luau` — harness, log format
 - `src/tests/Suites/NPC/combat_engages.luau` — simple state-attribute test
 - `src/tests/Suites/NPC/combat_disengages.luau` — multi-phase test with assert in setup
 - `src/tests/Suites/NPC/npc_deals_damage.luau` — HP-based test with teardown cleanup

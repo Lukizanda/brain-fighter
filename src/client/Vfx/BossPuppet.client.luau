@@ -87,6 +87,7 @@ type Puppet = {
 }
 
 local puppets: { [Model]: Puppet } = {}
+local connections: { RBXScriptConnection } = {}
 
 -- Exponential approach of `current` toward `goal` over `dt`.
 local function approach(current: number, goal: number, dt: number): number
@@ -156,6 +157,26 @@ local function untrack(model: Model)
 		if not ok then
 			log:warn("Pose layer " .. layer.name .. " failed to detach: " .. tostring(err))
 		end
+	end
+end
+
+-- Undoes what `step` wrote, so a later `track` reads the authored values.
+local function restoreBody(puppet: Puppet)
+	for _, motor in puppet.joints do
+		motor.Transform = CFrame.identity
+	end
+	for _, motor in puppet.neurons do
+		motor.Transform = CFrame.identity
+	end
+	for _, entry in puppet.lobeMeshes do
+		entry.mesh.Scale = entry.base
+	end
+	for _, synapse in puppet.synapses do
+		synapse.beam.Width0 = synapse.width
+		synapse.beam.Width1 = synapse.width
+	end
+	if puppet.coreLight then
+		puppet.coreLight.Color = puppet.coreLightColor
 	end
 end
 
@@ -477,16 +498,7 @@ local function consider(instance: Instance)
 	end
 end
 
-CollectionService:GetInstanceAddedSignal(SkillConstants.BOSS_TAG):Connect(consider)
-CollectionService:GetInstanceRemovedSignal(SkillConstants.BOSS_TAG):Connect(function(instance)
-	pending[instance :: Model] = nil
-	untrack(instance :: Model)
-end)
-for _, instance in CollectionService:GetTagged(SkillConstants.BOSS_TAG) do
-	consider(instance)
-end
-
-RunService.PreSimulation:Connect(function(dt: number)
+local function onPreSimulation(dt: number)
 	for model in pending do
 		if not model.Parent then
 			pending[model] = nil
@@ -503,4 +515,45 @@ RunService.PreSimulation:Connect(function(dt: number)
 	for _, puppet in puppets do
 		step(puppet, dt, now, serverNow, camera)
 	end
-end)
+end
+
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+local function enable()
+	if #connections > 0 then
+		return
+	end
+	table.insert(connections, CollectionService:GetInstanceAddedSignal(SkillConstants.BOSS_TAG):Connect(consider))
+	table.insert(connections, CollectionService:GetInstanceRemovedSignal(SkillConstants.BOSS_TAG):Connect(function(instance)
+		pending[instance :: Model] = nil
+		untrack(instance :: Model)
+	end))
+	for _, instance in CollectionService:GetTagged(SkillConstants.BOSS_TAG) do
+		consider(instance)
+	end
+	table.insert(connections, RunService.PreSimulation:Connect(onPreSimulation))
+end
+
+-- Reversible: each boss goes back to the server's bare skeleton at rest;
+-- `enable` dresses and animates the ones still there.
+local function disable()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	table.clear(pending)
+	for model, puppet in table.clone(puppets) do
+		untrack(model)
+		restoreBody(puppet)
+	end
+end
+
+-- `disable` already leaves nothing behind.
+local function destroy()
+	disable()
+end
+
+enable()
+script.Destroying:Connect(destroy)

@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- DamageFeedbackBuilder
 ----------------------------------------------------------------------
@@ -36,7 +38,7 @@ function DamageFeedbackBuilder.build(): DamageFeedback
 
 	local handle: DamageFeedback = {
 		screenGui = screenGui,
-		flash = function(_self, finalDamage: number)
+		flash = function(_self: DamageFeedback, finalDamage: number)
 			local intensity = math.clamp(
 				finalDamage / DamageFeedbackConfig.INTENSITY_DAMAGE_DIVISOR,
 				DamageFeedbackConfig.INTENSITY_MIN,
@@ -46,7 +48,7 @@ function DamageFeedbackBuilder.build(): DamageFeedback
 			task.wait(DamageFeedbackConfig.HOLD_SEC)
 			TweenService:Create(overlay, DamageFeedbackConfig.FLASH_OUT, { BackgroundTransparency = 1 }):Play()
 		end,
-		destroy = function(self)
+		destroy = function(self: DamageFeedback)
 			self.screenGui:Destroy()
 		end,
 	}

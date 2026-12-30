@@ -1,3 +1,5 @@
+--!strict
+
 --[[
 	Ensures the instance is not an 'imposter' and is of the expected class.
 
@@ -15,7 +17,7 @@
 	checking it is a valid instance first.
 ]]
 
-local function validateInstance(instance: Instance, expectedClass: string): boolean
+local function validateInstance(instance: unknown, expectedClass: string): boolean
 	if typeof(instance) ~= "Instance" then
 		return false
 	end

@@ -60,6 +60,7 @@ type Tether = {
 }
 
 local tethers: { [Model]: Tether } = {}
+local connections: { RBXScriptConnection } = {}
 
 local TAU = math.pi * 2
 local HALF = 0.5
@@ -195,16 +196,6 @@ local function addTether(instance: Instance)
 	}
 end
 
-for _, block in ipairs(CollectionService:GetTagged(TowConstants.TAG)) do
-	addTether(block)
-end
-CollectionService:GetInstanceAddedSignal(TowConstants.TAG):Connect(addTether)
-CollectionService:GetInstanceRemovedSignal(TowConstants.TAG):Connect(function(instance)
-	if instance:IsA("Model") then
-		removeTether(instance)
-	end
-end)
-
 -- How far through the hold the schedule is (0 at the start, 1 from the snap
 -- on), or nil when the tow has no schedule (yet).
 local function markProgress(block: Model): number?
@@ -257,7 +248,7 @@ local function drawMark(block: Model, tether: Tether, progress: number, dt: numb
 	end
 end
 
-RunService.Heartbeat:Connect(function(dt)
+local function onHeartbeat(dt: number)
 	for block, tether in pairs(tethers) do
 		if block.Parent == nil then
 			removeTether(block)
@@ -281,6 +272,45 @@ RunService.Heartbeat:Connect(function(dt)
 			)
 		end
 	end
-end)
+end
+
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+local function enable()
+	if #connections > 0 then
+		return
+	end
+	for _, block in ipairs(CollectionService:GetTagged(TowConstants.TAG)) do
+		addTether(block)
+	end
+	table.insert(connections, CollectionService:GetInstanceAddedSignal(TowConstants.TAG):Connect(addTether))
+	table.insert(connections, CollectionService:GetInstanceRemovedSignal(TowConstants.TAG):Connect(function(instance)
+		if instance:IsA("Model") then
+			removeTether(instance)
+		end
+	end))
+	table.insert(connections, RunService.Heartbeat:Connect(onHeartbeat))
+end
+
+-- Reversible: the tethers go; `enable` redraws the tows still running.
+local function disable()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	for block in table.clone(tethers) do
+		removeTether(block)
+	end
+end
+
+-- `disable` already leaves nothing behind.
+local function destroy()
+	disable()
+end
+
+enable()
+script.Destroying:Connect(destroy)
 
 log:info("LetterTowTether started")

@@ -20,11 +20,10 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
-local ServerStorage = game:GetService("ServerStorage")
 
 local EnergyReservoirs = require(ReplicatedStorage.Shared.EnergyReservoirs)
 local MemorizeAction = require(ReplicatedStorage.Shared.MemorizeAction)
-local TestConstants = require(ServerStorage.Tests.TestConstants)
+local TestConstants = require(ReplicatedStorage.TestHarness.TestConstants)
 local AnalyticsConstants = require(ServerScriptService.Server.Analytics.AnalyticsConstants)
 local EconomyConstants = require(ServerScriptService.Server.Economy.EconomyConstants)
 local EnergyLedger = require(ServerScriptService.Server.Economy.EnergyLedger)

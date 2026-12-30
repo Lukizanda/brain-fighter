@@ -1,3 +1,5 @@
+--!strict
+
 local HealthConstants = require(script.Parent.HealthConstants)
 local DamageTypes = require(script.Parent.DamageTypes)
 

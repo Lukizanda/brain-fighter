@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- KillFeedBuilder
 ----------------------------------------------------------------------
@@ -126,7 +128,7 @@ function KillFeedBuilder.build(): KillFeed
 
 	local handle: KillFeed = {
 		container = container,
-		addEntry = function(_self, entryData: KillFeedEntryData, localUserId: number)
+		addEntry = function(_self: KillFeed, entryData: KillFeedEntryData, localUserId: number)
 			local killerId = entryData.killerId or 0
 			local victimId = entryData.victimId or 0
 			local killerName = entryData.killerName or KillFeedConfig.ENVIRONMENT_LABEL
@@ -193,7 +195,7 @@ function KillFeedBuilder.build(): KillFeed
 				end
 			end)
 		end,
-		destroy = function(self)
+		destroy = function(self: KillFeed)
 			self.container:Destroy()
 		end,
 	}

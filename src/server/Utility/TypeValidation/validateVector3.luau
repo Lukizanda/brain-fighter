@@ -1,4 +1,6 @@
-local function validateVector3(vector3: Vector3): boolean
+--!strict
+
+local function validateVector3(vector3: unknown): boolean
 	-- Make sure this is actually a Vector3
 	if typeof(vector3) ~= "Vector3" then
 		return false

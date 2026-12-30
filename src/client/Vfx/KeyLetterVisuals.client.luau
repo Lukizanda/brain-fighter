@@ -39,6 +39,7 @@ local player = Players.LocalPlayer
 local marks: { [Model]: Highlight } = {}
 -- Blocks being watched for the reach attribute arriving after the tag.
 local waiting: { [Model]: RBXScriptConnection } = {}
+local connections: { RBXScriptConnection } = {}
 
 local function unmark(block: Model)
 	local highlight = marks[block]
@@ -83,18 +84,8 @@ local function watch(instance: Instance)
 	end
 end
 
-CollectionService:GetInstanceAddedSignal(LetterBlocks.TAG):Connect(watch)
-CollectionService:GetInstanceRemovedSignal(LetterBlocks.TAG):Connect(function(instance: Instance)
-	if instance:IsA("Model") then
-		unmark(instance)
-	end
-end)
-for _, instance in CollectionService:GetTagged(LetterBlocks.TAG) do
-	watch(instance)
-end
-
 local sinceRefresh = 0
-RunService.Heartbeat:Connect(function(dt: number)
+local function onHeartbeat(dt: number)
 	sinceRefresh += dt
 	if sinceRefresh < C.REFRESH_SEC then
 		return
@@ -105,6 +96,48 @@ RunService.Heartbeat:Connect(function(dt: number)
 		local near = root ~= nil and BlockShoot.withinOwnReach(block, root.Position)
 		highlight.FillTransparency = if near then C.FILL_TRANSPARENCY_NEAR else C.FILL_TRANSPARENCY_FAR
 	end
-end)
+end
+
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+local function enable()
+	if #connections > 0 then
+		return
+	end
+	table.insert(connections, CollectionService:GetInstanceAddedSignal(LetterBlocks.TAG):Connect(watch))
+	table.insert(connections, CollectionService:GetInstanceRemovedSignal(LetterBlocks.TAG):Connect(function(instance: Instance)
+		if instance:IsA("Model") then
+			unmark(instance)
+		end
+	end))
+	for _, instance in CollectionService:GetTagged(LetterBlocks.TAG) do
+		watch(instance)
+	end
+	table.insert(connections, RunService.Heartbeat:Connect(onHeartbeat))
+end
+
+-- Reversible: the marks come off; `enable` marks the blocks still there.
+local function disable()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	for block in table.clone(marks) do
+		unmark(block)
+	end
+	for block in table.clone(waiting) do
+		unmark(block)
+	end
+end
+
+-- `disable` already leaves nothing behind.
+local function destroy()
+	disable()
+end
+
+enable()
+script.Destroying:Connect(destroy)
 
 log:info("KeyLetterVisuals started")

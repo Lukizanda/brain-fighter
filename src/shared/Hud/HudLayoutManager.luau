@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- HudLayoutManager
 ----------------------------------------------------------------------
@@ -13,13 +15,44 @@ local log = Logger.new("HudLayout")
 
 local player = Players.LocalPlayer
 
-local HudLayoutManager = {}
-HudLayoutManager._initialized = false
-HudLayoutManager._screenGui = nil :: ScreenGui?
-HudLayoutManager._regions = {} :: { [string]: Frame }
-HudLayoutManager._uiScale = nil :: UIScale?
+-- The shape `HudConstants.REGIONS` entries share; only stacked regions set
+-- the `stack*` fields.
+type RegionConfig = {
+	Position: UDim2,
+	AnchorPoint: Vector2,
+	Size: UDim2,
+	AutomaticSize: Enum.AutomaticSize,
+	ZIndex: number,
+	stackVertical: boolean?,
+	stackHorizontalAlign: Enum.HorizontalAlignment?,
+	stackPadding: number?,
+}
 
-function HudLayoutManager:_init()
+-- Declared up front so every method and caller sees the same `self`, with the
+-- instance fields still optional.
+type HudLayoutManagerImpl = {
+	_initialized: boolean,
+	_screenGui: ScreenGui?,
+	_regions: { [string]: Frame },
+	_uiScale: UIScale?,
+	_init: (self: HudLayoutManagerImpl) -> (),
+	_scaleFor: (self: HudLayoutManagerImpl, absoluteHeight: number) -> number,
+	_updateScale: (self: HudLayoutManagerImpl) -> (),
+	_getRegionNames: (self: HudLayoutManagerImpl) -> { string },
+	attachScale: (self: HudLayoutManagerImpl, screenGui: ScreenGui) -> UIScale,
+	getRegion: (self: HudLayoutManagerImpl, regionName: string) -> Frame,
+	register: (self: HudLayoutManagerImpl, regionName: string, element: GuiObject, policy: HudGate.Policy) -> (),
+	getScreenGui: (self: HudLayoutManagerImpl) -> ScreenGui,
+	isTouch: (self: HudLayoutManagerImpl) -> boolean,
+}
+
+local HudLayoutManager = {} :: HudLayoutManagerImpl
+HudLayoutManager._initialized = false
+HudLayoutManager._screenGui = nil
+HudLayoutManager._regions = {}
+HudLayoutManager._uiScale = nil
+
+function HudLayoutManager._init(self: HudLayoutManagerImpl)
 	if self._initialized then
 		return
 	end
@@ -30,14 +63,17 @@ function HudLayoutManager:_init()
 	screenGui.ResetOnSpawn = false
 	screenGui.DisplayOrder = HudConstants.LAYERS.Hud
 	screenGui.IgnoreGuiInset = false
-	screenGui.Parent = player.PlayerGui
+	screenGui.Parent = player:WaitForChild("PlayerGui")
 	self._screenGui = screenGui
 
 	local uiScale = Instance.new("UIScale")
 	uiScale.Parent = screenGui
 	self._uiScale = uiScale
 
-	for regionName, config in HudConstants.REGIONS do
+	-- Through `any`: the constants table is a record of differing records,
+	-- which does not cast to a map directly.
+	local regions = (HudConstants.REGIONS :: any) :: { [string]: RegionConfig }
+	for regionName, config in regions do
 		local region = Instance.new("Frame")
 		region.Name = regionName
 		region.Position = config.Position
@@ -49,13 +85,13 @@ function HudLayoutManager:_init()
 		region.ZIndex = config.ZIndex
 		region.Parent = screenGui
 
-		if (config :: any).stackVertical then
+		if config.stackVertical then
 			local layout = Instance.new("UIListLayout")
 			layout.FillDirection = Enum.FillDirection.Vertical
 			layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
-			layout.HorizontalAlignment = (config :: any).stackHorizontalAlign or Enum.HorizontalAlignment.Right
+			layout.HorizontalAlignment = config.stackHorizontalAlign or Enum.HorizontalAlignment.Right
 			layout.SortOrder = Enum.SortOrder.LayoutOrder
-			layout.Padding = UDim.new(0, (config :: any).stackPadding or 8)
+			layout.Padding = UDim.new(0, config.stackPadding or 8)
 			layout.Parent = region
 		end
 
@@ -72,11 +108,11 @@ end
 
 -- The one formula for viewport-driven scale, shared by the HudGui's own
 -- UIScale and every UIScale handed out via `attachScale`.
-function HudLayoutManager:_scaleFor(absoluteHeight: number): number
+function HudLayoutManager._scaleFor(self: HudLayoutManagerImpl, absoluteHeight: number): number
 	return math.max(absoluteHeight / HudConstants.REFERENCE_HEIGHT, HudConstants.MIN_SCALE)
 end
 
-function HudLayoutManager:_updateScale()
+function HudLayoutManager._updateScale(self: HudLayoutManagerImpl)
 	local gui = self._screenGui
 	if not gui then
 		return
@@ -91,7 +127,7 @@ end
 -- creates a UIScale on `screenGui` and keeps it stepping with the same
 -- viewport formula the shared HudGui uses, so there is still one owner of
 -- the scale math even though these elements bypass the region system.
-function HudLayoutManager:attachScale(screenGui: ScreenGui): UIScale
+function HudLayoutManager.attachScale(self: HudLayoutManagerImpl, screenGui: ScreenGui): UIScale
 	local uiScale = Instance.new("UIScale")
 	uiScale.Parent = screenGui
 
@@ -108,7 +144,7 @@ function HudLayoutManager:attachScale(screenGui: ScreenGui): UIScale
 	return uiScale
 end
 
-function HudLayoutManager:getRegion(regionName: string): Frame
+function HudLayoutManager.getRegion(self: HudLayoutManagerImpl, regionName: string): Frame
 	self:_init()
 
 	local region = self._regions[regionName]
@@ -124,7 +160,7 @@ end
 -- shows in the lobby is a wart nobody files. Making the argument
 -- mandatory breaks all nine existing call sites on purpose — each one
 -- became a deliberate decision. See [[concepts/HudGate]].
-function HudLayoutManager:register(regionName: string, element: GuiObject, policy: HudGate.Policy)
+function HudLayoutManager.register(self: HudLayoutManagerImpl, regionName: string, element: GuiObject, policy: HudGate.Policy)
 	assert(policy ~= nil,
 		"HudLayoutManager:register requires a HudGate policy (Always / ArenaOnly / LobbyOnly) for " .. element.Name)
 
@@ -135,17 +171,17 @@ function HudLayoutManager:register(regionName: string, element: GuiObject, polic
 	end
 end
 
-function HudLayoutManager:getScreenGui(): ScreenGui
+function HudLayoutManager.getScreenGui(self: HudLayoutManagerImpl): ScreenGui
 	self:_init()
 	return self._screenGui :: ScreenGui
 end
 
-function HudLayoutManager:isTouch(): boolean
+function HudLayoutManager.isTouch(self: HudLayoutManagerImpl): boolean
 	return InputCategorizer.getLastInputCategory() == InputCategorizer.InputCategory.Touch
 end
 
-function HudLayoutManager:_getRegionNames(): { string }
-	local names = {}
+function HudLayoutManager._getRegionNames(self: HudLayoutManagerImpl): { string }
+	local names: { string } = {}
 	for name in self._regions do
 		table.insert(names, name)
 	end

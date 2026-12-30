@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- MemorizeButtonBuilder
 ----------------------------------------------------------------------
@@ -92,12 +94,13 @@ function MemorizeButtonBuilder.build(): Handle
 		if flashTween then flashTween:Cancel() end
 		local flashColor = if ok then Defaults.SUCCESS_COLOR else Defaults.FAILURE_COLOR
 		container.BackgroundColor3 = flashColor
-		flashTween = TweenService:Create(
+		local tween = TweenService:Create(
 			container,
 			TweenInfo.new(Defaults.FLASH_DURATION, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{ BackgroundColor3 = if enabled then Defaults.ACTIVE_COLOR else Defaults.DISABLED_COLOR }
 		)
-		flashTween:Play()
+		flashTween = tween
+		tween:Play()
 	end
 
 	function handle:setValidWord(active: boolean)
@@ -115,8 +118,9 @@ function MemorizeButtonBuilder.build(): Handle
 				uiScale.Scale = 1
 				uiScale.Parent = container
 			end
-			validScaleTween = TweenService:Create(uiScale, Defaults.VALID_SCALE_TWEEN, { Scale = Defaults.VALID_SCALE_MAX })
-			validScaleTween:Play()
+			local scaleTween = TweenService:Create(uiScale, Defaults.VALID_SCALE_TWEEN, { Scale = Defaults.VALID_SCALE_MAX })
+			validScaleTween = scaleTween
+			scaleTween:Play()
 
 			local stroke: UIStroke = if existingStroke then existingStroke :: UIStroke else Instance.new("UIStroke")
 			if not existingStroke then
@@ -125,10 +129,11 @@ function MemorizeButtonBuilder.build(): Handle
 				stroke.Thickness = Defaults.VALID_STROKE_THICKNESS
 				stroke.Parent = container
 			end
-			validStrokeTween = TweenService:Create(stroke, Defaults.VALID_STROKE_PULSE_TWEEN, {
+			local strokeTween = TweenService:Create(stroke, Defaults.VALID_STROKE_PULSE_TWEEN, {
 				Transparency = Defaults.VALID_STROKE_PULSE_TRANSPARENCY,
 			})
-			validStrokeTween:Play()
+			validStrokeTween = strokeTween
+			strokeTween:Play()
 		else
 			if existingScale then existingScale:Destroy() end
 			if existingStroke then existingStroke:Destroy() end

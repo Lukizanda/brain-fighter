@@ -1,3 +1,5 @@
+--!strict
+
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,12 +15,12 @@ local applyDamage = require(script.applyDamage)
 local log = Logger.new("HealthService")
 
 local healthRemotes = ReplicatedStorage.Shared.Health.Remotes
-local damageFeedbackRemote = healthRemotes.DamageFeedback
-local damageConfirmRemote = healthRemotes.DamageConfirm
+local damageFeedbackRemote = healthRemotes.DamageFeedback :: RemoteEvent
+local damageConfirmRemote = healthRemotes.DamageConfirm :: RemoteEvent
 
 local healthEvents = ServerScriptService.Server.Health.Events
-local playerDamagedEvent = healthEvents.PlayerDamaged
-local playerEliminatedEvent = healthEvents.PlayerEliminated
+local playerDamagedEvent = healthEvents.PlayerDamaged :: BindableEvent
+local playerEliminatedEvent = healthEvents.PlayerEliminated :: BindableEvent
 
 -- "May other players damage this one?" — answered from the victim's
 -- session by SessionRegistry, so a duellist and a lobby player on the same
@@ -31,6 +33,15 @@ local roundStartedEvent = ServerScriptService.Server.GameMode.Events.RoundStarte
 -- A player was placed in an arena, fired by SessionRegistry
 -- with `(player, arenaId)`.
 local playerEnteredEvent = ReplicatedStorage.Shared.Arena.ArenaEvents.PlayerEntered :: BindableEvent
+
+local connections: { RBXScriptConnection } = {}
+-- Each player's CharacterAdded listener.
+local characterConnections: { [Player]: RBXScriptConnection } = {}
+-- Characters and rigs that were in the game when the service was disabled.
+-- enable() leaves these alone, so a pause does not refill anyone's health.
+local presentAtDisable: { [Instance]: true } = {}
+local enabled = false
+local destroyed = false
 
 -- Every roster member goes Active at full health. A duellist arriving
 -- from a previous round at 30 HP would otherwise fight at a disadvantage
@@ -90,14 +101,38 @@ local function initializeCharacterHealth(character: Model)
 	log:info(string.format(" Initialized health for %s: %d/%d", character.Name, humanoid.Health, humanoid.MaxHealth))
 end
 
-local function onPlayerAdded(player: Player)
-	if player.Character then
-		initializeCharacterHealth(player.Character)
+local function watchPlayer(player: Player)
+	if characterConnections[player] then
+		return
 	end
-
-	player.CharacterAdded:Connect(function(character)
+	local character = player.Character
+	if character and not presentAtDisable[character] then
 		initializeCharacterHealth(character)
-	end)
+	end
+	characterConnections[player] = player.CharacterAdded:Connect(initializeCharacterHealth)
+end
+
+local function unwatchPlayer(player: Player)
+	local connection = characterConnections[player]
+	if connection then
+		connection:Disconnect()
+		characterConnections[player] = nil
+	end
+end
+
+local function numberAttribute(instance: Instance, name: string): number?
+	local value = instance:GetAttribute(name)
+	return if type(value) == "number" then value else nil
+end
+
+local function findOrCreateHumanoid(model: Model): Humanoid
+	local existing = model:FindFirstChildOfClass("Humanoid")
+	if existing then
+		return existing
+	end
+	local created = Instance.new("Humanoid")
+	created.Parent = model
+	return created
 end
 
 local function initializeDamageable(model: Instance)
@@ -106,25 +141,92 @@ local function initializeDamageable(model: Instance)
 		return
 	end
 
-	local maxHealth = model:GetAttribute(HealthConstants.MAX_HEALTH_ATTRIBUTE) or HealthConstants.DEFAULT_MAX_HEALTH
-	local respawnTime = model:GetAttribute(HealthConstants.RESPAWN_TIME_ATTRIBUTE)
-	if respawnTime == nil then
+	local maxHealth = numberAttribute(model, HealthConstants.MAX_HEALTH_ATTRIBUTE)
+		or HealthConstants.DEFAULT_MAX_HEALTH
+	if model:GetAttribute(HealthConstants.RESPAWN_TIME_ATTRIBUTE) == nil then
 		model:SetAttribute(HealthConstants.RESPAWN_TIME_ATTRIBUTE, HealthConstants.NPC_RESPAWN_TIME)
 	end
 
-	local humanoid = model:FindFirstChildOfClass("Humanoid")
-	if not humanoid then
-		humanoid = Instance.new("Humanoid")
-		humanoid.Parent = model
-	end
-
+	local humanoid = findOrCreateHumanoid(model)
 	humanoid.BreakJointsOnDeath = false
 	humanoid.MaxHealth = maxHealth
 	humanoid.Health = maxHealth
 
 	log:info(string.format(" Damageable initialized: %s (%d/%d HP, respawn=%ds)",
 		model.Name, humanoid.Health, humanoid.MaxHealth,
-		model:GetAttribute(HealthConstants.RESPAWN_TIME_ATTRIBUTE) or 0))
+		numberAttribute(model, HealthConstants.RESPAWN_TIME_ATTRIBUTE) or 0))
+end
+
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+local HealthService = {}
+
+-- Reversible: listeners off. The damage sink stays, so hits still land.
+function HealthService.disable()
+	if not enabled then
+		return
+	end
+	enabled = false
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	for _, connection in characterConnections do
+		connection:Disconnect()
+	end
+	table.clear(characterConnections)
+
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			presentAtDisable[player.Character] = true
+		end
+	end
+	for _, instance in CollectionService:GetTagged(HealthConstants.DAMAGEABLE_TAG) do
+		presentAtDisable[instance] = true
+	end
+end
+
+function HealthService.enable()
+	if enabled or destroyed then
+		return
+	end
+	enabled = true
+
+	-- Full health on every round start, for every mode.
+	table.insert(connections, roundStartedEvent.Event:Connect(healRosterOnRoundStart))
+
+	-- Brief protection for a player who has just been placed in a live round.
+	table.insert(connections, playerEnteredEvent.Event:Connect(grantArrivalProtection))
+
+	for _, player in Players:GetPlayers() do
+		watchPlayer(player)
+	end
+	table.insert(connections, Players.PlayerAdded:Connect(watchPlayer))
+	table.insert(connections, Players.PlayerRemoving:Connect(unwatchPlayer))
+
+	-- No respawn path here. Player respawn has exactly one owner,
+	-- GameModeService — it is the only thing that knows which session (and
+	-- so which pads and which respawn delay) a dead player belongs to. See
+	-- `wiki/systems/Health.md` § Respawn.
+
+	for _, instance in CollectionService:GetTagged(HealthConstants.DAMAGEABLE_TAG) do
+		if not presentAtDisable[instance] then
+			initializeDamageable(instance)
+		end
+	end
+	table.insert(connections,
+		CollectionService:GetInstanceAddedSignal(HealthConstants.DAMAGEABLE_TAG):Connect(initializeDamageable))
+
+	table.clear(presentAtDisable)
+end
+
+function HealthService.destroy()
+	HealthService.disable()
+	destroyed = true
+	table.clear(presentAtDisable)
+	SkillEffects.setDamageSink(nil)
 end
 
 local function initialize()
@@ -143,28 +245,8 @@ local function initialize()
 	-- reaches into ServerScriptService and the client build has no sink.
 	SkillEffects.setDamageSink(applyDamage)
 
-	-- Full health on every round start, for every mode.
-	roundStartedEvent.Event:Connect(healRosterOnRoundStart)
-
-	-- Brief protection for a player who has just been placed in a live round.
-	playerEnteredEvent.Event:Connect(grantArrivalProtection)
-
-	-- Initialize players
-	for _, player in Players:GetPlayers() do
-		onPlayerAdded(player)
-	end
-	Players.PlayerAdded:Connect(onPlayerAdded)
-
-	-- No respawn path here. Player respawn has exactly one owner,
-	-- GameModeService — it is the only thing that knows which session (and
-	-- so which pads and which respawn delay) a dead player belongs to. See
-	-- `wiki/systems/Health.md` § Respawn.
-
-	-- Initialize Damageable tagged objects
-	for _, instance in CollectionService:GetTagged(HealthConstants.DAMAGEABLE_TAG) do
-		initializeDamageable(instance)
-	end
-	CollectionService:GetInstanceAddedSignal(HealthConstants.DAMAGEABLE_TAG):Connect(initializeDamageable)
+	HealthService.enable()
+	game:BindToClose(HealthService.destroy)
 
 	log:info(" Initialized")
 end

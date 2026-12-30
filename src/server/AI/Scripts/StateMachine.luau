@@ -1,3 +1,5 @@
+--!strict
+
 --[[
 	StateMachine
 	------------
@@ -52,33 +54,7 @@ function StateMachine.new(
 	return (self :: any) :: StateMachineInstance
 end
 
-function StateMachine:tick(bb: Blackboard)
-	local currentState = self._states[self._currentStateName]
-	if not currentState then
-		return
-	end
-
-	-- Mirror current state into blackboard for inspection / logging
-	bb.currentState = self._currentStateName
-
-	-- Run the state's update fn
-	currentState.update(bb)
-
-	-- Evaluate transitions for the current state
-	local rules = self._transitions[self._currentStateName]
-	if not rules then
-		return
-	end
-
-	for _, rule in rules do
-		if rule.condition(bb) then
-			self:_transition(rule.to, bb)
-			return
-		end
-	end
-end
-
-function StateMachine:_transition(toName: string, bb: Blackboard)
+local function transition(self: StateMachineInstance, toName: string, bb: Blackboard)
 	local fromName = self._currentStateName
 	local fromState = self._states[fromName]
 	local toState = self._states[toName]
@@ -112,7 +88,33 @@ function StateMachine:_transition(toName: string, bb: Blackboard)
 	end
 end
 
-function StateMachine:getState(): string
+function StateMachine.tick(self: StateMachineInstance, bb: Blackboard)
+	local currentState = self._states[self._currentStateName]
+	if not currentState then
+		return
+	end
+
+	-- Mirror current state into blackboard for inspection / logging
+	bb.currentState = self._currentStateName
+
+	-- Run the state's update fn
+	currentState.update(bb)
+
+	-- Evaluate transitions for the current state
+	local rules = self._transitions[self._currentStateName]
+	if not rules then
+		return
+	end
+
+	for _, rule in rules do
+		if rule.condition(bb) then
+			transition(self, rule.to, bb)
+			return
+		end
+	end
+end
+
+function StateMachine.getState(self: StateMachineInstance): string
 	return self._currentStateName
 end
 

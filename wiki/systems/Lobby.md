@@ -135,6 +135,18 @@ because the boss ready room's return pad stood 14 studs from its spawn, inside t
 stud panel range. The room and that pad are gone. The duel arenas keep their return
 pads; their spawns are 42 and 59 studs away.
 
+## Lifecycle (2026-12-30)
+
+`LobbyService` has `enable()` / `disable()` / `destroy()`, with `destroy` bound
+to `game:BindToClose`. `disable()` drops the portal, Leave and `PlayerRemoving`
+listeners, stops the queue heartbeat, calls `ArenaInstancer.stop()` (instanced
+arenas close and their players go to the hub) and clears the request cooldowns.
+Queues keep their order. `destroy()` also empties the queues and re-syncs each
+waiting player's `Queued` flag.
+
+`PortalGui` has the same three, with `destroy` bound to `script.Destroying`;
+`disable()` removes the signs and hides the panel.
+
 ## Validation
 
 `PortalRequest(player, portal, action)` is refused, with a log line and no

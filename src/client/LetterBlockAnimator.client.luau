@@ -176,6 +176,7 @@ local function randomSpinAxis(): Vector3
 end
 
 local trackedBlocks: { [Model]: State } = {}
+local connections: { RBXScriptConnection } = {}
 
 local function lerp(from: number, to: number, alpha: number): number
 	return from + (to - from) * alpha
@@ -404,18 +405,6 @@ local function onRemoved(block: Instance)
 	trackedBlocks[block] = nil
 end
 
--- Blocks already present when this script starts are part of a settled
--- arena, not an arrival — introing them would inflate the whole field
--- in the player's face on join.
-for _, block in ipairs(CollectionService:GetTagged(LetterBlocks.TAG)) do
-	track(block, false)
-end
-
-CollectionService:GetInstanceAddedSignal(LetterBlocks.TAG):Connect(function(block: Instance)
-	track(block, true)
-end)
-CollectionService:GetInstanceRemovedSignal(LetterBlocks.TAG):Connect(onRemoved)
-
 -- The glyph is looked up here and not once in `track`: under streaming a
 -- block's tag arrives before its parts, and the parts can leave and come
 -- back while the Model stays (seen 2026-12-29: every letter in the arena
@@ -435,13 +424,9 @@ local function faceGlyphs()
 	end
 end
 
-if LetterBlocks.isOrbStyle() then
-	RunService:BindToRenderStep(GLYPH_RENDER_STEP_NAME, GLYPH_RENDER_PRIORITY, faceGlyphs)
-end
-
 local frameCount = 0
 
-RunService.Heartbeat:Connect(function(dt)
+local function onHeartbeat(dt: number)
 	frameCount = (frameCount + 1) % N_BUCKETS
 
 	local hrp = CharacterRefs.rootOf(Players.LocalPlayer.Character)
@@ -575,6 +560,69 @@ RunService.Heartbeat:Connect(function(dt)
 			trackedBlocks[block] = nil
 		end
 	end
-end)
+end
+
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+local glyphsBound = false
+
+local function enable()
+	if #connections > 0 then
+		return
+	end
+
+	-- Blocks already present when this script starts are part of a settled
+	-- arena, not an arrival — introing them would inflate the whole field
+	-- in the player's face on join.
+	for _, block in ipairs(CollectionService:GetTagged(LetterBlocks.TAG)) do
+		track(block, false)
+	end
+
+	table.insert(connections, CollectionService:GetInstanceAddedSignal(LetterBlocks.TAG):Connect(function(block: Instance)
+		track(block, true)
+	end))
+	table.insert(connections, CollectionService:GetInstanceRemovedSignal(LetterBlocks.TAG):Connect(onRemoved))
+
+	if LetterBlocks.isOrbStyle() then
+		RunService:BindToRenderStep(GLYPH_RENDER_STEP_NAME, GLYPH_RENDER_PRIORITY, faceGlyphs)
+		glyphsBound = true
+	end
+	table.insert(connections, RunService.Heartbeat:Connect(onHeartbeat))
+end
+
+-- Reversible. Blocks hang still where they are, any intro finished. They stay
+-- tracked: a fresh `track` would take a mid-bob pivot as the resting place.
+local function disable()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	if glyphsBound then
+		RunService:UnbindFromRenderStep(GLYPH_RENDER_STEP_NAME)
+		glyphsBound = false
+	end
+	for block, state in trackedBlocks do
+		if state.intro then
+			settleIntro(block, state.intro)
+			state.intro = nil
+		end
+	end
+end
+
+local function destroy()
+	disable()
+	-- Back to rest, for whoever tracks them next.
+	for block, state in trackedBlocks do
+		if block.Parent then
+			block:PivotTo(CFrame.new(state.basePosition))
+		end
+	end
+	table.clear(trackedBlocks)
+end
+
+enable()
+script.Destroying:Connect(destroy)
 
 log:info("LetterBlockAnimator started")

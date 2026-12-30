@@ -69,6 +69,9 @@ local ATTR = Lobby.Attributes
 
 local queues: { [BasePart]: { Player } } = {}
 local lastRequestAt: { [Player]: number } = {}
+local connections: { RBXScriptConnection } = {}
+local queueHeartbeat: thread? = nil
+local destroyed = false
 
 local function queueFor(portal: BasePart): { Player }
 	local queue = queues[portal]
@@ -388,7 +391,7 @@ local function onCancel(player: Player, portal: BasePart)
 		stringAttribute(portal, ATTR.ModeLabel)))
 end
 
-portalRequestRemote.OnServerEvent:Connect(function(player: Player, portal: any, action: any)
+local function onPortalRequest(player: Player, portal: any, action: any)
 	if not QueueRules.takeRequest(lastRequestAt, player, os.clock(), Lobby.REQUEST_COOLDOWN_SEC) then
 		return
 	end
@@ -408,11 +411,11 @@ portalRequestRemote.OnServerEvent:Connect(function(player: Player, portal: any, 
 	end
 
 	publishAll()
-end)
+end
 
 -- The HUD's Leave button. Works anywhere in an arena, alive or dead; a
 -- player who is already home is ignored.
-leaveRequestRemote.OnServerEvent:Connect(function(player: Player)
+local function onLeaveRequest(player: Player)
 	local now = os.clock()
 	local last = lastRequestAt[player]
 	if last and now - last < Lobby.REQUEST_COOLDOWN_SEC then
@@ -427,7 +430,7 @@ leaveRequestRemote.OnServerEvent:Connect(function(player: Player)
 	log:info(string.format("%s left %s", player.Name, session:getArenaId()))
 	SessionRegistry.transferPlayer(player, Arena.LOBBY_ID)
 	publishAll()
-end)
+end
 
 ----------------------------------------------------------------------
 -- Heartbeat
@@ -447,7 +450,7 @@ local function heartbeatStep(name: string, step: () -> ...any)
 	end
 end
 
-task.spawn(function()
+local function runQueueHeartbeat()
 	while true do
 		task.wait(Lobby.QUEUE_FLUSH_SEC)
 		heartbeatStep("dropping dead portals", function()
@@ -460,19 +463,62 @@ task.spawn(function()
 		end
 		heartbeatStep("publishing counts", publishAll)
 	end
-end)
+end
 
 ----------------------------------------------------------------------
--- Initialize
+-- Lifecycle
 ----------------------------------------------------------------------
 
-Players.PlayerRemoving:Connect(function(player: Player)
+local function onPlayerRemoving(player: Player)
 	lastRequestAt[player] = nil
 	for portal in queues do
 		removeFromQueue(portal, player)
 	end
 	publishAll()
-end)
+end
+
+local LobbyService = {}
+
+function LobbyService.enable()
+	if destroyed or queueHeartbeat then
+		return
+	end
+	table.insert(connections, portalRequestRemote.OnServerEvent:Connect(onPortalRequest))
+	table.insert(connections, leaveRequestRemote.OnServerEvent:Connect(onLeaveRequest))
+	table.insert(connections, Players.PlayerRemoving:Connect(onPlayerRemoving))
+	queueHeartbeat = task.spawn(runQueueHeartbeat)
+	ArenaInstancer.start()
+	publishAll()
+end
+
+-- Reversible: portals and the Leave button do nothing and the instanced arenas
+-- close, sending their players to the hub. Queues keep their order; whoever
+-- leaves meanwhile is pruned when a queue is next read.
+function LobbyService.disable()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+	if queueHeartbeat then
+		task.cancel(queueHeartbeat)
+		queueHeartbeat = nil
+	end
+	ArenaInstancer.stop()
+	-- Cooldowns only, and nothing drops a leaver's while this is off.
+	table.clear(lastRequestAt)
+end
+
+function LobbyService.destroy()
+	LobbyService.disable()
+	destroyed = true
+	local waiting = table.clone(queues)
+	table.clear(queues)
+	for _, queue in waiting do
+		for _, player in queue do
+			syncQueuedFlag(player)
+		end
+	end
+end
 
 -- A bad template is reported now rather than at the first request.
 for _, portal in livePortals() do
@@ -482,8 +528,8 @@ for _, portal in livePortals() do
 	end
 end
 
-ArenaInstancer.start()
-publishAll()
+LobbyService.enable()
+game:BindToClose(LobbyService.destroy)
 
 log:info(string.format("ready — %d portal(s), range %d studs, queue flush every %ds",
 	#livePortals(), Lobby.SERVER_RANGE_STUDS, Lobby.QUEUE_FLUSH_SEC))

@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- DashButtonBuilder
 ----------------------------------------------------------------------
@@ -80,7 +82,7 @@ function DashButtonBuilder.build(): DashButton
 		gui = container,
 		button = button,
 		activated = button.Activated,
-		destroy = function(self)
+		destroy = function(self: DashButton)
 			self.gui:Destroy()
 		end,
 	}

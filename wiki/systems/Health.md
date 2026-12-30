@@ -44,6 +44,23 @@ Whether player A may damage player B is a property of **the mode B is playing un
 
 `HealthService` listens to the GameMode `RoundStarted(roster, arenaId)` Bindable and heals every living roster member to `MaxHealth` through `applyDamage.heal` with cause `DamageTypes.Cause.RoundStart` (`"round_start"`), logging `[arena] Round start — N of M roster members healed to full` when anyone needed it. Phase 6 stage 6, user decision: a duellist arriving at 30 HP from a previous round would fight at a disadvantage nobody chose, and a boss party deserves the same start — so it applies to every mode, not just duels. Dead members are skipped; the respawn owner (GameModeService) is about to hand them a fresh body. `Humanoid.Health` still has exactly one writer.
 
+## Lifecycle and typing (2026-12-30)
+
+- **`HealthService`** `enable()` / `disable()` / `destroy()`, `destroy` bound to
+  `game:BindToClose`. `disable()` drops the listeners and remembers the
+  characters and rigs present, so `enable()` does not refill their health. The
+  damage sink stays through `disable()` (hits still land) and is cleared only by
+  `destroy()`.
+- **`DeathHandler`** same three. `dying[rig]` holds `{ finish, dueAt, thread }`:
+  `disable()` cancels the threads and `enable()` reschedules them for the time
+  left. Each rig's `Destroying` listener is kept in `templateConnections`.
+- **`DeathZoneService`** same three, with one `Touched` listener per zone,
+  dropped when the zone loses the tag or leaves the game.
+- All of these are `--!strict`. Attributes are read with `type()` checks, so a
+  wrongly typed `armor`, `shield`, `maxHealth` or `respawnTime` value counts as
+  absent. `applyDamage` uses the attacker's `HumanoidRootPart` position only if
+  it is a `BasePart`.
+
 ## Files
 
 - `src/shared/Health/DamageTypes.luau` — `DamageRequest`/`DamageResult` (with `cause`), `HealRequest`/`HealResult`, `DamageSink`, the `DamageType`, `HitZone` and `Cause` enums
@@ -218,7 +235,8 @@ Consequences worth knowing:
   after an auto-respawn a later `RequestRespawn` reloaded a *living* character.
   `applyDamage` now announces the kill and schedules nothing.
 - `DeathHandler.server.luau` tracks non-player rigs in its own `templates` (each
-  live rig's untouched copy) and `dying` (deaths being handled) tables; they
+  live rig's untouched copy) and `dying` (deaths being handled, § Lifecycle and
+  typing) tables; they
   replaced its `pendingRespawns` on 2026-12-30.
 - `HealthConstants.RESPAWN_TIME` was renamed **`NPC_RESPAWN_TIME`** (still 5). It
   is the default `respawnTime` attribute for a Damageable rig and is read only by

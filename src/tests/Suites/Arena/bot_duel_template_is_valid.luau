@@ -12,11 +12,10 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
-local ServerStorage = game:GetService("ServerStorage")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local PvPBotDuel = require(ReplicatedStorage.Shared.GameMode.Modes.PvPBotDuel)
-local TestConstants = require(ServerStorage.Tests.TestConstants)
+local TestConstants = require(ReplicatedStorage.TestHarness.TestConstants)
 local ArenaInstancer = require(ServerScriptService.Server.Arena.ArenaInstancer)
 local ArenaTemplate = require(ServerScriptService.Server.Arena.ArenaTemplate)
 local BlockPoolRegistry = require(ServerScriptService.Server.BlockSpawner.BlockPoolRegistry)

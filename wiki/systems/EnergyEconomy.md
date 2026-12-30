@@ -138,6 +138,13 @@ A round start empties mana only and **keeps held letters on both sides**. Before
 server dropped them and the client did not, so a word spelled from letters popped before
 the round was refused.
 
+## `EconomyService` lifecycle (2026-12-30)
+
+`enable()` / `disable()` / `destroy()`, with `destroy` bound to
+`game:BindToClose`. `disable()` drops the listeners, so nothing is credited,
+granted or reset, and **keeps the ledger**. `enable()` first forgets whoever
+left meanwhile. `destroy()` forgets every player.
+
 ## Cross-references
 
 - [[design/gameplay-loop]] — canonical "Tuning numbers" and "Worked examples" tables this module mirrors; if either drifts from the code, the code wins per [[WIKI]] (raw sources are authoritative).

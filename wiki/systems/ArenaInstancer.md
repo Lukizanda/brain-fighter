@@ -22,7 +22,7 @@ updated: 2026-12-30
 
 | Module | Owns |
 |---|---|
-| `ArenaInstancer.luau` | which instanced arenas exist, their state (`Opening` / `Open` / `Closing`), `open`, `enter`, `close`, the sweep |
+| `ArenaInstancer.luau` | which instanced arenas exist, their state (`Opening` / `Open` / `Closing`), `open`, `enter`, `close`, the sweep (`start` / `stop()` / `isSweeping()`) |
 | `ArenaGrid.luau` | pure cell allocation, quarantine, cap |
 | `ArenaTemplate.luau` | `validate` and `stamp` over a Model |
 | `ArenaLifecycle.luau` | `onOpened` / `onClosing` callback lists |
@@ -45,6 +45,12 @@ updated: 2026-12-30
 4. `close` sends home anyone still mapped, calls `closing` listeners,
    destroys the session, then the Model, and quarantines the cell for 15 s.
    Each step runs even if an earlier one fails. It fires no `RoundEnded`.
+5. `stop()` (2026-12-30) undoes `start()`: it cancels the sweep and closes every
+   live arena through `close`, so players go home; an `enter` still waiting
+   finds its arena gone and gives up. Safe to call twice, and `start()` works
+   again afterwards. `isSweeping()` says whether the sweep runs.
+   `LobbyService.disable` calls `stop()` ([[systems/Lobby]] § Lifecycle). Test:
+   `instancer_stop_closes_everything`.
 
 A template is refused when an arena-tagged part has no `ArenaId`, or it has no
 `BlockSpawnVolume`, or no pad with the mode's spawn tag. `LobbyService` checks

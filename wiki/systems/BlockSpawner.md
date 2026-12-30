@@ -17,7 +17,7 @@ Server-side populator that keeps a target count of [[systems/LetterBlock|LetterB
 - `src/shared/BlockSpawner/WordKits.luau` — the curated 5- and 6-letter word lists and the kit shuffle. See § Word kits.
 - `src/server/BlockSpawner/WordKitWatcher.luau` — tells the pools when a kit must be replaced: its gate wall re-sealed, or a round started.
 - `src/shared/BlockSpawner/FossilConstants.luau`, `src/server/BlockSpawner/FossilWatcher.luau` — fossil letters: the attribute names and tuning, and the watcher that rolls a wall's letter and frees it on a break. See § Fossil letters.
-- `src/server/BlockSpawner/BlockSpawnerService.server.luau` — server bootstrap that starts one pool per arena, threading the `GameConfig` tunables; also opens and destroys the pools of arenas cloned at runtime.
+- `src/server/BlockSpawner/BlockSpawnerService.server.luau` — server bootstrap that starts one pool per arena, threading the `GameConfig` tunables; also opens and destroys the pools of arenas cloned at runtime. Since 2026-12-30 it has `enable()` / `disable()` / `destroy()` (`destroy` bound to `game:BindToClose`): `disable()` pauses the pools and the word-kit and fossil watchers and gives a newly opened arena no pool, but still hears arenas close so their pools are destroyed.
 - `src/server/BlockSpawner/BlockVolumes.luau` — reads `BlockSpawnVolume` parts into box lists, for the boot scan and for a runtime arena alike.
 - `src/shared/GameMode/Arena.luau` — the shared `ArenaId` / `Default` vocabulary, also used by [[systems/GameMode]].
 - `src/tests/Suites/Phase3/blockspawner_respawn_delay.luau` — asserts the arena stays short mid-cooldown and returns to *exactly* target after, catching a refill-to-target regression.

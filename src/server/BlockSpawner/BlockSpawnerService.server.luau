@@ -78,6 +78,11 @@ local minSpacing = resolveMinSpacing()
 
 -- Pools by arena id. The watchers below hold this table by reference.
 local pools: { [string]: BlockSpawner.BlockSpawner } = {}
+local wordKitWatcher: WordKitWatcher.WordKitWatcher? = nil
+local fossilWatcher: FossilWatcher.FossilWatcher? = nil
+local unsubscribeOpened: (() -> ())? = nil
+local unsubscribeClosing: (() -> ())? = nil
+local destroyed = false
 
 -- Builds, starts and registers one arena's pool. nil `boxes` is BlockSpawner's
 -- own fallback box.
@@ -100,7 +105,7 @@ end
 -- Arenas opened at runtime
 ----------------------------------------------------------------------
 
-ArenaLifecycle.onOpened(function(arenaId: string, model: Model)
+local function onArenaOpened(arenaId: string, model: Model)
 	local volumes = BlockVolumes.within(model)
 	BlockVolumes.hide(volumes)
 	for volumeArenaId, boxes in BlockVolumes.byArena(volumes) do
@@ -113,9 +118,9 @@ ArenaLifecycle.onOpened(function(arenaId: string, model: Model)
 			openPool(arenaId, boxes)
 		end
 	end
-end)
+end
 
-ArenaLifecycle.onClosing(function(arenaId: string)
+local function onArenaClosing(arenaId: string)
 	local pool = pools[arenaId]
 	if pool == nil then
 		return
@@ -123,7 +128,78 @@ ArenaLifecycle.onClosing(function(arenaId: string)
 	pools[arenaId] = nil
 	BlockPoolRegistry.unregister(arenaId, pool)
 	pool:destroy()
-end)
+end
+
+----------------------------------------------------------------------
+-- Lifecycle
+----------------------------------------------------------------------
+
+local BlockSpawnerService = {}
+
+-- Resumes what `disable` paused. At boot there is nothing to resume yet: the
+-- pools and watchers start as they are built, below.
+function BlockSpawnerService.enable()
+	if destroyed or unsubscribeOpened then
+		return
+	end
+	unsubscribeOpened = ArenaLifecycle.onOpened(onArenaOpened)
+	if not unsubscribeClosing then
+		unsubscribeClosing = ArenaLifecycle.onClosing(onArenaClosing)
+	end
+	for _, pool in pools do
+		pool:start()
+	end
+	if wordKitWatcher then
+		wordKitWatcher:start()
+	end
+	if fossilWatcher then
+		fossilWatcher:start()
+	end
+end
+
+-- Reversible: blocks stay standing but none come back, and an arena opened now
+-- gets no pool. Closing arenas are still heard, or their pools would outlive them.
+function BlockSpawnerService.disable()
+	if unsubscribeOpened then
+		unsubscribeOpened()
+		unsubscribeOpened = nil
+	end
+	if wordKitWatcher then
+		wordKitWatcher:disable()
+	end
+	if fossilWatcher then
+		fossilWatcher:disable()
+	end
+	for _, pool in pools do
+		pool:disable()
+	end
+end
+
+-- Permanent teardown: every watcher, every pool and its blocks.
+function BlockSpawnerService.destroy()
+	-- Before `disable`: it forgets the fossil blocks this still has to remove.
+	if fossilWatcher then
+		fossilWatcher:destroy()
+		fossilWatcher = nil
+	end
+	BlockSpawnerService.disable()
+	destroyed = true
+	if unsubscribeClosing then
+		unsubscribeClosing()
+		unsubscribeClosing = nil
+	end
+	if wordKitWatcher then
+		wordKitWatcher:destroy()
+		wordKitWatcher = nil
+	end
+	for arenaId, pool in pools do
+		BlockPoolRegistry.unregister(arenaId, pool)
+		pool:destroy()
+	end
+	table.clear(pools)
+end
+
+BlockSpawnerService.enable()
 
 ----------------------------------------------------------------------
 -- Boot
@@ -159,15 +235,21 @@ for _, pool in pools do
 	end
 end
 if hasKits then
-	WordKitWatcher.new(pools):start()
+	local watcher = WordKitWatcher.new(pools)
+	wordKitWatcher = watcher
+	watcher:start()
 end
 
 -- Fossil letters (Phase 8 stage 8): a BreakableWall with a FossilTable hides a
 -- letter that is freed when the wall breaks. FossilWatcher rolls, publishes
 -- and frees it; it only starts when some wall in the place asks for one.
 if FossilWatcher.isNeeded() then
-	FossilWatcher.new(pools):start()
+	local watcher = FossilWatcher.new(pools)
+	fossilWatcher = watcher
+	watcher:start()
 end
+
+game:BindToClose(BlockSpawnerService.destroy)
 
 local summary: { string } = {}
 for arenaId, pool in pools do

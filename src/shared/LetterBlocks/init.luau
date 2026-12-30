@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- LetterBlocks
 ----------------------------------------------------------------------
@@ -32,7 +34,8 @@ local COLOR_ATTRIBUTE = "Block.Color"
 -- to a colour-blind-safe set. This alias is the *default* palette — what
 -- the server paints at spawn and what server-side readers (the collect
 -- stream's colour) should use. A client draws through `Colors.tint`.
-local COLOR_TINTS: { [string]: Color3 } = Colors.PALETTES[Colors.Palette.Default]
+-- Keyed by any string: a colour that is not in the palette reads as nil.
+local COLOR_TINTS: { [string]: Color3? } = Colors.PALETTES[Colors.Palette.Default]
 
 local DEFAULT_LETTER = "A"
 local DEFAULT_COLOR = "red"
@@ -343,8 +346,10 @@ local function applyValueTell(emitter: ParticleEmitter, letter: string, scale: n
 end
 
 local function applyVisualState(block: Model)
-	local letter = block:GetAttribute(LETTER_ATTRIBUTE) or DEFAULT_LETTER
-	local color = block:GetAttribute(COLOR_ATTRIBUTE) or DEFAULT_COLOR
+	local letterAttribute = block:GetAttribute(LETTER_ATTRIBUTE)
+	local letter = if type(letterAttribute) == "string" then letterAttribute else DEFAULT_LETTER
+	local colorAttribute = block:GetAttribute(COLOR_ATTRIBUTE)
+	local color = if type(colorAttribute) == "string" then colorAttribute else DEFAULT_COLOR
 
 	local cube = block:FindFirstChild("Cube")
 	if not cube or not cube:IsA("BasePart") then

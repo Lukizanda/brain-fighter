@@ -8,10 +8,11 @@
 -- must be in the totals, the broken two as failures with a result attribute.
 ----------------------------------------------------------------------
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
-local SuiteLoader = require(ServerStorage.Tests.SuiteLoader)
-local TestRunner = require(ServerStorage.Tests.TestRunner)
+local SuiteLoader = require(ReplicatedStorage.TestHarness.SuiteLoader)
+local TestRunner = require(ReplicatedStorage.TestHarness.TestRunner)
 
 local SUITE = "Broken"
 local EXPECTED_SUMMARY = "1/3 passed, 2 failed, 0 skipped"

@@ -4,6 +4,7 @@
 - Annotate every function signature (parameters and return type). Use `export type` for types shared across modules.
 - Never use `--!nocheck`. Fix the type error instead.
 - selene runs on staged files at commit (and on save in VS Code). `-- selene: allow(<rule>)` is the escape hatch; use it sparingly.
+- Type-check with `bash tools/typecheck.sh [paths]` (luau-lsp from rokit, Roblox definitions, Rojo sourcemap; the same checker as Studio's Script Analysis). Run it on every file you make strict or edit heavily and leave your files at zero errors. The whole tree carried 554 pre-existing errors on 2026-12-30 (318 in production files, 236 in tests), so it is not in the pre-commit hook yet; the burn-down is tracked.
 
 ## Lifecycle
 - Every controller or system that allocates resources has both `:disable()` and `:destroy()`.

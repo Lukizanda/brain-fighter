@@ -1,3 +1,5 @@
+--!strict
+
 local HealthConstants = {
 	DEFAULT_MAX_HEALTH = 100,
 	-- Default respawn timer for a Damageable **non-player rig** — the

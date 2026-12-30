@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- DeathScreenBuilder
 ----------------------------------------------------------------------
@@ -50,7 +52,7 @@ function DeathScreenBuilder.build(): DeathScreen
 
 	local handle: DeathScreen = {
 		screenGui = screenGui,
-		hide = function(_self)
+		hide = function(_self: DeathScreen)
 			overlay.Visible = false
 			deathTime = nil
 			if countdownTask then
@@ -58,7 +60,7 @@ function DeathScreenBuilder.build(): DeathScreen
 				countdownTask = nil
 			end
 		end,
-		show = function(_self, respawnTime: number)
+		show = function(_self: DeathScreen, respawnTime: number)
 			overlay.Visible = true
 			deathTime = os.clock()
 
@@ -74,8 +76,8 @@ function DeathScreenBuilder.build(): DeathScreen
 				end
 			end)
 		end,
-		destroy = function(self)
-			(self :: any):hide()
+		destroy = function(self: DeathScreen)
+			self:hide()
 			self.screenGui:Destroy()
 		end,
 	}

@@ -16,10 +16,11 @@ on 2026-12-30: there is no `wally.toml`, lock file or package folder.
 
 ```
 src/
-  client/          LocalScripts: BlockTapController, DashManager, DevDebug, SettingsController,
+  client/          → StarterPlayerScripts.Client. LocalScripts: BlockTapController, DashManager, DevDebug, SettingsController,
                    SpellCastController/, PlayerSession and TapInput (modules)
     Arena/         arena lighting, entrance countdown, breakable wall visuals
     Playtest/      PlaytestBot, DuelSteering
+    Tests/         TestClientRunner (Studio only): runs the client suites, reports to the server
     UI/            one coordinator LocalScript per HUD element
     Vfx/           VfxController (caster prediction), WorldVfxController (the one broadcast lane),
                    status controllers (Shield/Freeze/Inferno/ChargeOrb/BarrierCrumble)
@@ -44,6 +45,10 @@ src/
     Weapon/        no code; ignoreUnknownInstances shell for Studio-side Objects (LaserBeam)
   StarterCharacterScripts/   Health.client.luau
   utility/         lerp
-  tests/           TestRunner + Helpers/ + Suites/ → ServerStorage.Tests (never replicates)
+  testharness/     TestRunner, SuiteLoader, TestConstants, ClientReport, Remotes/ (ClientTestResults)
+                   → ReplicatedStorage.TestHarness
+  tests_client/    Suites/<Suite>/ client suites → ReplicatedStorage.ClientTests
+  tests/           Helpers/ + Suites/ + ClientSuites (collects client results)
+                   → ServerStorage.Tests (never replicates)
   playtest/Sim/    FightSim, SimRunner, SimLevel → ServerStorage.Playtest (never replicates)
 ```

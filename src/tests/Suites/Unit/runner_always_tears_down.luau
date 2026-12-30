@@ -7,9 +7,9 @@
 -- is given a short `timeoutSec`; the runner must come back from it.
 ----------------------------------------------------------------------
 
-local ServerStorage = game:GetService("ServerStorage")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local TestRunner = require(ServerStorage.Tests.TestRunner)
+local TestRunner = require(ReplicatedStorage.TestHarness.TestRunner)
 
 local HANG_TIMEOUT_SEC = 0.3
 

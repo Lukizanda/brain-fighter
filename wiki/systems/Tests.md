@@ -1,6 +1,6 @@
 ---
 type: system
-description: In-Studio test harness — TestRunner module + Suites/{NPC,Multiplayer,Phase3,Skills,Hardening,Economy,Unit,Analytics,Arena,BotDuel}, one Suites/Unit wrapper per pure-Luau __tests module. MCP-driven via test-runner subagent.
+description: In-Studio test harness — TestRunner module + server Suites/{NPC,Multiplayer,Phase3,Skills,Hardening,Economy,Unit,Analytics,Arena,BotDuel} + client suite Hud (TestClientRunner), one Suites/Unit wrapper per pure-Luau __tests module. MCP-driven via test-runner subagent.
 updated: 2026-12-30
 ---
 
@@ -32,10 +32,11 @@ flowchart TB
     NOOP["return<br/>no suites run"]:::boot
     WAIT["wait ≤10s for a player<br/>then 3s startup delay"]:::boot
     PICK["resolve Suites/&lt;name&gt;<br/>or every Folder for &quot;all&quot;"]:::boot
+    CLIENT["client suites first<br/>TestClientRunner runs them and reports back<br/>wait ≤90s"]:::boot
     COLLECT["SuiteLoader.collect<br/>require each ModuleScript"]:::boot
     BROKEN["failed test under the file name<br/>require error, or no .name"]:::warn
     READ -- no --> NOOP
-    READ -- yes --> WAIT --> PICK --> COLLECT
+    READ -- yes --> WAIT --> PICK --> CLIENT --> COLLECT
     COLLECT -. broken file .-> BROKEN
   end
 
@@ -70,27 +71,38 @@ flowchart TB
   OUT ==> BACK
 ```
 
-Read the diagram top to bottom. The agent side (blue) only touches one attribute and the play button; everything in the middle runs on the server VM, which is why a suite can `require` server modules directly but can never see `Players.LocalPlayer`. The result path to trust is the thick edge: attributes, not the console. Unfamiliar terms (workspace attribute, VM, `ctx`, wrapper…) are defined in § Glossary at the bottom of the page.
+Read the diagram top to bottom. The agent side (blue) only touches one attribute and the play button; everything in the middle runs on the server VM, except the client suites (§ Client suites). That is why a server suite can `require` server modules directly but can never see `Players.LocalPlayer`. The result path to trust is the thick edge: attributes, not the console. Unfamiliar terms (workspace attribute, VM, `ctx`, wrapper…) are defined in § Glossary at the bottom of the page.
 
 ## Files
 
 ```
-src/tests/                 — syncs to ServerStorage.Tests
+src/testharness/           — syncs to ReplicatedStorage.TestHarness; used by server and client
   TestRunner.luau        — runs a test or a suite, tallies, names the result attributes
-  SuiteLoader.luau       — the tests in a suite folder; a broken file comes back as a failure
-  TestConstants.luau     — SKIP, TEST_TIMEOUT_SEC (30), result and summary attribute names
+  SuiteLoader.luau       — picks the suite folders for a run and loads their tests; a broken file comes back as a failure
+  TestConstants.luau     — RunTests and result attribute names, SKIP, TEST_TIMEOUT_SEC (30), CLIENT_REPORT_TIMEOUT_SEC (90)
+  ClientReport.luau      — the shape of a client's report, and the server's check of it
+  Remotes/ClientTestResults — server → client: start; client → server: one report per test, then "suite done"
+
+src/tests_client/Suites/   — syncs to ReplicatedStorage.ClientTests.Suites; 1 test file
+    Hud 1
+
+src/tests/                 — syncs to ServerStorage.Tests
+  ClientSuites.luau      — starts the client run, collects the reports, fails a client that does not report
   Helpers/               — shared fixtures, plus deliberatelyBrokenSuite/ (input for runner_reports_load_failure)
-  Suites/                — 10 folders; 227 test files on 2026-12-30 (after audit batch 4)
+  Suites/                — 10 folders; 227 test files on 2026-12-30 (after audit item T4)
     Analytics 2 · Arena 87 · BotDuel 20 · Economy 5 · Hardening 13
     Multiplayer 25 · NPC 3 · Phase3 31 · Skills 20 · Unit 21
 
 src/server/Tests/
   TestAutoRunner.server.luau — Studio only; at boot, runs the suite named by workspace.RunTests
+
+src/client/Tests/
+  TestClientRunner.client.luau — Studio only; runs the client suites when the server says so
 ```
 
-**Why `ServerStorage`:** until 2026-12-30 the tree was `src/shared/Tests` under `ReplicatedStorage.Shared`, so every client downloaded about 945 KB of tests and could read the server contracts in them (audit T6/C7). `default.project.json` now maps `src/tests` to `ServerStorage.Tests`, which never replicates. The fight simulator moved the same way, from `src/shared/Playtest/Sim` to `src/playtest/Sim` (`ServerStorage.Playtest.Sim`). The modules' own `__tests.luau` files stay beside their modules in `src/shared/` and still replicate.
+**Why `ServerStorage`:** until 2026-12-30 the tree was `src/shared/Tests` under `ReplicatedStorage.Shared`, so every client downloaded about 945 KB of tests and could read the server contracts in them (audit T6/C7). `default.project.json` now maps `src/tests` to `ServerStorage.Tests`, which never replicates. The harness modules and the client suites do replicate, because a client has to load them; keep both small and free of server contracts. The fight simulator moved the same way, from `src/shared/Playtest/Sim` to `src/playtest/Sim` (`ServerStorage.Playtest.Sim`). The modules' own `__tests.luau` files stay beside their modules in `src/shared/` and still replicate.
 
-Tests require helpers and the harness by full path: `require(ServerStorage.Tests.Helpers.<name>)`.
+Tests require helpers and the harness by full path: `require(ServerStorage.Tests.Helpers.<name>)`, `require(ReplicatedStorage.TestHarness.<name>)`.
 
 `Suites/Melee/` was deleted in the 2026-09 refactor (chunk 1) — the melee chain is dead code (chunk 11 removes the modules it exercised). `Helpers/restoreToSafeSpawn.luau` was deleted alongside it in the same pass (its only callers at the time were the Multiplayer suite files removed with it), then **recovered verbatim** during chunk 1's parent-review follow-up once the NPC suites needed the exact same "put the player back on solid ground" fixture it already implemented — see `combat_disengages` in Fixture requirements below.
 
@@ -100,13 +112,31 @@ Tests require helpers and the harness by full path: `require(ServerStorage.Tests
 
 - unset / empty string → the script returns immediately, no suites run.
 - a suite folder name (e.g. `"NPC"`) → requires every `ModuleScript` directly under `ServerStorage.Tests.Suites.<name>` and runs them as one suite.
-- `"all"` → does that for every `Folder` directly under `Suites`.
+- a client suite folder name (`"Hud"`) → runs `ReplicatedStorage.ClientTests.Suites.<name>` on a client (§ Client suites).
+- `"all"` → every `Folder` directly under both `Suites` folders, client suites first.
+- a name neither side has → `[AUTORUN ERROR]`, then `[AUTORUN DONE]` with no summary.
+
+`SuiteLoader.select` holds this rule for both sides. Don't give a client suite the name of a server suite: both would run and share a result prefix.
 
 `SuiteLoader.collect` `require`s every `ModuleScript` in the folder. One that fails to load, or returns something that is not a table with `.name`, becomes a **failed test under its file name**, counted in the totals (since 2026-12-30; before that it logged `[AUTORUN WARN] Skipped` and was left out, so a broken file read as all green). Other instance classes are ignored. A folder with no tests logs `[AUTORUN WARN] Suite <name> has no tests`. Unit test `runner_reports_load_failure` collects `Helpers/deliberatelyBrokenSuite` and prints one deliberate red error while doing so.
 
-Because the autorunner only ever runs server-side, **any suite requiring `Players.LocalPlayer` cannot execute through it** — see `hud_tests` below.
+A test that needs `Players.LocalPlayer` belongs in a client suite.
 
 Timing: the autorunner waits up to `PLAYER_WAIT_TIMEOUT` (10s) for a player, then `STARTUP_DELAY_SECONDS` (3s) for world + NPC boot, then runs. Budget ~25s from play-start before reading results.
+
+## Client suites
+
+Added 2026-12-30 (audit T4). Client code needs a runner on the client VM; the server still owns the results.
+
+1. `TestAutoRunner` calls `ClientSuites.run` for the client folders the run asks for, **before** any server suite. The server suites transfer the player and rewrite `PlayerState`, which the Hud tests also write (on the client only), so the two must not overlap.
+2. `ClientSuites` fires `ClientTestResults` at the first player. `TestClientRunner` reads `RunTests` itself, runs the matching suites with the same `TestRunner`, and fires one report per test and a final one per suite. The other players' clients stay idle.
+3. The server waits until every suite is done, the player leaves, or `CLIENT_REPORT_TIMEOUT_SEC` (90) has passed. It then writes the `TestResult_*` attributes and counts the results into `TestRunSummary`.
+
+- **A silent client is a failure, not a skip.** The server counts the files in each client suite itself. If the reports fall short, or no player joined, it adds a failed `client_reported_every_test` (`TestResult_Hud_client_reported_every_test`).
+- **Reports are checked.** `ClientReport.parse` checks types, status, and the 100-character attribute name limit. `ClientSuites` takes reports only from the client it started and only for suites it asked for, so a client cannot write a server suite's result. A refused report logs `[CLIENT SUITE] refused a report from <player>`. Unit test `runner_checks_client_reports` covers this.
+- **Console.** The client prints `[TEST PASS]` / `[TEST FAIL]` / `[SUITE DONE]` for its suites. The server adds one `[CLIENT SUITE] <name> — <totals>` line, without those markers, so nothing is counted twice.
+
+To add one, put a normal test module in `src/tests_client/Suites/<Suite>/`. It replicates to every player, so keep it small and never `require` server code. On a client `ctx.player` is the local player, and the runner does not heal the character first.
 
 ## Test module shape
 
@@ -144,7 +174,7 @@ Requiring any `__tests.luau` must be side-effect-free — the assertions only ru
 - **Hardening suite** drives `BlockShootValidation` / `SpellCastValidation` directly rather than firing the remotes, because the most important input — a table wearing a Model's property names — cannot be sent from a test that already runs on the server. These modules live under `ServerStorage.Tests` but reach into `ServerScriptService.Server.*`, which is valid because `TestAutoRunner` is a server Script. `blockshoot_arena_match` (chunk 9) additionally needs a live `BlockSpawner` pool to confirm spawned blocks carry their `ArenaId` attribute.
 - **Economy suite** drives `EnergyLedger` directly for the same reason — the payloads under test are ones a well-behaved client cannot send — and keys by UserId so a test can stand in for a player with no `Players` entry. `ledger_resets_on_round_start` is the exception: it fires the real round-start `BindableEvent`, because the missing wiring was the bug it guards.
 - **Multiplayer session tests** (chunk 8) work with exactly one real Player. `sessions_isolate_scores` and `transfer_moves_roster_and_attributes` create a throwaway session/arena, move the harness player through `SessionRegistry.transferPlayer`, and move them back in `teardown`. The transfer really pivots the character — that is the behaviour under test, so don't expect the player to stay put during an `"all"` run.
-- **`hud_tests` (Unit)** is VM-gated, not fixture-gated: `Hud/__tests.luau` requires `Players.LocalPlayer` and errors immediately on a server VM (see its own "Client only" header). Since there is no client-side autorunner (audit T4; one will need a replicated folder for its suites, because `ServerStorage.Tests` does not exist on a client), `Suites/Unit/hud_tests.luau` checks `RunService:IsServer()` and reports `SKIP` ("client-only ..."). A clean `all` run is therefore N−1/N with 1 skipped. On an actual client VM it runs the real `HudGate` suite.
+- **`hud_tests` (client suite Hud)** needs `Players.LocalPlayer`, so it runs only on a client (§ Client suites). It writes `PlayerState` on the client and puts it back. Until 2026-12-30 it was a server-side wrapper in Unit that always reported `SKIP`, so a clean `all` run read N−1/N; a clean run is now N/N.
 
 ## Suite table
 
@@ -156,9 +186,10 @@ Requiring any `__tests.luau` must be side-effect-free — the assertions only ru
 | Skills | LIVE (20 tests; `cosmetic_shot_ends_on_cue` 2026-12-30; `charging_wall` added 2026-12-26, `shield_stops_slow` and `impact_effect_choice` 2026-12-29) | SkillInterrupt lifecycle, SpellExecutor case table, CastAction scenarios, cast-rejection, predicted-vs-authoritative; since 2026-12-24 `damage_carries_source_model`, `castaction_refund`, `sight_blocks_only_cover`, `sight_refuses_hidden_instant_cast` ([[systems/LineOfSight]]), `castpipeline_aim_point` ([[systems/SpellCastService]]), `autotarget_picks_only_opponents`, `damage_uses_damage_basis`, `rescale_keeps_health_fraction`, `chill_and_melt`, `duel_damage`, `duel_spell_choice` |
 | Hardening | LIVE (13 tests) | [[systems/BlockShoot]] § Trust model (payload, range/rate, arena match), [[systems/SpellCastService]] § Trust model; since 2026-12-24 `blockconsume_server_actor`, `castpipeline_server_actor`, `chargestate_clear_order`, `spellcast_player_target_arena`, `stored_template_is_not_hittable`; since 2026-12-30 `cast_refusals_reach_client`, `chargestate_tier_validation`, `spellcast_target_arena` |
 | Economy | LIVE (5 tests) | [[systems/EnergyEconomy]] ledger: prices a cast, refuses over-cap memorize, resets on round start (ENFORCE=true since chunk 6), bomb-word grant, `ledger_refuses_keyed_tiles` (2026-12-30) |
-| Unit | LIVE (21 tests; `rejection_log`, `character_refs`, `spell_colors_agree` 2026-12-30 (batch 4); `spell_press_rules` added 2026-12-29; `music_tests`, `tap_rules`, `buffer_drag_rules`, `dash_refused_while_frozen` and three `runner_*` tests 2026-12-30) | WordBuffer, EnergyEconomy, EnergyReservoirs, Dictionary, SpellRegistry, MemorizeAction, MindFullManager, Settings, Music (all real runs), `dictionary_blocklist`, the runner's own behaviour, tap and buffer-drag rules, no dash while frozen; Hud (skips on the server, real on a client) |
+| Unit | LIVE (21 tests; `runner_checks_client_reports` 2026-12-30 (batch 5) replaced the `hud_tests` skip wrapper; `rejection_log`, `character_refs`, `spell_colors_agree` 2026-12-30 (batch 4); `spell_press_rules` added 2026-12-29; `music_tests`, `tap_rules`, `buffer_drag_rules`, `dash_refused_while_frozen` and four `runner_*` tests 2026-12-30; `hud_tests` moved to the client suite Hud the same day) | WordBuffer, EnergyEconomy, EnergyReservoirs, Dictionary, SpellRegistry, MemorizeAction, MindFullManager, Settings, Music (all real runs), `dictionary_blocklist`, the runner's own behaviour, tap and buffer-drag rules, no dash while frozen |
+| Hud (client) | LIVE (1 test; first run 2026-12-30, 229/229) | `hud_tests`: the `HudGate` ownership rule and visibility policies — [[concepts/HudGate]]. The only suite that runs on a client |
 | Analytics | LIVE (2 tests) | `analytics_wires_domain_events` (the domain BindableEvents reach `AnalyticsReporter`), `onboarding_funnel_rules` (steps log once, strictly in order) — [[systems/Analytics]] |
-| Arena | LIVE (87 tests; `death_handler_keeps_namesakes_apart` 2026-12-30 (batch 4); spore tests removed 2026-12-30; before that 90 test files, with `lobby_request_cooldown`; 93 from 2026-12-25, seven cover tests added ([[systems/BreakableWalls]] § Spell damage); earlier 86/86 on 2026-12-24 after the gap below was closed; added 2026-11-13; `bot_duel_template_is_valid` checks the authored template and reports SKIP without it, as `bot_duel_cover_blocks_sight` and `bot_duel_cover_is_authored` do without a `Cover` folder; 16 for [[systems/ArenaInstancer]], runtime block pools and the portal rules added 2026-12-24; 7 `gate_*` tests for gate hold zones and 13 `hunger_*` tests for [[systems/Boss]] § Hunger on `Helpers/hungerFixture`) | `wall_*` ×7 — [[systems/BreakableWalls]]: break count, default health outlasts a volley, non-boss sources ignored, slam radius, regen only with `RegenSec`, regen waits for a character, round-start reset. `entry_*` ×5 (deleted 2026-12-30) — [[systems/ArenaEntry]]: matching by arena id, no-arrival warning, touch moves the character, `entry_fires_event`, `entry_link_routes` (the `EntryLink` attribute, added 2026-11-14). Stage 6: `protect_blocks_in_window`, `protect_on_entry` — [[systems/Health]] § Protection; `boss_holds_for_arrival`, `boss_instant_without_pad`, `boss_round_end_cancels` — [[systems/Boss]] § Entrance |
+| Arena | LIVE (88 tests; `instancer_stop_closes_everything` 2026-12-30 (batch 5); `death_handler_keeps_namesakes_apart` 2026-12-30 (batch 4); spore tests removed 2026-12-30; before that 90 test files, with `lobby_request_cooldown`; 93 from 2026-12-25, seven cover tests added ([[systems/BreakableWalls]] § Spell damage); earlier 86/86 on 2026-12-24 after the gap below was closed; added 2026-11-13; `bot_duel_template_is_valid` checks the authored template and reports SKIP without it, as `bot_duel_cover_blocks_sight` and `bot_duel_cover_is_authored` do without a `Cover` folder; 16 for [[systems/ArenaInstancer]], runtime block pools and the portal rules added 2026-12-24; 7 `gate_*` tests for gate hold zones and 13 `hunger_*` tests for [[systems/Boss]] § Hunger on `Helpers/hungerFixture`) | `wall_*` ×7 — [[systems/BreakableWalls]]: break count, default health outlasts a volley, non-boss sources ignored, slam radius, regen only with `RegenSec`, regen waits for a character, round-start reset. `entry_*` ×5 (deleted 2026-12-30) — [[systems/ArenaEntry]]: matching by arena id, no-arrival warning, touch moves the character, `entry_fires_event`, `entry_link_routes` (the `EntryLink` attribute, added 2026-11-14). Stage 6: `protect_blocks_in_window`, `protect_on_entry` — [[systems/Health]] § Protection; `boss_holds_for_arrival`, `boss_instant_without_pad`, `boss_round_end_cancels` — [[systems/Boss]] § Entrance |
 | BotDuel | LIVE (20 tests; added 2026-12-24, `bot_casts_and_dodges_walls` 2026-12-26) | [[systems/BotDuel]]: rig lifecycle, hittable and freezable, removal leaves nothing, build retry, pop, memorize, cast, fairness with the human's blocks, cover, freeze and round end; aim error, hunting for sight, standing still while popping, analytics and the loss tip. `BindToClose` is not covered |
 | Melee | **deleted** (chunk 1, 2026-09-08) | Was: MeleeHitDetector sweep. Dead code — [[systems/Weapon]] melee path is unused; chunk 11 removes the modules |
 
@@ -193,6 +224,8 @@ The arena art pass ran 182/182 in one run with the dressing in place.
 **2026-12-30, audit batch 3:** full run **220/222**, 1 failed, 1 skipped, 222 files (NPC 3, Multiplayer 24, Phase3 31, Skills 20, Hardening 13, Economy 5, Unit 18, Analytics 2, Arena 86, BotDuel 20). The six `spore_*` tests and `sporeFixture` went with the spores; new `assist_survives_died` (Multiplayer), `death_handler_respawns_damageable` and `death_zone_kills_on_touch` (Arena). The failure was the new death-handler test expecting the clone's health to equal the stand-in's 50 where HealthService re-initialises every Damageable to its own max; the test now asks for a living copy at full health, and Arena re-ran **86/86**. Rojo serve died when `default.project.json` lost its Packages mapping; the restart and the plugin's Connect were driven through Studio MCP.
 
 **2026-12-30, audit batch 4:** three full runs. First **226/227** (Analytics 2, Arena 87, BotDuel 20, Economy 5, Hardening 13, Multiplayer 25, NPC 3, Phase3 31, Skills 20, Unit 21; the one skip is `hud_tests`). After the tree moved to `ServerStorage.Tests`: 225/227, `bot_visibility_ignores_occluded_blocks` failing because the previous test's bot still stood on the shared fixture origin until the watchdog (the fixture skipped `ArenaLifecycle.closing`, which production runs before destroying a session; `botDuelFixture.close` now mirrors that order). Then 225/227 with `combat_engages` tripping in setup on a character still reloading (`ensurePatroller.ensure` now waits for the character and its root part). Final **226/227**, 0 failed, 1 skipped, 227 files.
+
+**2026-12-30, client runner (audit T4):** 228 files, 227 on the server and 1 on the client; a clean `all` run should read **228/228**, 0 skipped. First run 2026-12-30: see the batch 5 entry below.
 
 **138 tests total** on 2026-11-25: 18 `bomb_*` Arena suites on `Helpers/bombFixture` and `ledger_grants_bomb_word` in Economy came with the scramble puzzle ([[systems/Boss]] § Scramble puzzle), beside the exposure and hunger tests of the same commit. `RunTests="all"` ran **137/138**; the failure was `ledger_grants_bomb_word` expecting the boss type's energy share where its own event carried a half, fixed, and Economy then ran 4/4 and Arena 69/69. The fixture forces the puzzle's newer options off (arming pause, turn limit, final dash, launch stagger, arc, the two switches), so none of those is covered. A test that reads a BindableEvent's effect in the frame it fired fails: events are deferred, wait a step first. On 2026-11-21 `NPC deals damage` and four `gate_*` tests failed once with "the player has no character" and have not failed since; cause not found. Before that: **116 tests total** since the four key-letter tests were added on 2026-11-18 (`keykit_words_valid` and `keykit_pool_announces` in Phase3, `keygate_opens_and_reseals` in Arena, `keyreach_range_check` in Hardening; [[systems/BlockSpawner]] § Key kits and pop reach). `RunTests="all"` ran **116/116**. Earlier that day: **112 tests total** since `ward_holds_then_breaks`, `ward_ends_with_boss` and `phase_only_goes_forward` were added to Arena on 2026-11-18 with [[systems/Boss]] § Word ward. `RunTests="all"` ran **111/112**: `ward_holds_then_breaks` failed ("the ward came back after being broken") because `getWardLetters` still listed a letter in the frame it was popped; confirmed in the live session (1 in the same frame, 0 a frame later), fixed in the pool, and the next run that day was **112/112**. Before that: **109 tests total** since the six `spore_*` Arena tests (on `Helpers/sporeFixture`) were added 2026-11-17 with [[systems/Boss]] § Spore letters; `RunTests="all"` then ran **109/109**. Earlier the same day: **103 tests total** (`boss_cooldown_closes_in` added with the boss range split; the word-floor and boss freeze-immunity cases live inside the existing EnergyEconomy and Skills wrappers). `RunTests="all"` ran **101/103** that day after the three tuning fixes, failing only the two intermittent tests named below. Before that: 102 tests total. `RunTests="all"` ran twice on 2026-11-17 after the seven clean-up fixes (dead NPC weapon plumbing removed, `minRange` renamed `maxSelectRange`, comment corrections): **102/102**, then **101/102** with only the intermittent `Multiplayer_pve_round_ends_on_boss_defeated` failing ("RoundEnded fired 0 times"). That test stops listening the moment it sees `PostRound`, but `RoundManager:_postRound` sets the state three lines before it fires `RoundEnded` and calls the mode's `onRoundEnd` in between, so the listener can be disconnected before the event reaches it; that reading comes from the code and has not been confirmed with logs. Before that, `RunTests="all"` ran **101/102 on 2026-11-14**; the one failure, `hunger_tow_poppable`, was a real one-step bookkeeping lag, fixed, and the Arena suite then ran 37/37. Neither intermittent test failed in that run. `RunTests="all"` last ran **89/90 on 2026-11-13** with only the intermittent `NPC_deals_damage` failing (it failed in two of that day's four full runs, so it is worth a proper look). Earlier the same day it ran **79/80** (before the 81st test, `fossil_other_arena`, was added; Phase3 alone then ran 29/29) with only the intermittent `NPC_deals_damage` failing; the last fully clean runs were 80/80 (before the island carried fossils) and 74/74 the same day (Phase 8: +22 Phase3, +25 Arena). **A test that starts its own watcher shares the scene with the game's**: see [[systems/BlockSpawner]] § Fossil letters for the interference that caused. Two runs earlier that day each ended 72/73 with a different unrelated failure (`Multiplayer_pve_round_ends_on_boss_defeated`: "RoundEnded fired 0 times"; `NPC_NPC_deals_damage_to_player_in_Combat`: "no damage"); both passed in the next run, so treat them as intermittent and re-run before investigating. **Test names must be short:** the result is written to a `TestResult_<Suite>_<name>` attribute, attribute names cap at 100 characters, and a longer one crashes the autorunner. Before Phase 8 the total was 43, last verified **43/43 on 2026-09-23** — twice that day: the T4-park playtest and the post-refactor sanity check (see [[log]]), the latter with the Health event folders collapsed to their Rojo-versioned copies. Any other total means a suite folder lost or gained a module — check for `[AUTORUN WARN] Skipped` lines first.
 
@@ -234,7 +267,7 @@ Terms used on this page and in the diagram, for readers who don't live in Roblox
 - **Workspace attribute** — an attribute stored on the `Workspace` instance specifically. The harness uses Workspace because it is one well-known object that both the server-side autorunner and the agent's MCP probe can reach without searching. They act as a mailbox: the agent leaves `RunTests` before play starts; the autorunner leaves `TestResult_*` and `TestRunSummary` when it finishes. **Attributes are saved into the place file** (`.rbxl`), so anything left set persists into the next session — that is why `RunTests` has to be cleared after every run, while the result attributes vanish on their own when play stops (they were only ever written on the playtest copy of the DataModel).
 - **DataModel** — the whole scene tree rooted at `game`. Studio holds one at edit time; pressing Play spins up a *copy* (the server DataModel) plus a client DataModel per player. Edits to the play copies are discarded when play stops.
 - **Edit time vs playtest** — edit time is Studio with nothing running; a playtest is what Play/F5 starts. The agent sets `RunTests` at edit time so the value is present in the copy that the playtest boots from.
-- **Server VM / client VM** — the two Luau virtual machines a playtest runs. Server `Script`s run in the server VM (no screen, no `Players.LocalPlayer`, full access to `ServerScriptService`); `LocalScript`s run in each client VM (has the local player, cannot see server-only services). `ModuleScript`s run in whichever VM `require`s them. The autorunner is a server Script, so every suite runs in the server VM.
+- **Server VM / client VM** — the two Luau virtual machines a playtest runs. Server `Script`s run in the server VM (no screen, no `Players.LocalPlayer`, full access to `ServerScriptService`); `LocalScript`s run in each client VM (has the local player, cannot see server-only services). `ModuleScript`s run in whichever VM `require`s them. The autorunner is a server Script, so its suites run in the server VM; client suites run in a client VM through `TestClientRunner`.
 - **Script / LocalScript / ModuleScript** — the three script classes. On disk: `.server.luau` → Script, `.client.luau` → LocalScript, no suffix → ModuleScript (a library that returns a value when required).
 - **`require`** — loads a ModuleScript and returns whatever it returns (usually a table). The autorunner `require`s each suite file to get its test table.
 - **`pcall`** — "protected call": runs a function and returns `ok, resultOrError` instead of crashing. `TestRunner` runs each test's phases inside `pcall` so one throwing test can't take the suite down.
@@ -249,8 +282,9 @@ Terms used on this page and in the diagram, for readers who don't live in Roblox
 - **`/run-tests` / test-runner subagent** — the user-facing entry point and the agent that drives the five steps in the diagram.
 - **`RunTests`** — the Workspace attribute that names which suite to run (`"NPC"`, `"Economy"`, … or `"all"`). Unset or empty means the autorunner does nothing.
 - **`TestAutoRunner`** — `src/server/Tests/TestAutoRunner.server.luau`, the server Script that reads `RunTests` at boot, discovers suite modules, runs them through `TestRunner`, and writes results out.
-- **`TestRunner`** — `src/tests/TestRunner.luau`, the generic runner: `run(module)` executes one test through its four phases; `runSuite(name, modules)` runs a list and prints the summary markers.
-- **Suite** — one folder under `src/tests/Suites/`, run as a unit. The folder name is what `RunTests` refers to.
+- **`TestRunner`** — `src/testharness/TestRunner.luau`, the generic runner: `run(module)` executes one test through its four phases; `runSuite(name, modules)` runs a list and prints the summary markers.
+- **`TestClientRunner`** — `src/client/Tests/TestClientRunner.client.luau`, the LocalScript that runs the client suites and reports to the server. See § Client suites.
+- **Suite** — one folder under `src/tests/Suites/` (or `src/tests_client/Suites/` for a client suite), run as a unit. The folder name is what `RunTests` refers to.
 - **Test module** — one ModuleScript in a suite folder returning `{ name = "...", setup?, run?, verify?, teardown? }`. Anything else in a ModuleScript is reported as a failed test.
 - **Phases: `setup` → `run` → `verify` → `teardown`** — optional functions on a test module. `setup` stages fixtures, `run` performs the action, `verify` returns `true` / `false` / `SKIP` and a message, `teardown` cleans up and always runs. A module with only `verify` is a structural-invariant check; one with only `run` passes unless `run` throws.
 - **`ctx`** — the table passed to every phase of one test, for handing state from `setup` to `verify`. `ctx.player` is pre-filled with the first player.
@@ -274,3 +308,5 @@ Terms used on this page and in the diagram, for readers who don't live in Roblox
 - NPC suites cover [[systems/NPC]]
 - [[systems/MemorizeAction]] — the invalid-word-clears-the-buffer behavior the Unit suite's `memorizeaction_tests` now asserts correctly
 - `wiki/design/refactor-plan-2026-09.md` Chunk 1 — the 2026-09-08 harness rewrite this page describes
+
+**2026-12-30, audit batch 5:** one full run after the strict, lifecycle and client-runner work: **229/229**, 0 failed, 0 skipped (Analytics 2, Arena 88, BotDuel 20, Economy 5, Hardening 13, Multiplayer 25, NPC 3, Phase3 31, Skills 20, Unit 21, Hud 1 on the client). The first run with no skip: `hud_tests` ran on the client through `TestClientRunner` and reported over `ClientTestResults`. Then a plain playtest: join, a bot duel through the portal, death and respawn in 4.7 s, Leave, and server close with every service tearing down; no errors.

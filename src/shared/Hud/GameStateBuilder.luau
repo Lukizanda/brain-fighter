@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- GameStateBuilder
 ----------------------------------------------------------------------
@@ -32,6 +34,8 @@ export type GameState = {
 	setScores: (self: GameState, scores: { [number]: ScoreEntry }, localUserId: number) -> (),
 	destroy: (self: GameState) -> (),
 }
+
+type RankedScore = { userId: number, data: ScoreEntry }
 
 local GameStateBuilder = {}
 
@@ -123,11 +127,13 @@ function GameStateBuilder.build(): GameState
 			if child:IsA("Frame") then child:Destroy() end
 		end
 
-		local sorted = {}
+		local sorted: { RankedScore } = {}
 		for userId, data in currentScores do
 			table.insert(sorted, { userId = userId, data = data })
 		end
-		table.sort(sorted, function(a, b) return a.data.kills > b.data.kills end)
+		table.sort(sorted, function(a: RankedScore, b: RankedScore): boolean
+			return a.data.kills > b.data.kills
+		end)
 
 		local maxShow = math.min(#sorted, GameStateConfig.TOP_PLAYERS_MAX_SHOWN)
 		for rank = 1, maxShow do
@@ -178,10 +184,10 @@ function GameStateBuilder.build(): GameState
 
 	local handle: GameState = {
 		screenGui = screenGui,
-		isShown = function(_self)
+		isShown = function(_self: GameState): boolean
 			return overlay.Visible
 		end,
-		show = function(_self)
+		show = function(_self: GameState)
 			overlay.Visible = true
 			overlay.BackgroundTransparency = 1
 			TweenService:Create(overlay, TweenInfo.new(GameStateConfig.SHOW_HIDE_TWEEN_SEC), {
@@ -189,27 +195,27 @@ function GameStateBuilder.build(): GameState
 			}):Play()
 			refreshTopPlayers()
 		end,
-		hide = function(_self)
+		hide = function(_self: GameState)
 			local tween = TweenService:Create(overlay, TweenInfo.new(GameStateConfig.SHOW_HIDE_TWEEN_SEC), { BackgroundTransparency = 1 })
 			tween:Play()
 			tween.Completed:Wait()
 			overlay.Visible = false
 		end,
-		setOutcome = function(_self, outcome: string?, winnerName: string?)
+		setOutcome = function(_self: GameState, outcome: string?, winnerName: string?)
 			roundOverLabel.Text = RoundOutcomeCopy.titleFor(outcome)
 			winnerLabel.Text = RoundOutcomeCopy.winnerLineFor(outcome, winnerName)
 		end,
-		setNextRoundText = function(_self, text: string)
+		setNextRoundText = function(_self: GameState, text: string)
 			nextRoundLabel.Text = text
 		end,
-		setScores = function(_self, scores: { [number]: ScoreEntry }, localUserId: number)
+		setScores = function(_self: GameState, scores: { [number]: ScoreEntry }, localUserId: number)
 			currentScores = scores
 			currentLocalUserId = localUserId
 			if overlay.Visible then
 				refreshTopPlayers()
 			end
 		end,
-		destroy = function(self)
+		destroy = function(self: GameState)
 			self.screenGui:Destroy()
 		end,
 	}

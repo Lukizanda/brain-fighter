@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- ScoreboardGui
 ----------------------------------------------------------------------
@@ -20,7 +22,7 @@ local log = Logger.new("ScoreboardGui")
 
 local player = Players.LocalPlayer
 local gameModeRemotes = ReplicatedStorage.Shared.GameMode.Remotes
-local scoreUpdateRemote = gameModeRemotes.ScoreUpdate
+local scoreUpdateRemote = gameModeRemotes.ScoreUpdate :: RemoteEvent
 
 ----------------------------------------------------------------------
 -- UI Construction
@@ -36,14 +38,14 @@ HudLayoutManager:attachScale(handle.screenGui)
 ----------------------------------------------------------------------
 -- Input handling
 ----------------------------------------------------------------------
-UserInputService.InputBegan:Connect(function(input, gameProcessed)
+UserInputService.InputBegan:Connect(function(input: InputObject, gameProcessed: boolean)
 	if gameProcessed then return end
 	if input.KeyCode == ScoreboardConfig.TOGGLE_KEY then
 		handle:setVisible(true)
 	end
 end)
 
-UserInputService.InputEnded:Connect(function(input)
+UserInputService.InputEnded:Connect(function(input: InputObject)
 	if input.KeyCode == ScoreboardConfig.TOGGLE_KEY then
 		handle:setVisible(false)
 	end
@@ -52,7 +54,7 @@ end)
 ----------------------------------------------------------------------
 -- Score updates
 ----------------------------------------------------------------------
-scoreUpdateRemote.OnClientEvent:Connect(function(scores)
+scoreUpdateRemote.OnClientEvent:Connect(function(scores: { [number]: ScoreboardBuilder.ScoreEntry })
 	handle:setScores(scores, player.UserId)
 end)
 
