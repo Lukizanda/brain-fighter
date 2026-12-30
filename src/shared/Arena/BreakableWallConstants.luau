@@ -129,7 +129,7 @@ BreakableWallConstants.BROKEN_TRANSPARENCY = 1
 -- The client draws them with the wall. `Deco_<n>` takes the damage tint and
 -- every fade; `Seam_<n>` (a glow strip) fades but keeps its colour. Lua
 -- patterns, matched against the child's Name. The level-art kit follows the
--- same convention (src/server/Dev/LevelArt/README.md).
+-- same convention (tools/levelart/README.md).
 BreakableWallConstants.Art = {
 	DECO_PATTERN = "^Deco_%d+$",
 	SEAM_PATTERN = "^Seam_%d+$",

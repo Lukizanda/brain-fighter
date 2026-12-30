@@ -50,7 +50,9 @@ local CosmeticRing = require(ReplicatedStorage.Shared.Vfx.CosmeticRing)
 local HudConstants = require(ReplicatedStorage.Shared.Hud.HudConstants)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Settings = require(ReplicatedStorage.Shared.Settings)
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
+local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 
 local BombClientConstants = require(script.Parent.BombClientConstants)
 local BombClientState = require(script.Parent.BombClientState)
@@ -388,11 +390,7 @@ end
 local function makeTimer(view: PuzzleView, centre: Vector3, groundY: number): TimerView
 	local anchor = Instance.new("Part")
 	anchor.Name = "CountdownAnchor"
-	anchor.Anchored = true
-	anchor.CanCollide = false
-	anchor.CanTouch = false
-	anchor.CanQuery = false
-	anchor.CastShadow = false
+	makeInert(anchor, true)
 	anchor.Transparency = 1
 	anchor.Size = Vector3.one
 	anchor.CFrame = CFrame.new(centre + UP * (K.ROW_LIFT_STUDS + K.COUNTDOWN_ABOVE_ROW_STUDS))
@@ -555,18 +553,9 @@ end)
 -- Per frame
 ----------------------------------------------------------------------
 
-local function isReduced(): boolean
-	local holder = Settings.localHolderIfAny()
-	return holder ~= nil and Settings.read(holder, Settings.Keys.ReducedVfx) == true
-end
-
 local function localRootPosition(): Vector3?
-	local character = LocalPlayer.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if root ~= nil and root:IsA("BasePart") then
-		return root.Position
-	end
-	return nil
+	local root = CharacterRefs.rootOf(LocalPlayer.Character)
+	return if root ~= nil then root.Position else nil
 end
 
 -- The camera's right vector flattened to the ground plane: the row's direction.
@@ -625,11 +614,7 @@ local function makeFireball(reduced: boolean): Part
 	ball.Shape = Enum.PartType.Ball
 	ball.Material = Enum.Material.Neon
 	ball.Color = K.FIREBALL_CORE_COLOR
-	ball.Anchored = true
-	ball.CanCollide = false
-	ball.CanTouch = false
-	ball.CanQuery = false
-	ball.CastShadow = false
+	makeInert(ball, true)
 	ball.Size = Vector3.one * K.FIREBALL_SIZE_STUDS
 
 	local top = Instance.new("Attachment")
@@ -911,11 +896,16 @@ groundParams.FilterType = Enum.RaycastFilterType.Exclude
 -- not fire at all in an MCP-driven Studio playtest (0 in 1 s, Heartbeat 60),
 -- so on RenderStepped nothing here ever ran for the playtest bot.
 RunService.Heartbeat:Connect(function(dt: number)
+	-- No puzzle up, which is most of every fight.
+	if next(views) == nil then
+		stripGui.Enabled = false
+		return
+	end
 	refreshGroundParams(groundParams)
 	local frame: Frame_ = {
 		dt = dt,
 		now = workspace:GetServerTimeNow(),
-		reduced = isReduced(),
+		reduced = Settings.isReducedVfx(),
 		rootPosition = localRootPosition(),
 		cameraRight = cameraRight(),
 		groundParams = groundParams,

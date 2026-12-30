@@ -21,7 +21,7 @@ the combatant and the scoring are on [[systems/GameMode]].
 | Where it walks (sole caller of `MoveTo` on the rig) | `BotMovement` | `BotMovement.luau` |
 | Tunables | `BotDuelConstants` | `BotDuelConstants.luau` |
 | Tag and attribute names the clients read; sole writer of `BotState` is `DuelBot` | `BotDuelTags` | `src/shared/BotDuel/BotDuelTags.luau` |
-| The loss tip: what is sent, its words, its panel | `BotDuelLossTip`, `BotDuelTips`, `BotDuelTipGui` | `server/BotDuel/BotDuelLossTip.luau`, `shared/BotDuel/BotDuelTips.luau` (remote in `shared/BotDuel/Remotes/`), `client/UI/BotDuelTipGui.client.luau` |
+| The loss tip: what is sent, its words, its panel | `BotDuelLossTip`, `BotDuelTips`, `BotDuelTipGui`, `BotDuelTipBuilder` + `BotDuelTipConfig` | `server/BotDuel/BotDuelLossTip.luau`, `shared/BotDuel/BotDuelTips.luau` (remote in `shared/BotDuel/Remotes/`), `client/UI/BotDuelTipGui.client.luau`, `shared/Hud/BotDuelTip{Builder,Config}.luau` |
 | The duel's analytics events | `BotDuelAnalytics` | `BotDuelAnalytics.luau` |
 | The skill persona and word planning | `PlaytestPersonas`, `BotVocabulary` | `src/shared/Playtest/` |
 
@@ -159,7 +159,11 @@ the bot wins the round it sends that cause over the `BotDuelLossTip` remote, and
 arena. 5 s may be short for a young reader (the user to judge). Each damage spell has its own line; anything else gets a general one. The
 wording was written by the build session and **awaits the user's review**.
 
-**Events**, through an `AnalyticsSink` ([[systems/Analytics]]):
+Since 2026-12-30 the panel is a Builder + Config pair
+([[concepts/BuilderConfigLayout]]): `BotDuelTipGui` owns when it shows and what it
+says, and its ScreenGui is gated by [[concepts/HudGate]] (`ArenaOnly`).
+
+**Events**, through the shared `AnalyticsSink` ([[systems/Analytics]]):
 
 | Event | Value | Fields | When |
 |---|---|---|---|

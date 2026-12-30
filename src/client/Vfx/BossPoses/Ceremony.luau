@@ -31,6 +31,7 @@ local TweenService = game:GetService("TweenService")
 
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
 local BrainBody = require(ReplicatedStorage.Shared.Boss.BrainBody)
+local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 local C = require(script.Parent.CeremonyConstants)
 local PoseTypes = require(script.Parent.PoseTypes)
 
@@ -87,11 +88,7 @@ end
 
 local function newFxPart(size: Vector3, parent: Instance): Part
 	local part = Instance.new("Part")
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
+	makeInert(part, true)
 	part.Material = Enum.Material.Neon
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
@@ -112,11 +109,7 @@ local function createPlate(state: State, brainRoot: BasePart, index: number)
 	part.Material = Enum.Material.Neon
 	part.Color = C.WARD_PLATE_COLOR
 	part.Transparency = C.WARD_PLATE_TRANSPARENCY
-	part.Massless = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
+	makeInert(part)
 	part.TopSurface = Enum.SurfaceType.Smooth
 	part.BottomSurface = Enum.SurfaceType.Smooth
 	local mesh = Instance.new("SpecialMesh")

@@ -31,23 +31,15 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
-local BlockShootConstants = require(script.Parent.BlockShootConstants)
 local BlockConsume = require(script.Parent.BlockConsume)
-local RateLimiter = require(script.Parent.Parent.Utility.RateLimiter)
+local RejectionLog = require(script.Parent.Parent.Utility.RejectionLog)
 local SessionRegistry = require(script.Parent.Parent.GameMode.Scripts.SessionRegistry)
 
 local log = Logger.new("BlockShootService")
 
 local consumeRemote = ReplicatedStorage.Shared.BlockShoot.Remotes.ConsumeBlock :: RemoteEvent
 
--- One log budget token per player+reason, so the first instance of each
--- rejection is always reported and a client looping the remote can't
--- bury everyone else's warnings in the output window.
---
--- Deliberately not Logger:warnThrottled — its interval is a call count
--- (`count % interval == 0`), so it would swallow the first N-1 hits and
--- a single probe would leave no trace at all.
-local rejectionLogBudget = RateLimiter.new(1, 1 / BlockShootConstants.REJECTION_LOG_THROTTLE_SEC)
+local rejectionLog = RejectionLog.new()
 
 -- Drop the request, log it, and — new in 5.7 stage 4 — tell the client.
 --
@@ -81,8 +73,7 @@ local rejectionLogBudget = RateLimiter.new(1, 1 / BlockShootConstants.REJECTION_
 -- (it names which check tripped and at what threshold), and the client
 -- needs exactly one bit: the letter did not land.
 local function reject(player: Player, reason: string, requestId: any)
-	local key = string.format("%d:%s", player.UserId, reason)
-	if rejectionLogBudget:consume(key) then
+	if rejectionLog:allows(player.UserId, reason) then
 		log:warn(string.format("rejected ConsumeBlock from %s — %s", player.Name, reason))
 	end
 	if typeof(requestId) == "number" then
@@ -104,7 +95,7 @@ end)
 
 Players.PlayerRemoving:Connect(function(player: Player)
 	BlockConsume.forget(player.UserId)
-	rejectionLogBudget:forgetPrefix(string.format("%d:", player.UserId))
+	rejectionLog:forget(player.UserId)
 end)
 
 log:info("BlockShootService ready — payload, arena, range and rate validation active")

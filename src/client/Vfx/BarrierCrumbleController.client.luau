@@ -50,6 +50,7 @@ local ChargingWallConstants = require(ReplicatedStorage.Shared.Skills.ChargingWa
 local Logger         = require(ReplicatedStorage.Shared.Core.Logger)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SkillVisuals   = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
+local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 
 local ChargingWallVfx = require(script.Parent.ChargingWallVfx)
 
@@ -827,11 +828,7 @@ local function buildChunk(
 	part.Name        = "RubbleChunk"
 	part.Size        = cellSize
 	part.CFrame      = origin
-	part.Anchored    = true
-	part.CanCollide  = false
-	part.CanQuery    = false
-	part.CanTouch    = false
-	part.CastShadow  = false
+	makeInert(part, true)
 	part.Material    = Enum.Material.Slate
 	part.Color       = Color3.new(
 		math.clamp(color.R * shade, 0, 1),

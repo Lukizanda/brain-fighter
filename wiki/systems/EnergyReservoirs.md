@@ -29,7 +29,7 @@ EnergyReservoirs.new() -> instance
 :destroy()
 .changed: RBXScriptSignal           -- fires :Fire(color) on every value change
 EnergyReservoirs.CAP_PER_COLOR = 60
-EnergyReservoirs.COLORS = { "red", "green", "blue" }
+EnergyReservoirs.COLORS = { "red", "green", "blue" }  -- is Colors.SPELL_COLORS
 ```
 
 `color` is the string literal `"red" | "green" | "blue"`. Passing any other value raises `EnergyReservoirs: unknown color "..." (expected one of: red, green, blue)`.

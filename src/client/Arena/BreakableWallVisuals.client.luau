@@ -83,11 +83,6 @@ type Watched = {
 
 local watched: { [BasePart]: Watched } = {}
 
-local function isReduced(): boolean
-	local holder = Settings.localHolderIfAny()
-	return holder ~= nil and Settings.read(holder, Settings.Keys.ReducedVfx) == true
-end
-
 local function stateOf(part: BasePart): string
 	local value = part:GetAttribute(C.Published.State)
 	return if type(value) == "string" then value else State.Intact
@@ -159,7 +154,7 @@ local function showGhost(w: Watched)
 		return
 	end
 	w.telegraphThread = nil
-	if isReduced() then
+	if Settings.isReducedVfx() then
 		fadeTo(w, C.GHOST_TRANSPARENCY, 0)
 		return
 	end
@@ -297,7 +292,7 @@ local function draw(w: Watched, state: string, live: boolean)
 		if live then
 			SkillVisuals.spawnEffectAtPoint(part.Position, C.Vfx.Reseal)
 		end
-		if live and not isReduced() then
+		if live and not Settings.isReducedVfx() then
 			fadeTo(w, transparency, C.RESEAL_FADE_SEC)
 		else
 			setTransparency(w, transparency)
@@ -453,5 +448,13 @@ CollectionService:GetInstanceRemovedSignal(C.TAG):Connect(unwatch)
 for _, instance in CollectionService:GetTagged(C.TAG) do
 	watch(instance)
 end
+
+-- A showing fossil glyph takes the new letter colours at once, as the letter
+-- blocks around it do.
+Colors.paletteChanged:Connect(function()
+	for _, w in watched do
+		updateGlyph(w, w.lastState)
+	end
+end)
 
 log:info("ready")

@@ -145,6 +145,13 @@ function Settings.localHolderIfAny(): Instance?
 	return Players.LocalPlayer
 end
 
+-- The viewer's Reduced-effects preference; false where there is no viewer (the
+-- server). Read it at each use: the panel flips it live.
+function Settings.isReducedVfx(): boolean
+	local holder = Settings.localHolderIfAny()
+	return holder ~= nil and Settings.read(holder, Settings.Keys.ReducedVfx) == true
+end
+
 -- 0–100 → the 0–1 gain a SoundGroup or AudioFader takes.
 function Settings.volumeToGain(volume: number): number
 	return volume / Settings.VOLUME_MAX

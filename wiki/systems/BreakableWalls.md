@@ -1,7 +1,7 @@
 ---
 type: system
 description: Walls that break: boss attacks in the boss arena and, since 2026-12-25, spell shots on the bot duel's cover (Phase 8 stage 1, 2026-11-13). A BasePart tagged BreakableWall has health; boss fireballs that stop on it and Ground Slams that reach it wear it through intact / cracked / critical / broken. The server owns health and collision and publishes WallHealth / WallState; the client owns the look. RegenSec walls re-seal, the rest stay broken until the arena's next round. Fed by two new SkillDelivery Bindables, WorldImpact and AoeImpact. Suite 7/7; real boss fire against a wall is not yet verified.
-updated: 2026-12-26
+updated: 2026-12-30
 ---
 
 # BreakableWalls
@@ -20,7 +20,7 @@ The shipped `Default` arena has no wall. The place holds 50, all on the two stag
 | `src/server/Arena/BreakableWallService.server.luau` | Health, state, collision, regeneration, round reset. `enable()` / `disable()` / `destroy()` |
 | `src/client/Arena/BreakableWallVisuals.client.luau` | Crack tint, break burst, regen ghost, re-seal fade |
 | `src/shared/Skills/SkillEvents/WorldImpact.model.json`, `AoeImpact.model.json` | The two server-side BindableEvents `SkillDelivery` fires |
-| `src/shared/Tests/Suites/Arena/wall_*.luau`, `Tests/Helpers/breakableWallFixture.luau` | Suite and fixture |
+| `src/tests/Suites/Arena/wall_*.luau`, `Tests/Helpers/breakableWallFixture.luau` | Suite and fixture |
 
 ## Authoring a wall
 
@@ -61,7 +61,7 @@ Same shape as [[systems/Analytics]]: the domain fires, one listener reacts.
 | `AoeImpact(center, radius, skillName, source)` | `handlers.aoe`, with the shockwave | Every wall whose nearest point is inside the radius takes `SLAM_WALL_DAMAGE` (10) |
 
 Both fire on the authoritative run only. **Boss sources only** on ordinary walls: anything not carrying
-`BossSpawner.BOSS_TAG` is ignored, so a player cannot open a vault with their own
+`SkillConstants.BOSS_TAG` is ignored, so a player cannot open a vault with their own
 Fireball. Walls with `SpellDamage` also take player and bot shots (§ Spell
 damage).
 
@@ -98,7 +98,7 @@ judge in play.
 - The bot needs no code: its live raycasts see and walk through gaps.
 - In the template the six `Cover` boxes carry the tag and attributes above, and
   their art is now `Deco_<n>` children (`Dressing.CoverArt` is gone;
-  `src/server/Dev/LevelArt/botduel/cover.luau`).
+  `tools/levelart/botduel/cover.luau`).
 - Tests (`Suites/Arena/`): `wall_spell_damage_rules`,
   `wall_cover_takes_real_fireballs`, `wall_regen_keeps_its_clearance`,
   `wall_sight_follows_state`, `wall_cover_per_arena`,

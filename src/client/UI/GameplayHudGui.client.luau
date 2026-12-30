@@ -8,7 +8,6 @@
 
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SoundService      = game:GetService("SoundService")
 
 local HealthConstants       = require(ReplicatedStorage.Shared.Health.HealthConstants)
 local Logger                = require(ReplicatedStorage.Shared.Core.Logger)
@@ -16,10 +15,11 @@ local HudLayoutManager      = require(ReplicatedStorage.Shared.Hud.HudLayoutMana
 local BufferDisplayBuilder  = require(ReplicatedStorage.Shared.Hud.BufferDisplayBuilder)
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local AttributeBarBuilder   = require(ReplicatedStorage.Shared.Hud.AttributeBarBuilder)
+local AttributeBarConfig    = require(ReplicatedStorage.Shared.Hud.AttributeBarConfig)
 local MemorizeButtonBuilder = require(ReplicatedStorage.Shared.Hud.MemorizeButtonBuilder)
 local Dictionary            = require(ReplicatedStorage.Shared.Dictionary)
-local VfxConfig             = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local PlayerSession         = require(script.Parent.Parent.PlayerSession)
+local FizzleSound           = require(script.Parent.Parent.FizzleSound)
 local EconomyReport         = require(script.Parent.Parent.EconomyReport)
 local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
 
@@ -31,16 +31,6 @@ local LAYOUT = {
 	HEALTH = 3,   -- Health bar
 	ABSORB = 1,   -- MemorizeButton (closest to thumb zone)
 }
-
-local HEALTH_COLOR    = Color3.fromRGB(80,  200,  80)
-local HEALTH_WARNING  = Color3.fromRGB(220, 180,  40)
-local HEALTH_CRITICAL = Color3.fromRGB(210,  60,  60)
-
-local fizzleSound = Instance.new("Sound")
-fizzleSound.SoundId       = VfxConfig.SFX.fizzle
-fizzleSound.Volume        = 1
-fizzleSound.PlaybackSpeed = VfxConfig.SFX.FIZZLE_PLAYBACK_SPEED
-fizzleSound.Parent        = SoundService
 
 local session = PlayerSession.get()
 
@@ -54,9 +44,9 @@ local display = BufferDisplayBuilder.build({
 })
 local healthBar = AttributeBarBuilder.build({
 	name          = "Health",
-	color         = HEALTH_COLOR,
-	warningColor  = HEALTH_WARNING,
-	criticalColor = HEALTH_CRITICAL,
+	color         = AttributeBarConfig.HEALTH_COLOR,
+	warningColor  = AttributeBarConfig.HEALTH_WARNING_COLOR,
+	criticalColor = AttributeBarConfig.HEALTH_CRITICAL_COLOR,
 })
 local btn = MemorizeButtonBuilder.build()
 
@@ -124,7 +114,7 @@ btn.activated:Connect(function()
 	if result.ok then
 		log:info("Memorized:", result.word)
 	else
-		fizzleSound:Play()
+		FizzleSound.play()
 		log:info("Memorize fizzle:", result.reason)
 	end
 end)

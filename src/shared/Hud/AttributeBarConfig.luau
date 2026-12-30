@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- AttributeBarConfig
 ----------------------------------------------------------------------
@@ -20,6 +22,11 @@ local AttributeBarConfig = {
 	-- (visual cue: "you just lost X"). Fade controlled by DAMAGE_LAG_SECONDS.
 	DAMAGE_BAR_COLOR = Color3.fromRGB(200, 50, 50),
 	DAMAGE_LAG_SECONDS = 0.3,
+
+	-- The health bar's fill, by how full it is (MID_THRESHOLD, LOW_THRESHOLD).
+	HEALTH_COLOR = Color3.fromRGB(80, 200, 80),
+	HEALTH_WARNING_COLOR = Color3.fromRGB(220, 180, 40),
+	HEALTH_CRITICAL_COLOR = Color3.fromRGB(210, 60, 60),
 
 	-- Label (attribute name). The strip is the row above the track that the
 	-- label sits in; the container is BAR_HEIGHT + TEXT_STRIP_HEIGHT tall

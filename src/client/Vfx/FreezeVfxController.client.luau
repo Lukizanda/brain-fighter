@@ -25,6 +25,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CharacterAttributeWatcher = require(ReplicatedStorage.Shared.Vfx.CharacterAttributeWatcher)
+local CharacterRefs  = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local FreezeVfx      = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.FreezeVfx)
 local Logger         = require(ReplicatedStorage.Shared.Core.Logger)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
@@ -54,8 +55,8 @@ local _lookSeen: { [Model]: FreezeVfx.Look } = {}
 local _meltedClock: { [Model]: number } = {}
 
 local function playOnRig(effectId: string, rig: Model)
-	local root = rig:FindFirstChild("HumanoidRootPart")
-	if root and root:IsA("BasePart") then
+	local root = CharacterRefs.rootOf(rig)
+	if root then
 		spawnEffect(VfxConfig.EFFECTS[effectId], root)
 	end
 end

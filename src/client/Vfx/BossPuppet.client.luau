@@ -42,6 +42,7 @@ local BrainDress = require(script.Parent.BrainDress)
 local C = require(ReplicatedStorage.Shared.Boss.BossPuppetConstants)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local InfernoVfx = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.InfernoVfx)
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local PoseTypes = require(script.Parent.BossPoses.PoseTypes)
 
@@ -166,8 +167,8 @@ local function track(model: Model)
 		return
 	end
 	local humanoid = model:FindFirstChildOfClass("Humanoid")
-	local root = model:FindFirstChild("HumanoidRootPart")
-	if not humanoid or not root or not root:IsA("BasePart") then
+	local root = CharacterRefs.rootOf(model)
+	if not humanoid or not root then
 		return
 	end
 	local joints, neurons = findJoints(model)
@@ -258,9 +259,9 @@ local function nearestCharacter(from: Vector3): Vector3?
 	local bestDistance = C.EYE_LOOK_RANGE
 	for _, player in Players:GetPlayers() do
 		local character = player.Character
-		local hrp = character and character:FindFirstChild("HumanoidRootPart")
+		local hrp = CharacterRefs.rootOf(character)
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if hrp and hrp:IsA("BasePart") and humanoid and humanoid.Health > 0 then
+		if hrp and humanoid and humanoid.Health > 0 then
 			local distance = (hrp.Position - from).Magnitude
 			if distance < bestDistance then
 				bestDistance = distance

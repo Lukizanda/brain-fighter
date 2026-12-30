@@ -6,6 +6,7 @@
 3. Audit the wiki (below). Your global CLAUDE.md says when the wiki gets updated; this page covers how.
 
 ## Committing
+- The pre-commit hook validates staged Rojo JSON and runs selene on staged `.luau` files under `src/` and `tools/levelart/`. Selene errors block the commit; warnings are only shown.
 - Use `mcp__nimbalyst__developer_git_commit_proposal`, not CLI `git commit`. CLI git is fine for status, log, diff, branch and push.
 - For renames, list both sides in `filesToStage`: the old path as deleted and the new path as modified.
 - Run `git push` right after every commit. You don't need to ask first.

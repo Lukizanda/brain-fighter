@@ -1,4 +1,16 @@
+--!strict
+
+----------------------------------------------------------------------
+-- DeathHandler
+----------------------------------------------------------------------
+-- Kills a Damageable rig visibly and puts a fresh copy back after its respawn
+-- time. Each rig has its own template, taken when its tag is announced, so two
+-- rigs that share a name come back as themselves; the copy inherits the
+-- template, and the template goes when its rig is destroyed for good.
+----------------------------------------------------------------------
+
 local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -7,43 +19,53 @@ local ServerStorage = game:GetService("ServerStorage")
 local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 
+local C = require(script.Parent.DeathHandlerConstants)
+
 local log = Logger.new("DeathHandler")
 
 local healthEvents = ServerScriptService.Server.Health.Events
 local playerEliminatedEvent = healthEvents.PlayerEliminated
 
-local Debris = game:GetService("Debris")
-
-local EXPLOSION_FORCE = 80
-local EXPLOSION_RADIUS = 15
-local FRAGMENT_COUNT = 8
-local FRAGMENT_SIZE = Vector3.new(0.8, 0.8, 0.8)
-local FRAGMENT_LIFETIME = 3
-
--- Templates are stored in ServerStorage.DamageableTemplates
--- On first death of a Damageable model, a template is auto-created if one doesn't exist
-local templateFolder = ServerStorage:FindFirstChild("DamageableTemplates")
-if not templateFolder then
-	templateFolder = Instance.new("Folder")
-	templateFolder.Name = "DamageableTemplates"
-	templateFolder.Parent = ServerStorage
+local function findOrCreateTemplateFolder(): Instance
+	local existing = ServerStorage:FindFirstChild(C.TEMPLATE_FOLDER_NAME)
+	if existing then
+		return existing
+	end
+	local created = Instance.new("Folder")
+	created.Name = C.TEMPLATE_FOLDER_NAME
+	created.Parent = ServerStorage
+	return created
 end
 
-local pendingRespawns: { [string]: boolean } = {}
+local templateFolder = findOrCreateTemplateFolder()
 
-local function ensureTemplate(model: Model): Model?
-	local templateName = model.Name
-	local template = templateFolder:FindFirstChild(templateName)
-	if template then
-		return template
+-- Each live rig's untouched copy.
+local templates: { [Model]: Model } = {}
+-- Rigs whose death is being handled.
+local dying: { [Model]: true } = {}
+
+-- Ties `template` to `model`: it goes when the model does. A respawn takes it
+-- out of the table first, so destroying the body leaves it standing.
+local function assignTemplate(model: Model, template: Model)
+	templates[model] = template
+	model.Destroying:Once(function()
+		local current = templates[model]
+		if current then
+			templates[model] = nil
+			current:Destroy()
+		end
+	end)
+end
+
+local function ensureTemplate(model: Model)
+	-- The copies carry the tag too, so they are announced like any rig.
+	if templates[model] or model:IsDescendantOf(templateFolder) then
+		return
 	end
-
-	-- Auto-create template from the first instance we see
-	template = model:Clone()
-	template.Name = templateName
+	local template = model:Clone()
 	template.Parent = templateFolder
-	log:info(string.format(" Created template for '%s'", templateName))
-	return template
+	assignTemplate(model, template)
+	log:info(string.format("Created template for '%s'", model:GetFullName()))
 end
 
 local function spawnExplosionEffect(model: Model)
@@ -52,25 +74,25 @@ local function spawnExplosionEffect(model: Model)
 	-- Visual-only explosion (no damage, no destruction)
 	local explosion = Instance.new("Explosion")
 	explosion.Position = pivot.Position
-	explosion.BlastRadius = EXPLOSION_RADIUS
+	explosion.BlastRadius = C.EXPLOSION_RADIUS
 	explosion.BlastPressure = 0
 	explosion.DestroyJointRadiusPercent = 0
 	explosion.Parent = workspace
-	Debris:AddItem(explosion, 2)
+	Debris:AddItem(explosion, C.EXPLOSION_LIFETIME_SEC)
 
 	-- Scatter debris fragments from the model's position
-	for i = 1, FRAGMENT_COUNT do
+	for _ = 1, C.FRAGMENT_COUNT do
 		local fragment = Instance.new("Part")
-		fragment.Size = FRAGMENT_SIZE
+		fragment.Size = C.FRAGMENT_SIZE
 		fragment.CFrame = pivot * CFrame.new(
-			math.random() * 2 - 1,
-			math.random() * 2,
-			math.random() * 2 - 1
+			(math.random() - 0.5) * C.FRAGMENT_SCATTER_STUDS.X,
+			math.random() * C.FRAGMENT_SCATTER_STUDS.Y,
+			(math.random() - 0.5) * C.FRAGMENT_SCATTER_STUDS.Z
 		)
 		fragment.Color = Color3.fromRGB(
-			math.random(60, 120),
-			math.random(60, 120),
-			math.random(60, 120)
+			math.random(C.FRAGMENT_COLOR_MIN, C.FRAGMENT_COLOR_MAX),
+			math.random(C.FRAGMENT_COLOR_MIN, C.FRAGMENT_COLOR_MAX),
+			math.random(C.FRAGMENT_COLOR_MIN, C.FRAGMENT_COLOR_MAX)
 		)
 		fragment.Material = Enum.Material.Concrete
 		fragment.Anchored = false
@@ -79,14 +101,14 @@ local function spawnExplosionEffect(model: Model)
 
 		-- Fling outward
 		local direction = (fragment.Position - pivot.Position).Unit
-			+ Vector3.new(0, 1.5, 0)
-		fragment:ApplyImpulse(direction * EXPLOSION_FORCE)
+			+ Vector3.new(0, C.FRAGMENT_UPWARD_BIAS, 0)
+		fragment:ApplyImpulse(direction * C.FRAGMENT_IMPULSE)
 
-		Debris:AddItem(fragment, FRAGMENT_LIFETIME)
+		Debris:AddItem(fragment, C.FRAGMENT_LIFETIME_SEC)
 	end
 end
 
-local function handleDeath(sourcePlayer: Player?, targetHumanoid: Humanoid, damageResult: any)
+local function handleDeath(sourcePlayer: Player?, targetHumanoid: Humanoid)
 	local character = targetHumanoid:FindFirstAncestorOfClass("Model")
 	if not character then
 		return
@@ -104,14 +126,12 @@ local function handleDeath(sourcePlayer: Player?, targetHumanoid: Humanoid, dama
 	local sourceName = sourcePlayer and sourcePlayer.Name or "Environment"
 	local respawnTime = character:GetAttribute(HealthConstants.RESPAWN_TIME_ATTRIBUTE) or HealthConstants.NPC_RESPAWN_TIME
 
-	-- Use name-based key since the model instance will be destroyed
-	local spawnKey = targetName .. "_" .. tostring(character:GetPivot())
-	if pendingRespawns[spawnKey] then
+	if dying[character] then
 		return
 	end
-	pendingRespawns[spawnKey] = true
+	dying[character] = true
 
-	log:info(string.format(" %s eliminated %s (respawn in %ds)", sourceName, targetName, respawnTime))
+	log:info(string.format("%s eliminated %s (respawn in %ds)", sourceName, targetName, respawnTime))
 
 	-- Remember where to respawn
 	local spawnCFrame = character:GetPivot()
@@ -128,31 +148,33 @@ local function handleDeath(sourcePlayer: Player?, targetHumanoid: Humanoid, dama
 
 	if respawnTime <= 0 then
 		-- No respawn — destroy after explosion finishes
-		task.delay(FRAGMENT_LIFETIME, function()
+		task.delay(C.FRAGMENT_LIFETIME_SEC, function()
+			dying[character] = nil
 			character:Destroy()
-			pendingRespawns[spawnKey] = nil
 		end)
 		return
 	end
 
 	task.delay(respawnTime, function()
-		-- Destroy the dead model
+		dying[character] = nil
+		-- Taken before the body goes, which would take the template with it.
+		local template = templates[character]
+		templates[character] = nil
 		character:Destroy()
 
-		-- Clone a fresh copy from template
-		local template = templateFolder:FindFirstChild(targetName)
 		if not template then
-			log:warn(string.format(" No template found for '%s'", targetName))
-			pendingRespawns[spawnKey] = nil
+			-- Something else destroyed the rig meanwhile (its arena closed), or
+			-- it died before its tag was announced.
+			log:warn(string.format("No template for '%s'; not respawned", targetName))
 			return
 		end
 
 		local newModel = template:Clone()
+		-- Before parenting, so the tag's announcement finds it assigned.
+		assignTemplate(newModel, template)
 		newModel:PivotTo(spawnCFrame)
 		newModel.Parent = parentInstance
-
-		pendingRespawns[spawnKey] = nil
-		log:info(string.format(" %s respawned (fresh clone)", targetName))
+		log:info(string.format("%s respawned (fresh clone)", targetName))
 	end)
 end
 
@@ -171,7 +193,7 @@ local function initialize()
 	end)
 
 	playerEliminatedEvent.Event:Connect(handleDeath)
-	log:info(" Initialized")
+	log:info("Initialized")
 end
 
 initialize()

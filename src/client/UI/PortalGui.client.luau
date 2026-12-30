@@ -29,6 +29,7 @@ local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local Lobby = require(ReplicatedStorage.Shared.Lobby)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local PortalPanelBuilder = require(ReplicatedStorage.Shared.Hud.PortalPanelBuilder)
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 
 local log = Logger.new("PortalGui")
 
@@ -205,7 +206,7 @@ local function livingRoot(): BasePart?
 	if not humanoid or humanoid.Health <= 0 then
 		return nil
 	end
-	return character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	return CharacterRefs.rootOf(character)
 end
 
 local function updateProximity()

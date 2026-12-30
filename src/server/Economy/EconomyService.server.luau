@@ -18,7 +18,6 @@ local Players             = game:GetService("Players")
 local ReplicatedStorage   = game:GetService("ReplicatedStorage")
 local RunService          = game:GetService("RunService")
 
-local BossConfig = require(ReplicatedStorage.Shared.Boss.BossConfig)
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
@@ -27,6 +26,7 @@ local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 local EconomyConstants = require(script.Parent.EconomyConstants)
 local EnergyLedger     = require(script.Parent.EnergyLedger)
 local RateLimiter      = require(script.Parent.Parent.Utility.RateLimiter)
+local RejectionLog     = require(script.Parent.Parent.Utility.RejectionLog)
 
 local log = Logger.new("EconomyService")
 
@@ -61,14 +61,13 @@ local reportLimiter = RateLimiter.new(
 	EconomyConstants.REPORT_REFILL_PER_SEC
 )
 
-local rejectionLogBudget = RateLimiter.new(1, 1 / EconomyConstants.REJECTION_LOG_THROTTLE_SEC)
+local rejectionLog = RejectionLog.new()
 
 -- Shadow-mode findings are the entire product of this phase, so they log
 -- as warnings even though nothing is refused — a line nobody reads is
 -- the same as not having shipped the mode.
 local function noteFailure(player: Player, reason: string)
-	local key = string.format("%d:%s", player.UserId, reason)
-	if not rejectionLogBudget:consume(key) then
+	if not rejectionLog:allows(player.UserId, reason) then
 		return
 	end
 	local verb = if EconomyConstants.ENFORCE then "rejected" else "would reject"
@@ -100,14 +99,8 @@ end)
 ----------------------------------------------------------------------
 -- Word grant: the scramble bomb's defuse
 ----------------------------------------------------------------------
--- THE ONE PLACE the bomb's credit share is chosen. BombDefused carries the
--- boss type's `bombEnergyScale` as its sixth argument; this fallback (the
--- default boss type's) is used only when an event arrives without one.
-local function bombEnergyScaleFor(_arenaId: string): number
-	local spec = BossConfig.BOSS_TYPES[BossConfig.DEFAULT_TYPE]
-	return if spec and spec.bombEnergyScale then spec.bombEnergyScale else 0
-end
-
+-- BombDefused carries the solving boss type's `bombEnergyScale`, the share of
+-- the word's energy credited. An event without one credits nothing.
 -- ORDER IS THE SAFETY PROPERTY. The ledger ceiling is raised first, in this
 -- same synchronous handler, and only then is the client told. The client
 -- cannot spend energy it has not been told about, so by the time a cast
@@ -120,14 +113,16 @@ end
 -- the grant arrives is debited on the server before the credit but on the
 -- client possibly after it; near the cap that can leave the server up to
 -- the clipped amount richer or poorer than the client (see the report).
-bombDefusedEvent.Event:Connect(function(player: Player?, word: string, color: string, arenaId: string, _letterCount: number, scale: number?)
+bombDefusedEvent.Event:Connect(function(player: Player?, word: string, color: string, _arenaId: string, _letterCount: number, scale: number?)
 	if not player or not player.Parent then
 		return
 	end
 
-	-- The event carries the boss type's scale; the default type's is the fallback.
-	local share = if type(scale) == "number" then scale else bombEnergyScaleFor(arenaId)
-	local verdict = EnergyLedger.creditWordGrant(player.UserId, word, color, share)
+	if type(scale) ~= "number" then
+		log:warn(string.format("bomb grant for %s refused — BombDefused carried no energy scale", player.Name))
+		return
+	end
+	local verdict = EnergyLedger.creditWordGrant(player.UserId, word, color, scale)
 	if not verdict.ok or not verdict.energyByColor then
 		log:warn(string.format("bomb grant for %s refused — %s", player.Name, verdict.reason or "unknown"))
 		return
@@ -275,7 +270,7 @@ end)
 Players.PlayerRemoving:Connect(function(player: Player)
 	EnergyLedger.forget(player.UserId)
 	reportLimiter:forget(player)
-	rejectionLogBudget:forgetPrefix(string.format("%d:", player.UserId))
+	rejectionLog:forget(player.UserId)
 	local connection = arenaConnections[player]
 	if connection then
 		connection:Disconnect()

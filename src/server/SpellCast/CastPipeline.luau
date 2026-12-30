@@ -17,11 +17,10 @@ local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 local SpellExecutor = require(ReplicatedStorage.Shared.SpellExecutor)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 
-local SpellCastConstants  = require(script.Parent.SpellCastConstants)
 local SpellCastValidation = require(script.Parent.SpellCastValidation)
 local EconomyConstants    = require(script.Parent.Parent.Economy.EconomyConstants)
 local EnergyLedger        = require(script.Parent.Parent.Economy.EnergyLedger)
-local RateLimiter         = require(script.Parent.Parent.Utility.RateLimiter)
+local RejectionLog        = require(script.Parent.Parent.Utility.RejectionLog)
 
 local log = Logger.new("SpellCastService")
 
@@ -29,9 +28,7 @@ local log = Logger.new("SpellCastService")
 -- spellName, color, tier, cost, targetName?).
 local spellCastEvent = script.Parent.Events.SpellCast :: BindableEvent
 
--- One log budget token per caster+reason, so a looping caller cannot
--- flood the output.
-local affordLogBudget = RateLimiter.new(1, 1 / SpellCastConstants.REJECTION_LOG_THROTTLE_SEC)
+local unaffordableLog = RejectionLog.new()
 
 local CastPipeline = {}
 
@@ -39,8 +36,7 @@ local CastPipeline = {}
 -- setting) the line records a refused cast; in shadow mode it is the
 -- only product of the check, since nothing is refused there.
 local function noteUnaffordable(actorId: number, casterName: string, reason: string)
-	local key = string.format("%d:afford:%s", actorId, reason)
-	if not affordLogBudget:consume(key) then
+	if not unaffordableLog:allows(actorId, reason) then
 		return
 	end
 	local verb = if EconomyConstants.ENFORCE then "rejected" else "would reject"
@@ -190,7 +186,7 @@ end
 
 -- Drop a caster's log budget when it leaves.
 function CastPipeline.forget(actorId: number)
-	affordLogBudget:forgetPrefix(string.format("%d:", actorId))
+	unaffordableLog:forget(actorId)
 end
 
 return CastPipeline

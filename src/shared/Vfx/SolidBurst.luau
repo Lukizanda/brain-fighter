@@ -19,6 +19,7 @@ local RunService        = game:GetService("RunService")
 local Logger       = require(ReplicatedStorage.Shared.Core.Logger)
 local CosmeticRing = require(ReplicatedStorage.Shared.Vfx.CosmeticRing)
 local VfxConfig    = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
+local makeInert    = require(ReplicatedStorage.Shared.Vfx.makeInert)
 local VfxTypes     = require(ReplicatedStorage.Shared.Vfx.VfxTypes)
 
 local log = Logger.new("SolidBurst")
@@ -101,15 +102,6 @@ local function getFolder(): Folder
 	return created
 end
 
-local function makeInert(part: BasePart)
-	part.Name = PIECE_NAME
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
-end
-
 local function createPart(shape: string): BasePart
 	local part: BasePart
 	if shape == "shard" then
@@ -126,8 +118,8 @@ local function createPart(shape: string): BasePart
 		end
 		part = block
 	end
-	makeInert(part)
-	return part
+	part.Name = PIECE_NAME
+	return makeInert(part, true)
 end
 
 local function acquire(shape: string): BasePart

@@ -175,7 +175,7 @@ When `impactRadius == 0` (Firebolt, Volley, both boss FireballVolleys) the fuze 
 
 ## Registry Lifecycle & Death Cleanup (Phase 5.1)
 
-Both per-Humanoid registries (now `SkillEffects._holds`, `SkillInterrupt._active`/`_silenced`) used to be cleaned only by their happy timer/finish paths — a humanoid that died or despawned mid-freeze (or mid-cast) leaked its entries forever, including orphaned FreezeVfx ice shards. Since 5.1 each registry installs one-shot cleanup connections the first time a humanoid is tracked:
+Both per-Humanoid registries (now `SkillEffects._holds`, `SkillInterrupt._active`/`_silenced`) used to be cleaned only by their happy timer/finish paths — a humanoid that died or despawned mid-freeze (or mid-cast) leaked its entries forever, including orphaned FreezeVfx ice shards. Since 5.1 each registry installs cleanup connections the first time a humanoid is tracked. Since 2026-12-30 they all come from one hook, `CharacterRefs.onGone` (used by `SkillEffects`, `SkillBuffs` and `SkillInterrupt`), which connects:
 
 - **`Humanoid.Died`** — real character deaths (players, NPCs, boss).
 - **`Humanoid.HealthChanged <= 0`** — backup for `Died`: the Dead state transition never fires on partial/synthetic rigs (verified empirically — even `ChangeState(Dead)` with a neck Motor6D sticks in `FallingDown`). Purges are idempotent, so both firing is harmless.
@@ -522,7 +522,7 @@ is [[systems/BreakableWalls]].
 ## Testing
 
 - `src/shared/Skills/__tests.luau` — smoke suite (`.run()` harness): token lifecycle, cancel/finish, silence/unsilence, all four death/despawn purge races, plus the 5.2 defensive scenarios (shield absorb through `DamageModifierRegistry`, additive stacking + death purge, damageAmp multiplication, lazy buff expiry) and boss freeze immunity. 12 scenarios.
-- `src/shared/Tests/Suites/Skills/` — autorunner suite (`workspace:SetAttribute("RunTests", "Skills")`): five test files today — `skillinterrupt_smoke` (wraps the smoke suite), `spellexecutor_tests` (`SpellExecutor.__tests`), `castaction_tests` (`CastAction.__tests`), `cast_rejected_before_drain` and `predicted_run_writes_nothing`. (The 2026-08-03 count was 4/4 with `cast_refund_on_failure`, which `cast_rejected_before_drain` has since superseded.)
+- `src/tests/Suites/Skills/` — autorunner suite (`workspace:SetAttribute("RunTests", "Skills")`): five test files today — `skillinterrupt_smoke` (wraps the smoke suite), `spellexecutor_tests` (`SpellExecutor.__tests`), `castaction_tests` (`CastAction.__tests`), `cast_rejected_before_drain` and `predicted_run_writes_nothing`. (The 2026-08-03 count was 4/4 with `cast_refund_on_failure`, which `cast_rejected_before_drain` has since superseded.)
 
 `cast_refund_on_failure` replaced 5.1's `stub_cast_refunds`; it was itself superseded by `cast_rejected_before_drain` (Phase 5.6 stage 5), which asserts a refused cast never fires `EnergyReservoirs.changed` at all (never drained) instead of drain-then-refund.
 
@@ -545,6 +545,7 @@ graph LR
 | Path | Role | Owns |
 |---|---|---|
 | `src/shared/Skills/SkillTypes.luau` | Pure types | `SkillSpec`, `EffectSpec`, `DeliveryCtx` |
+| `src/shared/Skills/CharacterRefs.luau` | Rig lookups | `humanoidOf(target)`, `rootOf(model)`, `onGone(humanoid, fn)`; requires nothing |
 | `src/shared/Skills/SkillEffects.luau` | Effect handlers | `apply(spec, target, source, cause?)`, `canApply`, `setDamageSink(sink)`, `isFrozen(target)`, `isChilled(target)`, `melt(caster)`, `handlers.{damage, heal, freeze, chill, burn, knockup, shield, buff}`, freeze death-cleanup |
 | `src/shared/Skills/SkillBuffs.luau` | Per-Humanoid status registry | `applyBuff`, `damageAmp`, `hasBuff`, `grantShield`, `getShield`; owns the `_shield` grant side and buff death-cleanup |
 | `src/shared/Skills/SkillDelivery.luau` | Delivery handlers | `deliver(skill, ctx)`, `canDeliver`, `handlers.{instant, projectile, aoe, world_spawn}` |
@@ -588,7 +589,7 @@ The rule and the full rationale live on [[systems/VisualEffects]] § "Nothing pl
 
 Six sites were fixed when this landed, the loudest being the shield-block spark: boss fire is server-only, so that burst had been emitted where no player could see it and the bubble looked inert while it was in fact blocking every shot.
 
-Parts a status visual welds onto a rig go through `shared/Vfx/makeInert` (`FreezeVfx`, `ShieldVfx`; 2026-12-30): no collide, query, touch or shadow, massless, unanchored because it is welded. Ice therefore no longer blocks block-tap rays.
+Cosmetic parts go through `shared/Vfx/makeInert` (2026-12-30; all of `shared/Vfx` and `client/Vfx`): no collide, query, touch or shadow, massless. Welded ones stay unanchored. Ice therefore no longer blocks block-tap rays.
 
 ## Modularity Invariants
 

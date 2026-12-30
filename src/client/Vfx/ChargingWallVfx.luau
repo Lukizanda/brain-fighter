@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local C = require(ReplicatedStorage.Shared.Skills.ChargingWallConstants)
 local SkillVisuals = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
+local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 
 local HIDDEN = 1
 
@@ -45,10 +46,7 @@ local function localPart(name: string, size: Vector3, cframe: CFrame): Part
 	part.Name = name
 	part.Size = size
 	part.CFrame = cframe
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
+	makeInert(part, true)
 	return part
 end
 
@@ -65,6 +63,8 @@ local function start(slab: BasePart)
 	local copy = localPart("ChargingWallCopy", slab.Size, standing)
 	copy.Color = slab.Color
 	copy.Material = slab.Material
+	-- It stands in for the slab, which casts one.
+	copy.CastShadow = true
 	copy.Parent = workspace
 	-- The cracks go with the slab that is seen.
 	for _, child in slab:GetChildren() do
@@ -84,7 +84,6 @@ local function start(slab: BasePart)
 	lane.Color = C.LANE_COLOR
 	lane.Material = Enum.Material.Neon
 	lane.Transparency = C.LANE_TRANSPARENCY
-	lane.CastShadow = false
 	lane.Parent = workspace
 
 	drawn[slab] = {

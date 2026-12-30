@@ -79,7 +79,7 @@ export type BossTypeSpec = {
 	eatRadius: number?,
 	eatMarkSec: number?,
 	eatSnapSec: number?,
-	-- Legacy: only the fight simulator (Playtest/Sim/FightSim.luau) reads it;
+	-- Legacy: only the fight simulator (src/playtest/Sim/FightSim.luau) reads it;
 	-- the live boss's pull is eatMarkSec + eatSnapSec now.
 	eatPullSpeed: number?,
 	eatReach: number?,

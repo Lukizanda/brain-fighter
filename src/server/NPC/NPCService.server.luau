@@ -1,3 +1,4 @@
+--!strict
 --[[
 	NPCService
 	----------
@@ -123,7 +124,7 @@ local function spawnNPCAtPosition(
 	npc.Name = archetype.name .. "_" .. spawnCounter
 
 	-- Position slightly above the spawn point to avoid clipping into the floor
-	local npcSpawnPosition = spawnPosition + Vector3.new(0, 3, 0)
+	local npcSpawnPosition = spawnPosition + Vector3.new(0, NPCConstants.SPAWN_LIFT, 0)
 	npc:PivotTo(CFrame.new(npcSpawnPosition))
 
 	-- Configure humanoid

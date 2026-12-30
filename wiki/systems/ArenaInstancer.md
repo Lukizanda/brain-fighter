@@ -1,7 +1,7 @@
 ---
 type: system
 description: Arenas cloned on demand — ArenaInstancer opens a template on a grid cell for one player, gives it a session, streams it in, moves the player and tears it down when its roster empties; ArenaLifecycle tells block pools, NPCs and the bot. Built 2026-12-24; live for the bot duel (PvPBotDuel, template BotDuel), checked with one client on localhost.
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 
 # ArenaInstancer
@@ -69,7 +69,11 @@ templates at boot.
 
 A listener must not yield, so this is not a BindableEvent: a deferred signal
 would run after the Model is gone. Word kits and fossil walls must stay out of
-templates, because their watchers only start for boot pools.
+templates, because their watchers only start for boot pools. Since 2026-12-30
+`ArenaTemplate.validate` rejects a template that carries a `WordKit` or
+`FossilTable` attribute (`ArenaInstancerConstants.UNSUPPORTED_ATTRIBUTES`), and
+`ARENA_TAGS` includes the breakable gate-zone tag
+(`BreakableWallConstants.ZONE_TAG`).
 
 **Breakable walls** are registered only inside `workspace`: a template's tagged
 parts are ignored and each clone's register as it is parented (2026-12-25,
@@ -80,10 +84,11 @@ parts are ignored and each clone's register as it is parented (2026-12-25,
 A portal whose mode names an `arenaTemplate` is instanced: no queue
 ([[systems/Lobby]] § Instanced portals).
 
-## Known limit
+## A round cut short
 
-`PvPDuel` keeps one kill-limit entry for each arena closed mid-round. Ids are
-never reused, so it is harmless.
+`RoundManager.disable` calls the mode's `onRoundEnd` when it stops an Active
+round (2026-12-30), so `PvPDuel` drops its kill-limit entry for an arena closed
+mid-round. No `RoundEnded` is fired. Test: `round_cut_short_tells_mode`.
 
 ## Tests
 

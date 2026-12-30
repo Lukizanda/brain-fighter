@@ -27,7 +27,7 @@ by the letter-gathering mechanic.
 |---|---|---|
 | Product owner | the parent session | scope, architecture, this page, the decisions list for the user |
 | Senior game designer | Opus subagent, read-only | pillars, metric matrix, personas, predictions, candidate fixes (below) |
-| Simulation engineer | the parent session | `src/shared/Playtest/` (built) |
+| Simulation engineer | the parent session | `src/shared/Playtest/` (shared data) and `src/playtest/Sim/` (the simulator, server-only since 2026-12-30) |
 | Bot and recorder engineers | Sonnet subagents (built 2026-11-17) | `src/client/Playtest/`, `src/server/Playtest/` |
 | Balance analyst | the parent session, after the first numbers | findings and a tuning proposal |
 
@@ -49,7 +49,7 @@ flowchart LR
   B -. calibrates hit rates and pop rates .-> S
 ```
 
-- **Tier 1, the simulator** (`src/shared/Playtest/Sim/`). Runs in Studio's Edit
+- **Tier 1, the simulator** (`src/playtest/Sim/`). Runs in Studio's Edit
   DataModel through `execute_luau`; no playtest needed. It reads the real config
   (`BossConfig`, `SpellRegistry`, `EnergyEconomy`, `LetterTables`, `WordKits`, the
   dictionary) and scans the arena out of the DataModel (`SimLevel`). Players and the
@@ -294,7 +294,9 @@ every 3 s and walks at 9.
 `src/client/Playtest/` holds the bot (`PlaytestBot`, `BotConstants`;
 `BotVocabulary` moved to `src/shared/Playtest/` on 2026-12-24, where the duel
 bot shares it, [[systems/BotDuel]]) and `src/server/Playtest/` the recorder (`PlaytestRecorder`,
-`RecorderConstants`). `BlockTapController` gained a Studio-only `RequestPop`
+`RecorderConstants`). The Workspace attribute names both sides read
+(`PlaytestBot`, `PlaytestArena`) and the default arena live in
+`src/shared/Playtest/PlaytestContract.luau` (2026-12-30). `BlockTapController` gained a Studio-only `RequestPop`
 bindable so the bot pops through the same checks as a tap; a human tap is unchanged.
 
 **To run:** in Edit mode set `workspace:SetAttribute("PlaytestBot", "<persona>")` and
@@ -556,7 +558,7 @@ tuning keys only: `ward = { atHp, letters, orbitRadius, cooldown, walkSpeed }` a
 In Studio's Edit DataModel, through `execute_luau` (no playtest, no lock needed):
 
 ```lua
-local folder = game.ReplicatedStorage.Shared.Playtest:Clone()
+local folder = game.ServerStorage.Playtest:Clone()
 folder.Parent = game.ServerStorage
 local ok, out = pcall(function()
     return (require(folder.Sim.SimRunner).run({
@@ -569,8 +571,11 @@ folder:Destroy()
 return tostring(ok) .. "\n" .. tostring(out)
 ```
 
-The clone is needed because Edit mode caches `require` results across calls. Tuning
-keys are listed above `FightSim.run`.
+The clone is needed because Edit mode caches `require` results across calls. Since
+2026-12-30 the simulator lives in `src/playtest/Sim/` and syncs to `ServerStorage.Playtest.Sim`,
+so it never replicates to clients; the clone covers the Sim modules only, and an edit to
+`PlaytestPersonas` or `PlaytestMetrics` (still in `ReplicatedStorage.Shared.Playtest`) can stay
+cached between runs. Tuning keys are listed above `FightSim.run`.
 
 ## Pick up here
 

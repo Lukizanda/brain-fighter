@@ -17,6 +17,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LetterTables = require(ReplicatedStorage.Shared.BlockSpawner.LetterTables)
+local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local BossTypes = require(ReplicatedStorage.Shared.Boss.BossTypes)
 
 type BossTypeSpec = BossTypes.BossTypeSpec
@@ -67,7 +68,7 @@ local bossTypes: { [string]: BossTypeSpec } = {
 		eatRadius        = 60,
 		eatMarkSec       = 1.4,
 		eatSnapSec       = 0.35,
-		-- Legacy: read only by the fight simulator (src/shared/Playtest/Sim/FightSim.luau),
+		-- Legacy: read only by the fight simulator (src/playtest/Sim/FightSim.luau),
 		-- which still models the old constant pull. The live boss ignores it.
 		eatPullSpeed     = 12,
 		eatReach         = 8,
@@ -149,7 +150,7 @@ local bossTypes: { [string]: BossTypeSpec } = {
 		wardOrbitHeight        = 6,
 		wardOrbitPeriodSec     = 8,
 		wardLetterTable        = LetterTables.COMMON,
-		wardColors             = { "red", "green", "blue" },
+		wardColors             = Colors.SPELL_COLORS :: any,
 		-- Vulnerability windows (wiki/design/boss-movement.md, stage 11c):
 		-- after a Ground Slam the boss is stuck 1.5 s with its core open, and
 		-- when the ward breaks it staggers open for 3 s; every hit in a window

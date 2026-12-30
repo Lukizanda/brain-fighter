@@ -29,29 +29,14 @@ type BossTypeSpec = BossTypes.BossTypeSpec
 
 local log = Logger.new("BossSpawner")
 
-local BOSS_TAG       = "Boss"
-
 local BossSpawner = {}
-
--- The tag every spawned boss rig carries; exported so readers that need
--- to recognise a boss (Hittables, AnalyticsReporter) share one name.
-BossSpawner.BOSS_TAG = BOSS_TAG
 
 -- ---------------------------------------------------------------
 -- Internal: add a welded visual part to the boss model.
 -- The part's CFrame is set relative to `anchorPart` before the
 -- WeldConstraint is created, so the offset is captured correctly.
 -- ---------------------------------------------------------------
-local function addWeldedPart(boss: Model, anchorPart: BasePart, opts: {
-	name: string,
-	size: Vector3,
-	shape: Enum.PartType?,
-	color: BrickColor,
-	material: Enum.Material,
-	transparency: number,
-	localOffset: CFrame,
-	partName: string, -- value for BossPartName attribute
-}): Part
+local function addWeldedPart(boss: Model, anchorPart: BasePart, opts: BossConstants.RigPartSpec): Part
 	local part = Instance.new("Part")
 	part.Name = opts.name
 	part.Size = opts.size
@@ -98,25 +83,25 @@ local function addBillboard(boss: Model)
 
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name        = "BossLabel"
-	billboard.Size        = UDim2.new(0, 220, 0, 55)
+	billboard.Size        = BossConstants.LABEL_SIZE
 	billboard.StudsOffset = offset
 	billboard.SizeOffset  = sizeOffset
 	billboard.AlwaysOnTop = false
 
 	local bg = Instance.new("Frame")
 	bg.Size                   = UDim2.fromScale(1, 1)
-	bg.BackgroundColor3       = Color3.fromRGB(120, 0, 0)
-	bg.BackgroundTransparency = 0.25
+	bg.BackgroundColor3       = BossConstants.LABEL_BACKGROUND_COLOR
+	bg.BackgroundTransparency = BossConstants.LABEL_BACKGROUND_TRANSPARENCY
 	bg.BorderSizePixel        = 0
 	bg.Parent = billboard
 
 	local label = Instance.new("TextLabel")
 	label.Size                  = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.TextColor3            = Color3.new(1, 1, 1)
+	label.TextColor3            = BossConstants.LABEL_TEXT_COLOR
 	label.TextScaled            = true
 	label.Font                  = Enum.Font.GothamBold
-	label.Text                  = "BOSS"
+	label.Text                  = BossConstants.LABEL_TEXT
 	label.Parent                = bg
 
 	billboard.Parent = head
@@ -200,26 +185,9 @@ function BossSpawner.spawn(bossPoint: BasePart, typeSpec: BossTypeSpec): Model?
 	-- Custom rigs (e.g. BossBrain) define their own visual parts in the template.
 	local hrp = boss:FindFirstChild("HumanoidRootPart")
 	if hrp and hrp:IsA("BasePart") and not typeSpec.rigName then
-		addWeldedPart(boss, hrp :: BasePart, {
-			name         = "ShieldPart",
-			size         = Vector3.new(8, 10, 0.5),
-			color        = BrickColor.new("Bright blue"),
-			material     = Enum.Material.Neon,
-			transparency = 0.55,
-			localOffset  = CFrame.new(0, 0, -5),
-			partName     = "Shield",
-		})
-
-		addWeldedPart(boss, hrp :: BasePart, {
-			name         = "LeftArmCore",
-			size         = Vector3.new(2.5, 2.5, 2.5),
-			shape        = Enum.PartType.Ball,
-			color        = BrickColor.new("Bright orange"),
-			material     = Enum.Material.Neon,
-			transparency = 0.3,
-			localOffset  = CFrame.new(-5, 1.5, 0),
-			partName     = "LeftArm",
-		})
+		for _, spec in BossConstants.RIG_PARTS do
+			addWeldedPart(boss, hrp :: BasePart, spec)
+		end
 	end
 
 	-- ── Animated body (built after the colouring loop, which it must not
@@ -235,7 +203,7 @@ function BossSpawner.spawn(bossPoint: BasePart, typeSpec: BossTypeSpec): Model?
 	addBillboard(boss)
 
 	-- ── CollectionService tag (SpellMenuGui targets "Boss"-named models) ─
-	CollectionService:AddTag(boss, BOSS_TAG)
+	CollectionService:AddTag(boss, SkillConstants.BOSS_TAG)
 
 	-- ── Position above BossPoint ────────────────────────────────
 	local spawnY = bossPoint.Position.Y + bossPoint.Size.Y / 2 + BossConstants.SPAWN_Y_OFFSET

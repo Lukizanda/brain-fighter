@@ -18,3 +18,13 @@ The JSON hard rules are in the root [CLAUDE.md](../../CLAUDE.md). This page cove
 - **After deleting or renaming files**, check Studio for stale duplicates. Rojo doesn't always remove the old instances.
 - **When pulling from another machine**, compare the disk files against the Studio sources before syncing, because Studio may hold newer code.
 - Check `curl localhost:34872/api/rojo` before asking the user to reconnect Rojo.
+
+## Second project: level art
+`levelart.project.json` (repo root, port 34873) maps `tools/levelart` to `ServerStorage.LevelArt`, plus `ServerStorage.LevelArtRun` (the loader, `run.luau`) and `ServerStorage.LevelArtPrelude`. The game project stays on 34872.
+
+The Rojo plugin holds **one session at a time**, and game scripts don't sync while the art session is connected. To build art:
+1. `rojo serve levelart.project.json --port 34873`, then disconnect the game project and connect the plugin to 34873.
+2. Run the build scripts.
+3. Disconnect, delete the three `ServerStorage` items (before any save), and reconnect to 34872.
+
+The authoritative steps are in [`tools/levelart/README.md`](../../tools/levelart/README.md) § Running a file.

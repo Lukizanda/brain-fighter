@@ -1,3 +1,4 @@
+--!strict
 --[[
 	PatrollerStates
 	---------------
@@ -68,16 +69,16 @@ local function getOrInitPatrolMemory(bb: Blackboard)
 		return a.name < b.name
 	end)
 
-	mem = {
+	local fresh = {
 		patrolPoints = points,
 		currentIndex = 1,
 	}
-	patrolMemory[bb] = mem
+	patrolMemory[bb] = fresh
 
 	log:info(string.format("%s: cached %d of %d patrol points within %d studs",
 		bb.npc.Name, #points, #snapshots, NPCConstants.PATROL_ROUTE_MAX_RANGE))
 
-	return mem
+	return fresh
 end
 
 local function pickNearestPatrolPoint(bb: Blackboard)
@@ -200,7 +201,7 @@ local CombatState: StateDefinition = {
 		if aim and not aim.IsPlaying then
 			aim.Looped = true
 			aim.Priority = Enum.AnimationPriority.Action
-			aim:Play(0.2)
+			aim:Play(NPCConstants.ANIMATION_FADE_SEC)
 		end
 
 		log:info(string.format("%s: entered Combat (target=%s)",
@@ -212,7 +213,7 @@ local CombatState: StateDefinition = {
 	onExit = function(bb)
 		local aim = bb.animations.aim
 		if aim and aim.IsPlaying then
-			aim:Stop(0.2)
+			aim:Stop(NPCConstants.ANIMATION_FADE_SEC)
 		end
 		-- Hand orientation back so the rig turns along its path again.
 		Actions.ReleaseFacing(bb)

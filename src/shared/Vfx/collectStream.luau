@@ -29,9 +29,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService        = game:GetService("RunService")
 
 local BotDuelTags = require(ReplicatedStorage.Shared.BotDuel.BotDuelTags)
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local Logger    = require(ReplicatedStorage.Shared.Core.Logger)
 local MotePath  = require(ReplicatedStorage.Shared.Vfx.MotePath)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
+local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 local spawnEffect = require(ReplicatedStorage.Shared.Vfx.spawnEffect)
 
 local log = Logger.new("collectStream")
@@ -179,11 +181,7 @@ local function buildMote(origin: Vector3, toward: Vector3, tint: Color3, parent:
 	part.Name         = "CollectMote"
 	part.Shape        = Enum.PartType.Ball
 	part.Size         = Vector3.one * MOTE_SIZE_STUDS
-	part.Anchored     = true
-	part.CanCollide   = false
-	part.CanQuery     = false -- must never block the next tap's raycast
-	part.CanTouch     = false
-	part.CastShadow   = false
+	makeInert(part, true)
 	part.Material     = Enum.Material.Neon
 	part.Color        = tint
 	part.Position     = spawnAt
@@ -212,8 +210,7 @@ local function resolveCollector(userId: number): BasePart?
 		end
 	end
 	if not character then return nil end
-	local root = character:FindFirstChild("HumanoidRootPart")
-	return if root and root:IsA("BasePart") then root :: BasePart else nil
+	return CharacterRefs.rootOf(character)
 end
 
 -- Draw one collect stream.
@@ -250,15 +247,12 @@ function CollectStream.play(origin: Vector3, collectorUserId: number, color: Col
 	local tint = color or VfxConfig.COLORS.red.primary
 
 	-- An anchored, non-collidable, invisible Part is the only thing that
-	-- can carry an Attachment at a fixed world point. CanQuery = false
+	-- can carry an Attachment at a fixed world point. makeInert
 	-- keeps it out of the block raycast — without it, the stream from one
 	-- pop would silently block the next tap aimed through the same space.
 	local anchorPart = Instance.new("Part")
 	anchorPart.Name         = "CollectStreamAnchor"
-	anchorPart.Anchored     = true
-	anchorPart.CanCollide   = false
-	anchorPart.CanQuery     = false
-	anchorPart.CanTouch     = false
+	makeInert(anchorPart, true)
 	anchorPart.Transparency = 1
 	anchorPart.Size         = Vector3.one
 	anchorPart.Position     = origin

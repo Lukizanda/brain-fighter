@@ -18,6 +18,16 @@
       }
     }, 
 
+    "ServerStorage": {
+      "$ignoreUnknownInstances": true,
+      "Tests": {
+        "$path": "src/tests"
+      },
+      "Playtest": {
+        "$path": "src/playtest"
+      }
+    },
+
     "StarterGui": {
       "$className": "StarterGui",
       "$properties": {

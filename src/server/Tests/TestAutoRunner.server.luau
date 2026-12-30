@@ -5,7 +5,7 @@
 ----------------------------------------------------------------------
 -- At playtest start, checks workspace:GetAttribute("RunTests").
 -- If set to a suite name (e.g. "NPC"), requires every ModuleScript under
--- ReplicatedStorage.Shared.Tests.Suites.<name> and runs them as a suite.
+-- ServerStorage.Tests.Suites.<name> and runs them as a suite.
 -- If set to "all", runs every suite folder. Studio only: the attribute is
 -- saved in the place, and a live server must never run a suite.
 --
@@ -19,6 +19,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 if not RunService:IsStudio() then
@@ -35,13 +36,13 @@ if type(suiteAttr) ~= "string" or suiteAttr == "" then
 end
 
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
-local SuiteLoader = require(ReplicatedStorage.Shared.Tests.SuiteLoader)
-local TestConstants = require(ReplicatedStorage.Shared.Tests.TestConstants)
-local TestRunner = require(ReplicatedStorage.Shared.Tests.TestRunner)
+local SuiteLoader = require(ServerStorage.Tests.SuiteLoader)
+local TestConstants = require(ServerStorage.Tests.TestConstants)
+local TestRunner = require(ServerStorage.Tests.TestRunner)
 
 local log = Logger.new("TestAutoRunner")
 
-local suitesRoot = ReplicatedStorage.Shared.Tests:FindFirstChild("Suites")
+local suitesRoot = ServerStorage.Tests:FindFirstChild("Suites")
 if not suitesRoot then
 	log:error("[AUTORUN ERROR] Suites folder not found")
 	return

@@ -16,6 +16,10 @@
 -- CanTouch are all false. The caller owns the lifetime (`destroy`).
 ----------------------------------------------------------------------
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
+
 local CosmeticRing = {}
 
 -- The top face is drawn at this density, so a stroke of N studs is the same
@@ -65,11 +69,7 @@ function CosmeticRing.new(ground: Vector3, style: RingStyle): Ring
 
 	local part = Instance.new("Part")
 	part.Name = PART_NAME
-	part.Anchored = true
-	part.CanCollide = false
-	part.CanQuery = false
-	part.CanTouch = false
-	part.CastShadow = false
+	makeInert(part, true)
 	part.Transparency = 1
 	part.Size = Vector3.new(diameter, SHEET_THICKNESS_STUDS, diameter)
 	part.CFrame = CFrame.new(

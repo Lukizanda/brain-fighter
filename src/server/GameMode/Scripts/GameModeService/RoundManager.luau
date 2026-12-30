@@ -588,7 +588,14 @@ end
 -- rather than at a checkpoint. The one thing cancel bought — no overlap
 -- between an old loop and a `start()` issued in the same second — is covered
 -- by `_generation`.
+--
+-- A round stopped while Active still gets the mode's `onRoundEnd`: a mode keeps
+-- per-arena state from `onRoundStart` on, and the halted loop never reaches
+-- `_postRound` to drop it. No RoundEnded is fired; see ArenaInstancer.close.
 function RoundManager.disable(self: RoundManager)
+	if self._currentState == RoundState.Active then
+		self:_guarded("mode onRoundEnd", self._refs.modeDefinition.onRoundEnd, self.arenaId)
+	end
 	self._running = false
 	self._thread = nil
 	self._currentState = RoundState.WaitingForPlayers

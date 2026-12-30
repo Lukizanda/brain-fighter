@@ -189,8 +189,8 @@ local BombConstants = {
 	--       the puzzle was solved. player = the credited player (most accepted
 	--       taps, ties -> earliest to reach that count), nil if they have left;
 	--       word = the allowed word the taps spelled; scale = the boss type's
-	--       `bombEnergyScale` (nil if the type has none). The Economy credits
-	--       the word from this; BossBombs credits nothing.
+	--       `bombEnergyScale` (nil if the type has none: nothing is credited).
+	--       The Economy credits the word from this; BossBombs credits nothing.
 	--   BombPopped(arenaId: string, accepted: boolean)
 	--       a RESTING tap that was judged: true = accepted (letter locked),
 	--       false = refused (out of order, timer penalised). Not fired for a
@@ -234,7 +234,6 @@ local BombConstants = {
 	-- Token bucket per player: burst, then sustained taps per second.
 	TAP_BURST_CAPACITY = 4,
 	TAP_REFILL_PER_SEC = 4,
-	REJECTION_LOG_THROTTLE_SEC = 10,
 
 	-- ============================================================
 	-- Cause strings on the damage requests

@@ -1,9 +1,19 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- HudConstants
 ----------------------------------------------------------------------
 -- Central configuration for the entire HUD layout system.
 -- All screen regions, sizes, and responsive scaling are defined here.
 ----------------------------------------------------------------------
+
+local BossHudConfig = require(script.Parent.BossHudConfig)
+
+-- Gap between the boss bar's lower edge and what the TopCenter region holds.
+local TOP_CENTER_GAP = 8
+local BELOW_BOSS_BAR = BossHudConfig.CONTAINER_POSITION.Y.Offset
+	+ BossHudConfig.CONTAINER_SIZE.Y.Offset
+	+ TOP_CENTER_GAP
 
 local HudConstants = {
 	REGIONS = {
@@ -37,7 +47,9 @@ local HudConstants = {
 			stackHorizontalAlign = Enum.HorizontalAlignment.Center,
 		},
 		TopCenter = {
-			Position = UDim2.new(0.5, 0, 0, 8),
+			-- Under the round timer and the boss bar, which have their own
+			-- ScreenGuis at the top edge.
+			Position = UDim2.new(0.5, 0, 0, BELOW_BOSS_BAR),
 			AnchorPoint = Vector2.new(0.5, 0),
 			Size = UDim2.new(0.4, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
@@ -78,7 +90,7 @@ local HudConstants = {
 		Overlay = 15,    -- BossHudGui, RoundTimerGui
 		Feedback = 20,   -- DamageFeedbackGui
 		Scoreboard = 25, -- ScoreboardGui
-		Modal = 30,      -- GameStateGui, DeathScreenGui
+		Modal = 30,      -- GameStateGui, DeathScreenGui, BotDuelTipGui
 	},
 }
 

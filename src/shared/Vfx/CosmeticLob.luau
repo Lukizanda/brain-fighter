@@ -30,6 +30,7 @@ local RunService = game:GetService("RunService")
 
 local CosmeticRing = require(ReplicatedStorage.Shared.Vfx.CosmeticRing)
 local Settings = require(ReplicatedStorage.Shared.Settings)
+local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 
 local CosmeticLob = {}
 
@@ -70,11 +71,6 @@ export type LobParams = {
 	markerRadius: number,
 }
 
-local function isReducedVfx(): boolean
-	local holder = Settings.localHolderIfAny()
-	return holder ~= nil and Settings.read(holder, Settings.Keys.ReducedVfx) == true
-end
-
 local function buildPod(color: Color3, withTrail: boolean): Part
 	local pod = Instance.new("Part")
 	pod.Name = K.POD_NAME
@@ -82,11 +78,7 @@ local function buildPod(color: Color3, withTrail: boolean): Part
 	pod.Size = Vector3.one * K.POD_DIAMETER_STUDS
 	pod.Material = Enum.Material.Neon
 	pod.Color = color
-	pod.Anchored = true
-	pod.CanCollide = false
-	pod.CanQuery = false
-	pod.CanTouch = false
-	pod.CastShadow = false
+	makeInert(pod, true)
 
 	if withTrail then
 		local half = K.TRAIL_WIDTH_STUDS * 0.5
@@ -129,7 +121,7 @@ function CosmeticLob.launch(params: LobParams)
 		return
 	end
 
-	local withTrail = not isReducedVfx()
+	local withTrail = not Settings.isReducedVfx()
 	local pods: { { pod: Part, origin: Vector3, arrival: Vector3, apex: number } } = {}
 	local rings: { CosmeticRing.Ring } = {}
 	-- A late payload starts part-way along the arc, so the pod is placed

@@ -48,8 +48,8 @@ of `round_played`'s mode and outcome fields — the outcome ids are
 `bot_duel_end` and `pvp_queue_after_bot`; values and fields in
 [[systems/BotDuel]] § Loss tip and analytics. `BotDuelService` sends them by
 calling `BotDuelAnalytics` directly, not through a BindableEvent and
-`AnalyticsReporter`, and that module makes **its own `AnalyticsSink`**, so it has
-its own token bucket beside the reporter's (see § Rules that matter, Budget).
+`AnalyticsReporter`. Since 2026-12-30 both send through `AnalyticsSink.shared()`,
+so one token bucket covers them (see § Rules that matter, Budget).
 
 **Boss scaling** (2026-12-24): `boss_scaled` — value = seconds added to the
 round; fields = fighters, reason (`start` / `join`), boss health band. Sent by
@@ -61,7 +61,7 @@ round; fields = fighters, reason (`start` / `join`), boss health band. Sent by
 |---|---|---|
 | Step numbers and names, event names, field keys, send budget, attribute names | `AnalyticsConstants` | `src/server/Analytics/AnalyticsConstants.luau` |
 | Once-and-in-order per player | `OnboardingFunnel` (pure over an injected sink) | `src/server/Analytics/OnboardingFunnel.luau` |
-| The only caller of `AnalyticsService`; budget, pcall, counts (one budget per sink instance) | `AnalyticsSink` (injectable backend) | `src/server/Analytics/AnalyticsSink.luau` |
+| The only caller of `AnalyticsService`; budget, pcall, counts (one budget per sink instance; live callers use `shared()`) | `AnalyticsSink` (injectable backend) | `src/server/Analytics/AnalyticsSink.luau` |
 | Subscribing to the domain events and driving the two above | `AnalyticsReporter` (Script) | `src/server/Analytics/AnalyticsReporter.server.luau` |
 | Saying a pop / word / cast happened | the domain that accepted it | `BlockShoot/Events/BlockConsumed`, `Economy/Events/{WordMemorized,MemorizeFizzled}`, `SpellCast/Events/SpellCast` |
 
@@ -94,8 +94,9 @@ new events are the first server-side signals their domains have exposed.
   runs a token bucket (`SEND_BURST` 60, `SEND_PER_SEC` 1.5 ≈ 90/min) and
   counts drops rather than queueing — late analytics is worse than none.
   Every send is pcall-wrapped; failures are counted and warned once per
-  30 s per label. The bucket is per sink instance: since 2026-12-24 there are
-  two (reporter and bot duel), so together they could exceed 120/min.
+  30 s per label. The bucket is per sink instance, and every live caller uses
+  the one `AnalyticsSink.shared()` (2026-12-30; before, the reporter and the bot
+  duel had one each and together could exceed 120/min).
 - **Custom field keys** come from `Enum.AnalyticsCustomFieldKeys` when the
   enum exists, with the documented string names as fallback. Three fields
   per event, string values.
@@ -120,14 +121,14 @@ dashboard is checked after the unlisted publish.
 src/server/Analytics/
   AnalyticsConstants.luau      — Funnel steps + names, Event names, Field keys, budget, attribute names
   OnboardingFunnel.luau        — reach(player, step) / stepOf / forget
-  AnalyticsSink.luau           — new(backend?, budget?) → onboardingStep / custom / counts; engineBackend()
+  AnalyticsSink.luau           — new(backend?, budget?) → onboardingStep / custom / counts; shared(); engineBackend()
   AnalyticsReporter.server.luau — the listener
 src/server/BlockShoot/Events/BlockConsumed.model.json     — (player, letter, color, arenaId)
 src/server/Economy/Events/WordMemorized.model.json        — (player, word, energyByColor)
 src/server/Economy/Events/MemorizeFizzled.model.json      — (player)
 src/server/SpellCast/Events/SpellCast.model.json          — (player, spellName, color, tier, cost, targetName?)
-src/server/Boss/Scripts/BossSpawner.luau                  — exports BOSS_TAG (was a file-local literal)
-src/shared/Tests/Suites/Analytics/
+src/server/Boss/Scripts/BossSpawner.luau                  — tags each rig with SkillConstants.BOSS_TAG
+src/tests/Suites/Analytics/
   onboarding_funnel_rules.luau · analytics_wires_domain_events.luau
 ```
 

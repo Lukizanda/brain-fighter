@@ -44,7 +44,8 @@ flowchart LR
     DBG["DashButtonGui<br/>(touch-only, BottomRight)"]:::coord
     MFI["MindFullIndicatorGui"]:::coord
     KFG["KillFeedGui"]:::coord
-    RTG["RoundTimerGui<br/>(shown when the payload has timeLimit)"]:::coord
+    RTG["RoundTimerGui<br/>(own ScreenGui; shown when<br/>the payload has timeLimit)"]:::coord
+    BDT["BotDuelTipGui<br/>(own ScreenGui)"]:::modal
     BHG["BossHudGui<br/>(own ScreenGui)"]:::modal
     SBG["ScoreboardGui<br/>(Tab modal)"]:::modal
     GSG["GameStateGui<br/>(end-of-round modal)"]:::modal
@@ -66,6 +67,7 @@ flowchart LR
     BHB["BossHudBuilder"]:::builder
     KFB["KillFeedBuilder"]:::builder
     RTB["RoundTimerBuilder"]:::builder
+    BDTB["BotDuelTipBuilder"]:::builder
   end
 
   %% --- coordinator → builder ---
@@ -79,13 +81,14 @@ flowchart LR
   SBG --> SCB
   BHG --> BHB
   KFG --> KFB
+  RTG --> RTB
+  BDT --> BDTB
 
   %% --- coordinator → HudLayoutManager region ---
   GHUD -- "register(BottomCenter, ×3)" --> BC
   SMG -- "register(BottomRight)" --> BR
   MFI -- "register(TopCenter)" --> TC
   KFG -- "register(TopRight)" --> TR
-  RTG -- "register(TopCenter)" --> TC
   DBG -- "register(BottomRight, touch)" --> BR
 
   %% --- modal / own-ScreenGui (bypass HudLayoutManager) ---
@@ -94,6 +97,8 @@ flowchart LR
   GSG -.->|own ScreenGui| HM
   DSG -.->|own ScreenGui| HM
   DFG -.->|own ScreenGui| HM
+  RTG -.->|own ScreenGui| HM
+  BDT -.->|own ScreenGui| HM
 
   %% --- state → coordinator (signals) ---
   PS -- "wordBuffer.changed" --> GHUD
@@ -202,6 +207,13 @@ Two things changed that are specific to this batch, because five of the six (all
 
 The gate-owner rule is unaffected: `DeathScreenGui`'s `DeathScreenBuilder` still drives `overlay.Visible` from `show`/`hide`, never the `ScreenGui.Enabled` that `HudGate.bindScreenGui` owns (see [[concepts/HudGate]] § Owners never write the gated property) — that split just moved from the old inline script into the Builder's closure.
 
+## TopCenter sits below the boss bar (2026-12-30)
+
+`HudConstants.REGIONS.TopCenter` takes its Y from `BossHudConfig`: the boss bar's
+bottom edge plus 8 (it was y = 8, on top of the bar). Its only registrant is the
+Mind Full banner. `RoundTimerGui` does not register there; it has its own
+ScreenGui.
+
 ## Settings — REBUILT (2026-09-20, BRA.21)
 
 A new surface, not the old one restored: `SettingsGui` (gear button in the `TopRight` stack + a panel at `LAYERS.Modal`, both **`LobbyOnly`** — the first users of that policy), `SettingsBuilder` + `SettingsConfig`, three settings that each have a reader (SFX volume via a `SoundGroup`, Reduced effects read by `spawnEffect`/`ScreenImpact`, letter palette through `Colors.tint`). Own page: [[systems/Settings]]. The cut below is the history.
@@ -235,6 +247,8 @@ src/shared/Hud/
   GameStateConfig.luau
   RoundTimerBuilder.luau          — top-centre round state / timer strip (stage 6 port)
   RoundTimerConfig.luau
+  BotDuelTipBuilder.luau          — tip panel under the round-over card of a lost bot duel (2026-12-30)
+  BotDuelTipConfig.luau
   RoundOutcomeCopy.luau           — RoundOutcome id → card title / no-winner line; shared by GameState + RoundTimer builders
   ScoreboardBuilder.luau          — Tab-to-open scoreboard
   ScoreboardConfig.luau
@@ -276,6 +290,7 @@ src/client/UI/
   GameStateGui.client.luau        — own ScreenGui at HudConstants.LAYERS.Modal; end-of-round results overlay
   ScoreboardGui.client.luau       — own ScreenGui at HudConstants.LAYERS.Scoreboard; Y toggles the Tab-style panel
   KillFeedGui.client.luau         — TopRight coordinator; forwards KillFeed remote entries to KillFeedBuilder
+  BotDuelTipGui.client.luau       — coordinator for BotDuelTipBuilder; own ScreenGui at HudConstants.LAYERS.Modal, ArenaOnly (see [[systems/BotDuel]])
   SettingsGui.client.luau         — gear in TopRight + panel at LAYERS.Modal, both LobbyOnly (see [[systems/Settings]])
   PortalGui.client.luau           — Center region; the portal confirm panel
   LeaveGui.client.luau            — TopRight button (ArenaOnly) + confirm panel in Center (see [[systems/Lobby]])
@@ -296,7 +311,7 @@ The first four read state through `PlayerSession.get()` and subscribe to signals
 
 ## Health bar wiring
 
-`GameplayHudGui` builds the health bar directly via `AttributeBarBuilder.build({name="Health", ...})` and maintains a `healthConnections` table of `RBXScriptConnection`s. On each `CharacterAdded` it disconnects old connections and re-subscribes to the new character's `Humanoid.HealthChanged` and `Humanoid.MaxHealthChanged`. No separate Adapter module.
+`GameplayHudGui` builds the health bar directly via `AttributeBarBuilder.build({name="Health", ...})` and takes its three bar colours from `AttributeBarConfig.HEALTH_COLOR` / `HEALTH_WARNING_COLOR` / `HEALTH_CRITICAL_COLOR`. It maintains a `healthConnections` table of `RBXScriptConnection`s. On each `CharacterAdded` it disconnects old connections and re-subscribes to the new character's `Humanoid.HealthChanged` and `Humanoid.MaxHealthChanged`. No separate Adapter module.
 
 ## WeaponRolodex — REMOVED (2026-06-22, commit `6610291`)
 

@@ -30,6 +30,7 @@ local Players = game:GetService("Players")
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local Modes = require(ReplicatedStorage.Shared.GameMode.Modes)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SkillTypes = require(ReplicatedStorage.Shared.Skills.SkillTypes)
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 
@@ -141,9 +142,10 @@ local SHIELD_TAP_ABSORB = 25
 local SHIELD_TAP_SEC = 4
 -- Sanctuary's shield has no clock: it lasts until damage or death ends it.
 local SANCTUARY_SHIELD_ABSORB = 40
+local MEND_HEAL_FRAC = 0.15
 local SANCTUARY_HEAL_FRAC = 1.0
 
-local STONE_WALL_DURATION_SEC = 6
+local STONE_WALL_DURATION_SEC = SkillConstants.DEFAULT_BARRIER_LIFETIME_SEC
 local STONE_WALL_SIZE = Vector3.new(16, 10, 2)
 local STONE_WALL_COLOR = Color3.fromRGB(120, 118, 110)
 
@@ -172,12 +174,6 @@ local STASIS_FREEZE_SEC = 5
 -- effect rather than a freeze parameter so the multiplier is reusable by
 -- any future spell that amplifies without freezing.
 local STASIS_DAMAGE_AMP = 1.5
-
-local VALID_COLORS: { [string]: true } = {
-	red = true,
-	green = true,
-	blue = true,
-}
 
 -- Per-color, tier-indexed spell table. Pinned to gameplay-loop.md
 -- § Spell roster (prototype).
@@ -305,7 +301,7 @@ local SPELLS: { [Color]: { Spec } } = {
 				name = "Mend",
 				delivery = "instant",
 				deliveryParams = {},
-				onImpact = { { kind = "heal", fractionOfMaxHP = 0.15 } },
+				onImpact = { { kind = "heal", fractionOfMaxHP = MEND_HEAL_FRAC } },
 			},
 		},
 		{
@@ -481,7 +477,7 @@ for _, specs in SPELLS do
 end
 
 local function assertValidColor(color: string, fnName: string)
-	if not VALID_COLORS[color] then
+	if not Colors.isSpellColor(color) then
 		error(
 			string.format(
 				"SpellRegistry.%s: invalid color %q (expected 'red', 'green', or 'blue')",

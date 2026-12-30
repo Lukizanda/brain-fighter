@@ -28,6 +28,7 @@ local BlockShoot = require(ReplicatedStorage.Shared.BlockShoot)
 local KeyConstants = require(ReplicatedStorage.Shared.BlockSpawner.KeyConstants)
 local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 
 local log = Logger.new("KeyLetterVisuals")
 local C = KeyConstants
@@ -99,10 +100,9 @@ RunService.Heartbeat:Connect(function(dt: number)
 		return
 	end
 	sinceRefresh = 0
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local root = CharacterRefs.rootOf(player.Character)
 	for block, highlight in marks do
-		local near = root ~= nil and root:IsA("BasePart") and BlockShoot.withinOwnReach(block, root.Position)
+		local near = root ~= nil and BlockShoot.withinOwnReach(block, root.Position)
 		highlight.FillTransparency = if near then C.FILL_TRANSPARENCY_NEAR else C.FILL_TRANSPARENCY_FAR
 	end
 end)

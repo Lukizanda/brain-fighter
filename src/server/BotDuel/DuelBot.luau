@@ -46,8 +46,6 @@ local BotSenses = require(script.Parent.BotSenses)
 
 local log = Logger.new("DuelBot")
 
-local COLORS = { "red", "green", "blue" }
-
 export type Body = { model: Model, humanoid: Humanoid, root: BasePart }
 
 export type State = "think" | "pop" | "memorize" | "decide" | "charge" | "hunt"
@@ -247,7 +245,7 @@ end
 function DuelBot.mana(self: DuelBot): { [string]: number }
 	local ceiling = EnergyLedger.snapshot(self._combatant.UserId).ceiling
 	local mana: { [string]: number } = {}
-	for _, color in COLORS do
+	for _, color in Colors.SPELL_COLORS do
 		mana[color] = ceiling[color] or 0
 	end
 	return mana

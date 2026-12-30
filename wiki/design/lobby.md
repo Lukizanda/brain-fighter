@@ -645,7 +645,7 @@ waypoint that, as in stage 5, returned nil from the bridge — so no undo, and
 the `.rbxl` needs saving. Lobby and Default stay code-created: whether they
 exist is not configurable.
 
-**Dressed 2026-12-30** as the school's match court (`Dev/LevelArt/duel/dress.luau`;
+**Dressed 2026-12-30** as the school's match court (`tools/levelart/duel/dress.luau`;
 art in each pad's `Dressing` folder): navy end west, teal end east, tall windows,
 trusses, a double door in place of the neon marker. The greybox parts, tags and
 collision are unchanged. The art on the wall line **collides on purpose**: the

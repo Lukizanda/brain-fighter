@@ -27,7 +27,7 @@ The three Spelling Staff Sounds (`FireSound` / `HitSound` / `FizzleSound`, child
 
 | Event | Where it lives now | Status | Notes |
 |-------|-------------------|--------|-------|
-| Tap refused (mind full, or buffer rejected) | client-local `Sound` in `SoundService`, `VfxConfig.SFX.fizzle` at its own speed | ✅ wired | Same asset as `SpellMenuGui` / `GameplayHudGui`, so a refusal sounds identical wherever it was triggered |
+| Tap refused (mind full, or buffer rejected) | `FizzleSound.play()` (`src/client/FizzleSound.luau`) | ✅ wired | One Sound shared by every refusal, so it sounds identical wherever it was triggered |
 | Block popped | `VfxConfig.EFFECTS.block_pop_{red,green,blue,wild}` → `sound` field, ids `SFX.collectCrack{Red,Green,Blue,Gold}` | ✅ wired | Positional and replicated by construction, rather than a Sound on a Handle. One entry per block colour, resolved by `VfxConfig.resolveBlockPopId` |
 | Tap attempt (the old `FireSound`) | — | ❌ dropped | There is no weapon to fire |
 | Hit confirmation (the old `HitSound`) | folded into the block pop | ✅ wired | Was shooter-only; the pop is heard by everyone |
@@ -168,9 +168,15 @@ the volume further or add a rate cap rather than removing the cue.
 
 ---
 
-### SpellMenuGui (SoundService, non-positional)
+### FizzleSound (SoundService, non-positional)
 
-A single `fizzleSound` Sound instance is created at module level and parented to `SoundService`.
+`src/client/FizzleSound.luau` (2026-12-30) owns the one refusal Sound:
+`VfxConfig.SFX.fizzle` at `SFX.FIZZLE_VOLUME` (1) and
+`SFX.FIZZLE_PLAYBACK_SPEED` (1), parented to `SoundService`. It replaced a
+Sound per script. Callers: `BlockTapController`, `BombTapController`,
+`SpellCastController`, `SpellMenuGui`, `GameplayHudGui`.
+
+### SpellMenuGui
 
 **Resolved 2026-08-03** — was `rbxassetid://0`, which failed to load on every
 refused cast. Now reads `VfxConfig.SFX.fizzle`. Since 2026-11-28 that is a
@@ -178,23 +184,22 @@ synthesized fizzle of its own, played at its own speed.
 
 | Event | Status | Notes |
 |-------|--------|-------|
-| No target in range (red/blue cast) | ✅ wired | plays fizzleSound |
-| CastAction failure (no mana / tier) | ✅ wired | plays fizzleSound |
+| No target in range (red/blue cast) | ✅ wired | `FizzleSound.play()` |
+| CastAction failure (no mana / tier) | ✅ wired | `FizzleSound.play()` |
+| Server refused the cast (played by `SpellCastController`) | ✅ wired | `FizzleSound.play()`, at volume 1 since 2026-12-30 |
 | Successful cast | ❌ silent | no success chime yet |
 | No character (edge case) | ❌ silent | intentional — unreachable in normal play |
 
 ---
 
-### GameplayHudGui (SoundService, non-positional)
-
-Same pattern as SpellMenuGui — single module-level Sound in SoundService.
+### GameplayHudGui
 
 **Resolved 2026-08-03** — same fix as SpellMenuGui, so a
 refused action sounds identical wherever it was triggered from.
 
 | Event | Status | Notes |
 |-------|--------|-------|
-| Memorize failure (empty buffer / invalid word) | ✅ wired | plays fizzleSound |
+| Memorize failure (empty buffer / invalid word) | ✅ wired | `FizzleSound.play()` |
 | Memorize success | ❌ silent | no success chime yet |
 
 ---

@@ -35,14 +35,14 @@ local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
 
 local BlockShoot = require(ReplicatedStorage.Shared.BlockShoot)
 local BombConstants = require(ReplicatedStorage.Shared.Boss.BombConstants)
 local BombRules = require(ReplicatedStorage.Shared.Boss.BombRules)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
-local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 
+local FizzleSound = require(script.Parent.FizzleSound)
 local TapInput = require(script.Parent.TapInput)
 local BombClientConstants = require(script.Parent.Vfx.BombClientConstants)
 local BombClientState = require(script.Parent.Vfx.BombClientState)
@@ -57,15 +57,6 @@ local tapRemote = ReplicatedStorage.Shared.Boss.BossEvents:WaitForChild(BombCons
 -- refused, so a tap sooner than this after the last is dropped here.
 local MIN_SEND_GAP_SEC = 1 / BombConstants.TAP_REFILL_PER_SEC
 
--- Same asset and pitch as BlockTapController's refused-pop cue, so a refused
--- action sounds the same wherever it comes from.
-local refusedSound = Instance.new("Sound")
-refusedSound.Name = "BombRefusedSound"
-refusedSound.SoundId = VfxConfig.SFX.fizzle
-refusedSound.Volume = 1
-refusedSound.PlaybackSpeed = VfxConfig.SFX.FIZZLE_PLAYBACK_SPEED
-refusedSound.Parent = SoundService
-
 type Kind = "accept" | "harmless" | "refuse"
 type Pending = { bomb: Model, tile: number, kind: Kind, part: BasePart }
 
@@ -78,15 +69,15 @@ local lastSent: number = -math.huge
 local function livingRoot(): BasePart?
 	local character = LocalPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if humanoid == nil or humanoid.Health <= 0 or root == nil or not root:IsA("BasePart") then
+	local root = CharacterRefs.rootOf(character)
+	if humanoid == nil or humanoid.Health <= 0 then
 		return nil
 	end
 	return root
 end
 
 local function refuse(bomb: Model, tile: number)
-	refusedSound:Play()
+	FizzleSound.play()
 	BombClientState.markRefused(bomb, tile)
 end
 

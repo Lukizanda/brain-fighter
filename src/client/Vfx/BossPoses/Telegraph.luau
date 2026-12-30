@@ -28,6 +28,7 @@ local BossConfig = require(ReplicatedStorage.Shared.Boss.BossConfig)
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
 local PoseTypes = require(script.Parent.PoseTypes)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
+local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 local spawnEffect = require(ReplicatedStorage.Shared.Vfx.spawnEffect)
 local C = require(script.Parent.TelegraphConstants)
 
@@ -329,11 +330,7 @@ local layer: PoseTypes.Layer = {
 		local shadow = Instance.new("Part")
 		shadow.Name = C.SHADOW_NAME
 		shadow.Shape = Enum.PartType.Cylinder
-		shadow.Anchored = true
-		shadow.CanCollide = false
-		shadow.CanQuery = false
-		shadow.CanTouch = false
-		shadow.CastShadow = false
+		makeInert(shadow, true)
 		shadow.Material = Enum.Material.SmoothPlastic
 		shadow.Color = C.SHADOW_COLOR
 		shadow.Transparency = 1

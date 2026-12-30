@@ -46,6 +46,7 @@ local BlockShootConstants = require(script.Parent.Parent.BlockShoot.BlockShootCo
 local BlockShootValidation = require(script.Parent.Parent.BlockShoot.BlockShootValidation)
 local SessionRegistry = require(script.Parent.Parent.GameMode.Scripts.SessionRegistry)
 local RateLimiter = require(script.Parent.Parent.Utility.RateLimiter)
+local RejectionLog = require(script.Parent.Parent.Utility.RejectionLog)
 local validateInstance = require(script.Parent.Parent.Utility.TypeValidation.validateInstance)
 local BombRegistry = require(script.Parent.Scripts.BombRegistry)
 
@@ -54,11 +55,10 @@ local log = Logger.new("BombTapService")
 local tapRemote = ReplicatedStorage.Shared.Boss.BossEvents[BombConstants.TAP_REMOTE_NAME] :: RemoteEvent
 
 local tapLimiter = RateLimiter.new(BombConstants.TAP_BURST_CAPACITY, BombConstants.TAP_REFILL_PER_SEC)
-local rejectionLogBudget = RateLimiter.new(1, 1 / BombConstants.REJECTION_LOG_THROTTLE_SEC)
+local rejectionLog = RejectionLog.new()
 
 local function reject(player: Player, reason: string, requestId: any)
-	local key = string.format("%d:%s", player.UserId, reason)
-	if rejectionLogBudget:consume(key) then
+	if rejectionLog:allows(player.UserId, reason) then
 		log:warn(string.format("rejected BombTap from %s — %s", player.Name, reason))
 	end
 	if typeof(requestId) == "number" then
@@ -129,7 +129,7 @@ end)
 
 Players.PlayerRemoving:Connect(function(player: Player)
 	tapLimiter:forget(player)
-	rejectionLogBudget:forgetPrefix(string.format("%d:", player.UserId))
+	rejectionLog:forget(player.UserId)
 end)
 
 log:info("BombTapService ready — payload, arena, range and rate validation active")

@@ -29,7 +29,6 @@
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService        = game:GetService("RunService")
-local SoundService      = game:GetService("SoundService")
 
 local Logger        = require(ReplicatedStorage.Shared.Core.Logger)
 local CastAction    = require(ReplicatedStorage.Shared.CastAction)
@@ -38,8 +37,8 @@ local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local AutoTarget = require(ReplicatedStorage.Shared.Skills.AutoTarget)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
-local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local ChargeOrbVfx = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.ChargeOrbVfx)
+local FizzleSound = require(script.Parent.FizzleSound)
 local PlayerSession = require(script.Parent.PlayerSession)
 
 local spellCastRemote = ReplicatedStorage.Shared.SpellCast.Remotes.SpellCastServer :: RemoteEvent
@@ -51,13 +50,6 @@ local session = PlayerSession.get()
 
 -- How often the charging orb re-tests sight to the target.
 local SIGHT_CHECK_INTERVAL_SEC = 0.1
-
--- For a refusal that only the server saw; a local one is played by the
--- spell menu, which reads the failed result.
-local blockedSound = Instance.new("Sound")
-blockedSound.SoundId = VfxConfig.SFX.fizzle
-blockedSound.PlaybackSpeed = VfxConfig.SFX.FIZZLE_PLAYBACK_SPEED
-blockedSound.Parent = SoundService
 
 -- What the menu gets back from a request. `name` is the spell that went
 -- out; `reason` is why one didn't.
@@ -152,7 +144,9 @@ local refusalConnection = spellCastRemote.OnClientEvent:Connect(function(color: 
 	)
 	log:info(string.format("server refused %s t%s — %s; %s",
 		tostring(color), tostring(tier), tostring(reason), outcome))
-	blockedSound:Play()
+	-- Only the server saw this refusal; a local one is played by the spell
+	-- menu, which reads the failed result.
+	FizzleSound.play()
 	if reason == SkillConstants.SIGHT_REFUSAL_REASON and player.Character then
 		-- A round trip has passed: an orb live now belongs to a later charge.
 		ChargeOrbVfx.showBlocked(player.Character, true)
@@ -192,7 +186,6 @@ end)
 script.Destroying:Connect(function()
 	refusalConnection:Disconnect()
 	sightConnection:Disconnect()
-	blockedSound:Destroy()
 end)
 
 log:info("ready")

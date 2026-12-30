@@ -28,10 +28,10 @@ local function withRoot(model: Model): { Instance }
 end
 
 -- Returns false and every problem found. A problem is an arena-tagged
--- instance with no ArenaId, or a model with no block spawn volume or no spawn
--- pad. With `spawnTag`
--- (the mode's), the pad has to carry that tag: SpawnManager would otherwise
--- fall back to any SpawnLocation in the place.
+-- instance with no ArenaId, a word kit or fossil wall (UNSUPPORTED_ATTRIBUTES),
+-- or a model with no block spawn volume or no spawn pad. With `spawnTag` (the
+-- mode's), the pad has to carry that tag: SpawnManager would otherwise fall
+-- back to any SpawnLocation in the place.
 function ArenaTemplate.validate(model: Model, spawnTag: string?): (boolean, { string })
 	local problems: { string } = {}
 	local hasPad = false
@@ -48,6 +48,14 @@ function ArenaTemplate.validate(model: Model, spawnTag: string?): (boolean, { st
 					))
 					break
 				end
+			end
+		end
+		for _, unsupported in ArenaInstancerConstants.UNSUPPORTED_ATTRIBUTES do
+			if instance:GetAttribute(unsupported.attribute) ~= nil then
+				table.insert(problems, string.format(
+					"%s asks for %s (%s), which instanced arenas do not support",
+					instance:GetFullName(), unsupported.feature, unsupported.attribute
+				))
 			end
 		end
 		for _, tag in ArenaInstancerConstants.PAD_TAGS do

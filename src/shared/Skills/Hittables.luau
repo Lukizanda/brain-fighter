@@ -38,6 +38,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService        = game:GetService("RunService")
 
 local Arena          = require(ReplicatedStorage.Shared.GameMode.Arena)
+local CharacterRefs  = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 
 export type Hittable = {
@@ -120,8 +121,8 @@ function Hittables.collect(players: { Player }, arenaId: string?): { Hittable }
 		if not hum or hum.Health <= 0 or seen[hum] then
 			return
 		end
-		local hrp = model:FindFirstChild("HumanoidRootPart")
-		if not hrp or not hrp:IsA("BasePart") then
+		local hrp = CharacterRefs.rootOf(model)
+		if not hrp then
 			return
 		end
 		seen[hum] = true

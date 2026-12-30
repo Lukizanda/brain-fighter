@@ -1,7 +1,10 @@
 #!/bin/sh
-# Validates staged Rojo `.meta.json` / `.model.json` files for the
-# silent-fail traps that have bitten this repo (children-array in meta,
-# missing className in model, etc). See tools/validate_rojo_json.py.
+# Two checks on the staged files:
+#   1. Rojo `.meta.json` / `.model.json` files, for the silent-fail traps that have
+#      bitten this repo (children-array in meta, missing className in model, etc).
+#      See tools/validate_rojo_json.py.
+#   2. `.luau` files in the trees Rojo maps, with selene (selene.toml). Errors block,
+#      warnings are only shown. Skipped when selene is not installed (`rokit install`).
 #
 # Enable once per clone:
 #   git config core.hooksPath .githooks
@@ -9,15 +12,32 @@
 # Bypass for an emergency commit:
 #   git commit --no-verify -m "..."
 
-if ! command -v python >/dev/null 2>&1 && ! command -v python3 >/dev/null 2>&1; then
-	echo "pre-commit: python not found in PATH; skipping Rojo JSON validation" >&2
-	exit 0
-fi
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT" || exit 1
+status=0
 
-PYTHON=python
-if ! command -v python >/dev/null 2>&1; then
+PYTHON=
+if command -v python >/dev/null 2>&1; then
+	PYTHON=python
+elif command -v python3 >/dev/null 2>&1; then
 	PYTHON=python3
 fi
+if [ -n "$PYTHON" ]; then
+	"$PYTHON" tools/validate_rojo_json.py --staged || status=1
+else
+	echo "pre-commit: python not found in PATH; skipping Rojo JSON validation" >&2
+fi
 
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-"$PYTHON" "$REPO_ROOT/tools/validate_rojo_json.py" --staged
+staged_luau() {
+	git diff --cached --name-only -z --diff-filter=ACMR -- 'src/*.luau' 'tools/levelart/*.luau'
+}
+if [ -n "$(staged_luau | tr '\0' '\n')" ]; then
+	# `--version` and not `command -v`: a rokit shim can exist without the tool.
+	if selene --version >/dev/null 2>&1; then
+		staged_luau | xargs -0 selene --allow-warnings --display-style=quiet --no-summary || status=1
+	else
+		echo "pre-commit: selene not available; skipping Luau lint (run \`rokit install\`)" >&2
+	fi
+fi
+
+exit $status

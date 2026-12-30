@@ -58,8 +58,8 @@ return {
 Stash anything you need to carry between phases on `ctx` (e.g. `ctx.npc`, `ctx.initialHealth`).
 
 ### Location
-- Harness: `src/shared/Tests/TestRunner.luau`
-- Suites: `src/shared/Tests/Suites/<SystemName>/<test_name>.luau`. Current suites: Analytics, Arena, BotDuel, Economy, Hardening, Multiplayer, NPC, Phase3, Skills, Unit.
+- Harness: `src/tests/TestRunner.luau`. `src/tests` syncs to `ServerStorage.Tests`, so it never reaches a client. Tests require helpers as `ServerStorage.Tests.Helpers.<name>`.
+- Suites: `src/tests/Suites/<SystemName>/<test_name>.luau`. Current suites: Analytics, Arena, BotDuel, Economy, Hardening, Multiplayer, NPC, Phase3, Skills, Unit.
 - Folders must have an `init.meta.json`: `{"className":"Folder","ignoreUnknownInstances":true}`
 
 ### Naming
@@ -71,7 +71,7 @@ Stash anything you need to carry between phases on `ctx` (e.g. `ctx.npc`, `ctx.i
 **Why an auto-runner:** `execute_luau` can reach the playtest VMs (`datamodel_type` `"Server"` / `"Client"`), but injected code gets its **own copies** of every ModuleScript, so it can't drive the game's real module state. Tests therefore run in a server-side auto-runner that reads an attribute when the playtest starts. Use `datamodel_type` `"Edit"` to set the attribute, and `"Server"` / `"Client"` only for read-only inspection during a run.
 
 The auto-runner is `src/server/Tests/TestAutoRunner.server.luau`. It checks `workspace:GetAttribute("RunTests")` on start:
-- Attribute = a suite folder name (e.g. `"NPC"`) → runs every test in `ReplicatedStorage.Shared.Tests.Suites.<name>`.
+- Attribute = a suite folder name (e.g. `"NPC"`) → runs every test in `ServerStorage.Tests.Suites.<name>`.
 - Attribute = `"all"` → runs every suite folder.
 - Attribute unset/empty → does nothing (normal playtest).
 
@@ -112,7 +112,7 @@ The auto-runner is `src/server/Tests/TestAutoRunner.server.luau`. It checks `wor
 ### If `[AUTORUN DONE]` never appears
 
 - Check for `[AUTORUN ERROR]` (bad suite name, missing folder).
-- Check Rojo actually synced `TestAutoRunner.server.luau` — inspect `ServerScriptService.Server.Tests` with `inspect_instance` or `search_game_tree`.
+- Check Rojo actually synced `TestAutoRunner.server.luau` — inspect `ServerScriptService.Server.Tests` and `ServerStorage.Tests` with `inspect_instance` or `search_game_tree`.
 - `start_stop_play` sometimes wedges. Try at most twice, then stop, release the lock and report. Don't loop.
 - Look for uncaught errors from test setup functions in the output (stack traces include the failing script path).
 
@@ -136,7 +136,7 @@ If you need to assert on internal state that isn't exposed, ask the user before 
 
 ## Writing new tests
 
-1. Read a similar existing test in `src/shared/Tests/Suites/` for pattern.
+1. Read a similar existing test in `src/tests/Suites/` for pattern.
 2. Read relevant `*Constants.luau` (e.g. `NPCConstants`) so your offsets/timings match real thresholds. Leave a margin — if engage distance is 40 studs, teleport to 25, not 39.
 3. Fully reset state in `setup` (health, position) so the test is independent of run order.
 4. Make `teardown` idempotent and tolerant (use `pcall`-style checks for destroyed instances).
@@ -150,8 +150,8 @@ If you need to assert on internal state that isn't exposed, ask the user before 
 
 ## Reference files
 
-- `src/shared/Tests/TestRunner.luau` — harness, log format
-- `src/shared/Tests/Suites/NPC/combat_engages.luau` — simple state-attribute test
-- `src/shared/Tests/Suites/NPC/combat_disengages.luau` — multi-phase test with assert in setup
-- `src/shared/Tests/Suites/NPC/npc_deals_damage.luau` — HP-based test with teardown cleanup
+- `src/tests/TestRunner.luau` — harness, log format
+- `src/tests/Suites/NPC/combat_engages.luau` — simple state-attribute test
+- `src/tests/Suites/NPC/combat_disengages.luau` — multi-phase test with assert in setup
+- `src/tests/Suites/NPC/npc_deals_damage.luau` — HP-based test with teardown cleanup
 - `src/shared/NPC/NPCConstants.luau` — engage/disengage distances, damage, ROF

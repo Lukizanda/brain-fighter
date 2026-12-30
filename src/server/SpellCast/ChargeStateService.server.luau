@@ -42,6 +42,7 @@ local SkillConstants   = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SpellCastConstants = require(script.Parent.SpellCastConstants)
 local SpellCastValidation = require(script.Parent.SpellCastValidation)
 local RateLimiter        = require(script.Parent.Parent.Utility.RateLimiter)
+local RejectionLog       = require(script.Parent.Parent.Utility.RejectionLog)
 local ChargeState        = require(script.Parent.ChargeState)
 
 local log = Logger.new("ChargeStateService")
@@ -57,14 +58,10 @@ local chargeLimiter = RateLimiter.new(
 	SpellCastConstants.CHARGE_REFILL_PER_SEC
 )
 
--- Same one-token-per-(player, reason) budget SpellCastService uses, for
--- the same reason: the first instance of each rejection is always
--- reported, and a looping client cannot flood the output.
-local rejectionLogBudget = RateLimiter.new(1, 1 / SpellCastConstants.REJECTION_LOG_THROTTLE_SEC)
+local rejectionLog = RejectionLog.new()
 
 local function reject(player: Player, reason: string)
-	local key = string.format("%d:%s", player.UserId, reason)
-	if rejectionLogBudget:consume(key) then
+	if rejectionLog:allows(player.UserId, reason) then
 		log:warn(string.format("rejected ChargeState from %s — %s", player.Name, reason))
 	end
 end
@@ -154,7 +151,7 @@ end
 Players.PlayerAdded:Connect(bindPlayer)
 Players.PlayerRemoving:Connect(function(player: Player)
 	chargeLimiter:forget(player)
-	rejectionLogBudget:forgetPrefix(string.format("%d:", player.UserId))
+	rejectionLog:forget(player.UserId)
 	if player.Character then
 		ChargeState.finish(player.Character)
 	end

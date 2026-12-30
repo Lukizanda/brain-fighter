@@ -56,6 +56,7 @@ local SpellCastConstants = require(script.Parent.SpellCast.SpellCastConstants)
 local CastPipeline       = require(script.Parent.SpellCast.CastPipeline)
 local CastRequest        = require(script.Parent.SpellCast.CastRequest)
 local RateLimiter        = require(script.Parent.Utility.RateLimiter)
+local RejectionLog       = require(script.Parent.Utility.RejectionLog)
 
 local log = Logger.new("SpellCastService")
 
@@ -66,15 +67,10 @@ local castLimiter = RateLimiter.new(
 	SpellCastConstants.CAST_REFILL_PER_SEC
 )
 
--- One log budget token per player+reason, so the first instance of each
--- rejection is always reported while a looping client cannot flood the
--- output. Deliberately not Logger:warnThrottled — its interval is a
--- call count, so a single probe would leave no trace at all.
-local rejectionLogBudget = RateLimiter.new(1, 1 / SpellCastConstants.REJECTION_LOG_THROTTLE_SEC)
+local rejectionLog = RejectionLog.new()
 
 local function reject(player: Player, reason: string)
-	local key = string.format("%d:%s", player.UserId, reason)
-	if rejectionLogBudget:consume(key) then
+	if rejectionLog:allows(player.UserId, reason) then
 		log:warn(string.format("rejected SpellCast from %s — %s", player.Name, reason))
 	end
 end
@@ -106,7 +102,7 @@ end)
 
 Players.PlayerRemoving:Connect(function(player: Player)
 	castLimiter:forget(player)
-	rejectionLogBudget:forgetPrefix(string.format("%d:", player.UserId))
+	rejectionLog:forget(player.UserId)
 	CastPipeline.forget(player.UserId)
 end)
 

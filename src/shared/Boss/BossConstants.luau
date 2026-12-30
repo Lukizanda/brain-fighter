@@ -13,6 +13,18 @@
 -- no type spec to consult at the point it needs them.
 ----------------------------------------------------------------------
 
+-- A placeholder part welded onto a boss built from the plain Patroller rig.
+export type RigPartSpec = {
+	name: string,
+	size: Vector3,
+	shape: Enum.PartType?,
+	color: BrickColor,
+	material: Enum.Material,
+	transparency: number,
+	localOffset: CFrame, -- from the root part
+	partName: string, -- value for the BossPartName attribute
+}
+
 local BossConstants = {
 	-- ============================================================
 	-- Spawning
@@ -33,6 +45,34 @@ local BossConstants = {
 	LABEL_OFFSET_HEAD = Vector3.new(0, 5, 0),
 	LABEL_OFFSET_ROOT = Vector3.new(0, 14.5, 0),
 	LABEL_SIZE_OFFSET_ROOT = Vector2.new(0, 0.5),
+	LABEL_SIZE = UDim2.fromOffset(220, 55),
+	LABEL_TEXT = "BOSS",
+	LABEL_TEXT_COLOR = Color3.new(1, 1, 1),
+	LABEL_BACKGROUND_COLOR = Color3.fromRGB(120, 0, 0),
+	LABEL_BACKGROUND_TRANSPARENCY = 0.25,
+
+	-- Only on a boss with no rig of its own (BossTypeSpec.rigName).
+	RIG_PARTS = {
+		{
+			name = "ShieldPart",
+			size = Vector3.new(8, 10, 0.5),
+			color = BrickColor.new("Bright blue"),
+			material = Enum.Material.Neon,
+			transparency = 0.55,
+			localOffset = CFrame.new(0, 0, -5),
+			partName = "Shield",
+		},
+		{
+			name = "LeftArmCore",
+			size = Vector3.new(2.5, 2.5, 2.5),
+			shape = Enum.PartType.Ball,
+			color = BrickColor.new("Bright orange"),
+			material = Enum.Material.Neon,
+			transparency = 0.3,
+			localOffset = CFrame.new(-5, 1.5, 0),
+			partName = "LeftArm",
+		},
+	} :: { RigPartSpec },
 
 	-- ============================================================
 	-- Entrance (the beat between the first arrival and the boss appearing)
@@ -104,6 +144,9 @@ local BossConstants = {
 	-- carries no attackCooldown of its own. Every shipped phase does, so
 	-- this is the "a new phase forgot one" guard rather than a tuning dial.
 	DEFAULT_ATTACK_COOLDOWN_SEC = 4,
+
+	-- Cross-fade of the windup and walk tracks.
+	ANIMATION_FADE_SEC = 0.1,
 
 	-- ============================================================
 	-- Published intent (read by the client puppet, wiki/design/boss-movement.md)

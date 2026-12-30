@@ -1,7 +1,7 @@
 ---
 type: design
 description: Arena instancing. **Plan of 2026-12-24 (decided by the user; I1-I4 built the same day, live for the bot duel, checked on localhost with one client; two-client check and real-network timing open):** the bot duel clones its arena on demand for one known player and destroys it afterwards, so nobody waits. Holds the answer to "what do most Roblox games do", the template and its ArenaId stamp, the grid and cap, the lifecycle from portal to teardown, every arena-scoped system re-verified against the code with file:line, the teardown order, streaming, tests, five stages (about 4 days) and the open decisions. Below it, unchanged, the 2026-09-20 record for human duel pads (decision then: stay with fixed scene-authored pads; that still holds for `Duel1`/`Duel2`).
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # Arena Instancing — scaling the duel pool
@@ -284,7 +284,7 @@ one). See also § Found outside this scope, 1.
 | Arena entry pads | `server/Arena/ArenaEntryService.luau:215-285` | Works | Cleans up | None (none in this arena) |
 | `BossService` | `server/Boss/BossService.server.luau:155` per round start | No `BossPoint`, so no boss | Stops only on `RoundEnded` (`:532`) | None for the bot duel |
 | `NPCService` | `server/NPC/NPCService.server.luau:163-205` | Makes an empty set each round | Torn down only on `RoundEnded` | Covered by the close grace; see § Found outside this scope, 3 |
-| `PvPDuel` kill limits | `shared/GameMode/Modes/PvPDuel.luau:122-128` | Works | An entry leaks if destroyed mid-round | Harmless; ids are never reused |
+| `PvPDuel` kill limits | `shared/GameMode/Modes/PvPDuel.luau:122-128` | Works | An entry leaks if destroyed mid-round | Harmless; ids are never reused. Closed 2026-12-30: `RoundManager.disable` calls `onRoundEnd` |
 | `ArenaLighting` (client) | `client/Arena/ArenaLighting.client.luau:137, 188` | Works | Fine | A new mode needs a preset entry, or it gets the hub look (bot-duel stage 5) |
 | `PortalGui` (client) | `client/UI/PortalGui.client.luau:107-136` | Works | Sign removed | Button copy only |
 | Block visuals (client) | `client/LetterBlockAnimator.client.luau:396-403` | Works | Cleans up | None |

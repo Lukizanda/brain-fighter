@@ -4,19 +4,24 @@
 -- BotConstants
 ----------------------------------------------------------------------
 -- Names and numbers of the Studio playtest bot (PlaytestBot). Numbers
--- marked "FightSim" are the same assumptions src/shared/Playtest/Sim/
+-- marked "FightSim" are the same assumptions src/playtest/Sim/
 -- FightSim.luau makes, so the real bot and the simulated one stand and
 -- see alike. See wiki/design/ai-playtest.md.
 --
 -- Dev tooling: no game system requires this module.
 ----------------------------------------------------------------------
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Colors = require(ReplicatedStorage.Shared.Core.Colors)
+local PlaytestContract = require(ReplicatedStorage.Shared.Playtest.PlaytestContract)
+
 local BotConstants = {}
 
 -- Workspace attributes the bot reads (its on-switch and its target arena).
-BotConstants.BOT_ATTRIBUTE = "PlaytestBot"
-BotConstants.ARENA_ATTRIBUTE = "PlaytestArena"
-BotConstants.DEFAULT_ARENA = "IslandReview"
+BotConstants.BOT_ATTRIBUTE = PlaytestContract.BOT_ATTRIBUTE
+BotConstants.ARENA_ATTRIBUTE = PlaytestContract.ARENA_ATTRIBUTE
+BotConstants.DEFAULT_ARENA = PlaytestContract.DEFAULT_ARENA
 
 -- Names under the client scripts.
 BotConstants.BOSS_NAME = "Boss"
@@ -61,7 +66,7 @@ BotConstants.REPLAN_SEC = 2
 BotConstants.MAX_POP_FAILS = 20
 -- A refused cast waits this long before the persona is asked again.
 BotConstants.CAST_RETRY_SEC = 1
-BotConstants.COLORS = { "red", "green", "blue" }
+BotConstants.COLORS = Colors.SPELL_COLORS
 
 -- Scramble bombs (FightSim's bomb block; wiki/design/scramble-bomb.md). The
 -- notice chance and unscramble seconds per letter are the simulator's, read

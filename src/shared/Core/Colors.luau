@@ -37,14 +37,29 @@ export type Palette = { [string]: Color3 }
 local SPELL_COLORS: { SpellColor } = { "red", "green", "blue" }
 Colors.SPELL_COLORS = SPELL_COLORS
 
-local VALID_SPELL_COLORS: { [string]: boolean } = {
-	red = true,
-	green = true,
-	blue = true,
-}
+local VALID_SPELL_COLORS: { [string]: boolean } = {}
+for _, color in SPELL_COLORS do
+	VALID_SPELL_COLORS[color] = true
+end
+
+-- The gold star tile: a legal tile colour, never a spell or reservoir colour.
+local WILD: TileColor = "wild"
+Colors.WILD = WILD
+
+-- Every colour a tile can carry, spell colours first.
+local TILE_COLORS: { TileColor } = {}
+for _, color in SPELL_COLORS do
+	table.insert(TILE_COLORS, color)
+end
+table.insert(TILE_COLORS, WILD)
+Colors.TILE_COLORS = TILE_COLORS
 
 function Colors.isSpellColor(color: string): boolean
 	return VALID_SPELL_COLORS[color] == true
+end
+
+function Colors.isTileColor(color: string): boolean
+	return Colors.isSpellColor(color) or color == WILD
 end
 
 ----------------------------------------------------------------------

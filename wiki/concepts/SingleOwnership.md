@@ -1,7 +1,7 @@
 ---
 type: concept
 description: One controller owns each Motor6D / property. Two writers always fight. (Examples reference the TPS controllers deleted in commit 6610291; the principle stands.)
-updated: 2026-07-15
+updated: 2026-12-30
 ---
 
 # Single Ownership Rule
@@ -26,6 +26,8 @@ Roblox character control is a tug-of-war between many systems: locomotion animat
 | Each Tool's animation tracks | The Tool's controller LocalScript | Default `ToolNoneAnim` is suppressed by `MeleeSwingController`. |
 | `_ammo` / `_reserveAmmo` Tool attributes | Server (`Ammo` module) is authoritative; client mirrors via [[systems/HUD]] adapter. | See `feedback_client_server_predict_parity.md`. |
 | `_cooldownEnd` attribute on Special Tools | The Special's server runtime sets it. WeaponRolodex reads only. | See [[systems/Loadout]]. |
+
+The same rule covers shared helpers (2026-12-30): rig lookups and the death hook belong to `shared/Skills/CharacterRefs`, the throttled refusal log to `server/Utility/RejectionLog`, and the refusal sound to `client/FizzleSound`.
 
 ## Yielding the upper body to a combat animation
 

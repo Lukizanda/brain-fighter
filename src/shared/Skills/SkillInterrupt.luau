@@ -21,6 +21,10 @@
 -- delivery it interrupts.
 ----------------------------------------------------------------------
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
+
 export type CastToken = { cancelled: boolean }
 
 local _active: { [Humanoid]: { CastToken } } = {}
@@ -37,14 +41,6 @@ local _silenced: { [Humanoid]: boolean } = {}
 -- mid-cast (or mid-silence) leaks its `_active`/`_silenced` entries —
 -- finish/unsilence only run on the happy timer paths.
 local _cleanupConns: { [Humanoid]: { RBXScriptConnection } } = {}
-
-local function resolveHumanoid(target: any): Humanoid?
-	if typeof(target) ~= "Instance" then return nil end
-	local inst = target :: Instance
-	if inst:IsA("Humanoid") then return inst :: Humanoid end
-	if inst:IsA("Model") then return (inst :: Model):FindFirstChildOfClass("Humanoid") end
-	return nil
-end
 
 -- Purge every registry entry for `h` and drop the cleanup hooks.
 -- Active tokens are cancelled (not just dropped) so pending task.delay
@@ -69,19 +65,9 @@ end
 
 local function ensureCleanupHook(h: Humanoid)
 	if _cleanupConns[h] then return end
-	local conns: { RBXScriptConnection } = {}
-	_cleanupConns[h] = conns
-	table.insert(conns, h.Died:Connect(function()
+	_cleanupConns[h] = CharacterRefs.onGone(h, function()
 		purge(h)
-	end))
-	-- Backs up Died: the Dead state transition doesn't fire on
-	-- partial/synthetic rigs. purge is idempotent, so both firing is fine.
-	table.insert(conns, h.HealthChanged:Connect(function(health: number)
-		if health <= 0 then purge(h) end
-	end))
-	table.insert(conns, h.Destroying:Connect(function()
-		purge(h)
-	end))
+	end)
 end
 
 local SkillInterrupt = {}
@@ -92,7 +78,7 @@ local SkillInterrupt = {}
 -- cancelled by anyone.
 function SkillInterrupt.begin(caster: Instance?): CastToken
 	local token: CastToken = { cancelled = false }
-	local h = resolveHumanoid(caster)
+	local h = CharacterRefs.humanoidOf(caster)
 	if not h then return token end
 	-- New casts started during an active silence window are born cancelled,
 	-- so a frozen boss can still cycle through its Attack state without
@@ -111,7 +97,7 @@ end
 -- Remove a token from the registry (delivery completed naturally).
 -- Idempotent — safe to call on a token that was already cancelled.
 function SkillInterrupt.finish(caster: Instance?, token: CastToken)
-	local h = resolveHumanoid(caster)
+	local h = CharacterRefs.humanoidOf(caster)
 	if not h then return end
 	local list = _active[h]
 	if not list then return end
@@ -127,7 +113,7 @@ end
 -- Cancel every active cast belonging to `target`. Used by freeze (and
 -- any future stun/silence effect) to abort pending scheduled work.
 function SkillInterrupt.cancelCastsBy(target: any)
-	local h = resolveHumanoid(target)
+	local h = CharacterRefs.humanoidOf(target)
 	if not h then return end
 	local list = _active[h]
 	if not list then return end
@@ -141,14 +127,14 @@ end
 -- New `begin` calls for this humanoid will return pre-cancelled tokens
 -- until `unsilence` runs.
 function SkillInterrupt.silence(target: any)
-	local h = resolveHumanoid(target)
+	local h = CharacterRefs.humanoidOf(target)
 	if not h then return end
 	ensureCleanupHook(h)
 	_silenced[h] = true
 end
 
 function SkillInterrupt.unsilence(target: any)
-	local h = resolveHumanoid(target)
+	local h = CharacterRefs.humanoidOf(target)
 	if not h then return end
 	_silenced[h] = nil
 end

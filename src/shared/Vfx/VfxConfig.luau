@@ -203,8 +203,8 @@ local TRAIL_FADE = NumberSequence.new({
 -- chosen. A SoundSpec's `volume` now says only how prominent the event
 -- should be, and `pitchRange` is either absent or SFX_JITTER.
 
--- Public so code that plays a sound outside the EFFECTS table (the fizzle
--- buzzer in the HUD scripts, the status loops) reads its id from here.
+-- Public so code that plays a sound outside the EFFECTS table (FizzleSound,
+-- the status loops) reads its id from here.
 VfxConfig.SFX = {
 	-- Casts, one per spell.
 	castFirebolt  = "rbxassetid://115330269043537",
@@ -290,9 +290,10 @@ VfxConfig.SFX = {
 	scrambleDefuse = "rbxassetid://84460573857198",
 }
 
--- The fizzle file is pitched as chosen, so callers play it at its own
--- speed. Kept as a named value because four scripts read it.
+-- How the client's FizzleSound plays the fizzle file: as chosen, at its own
+-- pitch and full volume.
 VfxConfig.SFX.FIZZLE_PLAYBACK_SPEED = 1
+VfxConfig.SFX.FIZZLE_VOLUME = 1
 
 -- Volumes for the two status loops, read by InfernoVfx and ShieldVfx.
 -- Both sit under the one-shots: a loop that plays for seconds at a hit's
@@ -1388,6 +1389,13 @@ local PROJECTILE_BODIES: { [string]: ProjectileBodySpec } = {
 }
 
 VfxConfig.PROJECTILE_BODIES = PROJECTILE_BODIES
+
+-- ScreenImpact's camera shake: how the vertical axis differs from the
+-- horizontal one, so the motion is a wobble and not a diagonal line.
+VfxConfig.SCREEN_SHAKE = {
+	verticalHzRatio = 1.7,
+	verticalAmplitudeRatio = 0.6,
+}
 
 VfxConfig.PERF = {
 	maxBlockPops     = 16,

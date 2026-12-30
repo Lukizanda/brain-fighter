@@ -53,15 +53,6 @@ local SINGLE_LETTER_LENGTH = 1
 local FIRST_TILE = 1
 local NON_ARRAY_REASON = "tiles are not a plain list"
 
--- The three reservoir colors plus "wild", which is a legal tile color
--- but never a cast color — see EnergyEconomy.splitByColor.
-local VALID_TILE_COLORS: { [string]: true } = {
-	red = true,
-	green = true,
-	blue = true,
-	[Wildcard.COLOR] = true,
-}
-
 export type Verdict = {
 	ok: boolean,
 	reason: string?,
@@ -121,7 +112,7 @@ local function normalizeTile(tile: any): (string?, string?)
 	if typeof(letter) ~= "string" or typeof(color) ~= "string" then
 		return nil, nil
 	end
-	if not VALID_TILE_COLORS[color] then
+	if not Colors.isTileColor(color) then
 		return nil, nil
 	end
 

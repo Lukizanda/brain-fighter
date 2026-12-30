@@ -25,12 +25,10 @@
 -- flight and a landing marker, drawn even with Reduced effects on.
 ----------------------------------------------------------------------
 
-local CollectionService = game:GetService("CollectionService")
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Arena           = require(ReplicatedStorage.Shared.GameMode.Arena)
-local BotDuelTags     = require(ReplicatedStorage.Shared.BotDuel.BotDuelTags)
 local CosmeticLob      = require(ReplicatedStorage.Shared.Vfx.CosmeticLob)
 local CosmeticProjectile = require(ReplicatedStorage.Shared.Vfx.CosmeticProjectile)
 local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
@@ -61,23 +59,17 @@ local WorldVfxEvent = Remotes:WaitForChild("WorldVfxEvent") :: RemoteEvent
 -- is the same question the server asks about the authoritative shot, asked
 -- against the same modules, so the picture and the damage agree.
 
--- Every player and duel bot currently carrying a live absorb pool: shields
--- come from selfTarget spells, so no boss or NPC can hold one today. If that
--- changes, this and SkillDelivery's shell scan change together, or the visual
--- stops matching the block.
+-- Every other rig in the shooter's arena carrying a live absorb pool. The rigs
+-- come from Hittables, as SkillDelivery's own shell scan takes them, so the
+-- drawn shot stops at the same shells as the real one.
 local function shieldedRoots(source: Instance?): { BasePart }
 	local roots: { BasePart } = {}
-	local holders: { Instance } = CollectionService:GetTagged(BotDuelTags.RIG_TAG)
-	for _, player in Players:GetPlayers() do
-		table.insert(holders, player.Character)
-	end
-	for _, character in holders do
-		if character == source then continue end
-		local pool = character:GetAttribute(HealthConstants.SHIELD_ATTRIBUTE)
-		if typeof(pool) ~= "number" or (pool :: number) <= 0 then continue end
-		local hrp = character:FindFirstChild("HumanoidRootPart")
-		if hrp and hrp:IsA("BasePart") then
-			table.insert(roots, hrp :: BasePart)
+	local arenaId = Hittables.arenaOfSource(source) or Arena.DEFAULT_ID
+	for _, rig in Hittables.collect(Players:GetPlayers(), arenaId) do
+		if rig.model == source then continue end
+		local pool = rig.model:GetAttribute(HealthConstants.SHIELD_ATTRIBUTE)
+		if typeof(pool) == "number" and pool > 0 then
+			table.insert(roots, rig.hrp)
 		end
 	end
 	return roots

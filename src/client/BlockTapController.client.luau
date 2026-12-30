@@ -22,7 +22,6 @@ local GuiService        = game:GetService("GuiService")
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService        = game:GetService("RunService")
-local SoundService      = game:GetService("SoundService")
 local UserInputService  = game:GetService("UserInputService")
 
 local BlockShoot     = require(ReplicatedStorage.Shared.BlockShoot)
@@ -30,10 +29,12 @@ local BlockTapConfig = require(ReplicatedStorage.Shared.BlockShoot.BlockTapConfi
 local LetterBlocks   = require(ReplicatedStorage.Shared.LetterBlocks)
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local Logger         = require(ReplicatedStorage.Shared.Core.Logger)
+local CharacterRefs  = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local SkillVisuals   = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
 local VfxConfig      = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local PlayerSession  = require(script.Parent.PlayerSession)
 local BlockAim       = require(script.Parent.BlockAim)
+local FizzleSound    = require(script.Parent.FizzleSound)
 local TapInput       = require(script.Parent.TapInput)
 local BlockHoverGlow = require(script.Parent.Vfx.BlockHoverGlow)
 
@@ -43,17 +44,6 @@ local consumeRemote = ReplicatedStorage.Shared.BlockShoot.Remotes.ConsumeBlock :
 
 local LocalPlayer = Players.LocalPlayer
 local session     = PlayerSession.get()
-
--- Matches GameplayHudGui and SpellMenuGui: same asset, same pitch drop,
--- so a refused action sounds identical wherever it was triggered from.
--- The staff's FizzleSound was a .model.json on the Handle carrying a
--- duplicate of this id; with no Handle to hang it off, the client-local
--- Sound the rest of the HUD already uses is the whole answer.
-local fizzleSound = Instance.new("Sound")
-fizzleSound.SoundId       = VfxConfig.SFX.fizzle
-fizzleSound.Volume        = 1
-fizzleSound.PlaybackSpeed = VfxConfig.SFX.FIZZLE_PLAYBACK_SPEED
-fizzleSound.Parent        = SoundService
 
 local lastPopped: number = -math.huge
 
@@ -126,7 +116,7 @@ local function beginPop(): boolean
 	lastPopped = now
 
 	if session.mindFullManager:isMindFull() then
-		fizzleSound:Play()
+		FizzleSound.play()
 		log:info("blocked: mind is full")
 		return false
 	end
@@ -144,10 +134,9 @@ local function sendPop(block: Model): boolean
 
 	-- Key letters have a reach of their own, measured from the character:
 	-- the server would refuse the pop, so refuse it here first.
-	local character = Players.LocalPlayer.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if root and root:IsA("BasePart") and not BlockShoot.withinOwnReach(block, root.Position) then
-		fizzleSound:Play()
+	local root = CharacterRefs.rootOf(Players.LocalPlayer.Character)
+	if root and not BlockShoot.withinOwnReach(block, root.Position) then
+		FizzleSound.play()
 		log:info(string.format("'%s' is a key letter and too far to pop - walk closer", letter))
 		return false
 	end
@@ -158,7 +147,7 @@ local function sendPop(block: Model): boolean
 
 	local appended = session.wordBuffer:append(letter, color)
 	if not appended then
-		fizzleSound:Play()
+		FizzleSound.play()
 		log:info(string.format("buffer rejected '%s' (%s)", letter, color))
 		return false
 	end
@@ -292,9 +281,8 @@ local function updateHover()
 	-- precisely the blocks a click would fail to reach, not approximately
 	-- those.
 	local inRange = aim.distance <= BlockShoot.MAX_RAYCAST_DISTANCE
-	local hoverCharacter = Players.LocalPlayer.Character
-	local hoverRoot = hoverCharacter and hoverCharacter:FindFirstChild("HumanoidRootPart")
-	if inRange and hoverRoot and hoverRoot:IsA("BasePart") then
+	local hoverRoot = CharacterRefs.rootOf(Players.LocalPlayer.Character)
+	if inRange and hoverRoot then
 		inRange = BlockShoot.withinOwnReach(block, hoverRoot.Position)
 	end
 	local _, color = BlockShoot.readBlock(block)
@@ -335,7 +323,7 @@ local function onRejected(requestId: any)
 	pending[requestId] = nil
 
 	local removed = session.wordBuffer:removeLastMatching(entry.letter, entry.color)
-	fizzleSound:Play()
+	FizzleSound.play()
 	log:info(string.format(
 		"consume rejected — rolled back '%s' (%s), tile found: %s",
 		entry.letter, entry.color, tostring(removed)

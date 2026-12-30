@@ -6,7 +6,7 @@ updated: 2026-12-30
 
 # Multiplayer Test Pattern
 
-**Files:** [`src/shared/Tests/TestRunner.luau`](../../src/shared/Tests/TestRunner.luau) (the harness), [`src/server/Tests/TestAutoRunner.server.luau`](../../src/server/Tests/TestAutoRunner.server.luau) (the playtest-side driver), [`src/shared/Tests/Suites/Multiplayer/`](../../src/shared/Tests/Suites/Multiplayer/) (the suite).
+**Files:** [`src/tests/TestRunner.luau`](../../src/tests/TestRunner.luau) (the harness), [`src/server/Tests/TestAutoRunner.server.luau`](../../src/server/Tests/TestAutoRunner.server.luau) (the playtest-side driver), [`src/tests/Suites/Multiplayer/`](../../src/tests/Suites/Multiplayer/) (the suite).
 
 ## Why this pattern exists
 
@@ -18,7 +18,7 @@ It deliberately skips wire-level multiplayer (does the ReplicateShot signal arri
 
 ## The harness
 
-`TestRunner.luau` runs each test as `setup → run → verify → teardown`, sharing a `ctx` table. Tests are ModuleScripts under `src/shared/Tests/Suites/<SuiteName>/`. The `TestAutoRunner.server.luau` script reads `workspace:GetAttribute("RunTests")` at playtest boot and runs the named suite (or `"all"`).
+`TestRunner.luau` runs each test as `setup → run → verify → teardown`, sharing a `ctx` table. Tests are ModuleScripts under `src/tests/Suites/<SuiteName>/`. The `TestAutoRunner.server.luau` script reads `workspace:GetAttribute("RunTests")` at playtest boot and runs the named suite (or `"all"`).
 
 After a suite finishes, the autorunner writes per-test results to `workspace.TestResult_<SuiteName>_<sanitised name>` attributes plus a `workspace.TestRunSummary` summary. **Read those instead of console output** — Studio's console truncates long playtests, drops the tail, and may hide your `[TEST PASS]` markers. The attribute readout via MCP `execute_luau` is the reliable signal.
 
@@ -41,7 +41,7 @@ Four test shapes are described here; one is retired:
 
 ### Shape 1 — structural invariants (fast, cheap, catches placement bugs)
 
-Pure server-side asserts on the boot-time DataModel. No `setup`/`run`/`teardown`, just `verify`. Example: [`multiplayer_invariants.luau`](../../src/shared/Tests/Suites/Multiplayer/multiplayer_invariants.luau) — asserts the GameMode remotes (`KillFeed`, `ScoreUpdate`, `GameStateChanged`) exist at their expected paths with the right class, the Health `PlayerDamaged` / `PlayerEliminated` BindableEvents exist, and at least one player is present for `ctx.player`.
+Pure server-side asserts on the boot-time DataModel. No `setup`/`run`/`teardown`, just `verify`. Example: [`multiplayer_invariants.luau`](../../src/tests/Suites/Multiplayer/multiplayer_invariants.luau) — asserts the GameMode remotes (`KillFeed`, `ScoreUpdate`, `GameStateChanged`) exist at their expected paths with the right class, the Health `PlayerDamaged` / `PlayerEliminated` BindableEvents exist, and at least one player is present for `ctx.player`.
 
 It used to also assert `ShotReplication` was parented to `StarterPlayerScripts` (the dead-in-ReplicatedStorage trap, see [[concepts/LocalScriptPlacement]]). That script was deliberately deleted in `6610291`, and the stale assertion was trimmed on 2026-09-08 (`f8d9dc1`) — the canonical example of the stale-assertion pitfall in [[systems/Tests]].
 

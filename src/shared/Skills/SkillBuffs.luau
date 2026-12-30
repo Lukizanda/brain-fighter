@@ -33,6 +33,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
 
 export type BuffKind = "damageAmp"
@@ -60,14 +61,6 @@ local _shields: { [Humanoid]: ShieldState } = {}
 -- mid-effect, and an indefinite shield has no timer to fall back on.
 local _cleanupConns: { [Humanoid]: { RBXScriptConnection } } = {}
 
-local function resolveHumanoid(target: any): Humanoid?
-	if typeof(target) ~= "Instance" then return nil end
-	local inst = target :: Instance
-	if inst:IsA("Humanoid") then return inst :: Humanoid end
-	if inst:IsA("Model") then return (inst :: Model):FindFirstChildOfClass("Humanoid") end
-	return nil
-end
-
 local function resolveCharacter(h: Humanoid): Model?
 	return h:FindFirstAncestorOfClass("Model")
 end
@@ -92,18 +85,9 @@ end
 
 local function ensureCleanupHook(h: Humanoid)
 	if _cleanupConns[h] then return end
-	local conns: { RBXScriptConnection } = {}
-	_cleanupConns[h] = conns
-	table.insert(conns, h.Died:Connect(function()
+	_cleanupConns[h] = CharacterRefs.onGone(h, function()
 		purge(h)
-	end))
-	-- Backs up Died, which never fires on partial/synthetic rigs.
-	table.insert(conns, h.HealthChanged:Connect(function(health: number)
-		if health <= 0 then purge(h) end
-	end))
-	table.insert(conns, h.Destroying:Connect(function()
-		purge(h)
-	end))
+	end)
 end
 
 local SkillBuffs = {}
@@ -176,7 +160,7 @@ end
 -- amplified target refreshes the window instead of squaring the
 -- multiplier.
 function SkillBuffs.applyBuff(target: any, buffKind: string, magnitude: number, durationSec: number?): boolean
-	local h = resolveHumanoid(target)
+	local h = CharacterRefs.humanoidOf(target)
 	if not h then return false end
 	ensureCleanupHook(h)
 	local entries = _buffs[h]
@@ -193,7 +177,7 @@ end
 
 -- End a buff early. Harmless when it is not running.
 function SkillBuffs.clearBuff(target: any, buffKind: string)
-	local h = resolveHumanoid(target)
+	local h = CharacterRefs.humanoidOf(target)
 	local entries = h and _buffs[h]
 	if h and entries then
 		entries[buffKind] = nil
@@ -220,14 +204,14 @@ end
 
 -- Multiplier applied to damage dealt TO this target. 1.0 when unbuffed.
 function SkillBuffs.damageAmp(target: any): number
-	local h = resolveHumanoid(target)
+	local h = CharacterRefs.humanoidOf(target)
 	if not h then return NO_AMP end
 	return readBuff(h, "damageAmp") or NO_AMP
 end
 
 -- Read-only probe for tests/diagnostics.
 function SkillBuffs.hasBuff(target: any, buffKind: string): boolean
-	local h = resolveHumanoid(target)
+	local h = CharacterRefs.humanoidOf(target)
 	return h ~= nil and readBuff(h, buffKind) ~= nil
 end
 
@@ -275,7 +259,7 @@ end
 -- own `durationSec`; without one it lasts until damage drains it or the
 -- holder dies (Sanctuary).
 function SkillBuffs.grantShield(target: any, amount: number, durationSec: number?): boolean
-	local h = resolveHumanoid(target)
+	local h = CharacterRefs.humanoidOf(target)
 	if not h then return false end
 	local character = resolveCharacter(h)
 	if not character then return false end
@@ -308,7 +292,7 @@ end
 -- Nothing else writes the attribute.
 function SkillBuffs.consumeShield(target: any, amount: number): number
 	if amount <= 0 then return 0 end
-	local h = resolveHumanoid(target)
+	local h = CharacterRefs.humanoidOf(target)
 	if not h then return 0 end
 	local character = resolveCharacter(h)
 	if not character then return 0 end
@@ -323,7 +307,7 @@ end
 -- Remaining absorb pool, 0 when unshielded. Read-only — the drain side
 -- belongs to `consumeShield` and DamageModifierRegistry.
 function SkillBuffs.getShield(target: any): number
-	local h = resolveHumanoid(target)
+	local h = CharacterRefs.humanoidOf(target)
 	if not h then return 0 end
 	local character = resolveCharacter(h)
 	if not character then return 0 end

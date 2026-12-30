@@ -48,8 +48,10 @@ local RunService        = game:GetService("RunService")
 local TweenService      = game:GetService("TweenService")
 
 local Logger        = require(ReplicatedStorage.Shared.Core.Logger)
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local MotePath      = require(ReplicatedStorage.Shared.Vfx.MotePath)
 local VfxConfig     = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
+local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 
 -- The gameplay facts this visual needs, handed over by whoever raises the
 -- orb (refactor chunk 10). Both used to be read straight out of
@@ -295,8 +297,7 @@ local _active: { [Model]: Entry } = {}
 local function resolveHead(character: Model): BasePart?
 	local head = character:FindFirstChild("Head")
 	if head and head:IsA("BasePart") then return head :: BasePart end
-	local hrp = character:FindFirstChild("HumanoidRootPart")
-	return if hrp and hrp:IsA("BasePart") then hrp :: BasePart else nil
+	return CharacterRefs.rootOf(character)
 end
 
 local function paletteFor(color: string)
@@ -447,14 +448,7 @@ local function spawnMote(entry: Entry, toward: Vector3)
 	part.Name         = "ChargeMote"
 	part.Shape        = Enum.PartType.Ball
 	part.Size         = Vector3.one * MOTE_SIZE_STUDS
-	part.Anchored     = true
-	part.CanCollide   = false
-	-- CanQuery off for the same load-bearing reason ShieldVfx's bubble has
-	-- it: block taps and spell raycasts sweep the workspace, and a cloud of
-	-- Parts around the caster would swallow their own shots.
-	part.CanQuery     = false
-	part.CanTouch     = false
-	part.CastShadow   = false
+	makeInert(part, true)
 	part.Material     = Enum.Material.Neon
 	part.Color        = entry.tint
 	part.Position     = spawnAt
@@ -642,12 +636,7 @@ function ChargeOrbVfx.start(character: Model, color: string, inputs: ChargeInput
 	orb.Transparency = ORB_TRANSPARENCY
 	orb.Size         = Vector3.one * ORB_SPAWN_DIAMETER
 	orb.CFrame       = CFrame.new(head.Position + Vector3.new(0, ORB_HEIGHT_STUDS, 0))
-	orb.Anchored     = false
-	orb.CanCollide   = false
-	orb.CanQuery     = false
-	orb.CanTouch     = false
-	orb.CastShadow   = false
-	orb.Massless     = true
+	makeInert(orb)
 	-- Parented to workspace rather than under the character, for the same
 	-- reason ShieldVfx's bubble is: FreezeVfx shards every BasePart under a
 	-- character, and an orb living in there would grow its own ice shell.
@@ -813,11 +802,7 @@ local function spawnShard(at: Vector3, color: Color3)
 	local shard = Instance.new("Part")
 	shard.Name = "ChargeShard"
 	shard.Size = Vector3.one * SHARD_SIZE_STUDS
-	shard.Anchored = true
-	shard.CanCollide = false
-	shard.CanQuery = false
-	shard.CanTouch = false
-	shard.CastShadow = false
+	makeInert(shard, true)
 	shard.Material = Enum.Material.Neon
 	shard.Color = color
 	shard.CFrame = CFrame.new(at)

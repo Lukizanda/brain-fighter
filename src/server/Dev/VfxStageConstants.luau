@@ -32,7 +32,7 @@ return {
 	FLOOR_THICKNESS = 0.2,
 	FLOOR_LIFT = 0.05, -- floor top above the player's ground, avoids z-fighting
 
-	-- Colours copied from src/server/Dev/LevelArt/prelude.luau (PALETTE).
+	-- Colours copied from tools/levelart/prelude.luau (PALETTE).
 	BRIGHT_COLOR = Color3.fromRGB(190, 174, 146), -- GymWall, the cream gym wall
 	DARK_COLOR = Color3.fromRGB(40, 42, 48), -- Stage, the dark slate
 	FLOOR_COLOR = Color3.fromRGB(176, 140, 102), -- GymFloor

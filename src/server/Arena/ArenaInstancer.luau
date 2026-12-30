@@ -420,9 +420,8 @@ end
 --
 -- It fires no RoundEnded. A caller that wants the round's listeners told lets
 -- the round end first (the sweep's grace does); anything holding per-arena
--- state must otherwise drop it on ArenaLifecycle.onClosing. Known exception:
--- PvPDuel keeps a kill-limit entry for an arena closed mid-round (harmless,
--- ids are never reused).
+-- state must otherwise drop it on ArenaLifecycle.onClosing. The mode itself is
+-- told: RoundManager.disable calls its `onRoundEnd` for a round cut short.
 function ArenaInstancer.close(arenaId: string, reason: string): boolean
 	local arena = arenas[arenaId]
 	if not arena or arena.state == "Closing" then

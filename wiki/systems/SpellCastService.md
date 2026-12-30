@@ -12,13 +12,14 @@ It exists because a client-side `Humanoid.Health` write does not replicate to th
 
 ## Files
 
-- `src/server/SpellCastService.server.luau` — the handler: owns the remote, the rate limiter and the rejection log.
+- `src/server/SpellCastService.server.luau` — the handler: owns the remote, the rate limiter and its rejection log (a `Utility/RejectionLog`).
 - `src/server/SpellCast/CastRequest.luau` (2026-12-30) — one fire, from the rate limit through `CastPipeline` to the reply. A module, so `cast_refusals_reach_client` can read what a client would get.
 - `src/server/SpellCast/CastPipeline.luau` — the authoritative cast (2026-12-24): spec, caster, ledger, sight, target, `SpellExecutor.cast`, the `SpellCast` signal. The duel bot ([[systems/BotDuel]]) calls it directly, so both are priced and checked alike. Its last argument, `aimPoint: Vector3?`, sends a projectile to that point instead of at the target (the bot's aim error). Every check and the debit still use the target; it is ignored for other deliveries and whenever `predictedBy` is set, and the remote never carries it (test `castpipeline_aim_point`).
 - `src/server/SpellCast/SpellCastConstants.luau` — trust thresholds.
 - `src/server/SpellCast/SpellCastValidation.luau` — `resolveSpec` / `checkCaster` / `mayTarget` / `checkTarget` / `checkSight` / `chargeTier`, split out so the Hardening suite can drive them without a live remote fire.
 - `src/shared/SpellCast/Remotes/SpellCastServer.model.json` — the RemoteEvent.
 - `src/server/Utility/RateLimiter.luau` — shared per-key token bucket (also used by [[systems/BlockShoot]]).
+- `src/server/Utility/RejectionLog.luau` (2026-12-30) — the one throttled log for refused client requests: each (player, reason) pair at once, then at most once per `THROTTLE_SEC` (10). Used by `BlockShootService`, `BombTapService`, `EconomyService`, `ChargeStateService`, `SpellCastService` and `CastPipeline`. Test: `rejection_log`.
 
 ## Payload
 

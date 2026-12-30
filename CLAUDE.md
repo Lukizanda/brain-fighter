@@ -3,7 +3,7 @@
 A Roblox spelling-combat game: players pop letter blocks, spell words, and cast colour-typed spells in PvE boss rounds and 1v1 duels.
 
 ## Stack
-- **Luau** (`.luau`), **R15** rigs, **Rojo 7.7** syncs disk → Studio. Toolchain via `rokit`, packages via `wally install`.
+- **Luau** (`.luau`), **R15** rigs, **Rojo 7.7** syncs disk → Studio. Toolchain via `rokit` (no package manager; the last wally package was removed 2026-12-30).
 - Studio is driven through the **`Roblox_Studio` MCP** (`execute_luau`, `start_stop_play`, `get_console_output`, …).
 - Enable the pre-commit validator once per clone: `git config core.hooksPath .githooks`.
 

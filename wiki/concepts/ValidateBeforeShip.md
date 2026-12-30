@@ -1,7 +1,7 @@
 ---
 type: concept
 description: A fix is not done until it has been observed working — push only after a deterministic repro confirms the bug is gone
-updated: 2026-05-01
+updated: 2026-12-30
 ---
 
 # Validate Before Ship
@@ -19,7 +19,7 @@ Two reinforcing factors make this principle especially important here:
 
 Before pushing a fix:
 
-1. **Build a deterministic repro.** Either a test under `src/shared/Tests/Suites/` (preferred — see [[concepts/MultiplayerTestPattern]]), a gated `.server.luau` harness (see [[concepts/ServerLogicTestHarness]]), or a scripted MCP probe — whichever can actually reach the buggy path.
+1. **Build a deterministic repro.** Either a test under `src/tests/Suites/` (preferred — see [[concepts/MultiplayerTestPattern]]), a gated `.server.luau` harness (see [[concepts/ServerLogicTestHarness]]), or a scripted MCP probe — whichever can actually reach the buggy path.
 2. **Run it twice mentally:** would the repro have shown the bug *without* the fix? Does it now show the bug *gone* with the fix?
 3. **If you can't run a repro yourself**, say so explicitly: "I can't verify this from here — please reproduce and confirm." Don't soften it to "should be fixed" or "this looks right" — those phrases push the verification burden onto the user without acknowledging it.
 4. **Don't conflate the existing test suite passing with this specific bug being fixed.** The suite covers what it covers. A new bug usually lives in code the suite doesn't touch.

@@ -25,11 +25,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 
 local AnalyticsConstants = require(script.Parent.AnalyticsConstants)
 local AnalyticsSink = require(script.Parent.AnalyticsSink)
 local OnboardingFunnel = require(script.Parent.OnboardingFunnel)
-local BossSpawner = require(script.Parent.Parent.Boss.Scripts.BossSpawner)
 local SessionRegistry = require(ServerScriptService.Server.GameMode.Scripts.SessionRegistry)
 
 local log = Logger.new("Analytics")
@@ -49,7 +49,7 @@ local Event = AnalyticsConstants.Event
 local Field = AnalyticsConstants.Field
 local ATTR = AnalyticsConstants.Attributes
 
-local sink = AnalyticsSink.new()
+local sink = AnalyticsSink.shared()
 local funnel = OnboardingFunnel.new(sink)
 
 -- Per-player bookkeeping for the aggregated events.
@@ -88,7 +88,7 @@ end
 
 local function isBoss(humanoid: Instance?): boolean
 	local model = humanoid and humanoid:FindFirstAncestorOfClass("Model")
-	return model ~= nil and CollectionService:HasTag(model, BossSpawner.BOSS_TAG)
+	return model ~= nil and CollectionService:HasTag(model, SkillConstants.BOSS_TAG)
 end
 
 local function rosterOf(arenaId: string): { Player }

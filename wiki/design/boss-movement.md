@@ -115,7 +115,7 @@ welded parts are replaced when the type spec says `body = "Brain"`.
   four letters.
 - Damage taken while `ExposedUntil` is in the future is **x1.5**, applied in
   `applyDamage` (the one damage path), not by the boss.
-- Both are swept in the fight simulator (`src/shared/Playtest/`) before they ship, so
+- Both are swept in the fight simulator (`src/playtest/Sim/`) before they ship, so
   the novice and strong-speller results do not drift ([[design/ai-playtest]]).
 
 ## Stages

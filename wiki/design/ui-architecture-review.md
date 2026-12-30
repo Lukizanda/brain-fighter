@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 4.8 — pre-Phase-5 UI architecture audit; findings, severity, go/no-go. Re-audited 2026-06-05 after the mobile/DASH + VFX + Phase 4.7 reorder work.
-updated: 2026-11-14
+updated: 2026-12-30
 ---
 
 # UI Architecture Review — Phase 4.8
@@ -114,7 +114,7 @@ The full layout & data-flow diagram is on the system page: [[systems/HUD]] § Sy
 
 ## Cleanup verification (2026-06-05)
 
-The R-1/R-2/R-3/R-4 cleanup was applied and verified with a single boot playtest (no static linter is installed — `selene.toml` exists but selene is not in the toolchain). Console showed no errors from any HUD module (only pre-existing CoreGui `CornerRadius` StyleRule warnings). Runtime assertions via `execute_luau`:
+The R-1/R-2/R-3/R-4 cleanup was applied and verified with a single boot playtest (no static linter is installed — `selene.toml` exists but selene is not in the toolchain; **corrected 2026-12-30:** selene 0.33.0 is now in `rokit.toml` and the pre-commit hook runs it, see [[concepts/RojoJsonValidator]]). Console showed no errors from any HUD module (only pre-existing CoreGui `CornerRadius` StyleRule warnings). Runtime assertions via `execute_luau`:
 
 - `SettingsMenuGui` present in PlayerGui → R-1 LocalScript parenting works.
 - `BottomRight.Position = {1,-20},{1,-260}`, `UIListLayout.Padding = 0,36` → R-4 values intact from HudConstants.

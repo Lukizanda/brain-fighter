@@ -3,19 +3,19 @@
 ----------------------------------------------------------------------
 -- makeInert
 ----------------------------------------------------------------------
--- Makes `part` something only the eye meets, for geometry a status visual
--- welds onto a live rig. Returns the same part.
+-- Makes `part` something only the eye meets: every part an effect draws.
+-- Returns the same part.
 --
 --   CanQuery off: spell targeting, projectile sweeps and block taps all ray
 --     through workspace, and a shell round a body would swallow them.
 --   Massless: the part joins the rig's assembly and must not weigh it down.
 --
--- Unanchored, because it is welded; an effect that flies its parts by hand
--- anchors them itself.
+-- Unanchored unless `anchored` is true: a shell is welded to its rig, while an
+-- effect that flies or parks its parts by hand anchors them.
 ----------------------------------------------------------------------
 
-local function makeInert<T>(part: T & BasePart): T
-	part.Anchored = false
+local function makeInert<T>(part: T & BasePart, anchored: boolean?): T
+	part.Anchored = anchored == true
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false

@@ -1,10 +1,12 @@
 ---
 type: system
 description: Phase 3 MVP Boss target (REMOVED 2026-06-22, commit 6610291) — was a static Humanoid-bearing Model that SpellExecutor could damage. Superseded by the full Boss system, then deleted along with its tests. Retained as historical record.
-updated: 2026-07-15
+updated: 2026-12-30
 ---
 
 # BossAdapter
+
+> **Note (2026-12-30):** `resolveHumanoid`, named below, no longer exists; the lookup is now `CharacterRefs.humanoidOf` (`src/shared/Skills/CharacterRefs.luau`).
 
 > **REMOVED 2026-06-22 (commit `6610291`); previously SUPERSEDED by [[systems/Boss]] (2026-05-18).** BossAdapter was the Phase 3 MVP boss — a static Humanoid Model with no AI — replaced by the full [[systems/Boss]] system (custom BossBrain rig, AI state machine, attacks, HUD health bar). As of `6610291` the shared module `src/shared/BossAdapter/init.luau`, the disabled server bootstrap `src/server/BossAdapter/BossService.server.luau.disabled`, and the Phase 3 `bossadapter_*` test suites are all deleted, and `phase3_invariants` dropped its BossAdapter check. The live boss is found in workspace as the model named/tagged `"Boss"`. This page is retained for historical context only — nothing it describes exists in `src/` anymore.
 

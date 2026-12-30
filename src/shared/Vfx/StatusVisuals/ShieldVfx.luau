@@ -23,6 +23,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService      = game:GetService("TweenService")
 
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local LoopSound   = require(ReplicatedStorage.Shared.Vfx.LoopSound)
 local VfxConfig   = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local makeInert   = require(ReplicatedStorage.Shared.Vfx.makeInert)
@@ -265,11 +266,6 @@ local function thicken(entry: ActiveBubble, seconds: number)
 	end
 end
 
-local function resolveRoot(character: Model): BasePart?
-	local hrp = character:FindFirstChild("HumanoidRootPart")
-	return if hrp and hrp:IsA("BasePart") then hrp :: BasePart else nil
-end
-
 local ShieldVfx = {}
 
 -- Raise the bubble on `character`. No-op if one is already up — use
@@ -282,7 +278,7 @@ local ShieldVfx = {}
 function ShieldVfx.start(character: Model, strength: number, diameterStuds: number, seeThrough: boolean?)
 	if _active[character] then return end
 
-	local root = resolveRoot(character)
+	local root = CharacterRefs.rootOf(character)
 	if not root then return end
 
 	local bubble = Instance.new("Part")
@@ -388,7 +384,7 @@ function ShieldVfx.shatter(character: Model)
 	if not bubble.Parent then return end
 
 	local burst = VfxConfig.EFFECTS[BREAK_EFFECT_ID]
-	local root  = resolveRoot(character)
+	local root  = CharacterRefs.rootOf(character)
 	if burst and root then
 		spawnEffect(burst, root)
 	end

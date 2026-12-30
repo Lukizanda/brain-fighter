@@ -28,6 +28,7 @@ local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BotDuelTags    = require(ReplicatedStorage.Shared.BotDuel.BotDuelTags)
+local CharacterRefs  = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local DamageBasis    = require(ReplicatedStorage.Shared.Health.DamageBasis)
 local DamageTypes    = require(ReplicatedStorage.Shared.Health.DamageTypes)
 local Logger         = require(ReplicatedStorage.Shared.Core.Logger)
@@ -187,17 +188,9 @@ local function holdFor(h: Humanoid): Hold
 	-- base attribute.
 	local hold: Hold = { originalSpeed = baseWalkSpeedOf(h) or h.WalkSpeed, conns = {} }
 	_holds[h] = hold
-	-- HealthChanged backs up Died because the Dead state transition is
-	-- unreliable on partial/synthetic rigs; release is idempotent so
-	-- overlapping fires are harmless.
-	local function drop()
+	hold.conns = CharacterRefs.onGone(h, function()
 		release(h, true, true, false)
-	end
-	table.insert(hold.conns, h.Died:Connect(drop))
-	table.insert(hold.conns, h.HealthChanged:Connect(function(health: number)
-		if health <= 0 then drop() end
-	end))
-	table.insert(hold.conns, h.Destroying:Connect(drop))
+	end)
 	return hold
 end
 
@@ -310,14 +303,6 @@ local function purgeBurn(h: Humanoid)
 	setBurningFlag(h, false)
 end
 
-local function resolveHumanoid(target: any): Humanoid?
-	if typeof(target) ~= "Instance" then return nil end
-	local inst = target :: Instance
-	if inst:IsA("Humanoid") then return inst :: Humanoid end
-	if inst:IsA("Model") then return (inst :: Model):FindFirstChildOfClass("Humanoid") end
-	return nil
-end
-
 ----------------------------------------------------------------------
 -- Handlers
 ----------------------------------------------------------------------
@@ -334,7 +319,7 @@ end
 SkillEffects.handlers = {
 
 	damage = function(spec: EffectSpec, target: any, source: any, cause: string?): Result
-		local h = resolveHumanoid(target)
+		local h = CharacterRefs.humanoidOf(target)
 		if not h then return { ok = false, reason = "damage requires Humanoid target" } end
 		local sink = _sink
 		if not sink then return { ok = false, reason = "no damage sink on this VM" } end
@@ -361,7 +346,7 @@ SkillEffects.handlers = {
 
 	heal = function(spec: EffectSpec, target: any, source: any, cause: string?): Result
 		-- Heals the target if present, else falls back to the source (self-heal).
-		local h = resolveHumanoid(target) or resolveHumanoid(source)
+		local h = CharacterRefs.humanoidOf(target) or CharacterRefs.humanoidOf(source)
 		if not h then return { ok = false, reason = "heal requires a Humanoid" } end
 		local sink = _sink
 		if not sink then return { ok = false, reason = "no damage sink on this VM" } end
@@ -377,7 +362,7 @@ SkillEffects.handlers = {
 
 	-- Stops the target, cancels its pending casts and silences it.
 	freeze = function(spec: EffectSpec, target: any, _source: any): Result
-		local h = resolveHumanoid(target)
+		local h = CharacterRefs.humanoidOf(target)
 		if not h then return { ok = false, reason = "freeze requires Humanoid target" } end
 		return freezeRig(h, spec.durationSec or SkillConstants.DEFAULT_FREEZE_DURATION_SEC)
 	end,
@@ -386,7 +371,7 @@ SkillEffects.handlers = {
 	-- else, for the same duration. One effect rather than two filtered by
 	-- target, so a spell states it once and cannot apply both.
 	chill = function(spec: EffectSpec, target: any, _source: any): Result
-		local h = resolveHumanoid(target)
+		local h = CharacterRefs.humanoidOf(target)
 		if not h then return { ok = false, reason = "chill requires Humanoid target" } end
 		local duration: number = spec.durationSec or SkillConstants.DEFAULT_FREEZE_DURATION_SEC
 		return if isDuelist(h) then chillRig(h, duration) else freezeRig(h, duration)
@@ -405,7 +390,7 @@ SkillEffects.handlers = {
 	-- saved WalkSpeed to put back and no silence to lift, so the teardown is
 	-- just "clear the flag" and re-burning only has to push the deadline out.
 	burn = function(spec: EffectSpec, target: any, _source: any): Result
-		local h = resolveHumanoid(target)
+		local h = CharacterRefs.humanoidOf(target)
 		if not h then return { ok = false, reason = "burn requires Humanoid target" } end
 		local duration: number = spec.durationSec or DEFAULT_BURN_SEC
 		local now = os.clock()
@@ -427,22 +412,16 @@ SkillEffects.handlers = {
 			return { ok = true }
 		end
 
-		state = { expiresAt = now + duration, conns = {} }
-		_burnState[h] = state
+		local burning: BurnState = { expiresAt = now + duration, conns = {} }
+		_burnState[h] = burning
 		setBurningFlag(h, true)
 
 		-- Same three exits `freeze` covers: a rig that dies or despawns
 		-- mid-burn never reaches the timer's deadline check, and would keep
 		-- both its flag and its registry entry forever.
-		table.insert(state.conns, h.Died:Connect(function()
+		burning.conns = CharacterRefs.onGone(h, function()
 			purgeBurn(h)
-		end))
-		table.insert(state.conns, h.HealthChanged:Connect(function(health: number)
-			if health <= 0 then purgeBurn(h) end
-		end))
-		table.insert(state.conns, h.Destroying:Connect(function()
-			purgeBurn(h)
-		end))
+		end)
 
 		task.delay(duration, function()
 			local s = _burnState[h]
@@ -454,13 +433,11 @@ SkillEffects.handlers = {
 	end,
 
 	knockup = function(spec: EffectSpec, target: any, _source: any): Result
-		local h = resolveHumanoid(target)
+		local h = CharacterRefs.humanoidOf(target)
 		if not h then return { ok = false, reason = "knockup requires Humanoid target" } end
 		local force: number = spec.force or SkillConstants.DEFAULT_KNOCKUP_FORCE
-		local char = h.Parent
-		local hrp = char and (char :: Model):FindFirstChild("HumanoidRootPart") :: BasePart?
-		if not hrp then return { ok = false, reason = "no HumanoidRootPart" } end
-		local bp = hrp :: BasePart
+		local bp = CharacterRefs.rootOf(h.Parent)
+		if not bp then return { ok = false, reason = "no HumanoidRootPart" } end
 		bp.AssemblyLinearVelocity = Vector3.new(
 			bp.AssemblyLinearVelocity.X,
 			force,
@@ -477,7 +454,7 @@ SkillEffects.handlers = {
 	-- that isn't relayed through SpellCastService protects nothing; see
 	-- wiki/systems/SkillPipeline.md § Damage paths.
 	shield = function(spec: EffectSpec, target: any, source: any): Result
-		local h = resolveHumanoid(target) or resolveHumanoid(source)
+		local h = CharacterRefs.humanoidOf(target) or CharacterRefs.humanoidOf(source)
 		if not h then return { ok = false, reason = "shield requires a Humanoid" } end
 		local amount: number = spec.amount or 0
 		if amount <= 0 then return { ok = false, reason = "shield requires a positive amount" } end
@@ -490,7 +467,7 @@ SkillEffects.handlers = {
 	-- Timed stat modifier. `buffKind` names the modifier (not `kind`,
 	-- which is already taken by the effect dispatch itself).
 	buff = function(spec: EffectSpec, target: any, source: any): Result
-		local h = resolveHumanoid(target) or resolveHumanoid(source)
+		local h = CharacterRefs.humanoidOf(target) or CharacterRefs.humanoidOf(source)
 		if not h then return { ok = false, reason = "buff requires a Humanoid" } end
 		local buffKind = spec.buffKind
 		if typeof(buffKind) ~= "string" then
@@ -512,14 +489,14 @@ SkillEffects.handlers = {
 -- For tests/diagnostics — the 5.1 leak fix is verified by this going
 -- false after a mid-freeze death or despawn.
 function SkillEffects.isFrozen(target: any): boolean
-	local h = resolveHumanoid(target)
+	local h = CharacterRefs.humanoidOf(target)
 	local hold = h and _holds[h]
 	return hold ~= nil and hold.frozenUntil ~= nil
 end
 
 -- Same probe for the slow. True under a freeze too, while both run.
 function SkillEffects.isChilled(target: any): boolean
-	local h = resolveHumanoid(target)
+	local h = CharacterRefs.humanoidOf(target)
 	local hold = h and _holds[h]
 	return hold ~= nil and hold.chilledUntil ~= nil
 end
@@ -528,7 +505,7 @@ end
 -- amplification Stasis carries all end. Returns whether there was ice to
 -- melt. Authoritative runs only; `SpellExecutor.cast` is the caller.
 function SkillEffects.melt(caster: any): boolean
-	local h = resolveHumanoid(caster)
+	local h = CharacterRefs.humanoidOf(caster)
 	if not h then return false end
 	local hold = _holds[h]
 	if not hold then return false end
@@ -562,7 +539,7 @@ end
 -- Pure. Reads only. Safe to call from a predicted run.
 local function needsTargetHumanoid(reason: string)
 	return function(_spec: EffectSpec, target: any, _source: any): Result
-		if not resolveHumanoid(target) then return { ok = false, reason = reason } end
+		if not CharacterRefs.humanoidOf(target) then return { ok = false, reason = reason } end
 		return { ok = true }
 	end
 end
@@ -575,25 +552,23 @@ SkillEffects.preconditions = {
 
 	-- knockup also needs somewhere to put the velocity.
 	knockup = function(_spec: EffectSpec, target: any, _source: any): Result
-		local h = resolveHumanoid(target)
+		local h = CharacterRefs.humanoidOf(target)
 		if not h then return { ok = false, reason = "knockup requires Humanoid target" } end
-		local char = h.Parent
-		local hrp = char and (char :: Model):FindFirstChild("HumanoidRootPart")
-		if not hrp or not hrp:IsA("BasePart") then return { ok = false, reason = "no HumanoidRootPart" } end
+		if not CharacterRefs.rootOf(h.Parent) then return { ok = false, reason = "no HumanoidRootPart" } end
 		return { ok = true }
 	end,
 
 	-- heal, shield and buff all fall back to the source, so a self-cast
 	-- with target = nil is legal for them and not for the two above.
 	heal = function(_spec: EffectSpec, target: any, source: any): Result
-		if not (resolveHumanoid(target) or resolveHumanoid(source)) then
+		if not (CharacterRefs.humanoidOf(target) or CharacterRefs.humanoidOf(source)) then
 			return { ok = false, reason = "heal requires a Humanoid" }
 		end
 		return { ok = true }
 	end,
 
 	shield = function(spec: EffectSpec, target: any, source: any): Result
-		local h = resolveHumanoid(target) or resolveHumanoid(source)
+		local h = CharacterRefs.humanoidOf(target) or CharacterRefs.humanoidOf(source)
 		if not h then return { ok = false, reason = "shield requires a Humanoid" } end
 		if (spec.amount or 0) <= 0 then
 			return { ok = false, reason = "shield requires a positive amount" }
@@ -607,7 +582,7 @@ SkillEffects.preconditions = {
 	end,
 
 	buff = function(spec: EffectSpec, target: any, source: any): Result
-		if not (resolveHumanoid(target) or resolveHumanoid(source)) then
+		if not (CharacterRefs.humanoidOf(target) or CharacterRefs.humanoidOf(source)) then
 			return { ok = false, reason = "buff requires a Humanoid" }
 		end
 		if typeof(spec.buffKind) ~= "string" then

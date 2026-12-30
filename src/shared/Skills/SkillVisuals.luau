@@ -55,6 +55,7 @@ local Debris            = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService        = game:GetService("RunService")
 
+local CharacterRefs  = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SkillTypes     = require(ReplicatedStorage.Shared.Skills.SkillTypes)
 local VfxBroadcast   = require(ReplicatedStorage.Shared.Vfx.VfxBroadcast)
@@ -131,7 +132,6 @@ local TELEGRAPH_GLOW_SPAWN_TRANSPARENCY = 0.35
 
 local BARRIER_DEFAULT_SIZE     = Vector3.new(16, 10, 2)
 local BARRIER_DEFAULT_COLOR    = Color3.fromRGB(120, 118, 110)
-local BARRIER_DEFAULT_LIFETIME = 6
 
 ----------------------------------------------------------------------
 -- Barrier rise
@@ -462,7 +462,7 @@ function SkillVisuals.spawnBarrier(footCFrame: CFrame, opts: BarrierOpts?): Base
 	local o           = opts or {}
 	local size        = o.size        or BARRIER_DEFAULT_SIZE
 	local color       = o.color       or BARRIER_DEFAULT_COLOR
-	local lifetimeSec = o.lifetimeSec or BARRIER_DEFAULT_LIFETIME
+	local lifetimeSec = o.lifetimeSec or SkillConstants.DEFAULT_BARRIER_LIFETIME_SEC
 	local riseSec     = o.riseSec     or BARRIER_RISE_SEC
 
 	local settledCFrame = footCFrame * CFrame.new(0, size.Y / 2, 0)
@@ -562,13 +562,8 @@ end
 
 -- The rig's root, or nil if it has none — a rig can be destroyed between
 -- the server describing the telegraph and a client drawing it.
-local function telegraphRoot(rig: Model): BasePart?
-	local hrp = rig:FindFirstChild("HumanoidRootPart")
-	return if hrp and hrp:IsA("BasePart") then hrp :: BasePart else nil
-end
-
 local function renderAoeIndicator(rig: Model, durationSec: number, radiusStuds: number?)
-	local root = telegraphRoot(rig)
+	local root = CharacterRefs.rootOf(rig)
 	if not root then return end
 
 	local radius = radiusStuds or TELEGRAPH_DEFAULT_RADIUS_STUDS
@@ -615,7 +610,7 @@ local function renderAoeIndicator(rig: Model, durationSec: number, radiusStuds: 
 end
 
 local function renderChargeGlow(rig: Model, durationSec: number, _radiusStuds: number?)
-	local root = telegraphRoot(rig)
+	local root = CharacterRefs.rootOf(rig)
 	if not root then return end
 	local hrp = root :: BasePart
 

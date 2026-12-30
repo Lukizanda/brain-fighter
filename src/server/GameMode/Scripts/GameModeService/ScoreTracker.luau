@@ -37,16 +37,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Combatant = require(ReplicatedStorage.Shared.GameMode.Combatant)
+local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 
 local log = Logger.new("ScoreTracker")
-
--- Damage dealt within this many seconds of the kill earns an assist.
-local ASSIST_TIME_WINDOW = 10
--- How long a dead victim's history is kept for the kill to claim. `Died` and
--- `PlayerEliminated` are deferred signals raised by the same hit, and either can
--- be delivered first.
-local DEATH_HISTORY_GRACE_SEC = 1
 
 export type PlayerScore = { kills: number, deaths: number, assists: number }
 export type ScoreKey = Player | Combatant.Combatant
@@ -124,7 +118,7 @@ local function recordDamage(sourcePlayer: Player?, targetHumanoid: Humanoid)
 				-- is what credits the assists.
 				log:info(string.format("Died: %s, %d hit(s) held for assists",
 					targetHumanoid.Parent and targetHumanoid.Parent.Name or "?", #entries))
-				task.delay(DEATH_HISTORY_GRACE_SEC, forgetDamage, targetHumanoid)
+				task.delay(GameModeConstants.DEATH_HISTORY_GRACE_SEC, forgetDamage, targetHumanoid)
 			end),
 			targetHumanoid.Destroying:Connect(function()
 				forgetDamage(targetHumanoid)
@@ -136,7 +130,7 @@ local function recordDamage(sourcePlayer: Player?, targetHumanoid: Humanoid)
 	-- so it is dead weight from here on.
 	local now = os.clock()
 	for index = #entries, 1, -1 do
-		if (now - entries[index].timestamp) > ASSIST_TIME_WINDOW then
+		if (now - entries[index].timestamp) > GameModeConstants.ASSIST_WINDOW_SEC then
 			table.remove(entries, index)
 		end
 	end
@@ -161,7 +155,7 @@ local function takeAssistants(killer: any, targetHumanoid: Humanoid): { Player }
 	local seen: { [Player]: boolean } = {}
 
 	for _, entry in entries do
-		local isRecent = (now - entry.timestamp) <= ASSIST_TIME_WINDOW
+		local isRecent = (now - entry.timestamp) <= GameModeConstants.ASSIST_WINDOW_SEC
 		local isNotKiller = entry.player ~= killer
 		local isPresent = entry.player.Parent ~= nil
 		local isNotCounted = not seen[entry.player]

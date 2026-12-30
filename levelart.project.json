@@ -1,0 +1,19 @@
+{
+  "name": "BrainFighter-LevelArt",
+  "servePort": 34873,
+  "tree": {
+    "$className": "DataModel",
+
+    "ServerStorage": {
+      "LevelArt": {
+        "$path": "tools/levelart"
+      },
+      "LevelArtRun": {
+        "$path": "tools/levelart/run.luau"
+      },
+      "LevelArtPrelude": {
+        "$path": "tools/levelart/prelude.luau"
+      }
+    }
+  }
+}

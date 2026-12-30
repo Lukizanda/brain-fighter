@@ -23,6 +23,7 @@ local RunService = game:GetService("RunService")
 
 local BreakableWallConstants = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants)
 local C = require(ReplicatedStorage.Shared.Skills.ChargingWallConstants)
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local Hittables = require(ReplicatedStorage.Shared.Skills.Hittables)
 local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
@@ -70,11 +71,6 @@ local live: { [BasePart]: Live } = {}
 
 local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
-end
-
-local function rootOf(source: Instance?): BasePart?
-	local root = source and source:FindFirstChild("HumanoidRootPart")
-	return if root and root:IsA("BasePart") then root else nil
 end
 
 local function casterAlive(source: Instance?): boolean
@@ -169,7 +165,7 @@ function ChargingWall.launch(skill: SkillTypes.SkillSpec, ctx: SkillTypes.Delive
 	local source = ctx.source
 
 	-- Toward the rival, or ahead of the caster when there is none.
-	local root = rootOf(source)
+	local root = CharacterRefs.rootOf(source)
 	local from = if root then root.CFrame else ctx.origin
 	local rival = nearestRival(hooks.hittables(), source, from.Position, range)
 	local toRival = if rival then flat(rival.hrp.Position - from.Position) else flat(from.LookVector)

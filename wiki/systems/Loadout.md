@@ -1,7 +1,7 @@
 ---
 type: system
 description: Loadout system (REMOVED 2026-06-22, commit 6610291) — pedestal pickup, LoadoutService, RespawnPedestalManager, RespawnZoneService, and drop remote all deleted. Retained as historical record.
-updated: 2026-11-14
+updated: 2026-12-30
 ---
 
 # Loadout System
@@ -65,4 +65,4 @@ On the **client**, replicated parent changes for `EquipTool` arrive in two stage
 
 - Per-weapon templates → [[systems/Weapon]]
 - Ammo behavior on pickup → `Ammo.performReload` and `PickupStacker`
-- Loadout regression tests → `src/shared/Tests/Suites/Multiplayer/pickupstacker_survives_respawn.luau`
+- Loadout regression tests → `src/tests/Suites/Multiplayer/pickupstacker_survives_respawn.luau`

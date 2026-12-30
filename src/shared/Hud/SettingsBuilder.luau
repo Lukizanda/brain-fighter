@@ -51,9 +51,6 @@ export type Gear = {
 
 local SettingsBuilder = {}
 
--- The swatch strip shows every tile colour, spell colours first.
-local SWATCH_COLORS: { string } = { "red", "green", "blue", "wild" }
-
 local function makeOptionButton(name: string, text: string, order: number): TextButton
 	local button = Instance.new("TextButton")
 	button.Name = name
@@ -384,7 +381,7 @@ function SettingsBuilder.build(): Panel
 	swatchLayout.Parent = swatchRow
 
 	local swatches: { [string]: Frame } = {}
-	for i, color in SWATCH_COLORS do
+	for i, color in Colors.TILE_COLORS do
 		local swatch = Instance.new("Frame")
 		swatch.Name = "Swatch_" .. color
 		swatch.Size = UDim2.fromOffset(SettingsConfig.SWATCH_SIZE, SettingsConfig.SWATCH_SIZE)

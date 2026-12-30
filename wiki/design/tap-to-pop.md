@@ -223,7 +223,7 @@ The three Handle sounds die with the Handle.
 |---|---|
 | `FireSound` | dropped — there is no weapon to fire |
 | `HitSound` | folded into `block_pop`'s effect sound, heard by everyone |
-| `FizzleSound` | client-local 2D cue from `VfxConfig.SFX.fizzle` at `PlaybackSpeed = 0.55`, matching the refusal cue `SpellMenuGui` and `GameplayHudGui` already play |
+| `FizzleSound` | client-local 2D cue from `VfxConfig.SFX.fizzle` at `SFX.FIZZLE_PLAYBACK_SPEED` (1; 0.55 until 2026-11-28), the shared refusal cue in `src/client/FizzleSound.luau` |
 
 This resolves the duplicated fizzle asset id: `VfxConfig` becomes the only place
 it lives, and its note pointing at the staff's `.model.json` can be deleted.

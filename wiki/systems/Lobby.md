@@ -24,7 +24,7 @@ and the signs and panel a player sees. Design and the decision record are in
 | Signs over portals, the confirm panel, proximity | `PortalGui` (LocalScript) | `src/client/UI/PortalGui.client.luau` |
 | Panel and sign construction | `PortalPanelBuilder` + `PortalPanelConfig` | `src/shared/Hud/` |
 | Which HUD elements hide in the hub | [[concepts/HudGate]] | `src/shared/Hud/HudGate.luau` |
-| The hub geometry, portal pads, return pads | Studio, in the place file; the hub is rebuilt from `src/server/Dev/LevelArt/lobby/` | `Workspace.Lobby`, `Workspace.DuelPads/*/LobbyReturnPad`, the arena's `LobbyReturnPad` |
+| The hub geometry, portal pads, return pads | Studio, in the place file; the hub is rebuilt from `tools/levelart/lobby/` | `Workspace.Lobby`, `Workspace.DuelPads/*/LobbyReturnPad`, the arena's `LobbyReturnPad` |
 
 **The client decides nothing.** `PortalGui` sends "this player pressed Join
 on that part" over `PortalRequest`; `LobbyService` re-derives that the part is
@@ -222,7 +222,7 @@ tiles, memorize, spell menu, MindFull indicator).
 
 Reworked 2026-12-25 from the stage-4b test box into a school entrance hall
 (user: make it ready for players). Two layers, both rebuilt from files in
-[`src/server/Dev/LevelArt/lobby/`](../../src/server/Dev/LevelArt/lobby/README.md):
+[`tools/levelart/lobby/`](../../tools/levelart/lobby/README.md):
 
 - **Gameplay parts, `Workspace.Lobby`**, arranged by `lobby/layout.luau`: a
   174 x 140 hall (x -704..-530, z -42..98, floor top y = 203); three doors in
@@ -230,8 +230,8 @@ Reworked 2026-12-25 from the stage-4b test box into a school entrance hall
   `Portal_PvE` z 70); five `LobbySpawn` pads round (-655, 28) facing the
   doors, sunk flush with the floor; two quota `BlockSpawnVolume`s of 12
   letters each side of a clear middle aisle; two `Damageable` dummies
-  (`TargetDummy`, `TargetDummy_2`: the names must differ, `DeathHandler` keys
-  its respawn template by name). Every part carries `ArenaId = Lobby`.
+  (`TargetDummy`, `TargetDummy_2`; since 2026-12-30 the names need not differ,
+  because `DeathHandler` keeps one respawn template per rig). Every part carries `ArenaId = Lobby`.
 - **Art, `Workspace.LobbyArt`**, three passes (`Lobby_Shell`, `Lobby_Doors`,
   `Lobby_Furniture`): non-colliding primitives on the gym palette, plus
   invisible `Collide_*` boxes for furniture and the door bays. The passes hide

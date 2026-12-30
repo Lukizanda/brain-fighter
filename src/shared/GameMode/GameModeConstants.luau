@@ -54,6 +54,16 @@ local GameModeConstants = {
 	BOT_OPPONENT_NAME = "Scribble [BOT]",
 
 	----------------------------------------------------------------------
+	-- Scoring (ScoreTracker)
+	----------------------------------------------------------------------
+	-- Damage dealt within this many seconds of the kill earns an assist.
+	ASSIST_WINDOW_SEC = 10,
+	-- How long a dead victim's history is kept for the kill to claim. `Died`
+	-- and `PlayerEliminated` are deferred signals raised by the same hit, and
+	-- either can be delivered first.
+	DEATH_HISTORY_GRACE_SEC = 1,
+
+	----------------------------------------------------------------------
 	-- Respawn
 	----------------------------------------------------------------------
 	-- Player auto-respawn delay (Step 5 tuning: was 5; 3-4s is arena-feel, 5

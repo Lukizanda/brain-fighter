@@ -37,7 +37,7 @@ updated: 2026-12-30
 
 > **2026-12-25:** the fire impacts, ice, shield and heal looks described further down this page were reworked in the Phase 15 first pass. Fire impact bodies are no longer additive (drawn on `FireSmoke` with `lightInfluence = 0`), the peak sizes quoted below are out of date, and blue and green hits are solid pieces. Current state: [[design/spell-vfx]] § First pass.
 
-**Welded status geometry** (`FreezeVfx`, `ShieldVfx`) is made with `shared/Vfx/makeInert` (2026-12-30): `CanCollide`, `CanQuery`, `CanTouch` and `CastShadow` off, `Massless` on, unanchored. `CanQuery` off is what keeps ice and the shield bubble out of targeting, projectile and block-tap rays.
+**Cosmetic parts** across `shared/Vfx` and `client/Vfx` are made with `shared/Vfx/makeInert(part, anchored?)` (2026-12-30): `CanCollide`, `CanQuery`, `CanTouch` and `CastShadow` off, `Massless` on. Welded status geometry (`FreezeVfx`, `ShieldVfx`, the charge orb) stays unanchored; free-standing cosmetics (projectiles, rings, lobs, debris, telegraphs) pass `anchored = true`. `CanQuery` off is what keeps ice and the shield bubble out of targeting, projectile and block-tap rays.
 
 ## VfxTemplates and the third-party texture trap
 
@@ -171,10 +171,10 @@ The controllers (four in the table; `ArrivalProtectionVfxController`, reading `_
 |---|---|---|---|---|
 | `FreezeVfxController` | `_frozen`, `_chilled`, `_meltedAt` | **yes** | yes | Freeze is aimed at the boss more often than at anything else. |
 | `InfernoVfxController` | `_burning` | **yes** | yes | Same; plus the edge-triggered screen punch on ignition. |
-| `ShieldVfxController` | `_shield` | **yes** | yes | The pool comes from selfTarget spells, and the duel bot casts them. The bubble and both shell tests must cover the same holders: `SkillDelivery` scans `Hittables` server-side, `WorldVfxController`'s `shieldedRoots` scans players and `DuelBot` rigs. |
+| `ShieldVfxController` | `_shield` | **yes** | yes | The pool comes from selfTarget spells, and the duel bot casts them. The bubble and both shell tests must cover the same holders: `SkillDelivery` scans `Hittables` server-side, and `WorldVfxController`'s `shieldedRoots` takes its rigs from `Hittables` too, for the shooter's arena (2026-12-30), so a drawn boss or NPC shot stops at any shielded rig there. |
 | `ChargeOrbController` | `_chargeColor`, `_chargeTier` | **yes** | **no** | The caster's own orb is drawn by `SpellMenuGui` on the press frame; a second writer would fight it with round-trip-late values. Tagged rigs are watched for the duel bot (2026-12-24); a boss winding up has its own lane (`SkillVisuals.spawnTelegraph`). |
 
-If boss shields ever land, the boss has to be added to the client shell scan (`shieldedRoots`). The block-pop collect stream also resolves a duel bot: an id with no Player goes to the `DuelBot` rig carrying that `ActorId`.
+Boss shields would need no change to the client shell scan, since `Hittables` already lists tagged rigs. The block-pop collect stream also resolves a duel bot: an id with no Player goes to the `DuelBot` rig carrying that `ActorId`.
 
 Measured: freezing the boss draws **15** shards on the client — one set, where the old path gave 30 — and **0** on the server. Expiry (then `purgeFreeze`, now `release`) clears the flag, the shards, and restores WalkSpeed.
 
@@ -735,7 +735,7 @@ Ordered so each step is independently testable; **bold** items are blocking for 
 
 ## 7. Open Questions / Decisions Needed
 
-- **Q1**: Should fizzle (failed cast / no target) get its own minimal client-only VFX? Currently scoped out — `SpellMenuGui` already plays `fizzleSound`. Recommend adding a small grey poof at the staff tip in v2.
+- **Q1**: Should fizzle (failed cast / no target) get its own minimal client-only VFX? Currently scoped out — the refusal already plays `FizzleSound` (`src/client/FizzleSound.luau`). Recommend adding a small grey poof at the staff tip in v2.
 - **Q2**: Tip Attachment CFrame — should the artist authored value live in `Tip.model.json` (versioned) or in `init.meta.json` props (locked to Handle's local space)? Default to `Tip.model.json`.
 - **Q3**: Confirmation that `CastAction.spellResolved` as a module-level BindableEvent is acceptable (introduces side-channel state in an otherwise stateless module). Alternative: callback registration API. Default to BindableEvent — it's the lightest seam.
 - **Q4**: Final ArtDirection sign-off on the palette. Until then, `VfxConfig.COLORS` holds the placeholder hues; UI tile colors are locked.

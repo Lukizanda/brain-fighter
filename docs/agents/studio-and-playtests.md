@@ -26,7 +26,7 @@ Remove-Item "nimbalyst-local\playtest.lock.json" -ErrorAction SilentlyContinue
 If acquiring throws, don't start the playtest. Report the conflict to the user.
 
 ## Test suites
-- Run a suite with `workspace:SetAttribute("RunTests", "<suite>")`. The suites live in `src/shared/Tests/Suites/`.
+- Run a suite with `workspace:SetAttribute("RunTests", "<suite>")`. The suites live in `src/tests/Suites/` (`ServerStorage.Tests.Suites` in Studio).
 - When the suite prints `[AUTORUN DONE]`, **immediately** run `workspace:SetAttribute("RunTests", nil)` without asking. The attribute persists in the `.rbxl` and would re-run the suite on every later playtest.
 - `TestResult_*` and `TestRunSummary` clear on their own when play stops.
 

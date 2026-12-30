@@ -1,3 +1,4 @@
+--!strict
 --[[
 	NPCController
 	-------------
@@ -14,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local NPCConstants = require(ReplicatedStorage.Shared.NPC.NPCConstants)
 local NPCTypes = require(ReplicatedStorage.Shared.NPC.NPCTypes)
 
 -- The generic AI layer (shared with the boss) lives in server/AI; only
@@ -93,14 +95,11 @@ function NPCController.new(npc: Model, archetype: Archetype): NPCControllerInsta
 	}
 
 	-- Load animations onto the humanoid's Animator so states/actions can play them
-	local animator = humanoid:FindFirstChildOfClass("Animator")
-	if not animator then
-		animator = Instance.new("Animator")
-		animator.Parent = humanoid
-	end
+	local animator = humanoid:FindFirstChildOfClass("Animator") or Instance.new("Animator")
+	animator.Parent = humanoid
 
 	if archetype.animations then
-		for name, assetId in archetype.animations do
+		for name, assetId in archetype.animations :: { [string]: string } do
 			if assetId then
 				local anim = Instance.new("Animation")
 				anim.AnimationId = assetId
@@ -149,8 +148,6 @@ end
 -- ============================================================
 -- Plays walk when the humanoid is moving, idle when it isn't.
 -- Both animations are pre-loaded at spawn; we just toggle which is playing.
-local MOVE_MAGNITUDE_THRESHOLD = 0.1
-
 local function updateLocomotionAnimation(bb)
 	local walk = bb.animations.walk
 	local idle = bb.animations.idle
@@ -158,25 +155,25 @@ local function updateLocomotionAnimation(bb)
 		return
 	end
 
-	local isMoving = bb.humanoid.MoveDirection.Magnitude > MOVE_MAGNITUDE_THRESHOLD
+	local isMoving = bb.humanoid.MoveDirection.Magnitude > NPCConstants.MOVE_MAGNITUDE_THRESHOLD
 
 	if isMoving then
 		if idle and idle.IsPlaying then
-			idle:Stop(0.2)
+			idle:Stop(NPCConstants.ANIMATION_FADE_SEC)
 		end
 		if walk and not walk.IsPlaying then
 			walk.Looped = true
 			walk.Priority = Enum.AnimationPriority.Movement
-			walk:Play(0.2)
+			walk:Play(NPCConstants.ANIMATION_FADE_SEC)
 		end
 	else
 		if walk and walk.IsPlaying then
-			walk:Stop(0.2)
+			walk:Stop(NPCConstants.ANIMATION_FADE_SEC)
 		end
 		if idle and not idle.IsPlaying then
 			idle.Looped = true
 			idle.Priority = Enum.AnimationPriority.Idle
-			idle:Play(0.2)
+			idle:Play(NPCConstants.ANIMATION_FADE_SEC)
 		end
 	end
 end

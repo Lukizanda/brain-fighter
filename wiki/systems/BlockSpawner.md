@@ -20,7 +20,7 @@ Server-side populator that keeps a target count of [[systems/LetterBlock|LetterB
 - `src/server/BlockSpawner/BlockSpawnerService.server.luau` — server bootstrap that starts one pool per arena, threading the `GameConfig` tunables; also opens and destroys the pools of arenas cloned at runtime.
 - `src/server/BlockSpawner/BlockVolumes.luau` — reads `BlockSpawnVolume` parts into box lists, for the boot scan and for a runtime arena alike.
 - `src/shared/GameMode/Arena.luau` — the shared `ArenaId` / `Default` vocabulary, also used by [[systems/GameMode]].
-- `src/shared/Tests/Suites/Phase3/blockspawner_respawn_delay.luau` — asserts the arena stays short mid-cooldown and returns to *exactly* target after, catching a refill-to-target regression.
+- `src/tests/Suites/Phase3/blockspawner_respawn_delay.luau` — asserts the arena stays short mid-cooldown and returns to *exactly* target after, catching a refill-to-target regression.
 
 ## API
 

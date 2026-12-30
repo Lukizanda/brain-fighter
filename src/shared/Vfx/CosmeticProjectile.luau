@@ -45,6 +45,7 @@ local RunService        = game:GetService("RunService")
 
 local VfxConfig       = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local spawnEffect     = require(ReplicatedStorage.Shared.Vfx.spawnEffect)
+local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 
 local SHIELD_BLOCK_EFFECT_ID = "shield_block"
 
@@ -316,11 +317,7 @@ function CosmeticProjectile.launch(params: LaunchParams)
 	-- Anchored and hand-stepped rather than physics-driven: this Part is
 	-- a picture of a shot, and letting the engine simulate it would let it
 	-- drift from the straight line the server is actually resolving.
-	projectile.Anchored    = true
-	projectile.CanCollide  = false
-	projectile.CanQuery    = false
-	projectile.CanTouch    = false
-	projectile.CastShadow  = false
+	makeInert(projectile, true)
 	-- Rotated to face travel, not merely positioned. This is what makes
 	-- buildBody's length-along-local-Z mean "along the shot" — without it
 	-- every bolt would be stretched down the world Z axis no matter which

@@ -64,7 +64,7 @@ NPCs used to be spawned once at boot from every `NPCSpawn` marker in the place a
 
 ## Files
 
-- `src/shared/NPC/NPCConstants.luau`, `NPCTypes.luau`
+- `src/shared/NPC/NPCConstants.luau`, `NPCTypes.luau` — since 2026-12-30 the constants also hold `SPAWN_LIFT`, `ANIMATION_FADE_SEC` and `MOVE_MAGNITUDE_THRESHOLD`, and `NPCConstants`, `NPCService`, `NPCController` and `PatrollerStates` are `--!strict`
 - `src/shared/NPC/Archetypes/Patroller.luau` — archetype definition (animations, weapons, state graph)
 - `src/server/NPC/NPCService.server.luau` — entry point, one NPC set per arena session, ticks
 - `src/server/AI/Scripts/Perception.luau` — arena-scoped distance scan over `Hittables` (shared with the boss)
@@ -85,7 +85,7 @@ NPCs used to be spawned once at boot from every `NPCSpawn` marker in the place a
 
 ## Tests
 
-`src/shared/Tests/Suites/NPC/` — `combat_engages`, `combat_disengages`, `npc_deals_damage`. Run via [[systems/Tests]].
+`src/tests/Suites/NPC/` — `combat_engages`, `combat_disengages`, `npc_deals_damage`. Run via [[systems/Tests]].
 
 ## Status
 

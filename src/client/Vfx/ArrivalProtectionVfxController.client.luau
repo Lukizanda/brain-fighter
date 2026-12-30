@@ -27,6 +27,8 @@ local CharacterAttributeWatcher = require(ReplicatedStorage.Shared.Vfx.Character
 local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Protection = require(ReplicatedStorage.Shared.Health.Protection)
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
+local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 
 local log = Logger.new("ArrivalProtectionVfxController")
 
@@ -42,13 +44,8 @@ type Active = {
 
 local active: { [Model]: Active } = {}
 
-local function resolveRoot(character: Model): BasePart?
-	local root = character:FindFirstChild("HumanoidRootPart")
-	return if root and root:IsA("BasePart") then root else nil
-end
-
 local function raise(character: Model): Active?
-	local root = resolveRoot(character)
+	local root = CharacterRefs.rootOf(character)
 	if not root then
 		return nil
 	end
@@ -60,14 +57,7 @@ local function raise(character: Model): Active?
 	bubble.Transparency = HealthConstants.PROTECTION_BUBBLE_TRANSPARENCY
 	bubble.Size = Vector3.new(SPAWN_DIAMETER_STUDS, SPAWN_DIAMETER_STUDS, SPAWN_DIAMETER_STUDS)
 	bubble.CFrame = root.CFrame
-	bubble.Anchored = false
-	bubble.CanCollide = false
-	-- Load-bearing: spell targeting and projectile raycasts sweep the
-	-- workspace, and a body-sized ball would swallow them.
-	bubble.CanQuery = false
-	bubble.CanTouch = false
-	bubble.CastShadow = false
-	bubble.Massless = true
+	makeInert(bubble)
 	-- In workspace rather than the character, so nothing that walks the
 	-- character's parts (FreezeVfx) picks it up.
 	bubble.Parent = workspace

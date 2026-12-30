@@ -24,6 +24,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CharacterRefs    = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local SkillConstants   = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SkillDelivery    = require(ReplicatedStorage.Shared.Skills.SkillDelivery)
 local SkillEffects     = require(ReplicatedStorage.Shared.Skills.SkillEffects)
@@ -63,8 +64,8 @@ local function resolveSpellOrigin(caster: Humanoid | Model): CFrame
 		end
 	end
 
-	local hrp = character:FindFirstChild("HumanoidRootPart")
-	return hrp and (hrp :: BasePart).CFrame or CFrame.new()
+	local hrp = CharacterRefs.rootOf(character)
+	return if hrp then hrp.CFrame else CFrame.new()
 end
 
 ----------------------------------------------------------------------
@@ -86,8 +87,7 @@ end
 -- broadcast (see VfxBroadcast.playOn).
 local function resolveCasterRoot(source: Instance?): BasePart?
 	if not source or not source:IsA("Model") then return nil end
-	local hrp = (source :: Model):FindFirstChild("HumanoidRootPart")
-	return if hrp and hrp:IsA("BasePart") then hrp :: BasePart else nil
+	return CharacterRefs.rootOf(source)
 end
 
 -- Is the caster too frozen to cast this? A frozen caster may cast only the

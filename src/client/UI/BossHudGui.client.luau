@@ -9,8 +9,8 @@
 --
 -- Hidden until a boss spawns (BossPhaseChanged fires with index ≥ 1).
 -- Hides again when the boss is defeated (phase index = 0).
--- On load, checks Workspace for an existing Boss model so the HUD
--- is correct if the player joins mid-fight.
+-- A player who enters mid-fight is sent the current state by the server
+-- (Boss/Scripts/BossHudSync), so nothing is looked up here.
 ----------------------------------------------------------------------
 
 local Players           = game:GetService("Players")
@@ -110,28 +110,3 @@ HudGate.stateChanged:Connect(function()
 		handle:setShown(false)
 	end
 end)
-
--- ---------------------------------------------------------------
--- Late-join: initialize from existing boss in Workspace
--- ---------------------------------------------------------------
-local function tryInitFromExistingBoss()
-	local boss = workspace:FindFirstChild("Boss")
-	if not boss or not boss:IsA("Model") then return end
-
-	local humanoid = boss:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then return end
-
-	local fraction = if humanoid.MaxHealth > 0
-		then humanoid.Health / humanoid.MaxHealth
-		else 0
-
-	handle:setShown(true)
-	handle:setHealthFraction(fraction)
-	-- Phase index unknown without RemoteEvent; default to 1
-	handle:setPhase(1)
-
-	log:info(string.format("Late-joined with existing boss (HP %.0f/%.0f)",
-		humanoid.Health, humanoid.MaxHealth))
-end
-
-tryInitFromExistingBoss()

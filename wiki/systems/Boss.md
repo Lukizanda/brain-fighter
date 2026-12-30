@@ -164,7 +164,7 @@ Part projectiles in spread. Each is `CanCollide = false` with a `LinearVelocity`
 
 - **Health bar** — red fill, TweenService 0.25 s Quad animation on `BossHealthChanged`
 - **Phase label** — Roman numeral ("Phase I", "Phase II" …) on `BossPhaseChanged`
-- **Late-join** — on load reads `workspace.Boss` humanoid directly; and since 2026-12-24 `BossHudSync` sends health, phase and scale to a player whose `ArenaId` changes into a live fight
+- **Late-join** — `BossHudSync` (server) sends health, phase and scale to a player whose `ArenaId` changes into a live fight (2026-12-24). The HUD looks nothing up itself: its on-load read of `workspace.Boss` was deleted 2026-12-30
 - **Scale** — "×N" beside the name; on growth (`BossGrew`) the bar flashes gold and "+N HP" shows. The bar sits below the round timer strip (`CONTAINER_POSITION` y = 64)
 
 ## Broadcast audience (Phase 6 stage 3, 2026-08-20)
@@ -203,9 +203,9 @@ seam that stage 5 would immediately redo.
 **Boot ordering.** Since chunk 9 the cycle starts from the Default session's
 `RoundStarted` (or the boot reconcile against `SessionRegistry.all()`), which
 is after the resolver is registered, so the spawn announcement resolves to the
-real — empty — Default roster. `BossHudGui`'s existing late-join path (which
-reads `workspace.Boss` directly) is what populates the bar for a player who
-transfers in after the boss spawned. That was already true with `FireAllClients`.
+real — empty — Default roster. A player who transfers in after the
+boss spawned gets the bar from `BossHudSync`, which resends on arena entry
+(`BossHudGui`'s own read of `workspace.Boss` was deleted 2026-12-30).
 
 The boss **windup telegraph** (`VfxBroadcast.telegraph`) is still sent to every
 client: it is world-space. See [[design/lobby]] § Broadcast audience.
@@ -249,10 +249,11 @@ Studio: `Workspace.BossPoint` carries `ArenaId = Default` (set 2026-09-09 via
 MCP; the `.rbxl` needs saving). Stage 5's `Modes/PvEBoss.luau` will author its
 own BossPoint with its own id.
 
-## `BossSpawner.BOSS_TAG` (2026-09-22)
+## `SkillConstants.BOSS_TAG` (2026-09-22)
 
 The `"Boss"` tag every spawned rig carries was a file-local literal in
-`BossSpawner`; it is now exported as `BossSpawner.BOSS_TAG` so readers that
+`BossSpawner`, then exported from there. Since 2026-12-30 its only home is
+`SkillConstants.BOSS_TAG` (`BossSpawner.BOSS_TAG` is gone), so readers that
 must recognise a boss share one name. First external reader:
 [[systems/Analytics]]'s `first_boss_damage` step (a `PlayerDamaged` whose
 target rig carries the tag).
@@ -478,7 +479,9 @@ are in [[design/scramble-bomb]] § As committed.
   the same module the client predicts with ([[concepts/ClientServerPredictionParity]]).
 - Server events in `Boss/Events`: `BombLanded`, `BombPopped`, `BombDefused` (carries
   the energy share), `BombBroken`, `BombHatched`, `BombBurst`. Economy credits the
-  word from `BombDefused`; the boss credits nothing itself.
+  word from `BombDefused`; the boss credits nothing itself. Since 2026-12-30
+  `EconomyService` warns and credits nothing for an event without a numeric scale
+  (it used to fall back to the default boss type's).
 - The client draws everything: `client/Vfx/BombVisuals` (on Heartbeat, because
   `RenderStepped` does not fire on the MCP-driven test client) and
   `client/BombTapController`.

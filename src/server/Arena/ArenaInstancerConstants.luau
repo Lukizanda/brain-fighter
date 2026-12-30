@@ -14,6 +14,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local BreakableWallConstants = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants)
+local BlockSpawner = require(ReplicatedStorage.Shared.BlockSpawner)
+local FossilConstants = require(ReplicatedStorage.Shared.BlockSpawner.FossilConstants)
 local Lobby = require(ReplicatedStorage.Shared.Lobby)
 
 local ArenaInstancerConstants = {}
@@ -71,6 +73,17 @@ ArenaInstancerConstants.ARENA_TAGS = {
 	"DeathZone",
 	Lobby.PORTAL_TAG,
 	BreakableWallConstants.TAG,
+	BreakableWallConstants.ZONE_TAG,
+}
+
+-- Attributes an instanced arena cannot serve, and what each asks for. The
+-- watchers behind them (WordKitWatcher, FossilWatcher) start with the server,
+-- only when a scene arena needs them, and see only the pools of that moment:
+-- a cloned key gate would never open. Listed so a template says so when it is
+-- validated instead of failing silently in play.
+ArenaInstancerConstants.UNSUPPORTED_ATTRIBUTES = {
+	{ attribute = BlockSpawner.WORD_KIT_ATTRIBUTE, feature = "a word kit" },
+	{ attribute = FossilConstants.TABLE_ATTRIBUTE, feature = "a fossil letter" },
 }
 
 -- A template must hold at least one instance carrying one of these.

@@ -97,4 +97,14 @@ function AnalyticsSink.new(backend: Backend?, budget: any?): Sink
 	return sink
 end
 
+local sharedSink: Sink? = nil
+
+-- The server's one engine-backed sink. Every live caller uses it, so the send
+-- budget covers all of them together.
+function AnalyticsSink.shared(): Sink
+	local sink = sharedSink or AnalyticsSink.new()
+	sharedSink = sink
+	return sink
+end
+
 return AnalyticsSink

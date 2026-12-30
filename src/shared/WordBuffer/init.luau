@@ -17,22 +17,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
-local Wildcard = require(ReplicatedStorage.Shared.Wildcard)
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 
 local DEFAULT_CAP = 12
 local FIRST_INDEX = 1
 local APPEND_FULL_LOG_INTERVAL = 30
-
--- "wild" is the gold ★ block (see [[Wildcard]]). It is a legal tile
--- color but not a reservoir color — EnergyEconomy spreads its energy
--- across red/green/blue rather than banking it into a single one.
-local VALID_COLORS: { [string]: boolean } = {
-	red = true,
-	green = true,
-	blue = true,
-	[Wildcard.COLOR] = true,
-}
 
 export type Color = Colors.TileColor
 export type Tile = Colors.Tile
@@ -80,7 +69,7 @@ function WordBuffer:append(letter: string, color: Color): boolean
 		self._log:warnThrottled("append_full", APPEND_FULL_LOG_INTERVAL, "append rejected — buffer full")
 		return false
 	end
-	if not VALID_COLORS[color] then
+	if not Colors.isTileColor(color) then
 		self._log:warn(string.format("append rejected — invalid color '%s'", tostring(color)))
 		return false
 	end

@@ -36,17 +36,16 @@ local Field = AnalyticsConstants.Field
 
 local COUNT_VALUE = 1
 
-local sink: AnalyticsSink.Sink? = nil
+local replacementSink: AnalyticsSink.Sink? = nil
 
--- Test seam: nil restores the engine-backed sink.
+-- Test seam: nil restores the server's shared sink.
 function BotDuelAnalytics.setSink(replacement: AnalyticsSink.Sink?)
-	sink = replacement
+	replacementSink = replacement
 end
 
 local function send(player: Player, event: string, value: number, fields: AnalyticsSink.Fields?)
-	local current = sink or AnalyticsSink.new()
-	sink = current
-	current:custom(player, event, value, fields)
+	local sink = replacementSink or AnalyticsSink.shared()
+	sink:custom(player, event, value, fields)
 end
 
 function BotDuelAnalytics.started(player: Player, tier: string, source: string)

@@ -31,7 +31,7 @@ NOT enforced (convention-only, Rojo handles fine):
 
 Run modes:
   python tools/validate_rojo_json.py <files...>    # lint specific files
-  python tools/validate_rojo_json.py --all         # walk src/ exhaustively
+  python tools/validate_rojo_json.py --all         # walk src/ and tools/levelart/ exhaustively
   python tools/validate_rojo_json.py --staged      # lint git-staged files only
 
 Exit code 0 on pass, 1 on any error.
@@ -46,7 +46,8 @@ from pathlib import Path
 from typing import Iterable
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SRC_ROOT = REPO_ROOT / "src"
+# Every tree a Rojo project file maps: default.project.json and levelart.project.json.
+ROJO_ROOTS = (REPO_ROOT / "src", REPO_ROOT / "tools" / "levelart")
 
 META_ALLOWED_TOP_LEVEL = {
     "className",
@@ -148,8 +149,9 @@ def validate_file(path: Path) -> list[str]:
 
 
 def _iter_all_targets() -> Iterable[Path]:
-    for pattern in ("**/*.meta.json", "**/*.model.json"):
-        yield from SRC_ROOT.rglob(pattern)
+    for root in ROJO_ROOTS:
+        for pattern in ("**/*.meta.json", "**/*.model.json"):
+            yield from root.rglob(pattern)
 
 
 def _iter_staged_targets() -> Iterable[Path]:
@@ -173,7 +175,7 @@ def _iter_staged_targets() -> Iterable[Path]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group()
-    group.add_argument("--all", action="store_true", help=f"walk {SRC_ROOT.relative_to(REPO_ROOT)} exhaustively")
+    group.add_argument("--all", action="store_true", help="walk every Rojo-mapped tree (src/, tools/levelart/) exhaustively")
     group.add_argument("--staged", action="store_true", help="lint git-staged files only")
     parser.add_argument("files", nargs="*", type=Path, help="explicit files to lint")
     args = parser.parse_args()

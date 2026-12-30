@@ -1,7 +1,7 @@
 ---
 type: concept
 description: Pre-commit validator for `.meta.json` / `.model.json` files; hard-blocks the silent-fail traps Rojo doesn't warn about
-updated: 2026-12-24
+updated: 2026-12-30
 ---
 
 # Rojo JSON Validator
@@ -41,12 +41,22 @@ The lesson: **validate against proven bugs, not aspirational conventions.** Styl
 ## Run modes
 
 ```sh
-python tools/validate_rojo_json.py --all       # walk src/ exhaustively
+python tools/validate_rojo_json.py --all       # walk src/ and tools/levelart/ exhaustively
 python tools/validate_rojo_json.py --staged    # lint git-staged files only (what the hook uses)
 python tools/validate_rojo_json.py path/to/file.meta.json  # explicit
 ```
 
 Exit code 0 on pass, 1 on any error.
+
+## The hook's second check: selene (2026-12-30)
+
+The same hook also lints staged `.luau` files under `src/` and `tools/levelart/` with
+selene 0.33.0 (pinned in `rokit.toml`, installed by `rokit install`). Errors block the
+commit and warnings are only shown. If selene is not available the hook prints a notice
+and skips the lint. Rules are tuned in [`selene.toml`](../../selene.toml);
+[`brainfighter.yml`](../../brainfighter.yml) corrects a few entries of the Roblox
+standard library. To check both trees by hand:
+`selene --allow-warnings src tools/levelart`.
 
 ## Hook setup (one-time, per clone)
 
@@ -54,7 +64,7 @@ Exit code 0 on pass, 1 on any error.
 git config core.hooksPath .githooks
 ```
 
-The hook script auto-skips if Python isn't on PATH (so contributors without Python don't get blocked, though they then carry the risk). Bypass for an emergency commit: `git commit --no-verify`.
+The hook skips the JSON check if Python isn't on PATH (so contributors without Python don't get blocked, though they then carry the risk). Bypass for an emergency commit: `git commit --no-verify`.
 
 ## Upstream measurement: the generation eval
 

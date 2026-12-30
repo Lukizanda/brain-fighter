@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- SpellMenuBuilder
 ----------------------------------------------------------------------
@@ -114,7 +116,7 @@ type ReadyGlow = {
 	motes: { ReadyMote },
 }
 
-local COLOR_ORDER = { "red", "green", "blue" }
+local COLOR_ORDER: { string } = Colors.SPELL_COLORS :: any
 
 -- A full orbit. Named because it is a rotation *target*, not a count —
 -- the mote ring tweens to ±this and repeats, and 360° being the same
@@ -281,8 +283,8 @@ function SpellMenuBuilder.build(): Handle
 	end
 
 	for i, color in COLOR_ORDER do
-		local spec = Defaults.COLORS[color]
-		local bgColor = bgFor(color)
+		local spec = Defaults.COLORS[color :: any]
+		local bgColor = bgFor(color :: any)
 		-- BackgroundColor3 carries the whole hue now; the gradient below is
 		-- a neutral ramp over it. See SpellMenuConfig.FILL_GRADIENT_* for
 		-- why the colour had to come out of the ColorSequence.
@@ -553,7 +555,14 @@ function SpellMenuBuilder.build(): Handle
 	} :: Handle
 
 	local wasAffordable: { [string]: boolean } = { red = false, green = false, blue = false }
-	local vfxTweens: { Tween } = {}
+	-- The one-shot tweens still running, so destroy can cancel them.
+	local vfxTweens: { [Tween]: true } = {}
+	local function trackTween(tween: Tween)
+		vfxTweens[tween] = true
+		tween.Completed:Once(function()
+			vfxTweens[tween] = nil
+		end)
+	end
 	local connections: { RBXScriptConnection } = {}
 	local ceilingTweens: { [string]: Tween } = {}
 	-- Both strokes of one panel's halo. Started on the same frame with the
@@ -602,8 +611,8 @@ function SpellMenuBuilder.build(): Handle
 		})
 		sizeTween:Play()
 		strokeTween:Play()
-		table.insert(vfxTweens, sizeTween)
-		table.insert(vfxTweens, strokeTween)
+		trackTween(sizeTween)
+		trackTween(strokeTween)
 	end
 
 	local function refreshNotches(color: string, activeTier: number)
@@ -624,8 +633,8 @@ function SpellMenuBuilder.build(): Handle
 			})
 			frameTween:Play()
 			strokeTween:Play()
-			table.insert(vfxTweens, frameTween)
-			table.insert(vfxTweens, strokeTween)
+			trackTween(frameTween)
+			trackTween(strokeTween)
 		end
 	end
 
@@ -772,8 +781,8 @@ function SpellMenuBuilder.build(): Handle
 		})
 		discTween:Play()
 		baseTween:Play()
-		table.insert(vfxTweens, discTween)
-		table.insert(vfxTweens, baseTween)
+		trackTween(discTween)
+		trackTween(baseTween)
 	end
 
 	local function refreshCancel(color: string)
@@ -919,7 +928,7 @@ function SpellMenuBuilder.build(): Handle
 
 	local function beginPress(color: string, input: InputObject)
 		if press then
-			if not SpellPressRules.releaseWasMissed(press.input, input) then return end
+			if not SpellPressRules.releaseWasMissed(press.input :: any, input :: any) then return end
 			endPress(press, false)
 		end
 		press = { color = color, startClock = os.clock(), tier = 0, started = false, input = input, armed = true }
@@ -987,7 +996,7 @@ function SpellMenuBuilder.build(): Handle
 
 			-- The ready halo and its motes were lit from the build-time
 			-- tint; re-ink them so a lit panel does not keep the old hue.
-			local bgColor = bgFor(color)
+			local bgColor = bgFor(color :: any)
 			local glowColor = lightenColor(bgColor, Defaults.READY_GLOW_LIGHTEN)
 			glowColors[color] = glowColor
 			local parts = readyGlows[color]
@@ -1014,7 +1023,7 @@ function SpellMenuBuilder.build(): Handle
 				Size = UDim2.fromScale(fraction, fraction),
 			})
 			fillTween:Play()
-			table.insert(vfxTweens, fillTween)
+			trackTween(fillTween)
 
 			local affordable = SpellRegistry.listAffordableSpells(
 				color :: SpellRegistry.Color,
@@ -1048,15 +1057,12 @@ function SpellMenuBuilder.build(): Handle
 
 	function handle:playAffordBounce(color: string)
 		local panel = panels[color]
-		local scaleInst = panel:FindFirstChildOfClass("UIScale")
-		if not scaleInst then
-			scaleInst = Instance.new("UIScale")
-			scaleInst.Parent = panel
-		end
+		local scaleInst = panel:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+		scaleInst.Parent = panel
 		scaleInst.Scale = 1
 		local t1 = TweenService:Create(scaleInst, Defaults.AFFORD_BOUNCE_TWEEN, { Scale = Defaults.AFFORD_BOUNCE_SCALE })
 		t1:Play()
-		table.insert(vfxTweens, t1)
+		trackTween(t1)
 		-- TweenService's Completed fires with Enum.PlaybackState, not the
 		-- legacy Enum.TweenStatus (which is for :TweenSize/:TweenPosition
 		-- and spells its member "Canceled", one L). Indexing the missing
@@ -1068,7 +1074,7 @@ function SpellMenuBuilder.build(): Handle
 			if not scaleInst.Parent then return end
 			local t2 = TweenService:Create(scaleInst, Defaults.AFFORD_BOUNCE_TWEEN, { Scale = 1 })
 			t2:Play()
-			table.insert(vfxTweens, t2)
+			trackTween(t2)
 		end)
 	end
 
@@ -1083,7 +1089,7 @@ function SpellMenuBuilder.build(): Handle
 		overlay.BackgroundTransparency = 0
 		local flashTween = TweenService:Create(overlay, Defaults.FIRED_FLASH_TWEEN, { BackgroundTransparency = 1 })
 		flashTween:Play()
-		table.insert(vfxTweens, flashTween)
+		trackTween(flashTween)
 		flashTween.Completed:Connect(function()
 			if overlay.Parent then overlay:Destroy() end
 		end)
@@ -1093,7 +1099,7 @@ function SpellMenuBuilder.build(): Handle
 			BackgroundTransparency = Defaults.FIRED_DIM_TRANSPARENCY,
 		})
 		dimTween:Play()
-		table.insert(vfxTweens, dimTween)
+		trackTween(dimTween)
 		-- Same Enum.PlaybackState note as playAffordBounce above.
 		dimTween.Completed:Connect(function(status: Enum.PlaybackState)
 			if status == Enum.PlaybackState.Cancelled then return end
@@ -1108,7 +1114,7 @@ function SpellMenuBuilder.build(): Handle
 				BackgroundTransparency = baseTransparencyFor(wasAffordable[color]),
 			})
 			recoverTween:Play()
-			table.insert(vfxTweens, recoverTween)
+			trackTween(recoverTween)
 		end)
 	end
 
@@ -1128,7 +1134,7 @@ function SpellMenuBuilder.build(): Handle
 			end
 		end
 		table.clear(readyTweens)
-		for _, t in vfxTweens do
+		for t in table.clone(vfxTweens) do
 			t:Cancel()
 		end
 		table.clear(vfxTweens)

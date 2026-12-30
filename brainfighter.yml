@@ -1,0 +1,17 @@
+---
+# Corrections to selene's downloaded Roblox standard library, put in front of it by
+# `std = "brainfighter+roblox"` in selene.toml. Never add one to silence a real finding.
+globals:
+  # Luau makes the message optional; selene insists on one. The __tests files omit it.
+  assert:
+    args:
+      - type: any
+      - required: false
+        type: string
+  # The library lists these constants without the methods of their type (`:Lerp`, `:Cross`).
+  CFrame.identity:
+    any: true
+  Vector3.one:
+    any: true
+  Vector3.zAxis:
+    any: true

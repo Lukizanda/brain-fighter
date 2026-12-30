@@ -1,1 +1,19 @@
-std = "roblox"
+# selene, the Luau linter. `selene --allow-warnings src tools/levelart` checks everything;
+# the pre-commit hook checks staged files. Errors block a commit, warnings are only shown.
+
+# First match wins, so the corrections in brainfighter.yml go before `roblox`. selene
+# downloads the roblox library itself and caches it outside the repo.
+std = "brainfighter+roblox"
+
+[lints]
+# Style, not correctness: the HUD configs write `UDim2.new(x, 0, y, 0)` throughout.
+roblox_manual_fromscale_or_fromoffset = "allow"
+# The hits are branches kept apart on purpose. Still shown, because it can also catch a
+# copy-paste mistake.
+if_same_then_else = "warn"
+
+[config]
+# `if conn then conn:Disconnect() end` on one line is house style.
+multiple_statements = { one_line_if = "allow" }
+# A branch that holds only a comment says why it does nothing.
+empty_if = { comments_count = true }

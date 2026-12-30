@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local Modes = require(ReplicatedStorage.Shared.GameMode.Modes)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local Hittables = require(ReplicatedStorage.Shared.Skills.Hittables)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
@@ -47,11 +48,11 @@ function AutoTarget.find(
 	others: { Participant },
 	needsSight: boolean
 ): (Model?, boolean)
-	local hrp = character:FindFirstChild("HumanoidRootPart")
-	if not hrp or not hrp:IsA("BasePart") then
+	local hrp = CharacterRefs.rootOf(character)
+	if not hrp then
 		return nil, false
 	end
-	local origin = (hrp :: BasePart).Position
+	local origin = hrp.Position
 
 	local candidates: { { model: Model, distance: number } } = {}
 	local listed: { [Instance]: true } = {}

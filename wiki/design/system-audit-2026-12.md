@@ -41,7 +41,7 @@ Behind those: ~50k lines of dev/test code replicate to every client (`shared/Tes
 | F45 controllers without disable/destroy | **OPEN** | S23, G11, C-list |
 | `:: any` in boss AI | **REDUCED** | BossStates 17→6, BossController 5→4 |
 | UI R-5 overlap, R-9 `_G` | **CLOSED** | |
-| UI R-6 inline geometry, R-8 untracked tweens | **OPEN** | SpellMenu Z constants; `vfxTweens` append-only (C6) |
+| UI R-6 inline geometry, R-8 untracked tweens | R-6 **OPEN**, R-8 **CLOSED** (batch 4) | SpellMenu Z constants; `vfxTweens` now drops each tween on `Completed` (C6) |
 
 ## Findings
 
@@ -64,7 +64,7 @@ Severity: H = would hurt a published build or a real session; M = latent bug or 
 | T8 | M | `Suites/Arena/bot_duel_*`, `Economy/ledger_grants_bomb_word:212`, `Unit/hud_tests:36` | "SKIPPED" returns `true`, indistinguishable from pass | SKIP status in runner (S) |
 | T7 | M | `shared/Tests/TestRunner.luau:63-90` | `setup` error skips `teardown`; no per-test timeout | always teardown; timeout (S) |
 | T4 | M | `Unit/hud_tests.luau:26-38` | No client runner; `Hud/__tests` always "PASS (skipped)"; ~8k client lines untested | minimal client autorunner (M) |
-| T9 | M | `.githooks/pre-commit`, `selene.toml` | No static analysis anywhere; selene not installed, disabled in VS Code | add selene to rokit + hook (M) |
+| T9 | M | `.githooks/pre-commit`, `selene.toml` | No static analysis anywhere; selene not installed, disabled in VS Code | add selene to rokit + hook (M) — **done, batch 4 (53 warnings left in `src/`, listed in the batch 4 status)** |
 
 ### C. Session and round robustness (H/M)
 
@@ -100,8 +100,8 @@ Severity: H = would hurt a published build or a real session; M = latent bug or 
 | ID | Problem | Fix |
 |---|---|---|
 | T6/C7 | `shared/Tests` (~945 KB, 235 files) and `shared/Playtest` (~153 KB incl. `FightSim` 2781 lines) replicate to every client via `ReplicatedStorage.Shared`. Extra join payload; test and server-contract source readable by exploiters. `PlaytestPersonas` and `BotVocabulary` are production deps of BotDuel despite the folder name | move Tests to a server container, Sim to server/Studio-only; move the two production modules out of `Playtest/` (M) |
-| C8 | `server/Dev/LevelArt/` ~17k lines of run-once build scripts; loader hand-installed in `ServerStorage`, untracked | move to `tools/levelart/` with a tracked loader (M); needs the place cleaned of `LevelArtShowcase`/`IslandGreybox` (release plan) |
-| C9 | `LevelArt/kits/`, `dress/` rock-art pipeline superseded by the gym re-theme | **user decision**: delete or archive (S) |
+| C8 | `server/Dev/LevelArt/` ~17k lines of run-once build scripts; loader hand-installed in `ServerStorage`, untracked | move to `tools/levelart/` with a tracked loader (M); needs the place cleaned of `LevelArtShowcase`/`IslandGreybox` (release plan) — **done, batch 4** |
+| C9 | `LevelArt/kits/`, `dress/` rock-art pipeline superseded by the gym re-theme | **user decision**: delete or archive (S) — **archived under `tools/levelart/`, batch 4** |
 | T11 | `wally.toml` Promise required nowhere; `wally.lock` names a `test` registry | remove dependency + Packages mapping (S) |
 | T12 | `aftman.toml` stale beside `rokit.toml` | delete (S) |
 | T17 | `BrainFighter.rbxl` tracked via LFS since May; `docs/loadout-system-plan.md` describes deleted system; `DevSmokeTestKillFeed` superseded | confirm, delete/ignore (S) |
@@ -124,15 +124,15 @@ Severity: H = would hurt a published build or a real session; M = latent bug or 
 
 | ID | Problem | Fix |
 |---|---|---|
-| G19/S20/T14 | red/green/blue list retyped at `SpellRegistry:176`, `WordBuffer:30`, `EnergyLedger:56`, `BossConfig:176`, `SettingsBuilder:53`, `SpellMenuBuilder:117`, `FightSim:192`, `DuelBot:49`, `BotConstants:64`; `Colors.SPELL_COLORS` exists | require `Colors` (S) |
-| S20/T14 | `REJECTION_LOG_THROTTLE_SEC` + budget pattern copied in 5 services; `BOSS_TAG` ×3 | shared helper (S) |
-| T13 | `PlaytestBot`/`PlaytestArena` attribute contract defined in `client/Playtest/BotConstants` and `server/Playtest/RecorderConstants`; bot tuning mirrored into FightSim and BotDuelConstants by hand | move contract to shared (S) |
-| G10 | `resolveHumanoid` ×3, reduced-effects check ×4 + inline, `resolveRoot` ×2 + inline, Died/Destroying hook ×4, inert cosmetic Part builder ×8 (G3 is this failure in practice) | `CharacterRefs`, `Settings.isReducedVfx()`, `makeInertPart` (M) |
-| C16 | fizzle `Sound` built 5 times, one copy quieter | `FizzleSound` helper (S) |
-| G18/S19/C17 | magic numbers: `SkillDelivery:652,909,78`, `SpellRegistry:308`, ScreenImpact ratios, ~40 tunables in SkillVisuals; `BossSpawner:99-123`, `DeathHandler:20-85`, `NPCController:165-179`, `ScoreTracker:43`; health colours `GameplayHudGui:46-48`; `BotDuelTipGui` ~15 constants | move to owning `*Constants` (M) |
-| S18 | two `AnalyticsSink` instances, split send budget | share one (S) |
-| S22 | `EconomyService:106-109` `bombEnergyScaleFor(_arenaId)` ignores arena | require scale on event (S) |
-| S15/S16/S24 | DeathHandler templates keyed by model name; kit/gate watchers bound at boot, `ARENA_TAGS` omits gate zone; `killLimits` leak on mid-round close | per-instance snapshot; subscribe via `ArenaLifecycle` or reject in `validate`; clear on close (S each) |
+| G19/S20/T14 | red/green/blue list retyped at `SpellRegistry:176`, `WordBuffer:30`, `EnergyLedger:56`, `BossConfig:176`, `SettingsBuilder:53`, `SpellMenuBuilder:117`, `FightSim:192`, `DuelBot:49`, `BotConstants:64`; `Colors.SPELL_COLORS` exists | require `Colors` (S) — **done, batch 4** |
+| S20/T14 | `REJECTION_LOG_THROTTLE_SEC` + budget pattern copied in 5 services; `BOSS_TAG` ×3 | shared helper (S) — **done, batch 4** |
+| T13 | `PlaytestBot`/`PlaytestArena` attribute contract defined in `client/Playtest/BotConstants` and `server/Playtest/RecorderConstants`; bot tuning mirrored into FightSim and BotDuelConstants by hand | move contract to shared (S) — **contract half done, batch 4 (`PlaytestContract`); bot-tuning mirror still open** |
+| G10 | `resolveHumanoid` ×3, reduced-effects check ×4 + inline, `resolveRoot` ×2 + inline, Died/Destroying hook ×4, inert cosmetic Part builder ×8 (G3 is this failure in practice) | `CharacterRefs`, `Settings.isReducedVfx()`, `makeInertPart` (M) — **done, batch 4 (`CharacterRefs`, `makeInert`, `Settings.isReducedVfx`)** |
+| C16 | fizzle `Sound` built 5 times, one copy quieter | `FizzleSound` helper (S) — **done, batch 4** |
+| G18/S19/C17 | magic numbers: `SkillDelivery:652,909,78`, `SpellRegistry:308`, ScreenImpact ratios, ~40 tunables in SkillVisuals; `BossSpawner:99-123`, `DeathHandler:20-85`, `NPCController:165-179`, `ScoreTracker:43`; health colours `GameplayHudGui:46-48`; `BotDuelTipGui` ~15 constants | move to owning `*Constants` (M) — **done for every named site, batch 4; the ~40 SkillVisuals tunables stay open** |
+| S18 | two `AnalyticsSink` instances, split send budget | share one (S) — **done, batch 4** |
+| S22 | `EconomyService:106-109` `bombEnergyScaleFor(_arenaId)` ignores arena | require scale on event (S) — **done, batch 4** |
+| S15/S16/S24 | DeathHandler templates keyed by model name; kit/gate watchers bound at boot, `ARENA_TAGS` omits gate zone; `killLimits` leak on mid-round close | per-instance snapshot; subscribe via `ArenaLifecycle` or reject in `validate`; clear on close (S each) — **done, batch 4** |
 
 ### H. Size and strictness (L, L in total)
 
@@ -144,14 +144,14 @@ Severity: H = would hurt a published build or a real session; M = latent bug or 
 | S9 | `BossBombs.luau` 1248 | `BombConfig`, `BombLanding`, `BombSeeker` (L) |
 | S10 | `DuelBot.luau` 810; eye lookup ×3 | `BotCasting`, `BotReactions`, `eyeOf` (M) |
 | G13 | `BarrierCrumbleController` 1004, `ChargeOrbVfx` 973, `BombVisuals` 956 (HUD strip bypasses Builder/Config) | extract when next touched (M each) |
-| C11 | `BotDuelTipGui` built inline, no Builder/Config; HUD pattern drift restarting | Builder/Config pair (S) |
+| C11 | `BotDuelTipGui` built inline, no Builder/Config; HUD pattern drift restarting | Builder/Config pair (S) — **done, batch 4** |
 | T10/S25/C18/G23 | 80 production files lack `--!strict`: all `server/AI`, `server/NPC`, DeathHandler, HealthService + `applyDamage`, SessionRegistry, RoundManager, ScoreTracker, SpawnManager, LobbyService, 31 Hud files, 7 UI scripts | convert session + damage core first, then as touched (M-L) |
 | G11/S23/C-F45 | controllers without `script.Destroying` / `disable` / `destroy`: BlockTapController, LetterBlockAnimator, PortalGui, BombVisuals, BarrierCrumble, KeyLetterVisuals, LetterTowTether, WorldVfxController, VfxController, BossPuppet; server: LobbyService, GameModeService, EconomyService, HealthService, DeathHandler, DeathZoneService, BlockSpawnerService, BossFights; ArenaInstancer has no stop | apply the existing pattern as touched (M) |
-| C6 | `SpellMenuBuilder.luau:556` `vfxTweens` append-only, cleared only in `destroy()` which nothing calls | one slot per target+property or remove on `Completed` (S) |
-| C5 | Mind Full banner (y 66–96) sits inside boss bar (y 64–132) with lower DisplayOrder | offset TopCenter below boss bar (S) **[UNVERIFIED]** visually |
-| C13 | `BossHudGui:114-134` `tryInitFromExistingBoss` ignores arena; server already resends on entry | delete (S) |
-| C21 | `BreakableWallVisuals:246-268` fossil glyphs ignore `paletteChanged` | subscribe (S) |
-| G21/G22 | `WorldVfxController:90-121` rebuilds shielded-roots table per shot across all arenas; `BombVisuals:936-954` refreshes per frame with no puzzle | reuse `Hittables`; skip when `views` empty (S) |
+| C6 | `SpellMenuBuilder.luau:556` `vfxTweens` append-only, cleared only in `destroy()` which nothing calls | one slot per target+property or remove on `Completed` (S) — **done, batch 4** |
+| C5 | Mind Full banner (y 66–96) sits inside boss bar (y 64–132) with lower DisplayOrder | offset TopCenter below boss bar (S) **[UNVERIFIED]** visually — **done, batch 4 (banner offset below the boss bar; still unseen in play)** |
+| C13 | `BossHudGui:114-134` `tryInitFromExistingBoss` ignores arena; server already resends on entry | delete (S) — **done, batch 4** |
+| C21 | `BreakableWallVisuals:246-268` fossil glyphs ignore `paletteChanged` | subscribe (S) — **done, batch 4** |
+| G21/G22 | `WorldVfxController:90-121` rebuilds shielded-roots table per shot across all arenas; `BombVisuals:936-954` refreshes per frame with no puzzle | reuse `Hittables`; skip when `views` empty (S) — **done, batch 4** |
 | S5 | `VfxBroadcast.luau:157-346` `FireAllClients` for world VFX; documented decision predating per-player arenas | **measure first** with several bot duels; optional arena audience (M) |
 | T16 | no `eol` rule in `.gitattributes`; working copy mixed CRLF/LF (64/529 in src), `.githooks/pre-commit` CRLF | `* text=auto eol=lf` + binary exceptions (S) |
 
@@ -195,6 +195,8 @@ Five batches, each one session, each ending in a commit with its tests green and
 **Status 2026-12-30:** batches 1 and 2 are built and ran 224/225 (0 failed, 1 honest skip: `hud_tests` is client-only). One refinement to G1 made in review: an *unaffordable* refusal does not refund, because the client was already ahead of the ledger and a refund would keep it there; the server sends the ledger's balance for that colour and the client resyncs to it (`EnergyReservoirs:set`, `CastAction.settleRefusal` → "resynced"). Left from the two batches: tests for the boss abort/retry, `PlayerAdded` order and the Studio gates; S12's DeathHandler/DeathZone/assist tests (moved to batch 3 with S6); the bot watchdog `pcall`; `mode.onPlayerKill` not in pcall (found by batch 1, out of scope); the leaveRequest cooldown still stamps after its check; `LaserBeam` still only in the place file; `GameConfig.luau` still not strict. Nothing has been played: the near-miss fireball ending, dash feel on `LinearVelocity`, tapping through ice, the refusal sound and resync, and phone tap-vs-swipe all await a playtest.
 
 **Status 2026-12-30, batch 3:** built. Spores deleted (S7), ForceField (S14), S21/G14/G17/C15/G20 dead code and comments, S6 assists kept for `DEATH_HISTORY_GRACE_SEC` past `Died` so `recordKill` reads them in either signal order (the order itself is still unconfirmed in play), S12's DeathHandler and DeathZone tests, T11/T12/T17 tooling, T16 line endings (renormalising touched zero blobs), W1–W10 and the spore/ForceField/BuffTray mentions across the wiki, the `Test Area` marker removed from the place, 14 trackers filed (W9). Full run 220/222 with one new test wrong about HealthService's re-initialisation, then Arena 86/86; one honest skip. Left: `DevSmokeTestKillFeed` kept as the documented harness example; `CLAUDE.md` still says "packages via `wally install`" though no package remains; Rojo serve dies when `default.project.json` changes (restart it, then Connect in the plugin).
+
+**Status 2026-12-30, batch 4:** built. T6/C7 the test tree is `src/tests` → `ServerStorage.Tests` and the simulator `src/playtest/Sim` → `ServerStorage.Playtest.Sim` (`PlaytestPersonas`, `BotVocabulary`, `PlaytestMetrics` and the new `PlaytestContract` stay replicated, BotDuel needs them); the attribute contract and `/run-tests` are unchanged. C8/C9 LevelArt, rock art included, is archived under `tools/levelart/` with its own `levelart.project.json` (port 34873) and a tracked `run.luau`; the hand-installed loader left `ServerStorage` and the place is saved. T9 selene 0.33.0 in `rokit.toml`, `selene.toml` + `brainfighter.yml`, the pre-commit hook lints staged `.luau`; the baseline leaves 53 warnings in `src/` (26 `multiple_statements`, 15 `unused_variable`, 4 `if_same_then_else`, 4 `shadowing`, 3 `deprecated`, 1 `manual_table_clone`), errors block. Shared helpers: `Colors` is the one colour list (`WordBuffer.VALID_COLORS` gone, `BOSS_TAG` only in `SkillConstants`), `RejectionLog`, `CharacterRefs`, `makeInert` everywhere, `Settings.isReducedVfx`, `FizzleSound`, `AnalyticsSink.shared`, `PlaytestContract`; constants moved into their owners; S15/S16/S18/S22/S24 and C5/C6/C13/C21/G21/G22 fixed; `BotDuelTip` is a Builder/Config pair. Six tests added. Full run **226/227**, one honest skip, after two test-fixture races were found and fixed on the way (see [[systems/Tests]] § 2026-12-30 batch 4). Left: the bot-tuning half of T13, the ~40 SkillVisuals tunables of G18, the 53 selene warnings, `.claude/settings.json` still allows `wally`, the Mind Full banner offset unseen in play, and `rojo serve` still has to be restarted by hand when a project file changes.
 
 ### Batch 1 — Ship-safety and harness trust (S items, ~half day)
 C1/T3, T2, C12, C22 gates · T1, T8, T7 runner fixes · S1 + S3 transfer helper · S2 round-loop supervision · `PlayerAdded` order · S17 boss abort · S12 tests for transfer/respawn/round-recovery.

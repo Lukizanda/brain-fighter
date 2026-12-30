@@ -18,7 +18,7 @@ colour-typed core verb each had a real complaint waiting.
 |---|---|---|---|
 | Sound effects | `Settings_SfxVolume` | 0–100 in steps of 5, default 80 | `SettingsController` → `SoundGroup.Volume` |
 | Music | `Settings_MusicVolume` | 0–100 in steps of 5, default 80 | `MusicController` → its `Setting` `AudioFader` ([[systems/Music]]) |
-| Reduced effects | `Settings_ReducedVfx` | boolean, default false | `spawnEffect` (no lights, bursts thinned by `VfxConfig.PERF.reducedVfxEmitScale`), `ScreenImpact` (skipped outright) |
+| Reduced effects | `Settings_ReducedVfx` | boolean, default false | `spawnEffect` (no lights, bursts thinned by `VfxConfig.PERF.reducedVfxEmitScale`), `ScreenImpact` (skipped outright), `CosmeticLob`, `BombVisuals`, `BreakableWallVisuals` |
 | Letter colours | `Settings_Palette` | `default` \| `high_contrast`, default `default` | `SettingsController` → `Colors.setPalette`; block faces, buffer tiles and spell-menu discs draw through `Colors.tint` |
 
 ## Ownership
@@ -63,8 +63,8 @@ does not touch ([[systems/Music]]).
 
 ## Reduced effects — read at the moment of drawing
 
-Not a controller: `spawnEffect` and `ScreenImpact.play` read the flag per
-call through `Settings.localHolderIfAny()`. A burst is cheap next to a
+Not a controller: each drawing site reads the flag per call through
+`Settings.isReducedVfx()` (2026-12-30; false on the server). A burst is cheap next to a
 subscription those modules would then have to own, and the panel flips it
 live.
 
@@ -74,10 +74,12 @@ live.
 - `ScreenImpact`: returns before allocating anything. The whole lane is
   motion and flash on the viewer's screen, which is exactly what the
   preference asks to be spared; scaling it would be a half-answer.
+- `CosmeticLob` (drops the trail), `BombVisuals` and `BreakableWallVisuals`
+  ask the same function.
 - `VfxConfig.PERF`'s fps-adaptive guardrails are a separate mechanism and
   still run.
 
-## Letter palette — one table, four surfaces
+## Letter palette — one table, five surfaces
 
 Spells are colour-typed, so a player who cannot tell the default red from
 the default green is locked out of the core read. Fixing one surface does
@@ -100,6 +102,7 @@ Surfaces that draw through `tint`, and how each repaints on a switch:
 | Surface | Draws via | Repaint |
 |---|---|---|
 | Block faces (`LetterBlocks.applyVisualState`) | `Colors.tint` | `SettingsController` re-applies `applyVisualState` to every tagged block; blocks arriving later while a non-default palette is active are painted on `GetInstanceAddedSignal` (deferred so face GUIs have replicated). Client-local property writes over the server's default-palette paint. |
+| Fossil glyphs on breakable walls (`BreakableWallVisuals`) | `Colors.tint`, lightened | Redrawn on `Colors.paletteChanged` (2026-12-30) |
 | Hover highlight fill (`BlockTapController`) | `Colors.tint` | Next hover |
 | Buffer tiles (`BufferDisplayBuilder`) | `Colors.tint` at render | `GameplayHudGui` re-renders on `Colors.paletteChanged` |
 | Spell-menu discs (`SpellMenuBuilder`) | `Colors.tint` darkened by `SpellMenuConfig.DISC_TINT_DARKEN`, lit by `LIT_LIGHTEN` | `SpellMenuGui` calls `menu:repaint()` on `Colors.paletteChanged`, keeping each colour's castable/drained state |
@@ -146,7 +149,7 @@ src/client/UI/SettingsGui.client.luau     — gear + panel coordinator
 src/shared/Hud/SettingsBuilder.luau · SettingsConfig.luau
 src/shared/Vfx/spawnEffect.luau · ScreenImpact.luau — reduced-effects reads
 src/shared/Vfx/VfxConfig.luau        — PERF.reducedVfxEmitScale
-src/shared/Tests/Suites/Unit/settings_tests.luau
+src/tests/Suites/Unit/settings_tests.luau
 ```
 
 ## Verification

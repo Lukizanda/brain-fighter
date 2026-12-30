@@ -35,6 +35,7 @@ local TowConstants = require(ReplicatedStorage.Shared.BlockSpawner.TowConstants)
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 
 local log = Logger.new("LetterTowTether")
 
@@ -155,11 +156,7 @@ local function addTether(instance: Instance)
 
 	local endPart = Instance.new("Part")
 	endPart.Name = TowConstants.TETHER_END_PART_NAME
-	endPart.Anchored = true
-	endPart.CanCollide = false
-	endPart.CanQuery = false
-	endPart.CanTouch = false
-	endPart.CastShadow = false
+	makeInert(endPart, true)
 	endPart.Transparency = 1
 	endPart.Size = END_PART_SIZE
 	local endAttachment = Instance.new("Attachment")

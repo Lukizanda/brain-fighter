@@ -227,7 +227,7 @@ local AttackPrepState: StateDefinition = {
 					local t = track :: any
 					t.Priority = Enum.AnimationPriority.Action
 					t.Looped   = false
-					t:Play(0.1)
+					t:Play(BossConstants.ANIMATION_FADE_SEC)
 				end
 			end
 		end
@@ -272,7 +272,7 @@ local AttackState: StateDefinition = {
 			local windupTrack = bossbb.animations["windup_" .. windupSkillName(attack)]
 			if windupTrack then
 				local wt = windupTrack :: any
-				if wt.IsPlaying then wt:Stop(0.1) end
+				if wt.IsPlaying then wt:Stop(BossConstants.ANIMATION_FADE_SEC) end
 			end
 			local bombs = bossbb.bombs
 			local target = bossbb.targetRootPart
@@ -297,7 +297,7 @@ local AttackState: StateDefinition = {
 		local windupTrack = bossbb.animations["windup_" .. attack]
 		if windupTrack then
 			local wt = windupTrack :: any
-			if wt.IsPlaying then wt:Stop(0.1) end
+			if wt.IsPlaying then wt:Stop(BossConstants.ANIMATION_FADE_SEC) end
 		end
 
 		local hrp    = bossbb.humanoidRootPart

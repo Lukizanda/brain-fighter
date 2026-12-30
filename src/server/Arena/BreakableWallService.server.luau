@@ -57,7 +57,7 @@ local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local BreakableWallConstants = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants)
 local Hittables = require(ReplicatedStorage.Shared.Skills.Hittables)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
-local BossSpawner = require(ServerScriptService.Server.Boss.Scripts.BossSpawner)
+local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 
 local log = Logger.new("BreakableWallService")
 
@@ -297,7 +297,7 @@ end
 ----------------------------------------------------------------------
 
 local function isBoss(source: any): boolean
-	return typeof(source) == "Instance" and CollectionService:HasTag(source, BossSpawner.BOSS_TAG)
+	return typeof(source) == "Instance" and CollectionService:HasTag(source, SkillConstants.BOSS_TAG)
 end
 
 -- Distance from a point to the nearest point of the part's box. Greybox

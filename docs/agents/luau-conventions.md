@@ -3,6 +3,7 @@
 ## Types
 - Annotate every function signature (parameters and return type). Use `export type` for types shared across modules.
 - Never use `--!nocheck`. Fix the type error instead.
+- selene runs on staged files at commit (and on save in VS Code). `-- selene: allow(<rule>)` is the escape hatch; use it sparingly.
 
 ## Lifecycle
 - Every controller or system that allocates resources has both `:disable()` and `:destroy()`.

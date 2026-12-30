@@ -33,6 +33,7 @@ local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Logger       = require(ReplicatedStorage.Shared.Core.Logger)
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local SkillVisuals = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
 
 local log         = Logger.new("VfxController")
@@ -46,8 +47,7 @@ local spellResolved = ReplicatedStorage.Shared.CastAction
 -- chest while hands are empty (Phase 5.7 deleted the Spelling Staff); if
 -- a cosmetic prop lands, give it an attachment and resolve it here.
 local function resolveCastAnchor(character: Model): BasePart?
-	local hrp = character:FindFirstChild("HumanoidRootPart")
-	return if hrp and hrp:IsA("BasePart") then hrp :: BasePart else nil
+	return CharacterRefs.rootOf(character)
 end
 
 spellResolved.Event:Connect(function(

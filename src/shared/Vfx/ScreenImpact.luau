@@ -33,8 +33,10 @@ local TweenService      = game:GetService("TweenService")
 
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Settings = require(ReplicatedStorage.Shared.Settings)
+local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 
 local log = Logger.new("ScreenImpact")
+local Shake = VfxConfig.SCREEN_SHAKE
 
 export type Profile = {
 	-- Peak post-processing, all reached instantly and decayed from there.
@@ -114,8 +116,7 @@ function ScreenImpact.play(profile: Profile, intensity: number)
 	-- Reduced effects (Settings): the whole point of this lane is motion
 	-- and flash on the viewer's screen, which is exactly what that
 	-- preference asks to be spared. Nothing is scaled; it is skipped.
-	local holder = Settings.localHolderIfAny()
-	if holder and Settings.read(holder, Settings.Keys.ReducedVfx) == true then return end
+	if Settings.isReducedVfx() then return end
 
 	local scale = math.clamp(intensity, 0, 1)
 	_generation += 1
@@ -189,7 +190,7 @@ function ScreenImpact.play(profile: Profile, intensity: number)
 		local phase     = elapsed * profile.shakeHz * math.pi * 2
 		humanoid.CameraOffset = Vector3.new(
 			math.sin(phase) * amplitude,
-			math.sin(phase * 1.7) * amplitude * 0.6,
+			math.sin(phase * Shake.verticalHzRatio) * amplitude * Shake.verticalAmplitudeRatio,
 			0
 		)
 	end)

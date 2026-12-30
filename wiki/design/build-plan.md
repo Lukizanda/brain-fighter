@@ -558,7 +558,7 @@ Added 2026-11-13 at the user's request. Full design, measured arena, layout tabl
 
 ## Phase 9 — AI playtest of the boss arena
 
-Plan, metric matrix, personas, results and stages: [[design/ai-playtest]]. Tier 1 (a fight simulator in `src/shared/Playtest/`, run from Edit mode) and Tier 2 (a real in-Studio bot and a server recorder) are both built; Tier 2 has run one fight. Runs alongside Phase 8 stage 4, whose tuning it feeds.
+Plan, metric matrix, personas, results and stages: [[design/ai-playtest]]. Tier 1 (a fight simulator in `src/playtest/Sim/`, run from Edit mode) and Tier 2 (a real in-Studio bot and a server recorder) are both built; Tier 2 has run one fight. Runs alongside Phase 8 stage 4, whose tuning it feeds.
 
 ## Phase 10 — Synthesized audio FX (in progress)
 
@@ -648,7 +648,7 @@ One looping track each for the lobby, the boss fight and versus, synthesized wit
 | 4 | Test upload, then the three tracks (ask before each) | Done 2026-12-30 |
 | 5 | `MusicController`, Music slider, playtest | Built and measured 2026-12-30; the user has not listened in the game |
 
-## Phase 17 — Tech-debt audit batches (decided 2026-12-30; batches 1–3 built, 221/222 with one honest skip)
+## Phase 17 — Tech-debt audit batches (decided 2026-12-30; batches 1–4 built, 226/227 with one honest skip)
 
 Five batches from [[design/system-audit-2026-12]], each one session ending in a commit with the suites green. The audit found the September debt mostly paid and the live risk in the safety net: ungated dev tooling, a test runner that can drop tests, unsupervised yields in the transfer and round loops, refusals the client never hears. Decisions: all five batches; spores deleted; Patrollers kept but the `Test Area` marker removed; rock art archived under `tools/`; Frost Nip data kept; the big splits before launch as their own session.
 
@@ -657,11 +657,12 @@ Five batches from [[design/system-audit-2026-12]], each one session ending in a 
 | 1 | Studio gates on every dev hook; runner counts load failures and skips honestly; transfer rechecks the player after yields (`CharacterPlacement`); round loop supervised; `PlayerAdded` before the spawn loop; boss abort helper; six tests | Built 2026-12-30. Left: tests for the boss abort/retry and the Studio gates; a real client leaving mid-transfer needs a two-client check |
 | 2 | Every refusal reaches the client: refund, or a resync to the ledger's balance when the cast was unaffordable; charge-tier validation in every phase; arena-scoped NPC/boss targeting and self-spell ignores a target (`TargetRules`); lobby cooldown stamps first; ledger tile cap; inert ice parts (`makeInert`); phone drag keeps its finger; pop on release; no dash while frozen, `LinearVelocity`; LaserBeam looked up lazily; projectile end cue on fuze; nine tests | Built 2026-12-30. Not played: near-miss fireball ending, dash feel, tapping through ice, the refusal sound, phone tap vs swipe. `LaserBeam` still lives only in the place file |
 | 3 | Spores deleted (the lob is `BombLob`); `Test Area` marker and the orphaned Packages folder out of the place; dead code (S21, G14, G17, C15, S14, G20); wally Promise, aftman and the loadout plan removed; `.gitattributes` line endings; wiki drift W1–W10 and every spore/ForceField/BuffTray mention; 14 trackers; assists kept 1 s past `Died`; DeathHandler and DeathZone tests | Built 2026-12-30. Full run 220/222 then Arena 86/86 after a test fix; one honest skip |
-| 4 | Tests and Sim out of ReplicatedStorage; LevelArt (gym and rock) to `tools/`; selene in rokit and the hook; one colour list and shared helpers; constants moved; small arena-scoping fixes; HUD leaks and the Mind Full overlap | Not started |
+| 4 | Tests and Sim out of ReplicatedStorage (`ServerStorage.Tests`, `ServerStorage.Playtest.Sim`); LevelArt (gym and rock) to `tools/levelart/` with its own project file; selene in rokit and the pre-commit hook; one colour list (`Colors`) and shared helpers (`RejectionLog`, `CharacterRefs`, `makeInert`, `isReducedVfx`, `FizzleSound`, shared analytics sink); constants moved to their owners; DeathHandler per-rig templates, template validation, round-cut-short tells the mode; HUD tween leak, Mind Full below the boss bar, BotDuelTip Builder/Config | Built 2026-12-30. Left: 53 selene warnings, bot-tuning mirror (T13), SkillVisuals tunables, the banner offset unseen in play |
 | 5 | Splits of SkillDelivery, VfxConfig, BlockSpawner, BossBombs, DuelBot and the three VFX files, each with its pure core tested first; `--!strict` on the session and damage core; teardown pattern; measure the VFX audience; client test runner | Not started |
 
 ## Plan changelog
 
+- **2026-12-30** (audit, batch 4): **Phase 17 batch 4 built** — tests and the fight simulator no longer replicate to clients, LevelArt archived under `tools/`, selene lints every commit, one colour list and five shared helpers replace the copies, two test-fixture races fixed on the way. 226/227 with one honest skip ([[design/system-audit-2026-12]] § Status batch 4).
 - **2026-12-30** (audit, later): **Phase 17 batches 1–3 built** — Studio gates on every dev hook, an honest test runner, a transfer that survives a leaver, a supervised round loop, a reply for every refused cast, arena-scoped targeting, phone tap and drag rules, inert ice, the fireball that ends where it detonated; then spores, the ForceField and the dead code gone and the wiki brought back in line with the code. Batches 4 and 5 (shipped-tree hygiene, the big splits) remain before launch ([[design/system-audit-2026-12]]).
 - **2026-12-30** (audit): **Phase 17 added** — the user asked for an engineering team to find accumulated tech debt before it hardens. Five read-only auditors covered the whole of `src/`; the September debt is mostly paid and the risk sits in the safety net around the code. Decided: all five batches, spores deleted, Patrollers kept dark, rock art archived, Frost Nip data kept, big splits before launch ([[design/system-audit-2026-12]]).
 

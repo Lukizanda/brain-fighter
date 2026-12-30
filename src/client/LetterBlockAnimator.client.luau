@@ -1,3 +1,5 @@
+--!strict
+
 ----------------------------------------------------------------------
 -- LetterBlockAnimator
 ----------------------------------------------------------------------
@@ -33,6 +35,7 @@ local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
 local OrbBody = require(ReplicatedStorage.Shared.LetterBlocks.OrbBody)
 local TowConstants = require(ReplicatedStorage.Shared.BlockSpawner.TowConstants)
 local TowCurve = require(ReplicatedStorage.Shared.BlockSpawner.TowCurve)
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 
 local NEAR_THRESHOLD_STUDS = 60
 local FAR_THRESHOLD_STUDS  = 150
@@ -122,7 +125,7 @@ local log = Logger.new("LetterBlockAnimator")
 -- value the block replicated in with. Captured per instance so the
 -- intro restores authored values instead of assuming zero.
 type FadeTarget = {
-	instance: Instance,
+	instance: any, -- indexed by `property`
 	property: string,
 	finalValue: number,
 }
@@ -441,9 +444,8 @@ local frameCount = 0
 RunService.Heartbeat:Connect(function(dt)
 	frameCount = (frameCount + 1) % N_BUCKETS
 
-	local character = Players.LocalPlayer.Character
-	local hrp = character and character:FindFirstChild("HumanoidRootPart")
-	local playerPos: Vector3? = if hrp then (hrp :: BasePart).Position else nil
+	local hrp = CharacterRefs.rootOf(Players.LocalPlayer.Character)
+	local playerPos: Vector3? = if hrp then hrp.Position else nil
 
 	local camera = workspace.CurrentCamera
 
@@ -520,15 +522,15 @@ RunService.Heartbeat:Connect(function(dt)
 					serverNow = math.min(serverNow, pausedAt)
 				end
 				if scheduled and serverNow >= snapAt then
-					state.basePosition = TowCurve.position(from, target, serverNow, snapAt, arriveAt)
+					state.basePosition = TowCurve.position(from :: any, target :: any, serverNow, snapAt :: any, arriveAt :: any)
 				else
 					state.basePosition = state.basePosition:Lerp(
 						towPosition :: Vector3,
 						1 - math.exp(-TowConstants.FOLLOW_RATE_PER_SEC * dt)
 					)
 					local beganAt = block:GetAttribute(TowConstants.BEGAN_AT_ATTRIBUTE)
-					if scheduled and type(beganAt) == "number" and snapAt > beganAt then
-						local progress = math.clamp((serverNow - beganAt) / (snapAt - beganAt), 0, 1)
+					if scheduled and type(beganAt) == "number" and (snapAt :: any) > beganAt then
+						local progress = math.clamp((serverNow - beganAt) / ((snapAt :: any) - beganAt), 0, 1)
 						local amplitude = lerp(
 							TowConstants.TREMBLE_STUDS_START, TowConstants.TREMBLE_STUDS_END, progress
 						)

@@ -86,7 +86,7 @@ Consumers: `GameModeService` (wiring), `LobbyService` (`transferDetached` from t
   sent them home, while dead (2026-12-30).
 - **`Arena.slotModeOf(arenaId)`** reads a scene slot's `Mode` on either side
   ([[systems/AutoTarget]]).
-- `disable()` is a flag, not `task.cancel` — every await point is a `task.wait` inside an `_isLive(generation)` check, and the `_generation` counter covers the stop-then-start overlap cancel used to guard. `destroy()` disables, clears the roster and destroys the tracker.
+- `disable()` is a flag, not `task.cancel` — every await point is a `task.wait` inside an `_isLive(generation)` check, and the `_generation` counter covers the stop-then-start overlap cancel used to guard. `destroy()` disables, clears the roster and destroys the tracker. `disable()` during an Active round first calls the mode's `onRoundEnd` (guarded), so per-arena mode state such as `PvPDuel`'s kill limit is dropped; no `RoundEnded` is fired (2026-12-30, test `round_cut_short_tells_mode`).
 
 ## The bot opponent: `Combatant` (2026-12-24)
 
@@ -110,7 +110,7 @@ Audit F12: the tracker was one server-wide table, so any session's round start z
 
 - **Instance state** is `scores[key]` for the session's members (Players, and the bot's `Combatant` where the mode has one; `countsForLeaderstats = false` keeps a session off the leaderstats mirror). `recordKill` credits the victim's death, the killer's kill and any assistants *that are members*; a killer in another session earns nothing here (cross-session damage is PvP-gated anyway). `reset()` zeroes members and forgets the assist history on their own characters only.
 - **Broadcasts go to members.** `ScoreUpdate` is serialized from the instance's members alone, so the scoreboard a player sees lists exactly their session's roster; `KillFeed` lands only on the session the kill happened in. `ScoreTracker` no longer needs `BroadcastAudience`. Payload shapes are unchanged — `ScoreboardGui` and `KillFeedGui` are untouched.
-- **Module-level, deliberately:** the leaderstats mirror (`ensureLeaderstats` / `forgetPlayer`, one folder per Player for the life of their connection — a transfer must not rebuild it) and the assist history (`PlayerDamaged` carries no session, and a victim's Humanoid is the same object whichever tracker later asks). The history is kept for `DEATH_HISTORY_GRACE_SEC` (1 s) after `Humanoid.Died`, so `recordKill` finds it whichever of `Died` and `PlayerEliminated` is delivered first; `Destroying` still drops it at once (2026-12-30, test `assist_survives_died`). The mirror follows whichever session the player is currently scored in: observed Deaths going 1 → 0 on a transfer out of the lobby into a fresh Default round.
+- **Module-level, deliberately:** the leaderstats mirror (`ensureLeaderstats` / `forgetPlayer`, one folder per Player for the life of their connection — a transfer must not rebuild it) and the assist history (`PlayerDamaged` carries no session, and a victim's Humanoid is the same object whichever tracker later asks). An assist needs damage within `GameModeConstants.ASSIST_WINDOW_SEC` (10 s) of the kill. The history is kept for `GameModeConstants.DEATH_HISTORY_GRACE_SEC` (1 s) after `Humanoid.Died`, so `recordKill` finds it whichever of `Died` and `PlayerEliminated` is delivered first; `Destroying` still drops it at once (2026-12-30, test `assist_survives_died`). The mirror follows whichever session the player is currently scored in: observed Deaths going 1 → 0 on a transfer out of the lobby into a fresh Default round.
 - `recordBotKill` is deleted. `victimTeamColor` is therefore never sent; `KillFeedGui` still tolerates its absence.
 
 ## SpawnManager — per arena, scored against the roster
@@ -216,7 +216,7 @@ src/server/GameMode/
     RoundManager.luau               — per-session state machine + roster + its ScoreTracker
     ScoreTracker.luau               — per-session scores; module-level leaderstats mirror + assist history
     SpawnManager.luau               — pad pick per arena, scored against a roster
-src/shared/Tests/Suites/Multiplayer/
+src/tests/Suites/Multiplayer/
   sessions_isolate_scores · transfer_moves_roster_and_attributes · registry_views_agree · multiplayer_invariants
   pve_round_ends_on_boss_defeated · pve_round_ends_on_empty_roster · pve_intermission_returns_roster_to_lobby (stage 5)
   duel_win_condition · duel_waits_for_two · scene_slots_have_sessions (stage 6)

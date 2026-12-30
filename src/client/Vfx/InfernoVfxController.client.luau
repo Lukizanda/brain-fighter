@@ -26,6 +26,7 @@ local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CharacterAttributeWatcher = require(ReplicatedStorage.Shared.Vfx.CharacterAttributeWatcher)
+local CharacterRefs  = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local InfernoVfx     = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.InfernoVfx)
 local Logger         = require(ReplicatedStorage.Shared.Core.Logger)
 local ScreenImpact   = require(ReplicatedStorage.Shared.Vfx.ScreenImpact)
@@ -58,9 +59,9 @@ local function screenIntensityAt(position: Vector3): number
 end
 
 local function punchScreen(rig: Model)
-	local hrp = rig:FindFirstChild("HumanoidRootPart")
-	if not hrp or not hrp:IsA("BasePart") then return end
-	ScreenImpact.play(VfxConfig.FIRE.screen, screenIntensityAt((hrp :: BasePart).Position))
+	local hrp = CharacterRefs.rootOf(rig)
+	if not hrp then return end
+	ScreenImpact.play(VfxConfig.FIRE.screen, screenIntensityAt(hrp.Position))
 end
 
 local watcher = CharacterAttributeWatcher.new({

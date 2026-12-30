@@ -1,7 +1,7 @@
 ---
 type: system
 description: The gold ★ wildcard letter block — stands in for any letter when spelling. Covers the char/glyph split, spawn rarity, dictionary resolution, and the three-way energy spread.
-updated: 2026-11-14
+updated: 2026-12-30
 ---
 
 # Wildcard
@@ -45,7 +45,7 @@ These were settled explicitly; each has a cheaper alternative that was rejected.
 
 **No cap on wildcards per word.** This is what forces the matcher design below — 26<sup>k</sup> letter expansion is not viable past k≈2.
 
-**Gold, not one of the three reservoir colors.** A player scanning a field of ~24 blocks can pick a star out at a glance. The cost is a 4th color threaded through `WordBuffer.VALID_COLORS`, `Colors.PALETTES` (which `LetterBlocks.COLOR_TINTS` aliases and the HUD tiles read through `Colors.tint`).
+**Gold, not one of the three reservoir colors.** A player scanning a field of ~24 blocks can pick a star out at a glance. The cost is a 4th color threaded through `Colors.TILE_COLORS` / `Colors.isTileColor` (the spell colours plus `Colors.WILD`; `WordBuffer` checks against it since 2026-12-30), `Colors.PALETTES` (which `LetterBlocks.COLOR_TINTS` aliases and the HUD tiles read through `Colors.tint`).
 
 **Wild energy splits evenly across all three reservoirs.** Gold is not a reservoir, so a wild tile's value has to go somewhere. Thirds keep it thematically "wild" and never waste earned energy. Rejected: routing to the word's majority color (swingy, needs a tiebreak rule).
 

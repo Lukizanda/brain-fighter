@@ -46,11 +46,6 @@ local MIN_BLOCKS_PER_CAST = 1
 SpellCastConstants.CAST_BURST_CAPACITY = 3
 SpellCastConstants.CAST_REFILL_PER_SEC = 1 / (MIN_BLOCKS_PER_CAST * BlockTapConfig.COOLDOWN)
 
--- Each (player, reason) pair gets one warning immediately and then at
--- most one per this window: a single probe is never silent, a loop
--- can't flood the output.
-SpellCastConstants.REJECTION_LOG_THROTTLE_SEC = 10
-
 -- ChargeState flood guard (Phase 5.8, hold-to-charge).
 --
 -- Derived from the cast budget above rather than picked: one held cast

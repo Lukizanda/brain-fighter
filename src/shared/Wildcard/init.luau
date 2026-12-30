@@ -7,8 +7,8 @@
 -- that stands in for any letter when spelling a word (so "D★G" is a
 -- valid buffer that resolves to DOG / DIG / DUG).
 --
--- Deliberately dependency-free so every layer of the spelling chain can
--- require it without pulling anything heavy in:
+-- Requires only Colors (itself dependency-light) so every layer of the
+-- spelling chain can require it without pulling anything heavy in:
 --   BlockSpawner   — rolls CHAR as a 27th "letter"
 --   LetterBlocks   — tints the block gold and paints GLYPH on its face
 --   WordBuffer     — accepts COLOR as a 4th tile color
@@ -23,6 +23,10 @@
 -- See wiki/systems/LetterBlock.md.
 ----------------------------------------------------------------------
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Colors = require(ReplicatedStorage.Shared.Core.Colors)
+
 local CHAR = "*"
 local GLYPH = "★"
 
@@ -30,7 +34,7 @@ local GLYPH = "★"
 -- reservoir colors — see EnergyEconomy.splitByColor, which spreads a
 -- wild tile's energy evenly across red/green/blue instead of banking it
 -- into a single reservoir.
-local COLOR = "wild"
+local COLOR: string = Colors.WILD
 
 local FIRST_CHAR_START = 1
 local FIRST_CHAR_END = 1

@@ -4,27 +4,31 @@
 -- RecorderConstants
 ----------------------------------------------------------------------
 -- Names and numbers of the playtest recorder (PlaytestRecorder). The
--- attribute names are shared with the client bot (BotConstants).
+-- attributes shared with the client bot are PlaytestContract's.
 --
 -- Dev tooling: no game system requires this module.
 ----------------------------------------------------------------------
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local PlaytestContract = require(ReplicatedStorage.Shared.Playtest.PlaytestContract)
+local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 
 local RecorderConstants = {}
 
 -- Workspace attributes: the bot's on-switch, its arena, and the count of
 -- finished fights the recorder publishes.
-RecorderConstants.BOT_ATTRIBUTE = "PlaytestBot"
-RecorderConstants.ARENA_ATTRIBUTE = "PlaytestArena"
+RecorderConstants.BOT_ATTRIBUTE = PlaytestContract.BOT_ATTRIBUTE
+RecorderConstants.ARENA_ATTRIBUTE = PlaytestContract.ARENA_ATTRIBUTE
 RecorderConstants.FIGHTS_DONE_ATTRIBUTE = "PlaytestFightsDone"
-RecorderConstants.DEFAULT_ARENA = "IslandReview"
+RecorderConstants.DEFAULT_ARENA = PlaytestContract.DEFAULT_ARENA
 
 -- Where reports go: workspace.PlaytestReport.Fight_<n> (a StringValue).
 RecorderConstants.REPORT_FOLDER = "PlaytestReport"
 RecorderConstants.REPORT_PREFIX = "Fight_"
 
--- The boss model's tag and its state-machine attribute (BossSpawner,
--- BossController).
-RecorderConstants.BOSS_TAG = "Boss"
+-- The boss model's tag and its state-machine attribute (BossController).
+RecorderConstants.BOSS_TAG = SkillConstants.BOSS_TAG
 RecorderConstants.BOSS_STATE_ATTRIBUTE = "CurrentState"
 
 RecorderConstants.SAMPLE_EVERY_SEC = 1

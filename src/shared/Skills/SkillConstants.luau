@@ -102,6 +102,10 @@ local BASE_WALK_SPEED_ATTRIBUTE = "BaseWalkSpeed"
 local CHARGE_COLOR_ATTR = "_chargeColor"
 local CHARGE_TIER_ATTR = "_chargeTier"
 
+-- The CollectionService tag BossSpawner puts on every boss rig. The one
+-- definition: everything that recognises a boss reads this.
+local BOSS_TAG = "Boss"
+
 -- CollectionService tags whose Models carry a Humanoid and can therefore
 -- be targeted by a skill. Player characters are NOT tagged — they're
 -- enumerated through `Players` instead.
@@ -111,12 +115,7 @@ local CHARGE_TIER_ATTR = "_chargeTier"
 -- `InfernoVfxController`) use it to decide whose status attributes to
 -- watch. If those lists disagreed, the rigs in the gap would be freezable
 -- and burnable but never draw shards or flames.
-local DAMAGEABLE_TAGS: { string } = { "Damageable", "NPC", "Boss" }
-
--- The CollectionService tag BossSpawner puts on every boss rig. Mirrors
--- `BossSpawner.BOSS_TAG` (server code, which shared modules must not
--- require); the Boss entry of DAMAGEABLE_TAGS above is the same string.
-local BOSS_TAG = "Boss"
+local DAMAGEABLE_TAGS: { string } = { "Damageable", "NPC", BOSS_TAG }
 
 -- After a freeze on a Boss-tagged rig ENDS, that rig cannot be frozen
 -- again for this long (design: wiki/design/ai-playtest.md, Fix 2). Stops
@@ -179,6 +178,15 @@ local DEFAULT_PROJECTILE_TRACK_TARGET = false
 local DEFAULT_PROJECTILE_IMPACT_RADIUS = 0
 local DEFAULT_PROJECTILE_COLOR = Color3.fromRGB(255, 120, 0)
 local DEFAULT_PROJECTILE_SIZE = 1.5
+
+-- How much of a shot's sideways spread it also gets up and down.
+local PROJECTILE_SPREAD_PITCH_FRACTION = 0.4
+-- After the last shot of a cast is launched, the caster is held this long.
+local PROJECTILE_FINISH_GRACE_SEC = 0.1
+
+-- barrier (SkillDelivery's world_spawn, SkillVisuals.spawnBarrier, and the
+-- Stone Wall spell)
+local DEFAULT_BARRIER_LIFETIME_SEC = 6
 
 -- aoe (SkillDelivery)
 local DEFAULT_AOE_RADIUS = 12
@@ -269,6 +277,11 @@ return {
 	DEFAULT_PROJECTILE_IMPACT_RADIUS   = DEFAULT_PROJECTILE_IMPACT_RADIUS,
 	DEFAULT_PROJECTILE_COLOR           = DEFAULT_PROJECTILE_COLOR,
 	DEFAULT_PROJECTILE_SIZE            = DEFAULT_PROJECTILE_SIZE,
+
+	PROJECTILE_SPREAD_PITCH_FRACTION   = PROJECTILE_SPREAD_PITCH_FRACTION,
+	PROJECTILE_FINISH_GRACE_SEC        = PROJECTILE_FINISH_GRACE_SEC,
+
+	DEFAULT_BARRIER_LIFETIME_SEC = DEFAULT_BARRIER_LIFETIME_SEC,
 
 	DEFAULT_AOE_RADIUS      = DEFAULT_AOE_RADIUS,
 	DEFAULT_AOE_WINDUP_SEC  = DEFAULT_AOE_WINDUP_SEC,

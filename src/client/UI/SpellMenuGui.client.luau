@@ -23,15 +23,14 @@
 
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SoundService      = game:GetService("SoundService")
 
 local Logger            = require(ReplicatedStorage.Shared.Core.Logger)
 local HudLayoutManager  = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local SpellMenuBuilder  = require(ReplicatedStorage.Shared.Hud.SpellMenuBuilder)
 local Colors            = require(ReplicatedStorage.Shared.Core.Colors)
 local SpellRegistry     = require(ReplicatedStorage.Shared.SpellRegistry)
-local VfxConfig         = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local ChargeOrbVfx      = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.ChargeOrbVfx)
+local FizzleSound       = require(script.Parent.Parent.FizzleSound)
 local PlayerSession     = require(script.Parent.Parent.PlayerSession)
 local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
 
@@ -44,12 +43,6 @@ local requestCast = script.Parent.Parent
 	:WaitForChild("RequestCast") :: BindableFunction
 
 local log = Logger.new("SpellMenuGui")
-
-local fizzleSound = Instance.new("Sound")
-fizzleSound.SoundId       = VfxConfig.SFX.fizzle
-fizzleSound.Volume        = 1
-fizzleSound.PlaybackSpeed = VfxConfig.SFX.FIZZLE_PLAYBACK_SPEED
-fizzleSound.Parent        = SoundService
 
 local player = Players.LocalPlayer
 local session = PlayerSession.get()
@@ -158,7 +151,7 @@ end)
 
 menu.chargeCancelled:Connect(function(color: string)
 	finishCharge(0)
-	fizzleSound:Play()
+	FizzleSound.play()
 	log:info(string.format("Charge cancelled (%s) — nothing drained", color))
 end)
 
@@ -172,7 +165,7 @@ menu.castRequested:Connect(function(color: string, tier: number)
 		log:info(string.format("Cast: %s (t%d)", tostring(result.name), tier))
 	else
 		finishCharge(0)
-		fizzleSound:Play()
+		FizzleSound.play()
 		log:info(string.format("Cast fizzle: %s", tostring(result and result.reason or "?")))
 	end
 end)

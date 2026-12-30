@@ -38,7 +38,7 @@ The shipped `Default` arena has no pad or arrival point yet. The place holds the
 | `src/shared/Arena/ArenaEntryConstants.luau` | Tags, cooldown, standing offset, cue ids, result strings |
 | `src/server/Arena/ArenaEntryService.luau` | The service, a ModuleScript so tests can drive `handleTouch`. `enable()` / `disable()` / `destroy()` |
 | `src/server/Arena/ArenaEntryBoot.server.luau` | Enables it and binds `destroy` to close |
-| `src/shared/Tests/Suites/Arena/entry_*.luau`, `Tests/Helpers/arenaEntryFixture.luau` | Tests and fixture |
+| `src/tests/Suites/Arena/entry_*.luau`, `Tests/Helpers/arenaEntryFixture.luau` | Tests and fixture |
 
 ## Authoring
 

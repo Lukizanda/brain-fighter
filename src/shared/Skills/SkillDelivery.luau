@@ -43,6 +43,7 @@ local RunService        = game:GetService("RunService")
 
 local Arena             = require(ReplicatedStorage.Shared.GameMode.Arena)
 local BroadcastAudience = require(ReplicatedStorage.Shared.GameMode.BroadcastAudience)
+local CharacterRefs     = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local ChargingWall      = require(ReplicatedStorage.Shared.Skills.ChargingWall)
 local Hittables         = require(ReplicatedStorage.Shared.Skills.Hittables)
 local Logger         = require(ReplicatedStorage.Shared.Core.Logger)
@@ -70,12 +71,11 @@ local skillEvents      = ReplicatedStorage.Shared.Skills.SkillEvents
 local worldImpactEvent = skillEvents.WorldImpact :: BindableEvent
 local aoeImpactEvent   = skillEvents.AoeImpact :: BindableEvent
 
--- world_spawn fallbacks, used when a spec omits them. The placement
+-- world_spawn fallback, used when a spec omits it. The placement
 -- distance only applies to target-less casts (no placement reticle yet);
 -- far enough ahead that the wall lands between the caster and whatever
 -- they're facing rather than on top of them.
 local WALL_PLACE_DISTANCE_STUDS = 12
-local WALL_DEFAULT_DURATION_SEC = 6
 -- Downward probe that settles the wall's base on the floor. Starts above
 -- the nominal foot so a placement point already resting on the ground
 -- still finds it.
@@ -241,9 +241,7 @@ local function resolveTargetRoot(target: any): BasePart?
 	elseif inst:IsA("Model") then
 		model = inst
 	end
-	if not model then return nil end
-	local hrp = model:FindFirstChild("HumanoidRootPart")
-	return if hrp and hrp:IsA("BasePart") then hrp :: BasePart else nil
+	return CharacterRefs.rootOf(model)
 end
 
 -- Where the line from `from` meets the shield shell around `root`; the shell's
@@ -260,16 +258,13 @@ local function resolveTargetPosition(target: any): Vector3?
 	if typeof(target) ~= "Instance" then return nil end
 	local inst = target :: Instance
 	if inst:IsA("BasePart") then return (inst :: BasePart).Position end
+	local root: BasePart? = nil
 	if inst:IsA("Humanoid") then
-		local char = (inst :: Humanoid).Parent
-		local hrp = char and (char :: Model):FindFirstChild("HumanoidRootPart")
-		if hrp and hrp:IsA("BasePart") then return (hrp :: BasePart).Position end
+		root = CharacterRefs.rootOf(inst.Parent)
+	elseif inst:IsA("Model") then
+		root = CharacterRefs.rootOf(inst)
 	end
-	if inst:IsA("Model") then
-		local hrp = (inst :: Model):FindFirstChild("HumanoidRootPart")
-		if hrp and hrp:IsA("BasePart") then return (hrp :: BasePart).Position end
-	end
-	return nil
+	return if root then root.Position else nil
 end
 
 ----------------------------------------------------------------------
@@ -636,7 +631,7 @@ SkillDelivery.handlers = {
 					or baseDir
 
 				local spreadYaw   = math.rad((math.random() * 2 - 1) * spreadDegrees)
-				local spreadPitch = math.rad((math.random() * 2 - 1) * spreadDegrees * 0.4)
+				local spreadPitch = math.rad((math.random() * 2 - 1) * spreadDegrees * SkillConstants.PROJECTILE_SPREAD_PITCH_FRACTION)
 				local lookCF      = CFrame.lookAt(Vector3.zero, currentDir)
 					* CFrame.Angles(spreadPitch, spreadYaw, 0)
 				local dir         = lookCF.LookVector
@@ -896,7 +891,7 @@ SkillDelivery.handlers = {
 		end
 
 		-- Mark complete after all projectiles are in flight
-		task.delay((count - 1) * staggerSec + 0.1, function()
+		task.delay((count - 1) * staggerSec + SkillConstants.PROJECTILE_FINISH_GRACE_SEC, function()
 			SkillInterrupt.finish(source, castToken)
 			if onComplete then onComplete() end
 		end)
@@ -1016,9 +1011,9 @@ SkillDelivery.handlers = {
 			-- happens to be swung rather than where the player is looking.
 			local placeFrom = ctx.origin
 			if ctx.source and ctx.source:IsA("Model") then
-				local hrp = (ctx.source :: Model):FindFirstChild("HumanoidRootPart")
-				if hrp and hrp:IsA("BasePart") then
-					placeFrom = (hrp :: BasePart).CFrame
+				local hrp = CharacterRefs.rootOf(ctx.source)
+				if hrp then
+					placeFrom = hrp.CFrame
 				end
 			end
 			local look = placeFrom.LookVector
@@ -1049,7 +1044,7 @@ SkillDelivery.handlers = {
 		log:info(("world_spawn: %s placed at %s (lifetime=%.1fs)"):format(
 			skill.name,
 			tostring(footCFrame.Position),
-			(params.durationSec or WALL_DEFAULT_DURATION_SEC) :: number
+			(params.durationSec or SkillConstants.DEFAULT_BARRIER_LIFETIME_SEC) :: number
 		))
 		if onComplete then onComplete() end
 		return result

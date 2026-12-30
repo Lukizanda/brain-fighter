@@ -1,3 +1,4 @@
+--!strict
 --[[
 	NPCConstants
 	------------
@@ -31,6 +32,13 @@ local NPCConstants = {
 	-- while a harness fixture stands in the Lobby) and can only path-fail.
 	-- A rig with no local points holds its ground instead of walking off.
 	PATROL_ROUTE_MAX_RANGE = 200,     -- studs
+	SPAWN_LIFT = 3,                   -- studs above the spawn point, so the rig does not clip into the floor
+
+	-- ============================================================
+	-- Animation
+	-- ============================================================
+	ANIMATION_FADE_SEC = 0.2,         -- cross-fade of the walk, idle and aim tracks
+	MOVE_MAGNITUDE_THRESHOLD = 0.1,   -- Humanoid.MoveDirection above this counts as walking
 
 	-- ============================================================
 	-- Facing (Actions.FaceTarget — AlignOrientation on the rig's HRP)
@@ -76,9 +84,9 @@ local NPCConstants = {
 	-- Action results (matches BT leaf semantics for future migration)
 	-- ============================================================
 	ActionResult = {
-		Running = "Running",
-		Success = "Success",
-		Failure = "Failure",
+		Running = "Running" :: "Running",
+		Success = "Success" :: "Success",
+		Failure = "Failure" :: "Failure",
 	},
 
 	-- ============================================================

@@ -48,11 +48,4 @@ BlockShootConstants.OWN_REACH_TOLERANCE_STUDS = 6
 BlockShootConstants.CONSUME_BURST_CAPACITY = 3
 BlockShootConstants.CONSUME_REFILL_PER_SEC = 1 / BlockTapConfig.COOLDOWN
 
--- A rejected client is usually a broken client or an exploiter looping
--- the remote; either way the log must not become the DoS. Each
--- (player, reason) pair gets one warning immediately and then at most
--- one per this window, so a single probe is never silent and a loop
--- can't bury other players' warnings.
-BlockShootConstants.REJECTION_LOG_THROTTLE_SEC = 10
-
 return BlockShootConstants

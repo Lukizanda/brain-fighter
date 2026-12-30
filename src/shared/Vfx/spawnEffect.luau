@@ -136,14 +136,6 @@ local function spawnLight(
 	Debris:AddItem(light, spec.durationSec + 0.1)
 end
 
--- The viewer's Reduced-effects preference. Read per call rather than
--- cached: the panel flips it live, and a burst is cheap next to a
--- subscription this module would then have to own.
-local function isReducedVfx(): boolean
-	local holder = Settings.localHolderIfAny()
-	return holder ~= nil and Settings.read(holder, Settings.Keys.ReducedVfx) == true
-end
-
 -- `soundStartSec` starts the sound that far into its file. For a cue that
 -- must END on a moment (the boss's slam warning lands with the slam): a
 -- client that learns of it late skips the part it missed instead of
@@ -189,7 +181,7 @@ local function spawnEffect(
 	-- Nothing lowers it at runtime today (the frame-budget throttle that would
 	-- is not built), but a burst that ignored it would defeat the switch the
 	-- moment someone turns it off or that throttle lands.
-	local reduced = isReducedVfx()
+	local reduced = Settings.isReducedVfx()
 	if effectSpec.light and VfxConfig.PERF.allowLights and not reduced then
 		spawnLight(effectSpec.light, anchorPart)
 	end

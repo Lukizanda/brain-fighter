@@ -53,7 +53,7 @@ The result attribute is the source of truth — Studio's console truncates the t
 
 ## When NOT to use it
 
-- The check can be expressed as a `setup → run → verify → teardown` module. Put it in a suite under `src/shared/Tests/Suites/` instead — same server VM, no flag to flip, results in attributes, runs under `RunTests="all"` forever after. See [[systems/Tests]].
+- The check can be expressed as a `setup → run → verify → teardown` module. Put it in a suite under `src/tests/Suites/` instead — same server VM, no flag to flip, results in attributes, runs under `RunTests="all"` forever after. See [[systems/Tests]].
 - The bug is in client-only code (UI, input handling, animation playback, camera). Use `mcp__Roblox_Studio__execute_luau` directly — it runs in client context where the bug lives.
 - The bug genuinely requires two simultaneous network-replicating clients (ReplicateShot delivery, cross-VM `os.clock()` drift). The server-driven harness can't fake the wire layer; you need real two-client setup. See [[concepts/MultiplayerTestPattern]] for what the existing test suite does and doesn't cover.
 

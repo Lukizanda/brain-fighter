@@ -1,4 +1,4 @@
 {
-  "selene.enabled": false,
+  "selene.run": "onSave",
   "editor.formatOnSave": false
 }

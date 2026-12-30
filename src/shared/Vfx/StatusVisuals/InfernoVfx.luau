@@ -37,6 +37,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService        = game:GetService("RunService")
 local TweenService      = game:GetService("TweenService")
 
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local Logger    = require(ReplicatedStorage.Shared.Core.Logger)
 local LoopSound = require(ReplicatedStorage.Shared.Vfx.LoopSound)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
@@ -242,10 +243,10 @@ function InfernoVfx.start(humanoid: Humanoid)
 
 	-- On the root so it follows the rig. Not gated on PERF like the light:
 	-- the sound is how a player who is not looking knows something burns.
-	local soundRoot = (character :: Model):FindFirstChild("HumanoidRootPart")
-	if soundRoot and soundRoot:IsA("BasePart") then
+	local soundRoot = CharacterRefs.rootOf(character)
+	if soundRoot then
 		entry.sound = LoopSound.start(
-			soundRoot :: BasePart,
+			soundRoot,
 			VfxConfig.SFX.burningLoop,
 			VfxConfig.SFX.BURNING_LOOP_VOLUME
 		)
@@ -325,15 +326,15 @@ function InfernoVfx.start(humanoid: Humanoid)
 	-- light. Nothing lowers it at runtime today, but a three-second dynamic
 	-- light on a moving rig is exactly the cost worth shedding first.
 	if VfxConfig.PERF.allowLights then
-		local hrp = (character :: Model):FindFirstChild("HumanoidRootPart")
-		if hrp and hrp:IsA("BasePart") then
+		local hrp = CharacterRefs.rootOf(character)
+		if hrp then
 			local light = Instance.new("PointLight")
 			light.Name       = "InfernoLight"
 			light.Color      = VfxConfig.FIRE.light
 			light.Brightness = LIGHT_BRIGHTNESS_MAX
 			light.Range      = LIGHT_RANGE_STUDS
 			light.Shadows    = false
-			light.Parent     = hrp :: BasePart
+			light.Parent     = hrp
 			entry.light = light
 			table.insert(entry.tweens, pulse(light, "Brightness", LIGHT_BRIGHTNESS_MIN, LIGHT_FLICKER_SEC))
 		end

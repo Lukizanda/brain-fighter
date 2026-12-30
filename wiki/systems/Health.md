@@ -54,7 +54,8 @@ Whether player A may damage player B is a property of **the mode B is playing un
 - `src/shared/Health/getHitZone.luau` — head/torso/limb classification from the hit part
 - `src/server/Health/Scripts/HealthService/init.server.luau` — spawn-init health, round-start heal, wires `applyDamage` and injects it into `SkillEffects`
 - `src/server/Health/Scripts/HealthService/applyDamage.luau` — `process(...)` and `heal(...)`, the only `Health` writers
-- `src/server/Health/Scripts/DeathHandler.server.luau` — Damageable death cleanup + respawn
+- `src/server/Health/Scripts/DeathHandler.server.luau` — Damageable death cleanup + respawn. Each rig has its own template (2026-12-30), so rigs that share a name come back as themselves; a rig destroyed by something else during its respawn delay does not come back. Test: `death_handler_keeps_namesakes_apart`
+- `src/server/Health/Scripts/DeathHandlerConstants.luau` — the death burst's explosion and fragment numbers and the template folder name
 - `src/shared/Hud/NameplateBuilder.luau` / `NameplateConfig.luau` — the over-head plate: name, health bar, damage numbers
 - `src/client/UI/NameplateGui.client.luau` — finds the combatants, binds `Humanoid.Health`, pops the damage numbers
 - `src/server/Arena/DeathZoneService.server.luau` — lethal fall volumes, through `applyDamage` with `cause = death_zone`
@@ -216,8 +217,9 @@ Consequences worth knowing:
   It was written on lethal damage and cleared only inside the remote handler, so
   after an auto-respawn a later `RequestRespawn` reloaded a *living* character.
   `applyDamage` now announces the kill and schedules nothing.
-- The `pendingRespawns` in `DeathHandler.server.luau` is a different table for
-  non-player rigs and is untouched.
+- `DeathHandler.server.luau` tracks non-player rigs in its own `templates` (each
+  live rig's untouched copy) and `dying` (deaths being handled) tables; they
+  replaced its `pendingRespawns` on 2026-12-30.
 - `HealthConstants.RESPAWN_TIME` was renamed **`NPC_RESPAWN_TIME`** (still 5). It
   is the default `respawnTime` attribute for a Damageable rig and is read only by
   `HealthService.initializeDamageable` and `DeathHandler`. The player number is
