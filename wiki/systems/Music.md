@@ -1,7 +1,7 @@
 ---
 type: system
 description: Background music on the client (built 2026-12-30) — `Music.trackFor` picks lobby, boss or versus from the player's state and arena mode; `MusicController` plays it through the AudioPlayer API with crossfades, a dip under the word ward, and its own Music slider. Asset ids, loop points and levels in `MusicConstants`.
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Music
@@ -51,4 +51,5 @@ A song can't be updated in place. Render and approve it, `music_package.py <song
 - Unit suite 12/12, including `music_tests` and the extended `settings_tests`.
 - Lobby → boss → lobby → bot duel → lobby, measured at the `Setting` fader's output: silent from arrival to the landing, boss track at full level on the landing, dip 1.00 → 0.50 → 1.00 on the ward, faded out within 1.5 s of the defeat, versus crossfaded with the lobby. The lobby restarts from its first bar.
 - Slider 80 → 0 → 40: level 0.018 → 0 → 0.012.
-- **Not checked:** nobody has listened in the game yet; joining a fight already under way; the human duel pads (same mode table, covered by the unit test only); a phone.
+- The user, 2026-12-31: "music seems good for now". What to look at if it is reopened: [[design/music]] (top note).
+- **Not checked:** joining a fight already under way; the human duel pads (same mode table, covered by the unit test only); a phone.

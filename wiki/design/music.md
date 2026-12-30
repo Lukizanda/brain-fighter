@@ -1,10 +1,18 @@
 ---
 type: design
-description: Phase 16 (2026-12-29; all three tracks approved by ear, uploaded and playing in the game since 2026-12-30, in-game listening left) — background music for the lobby, boss fight and versus, synthesized with the effects' chip model. Direction per mode, the shared key, the rounds of sketches, how a loop is made seamless, uploads, Roblox limits, stages.
-updated: 2026-12-30
+description: Phase 16 (2026-12-29; all three tracks approved by ear, uploaded and playing in the game since 2026-12-30, accepted for now 2026-12-31) — background music for the lobby, boss fight and versus, synthesized with the effects' chip model. Direction per mode, the shared key, the rounds of sketches, how a loop is made seamless, uploads, Roblox limits, stages.
+updated: 2026-12-31
 ---
 
 # Background Music
+
+> [!NOTE]
+> **Pick up here (2026-12-31).** The user: "music seems good for now", to be iterated on in a later session if needed. Nothing is owed. If it is reopened:
+> - **Quick changes, no upload:** level, fades, the ward dip and silence after a boss win are all in `MusicConstants` / `Music.trackFor` ([[systems/Music]]).
+> - **Changing a tune:** edit `tracks.py`, render, the user approves by ear, then a new upload (ask first) and a new asset id.
+> - **No specific verdict yet** on: level under real spells, a click at the loop point, the boss track starting on the landing, silence after the win.
+> - **Untested:** joining a boss fight under way, a duel between two real players, a phone.
+> - **Parked:** boss music that builds as the Brain weakens; the eight reserve songs, for future bosses or a rethink.
 
 Three looping tracks, one each for the lobby, the boss fight and versus (1v1 and the bot duel). Asked for by the user on 2026-12-29. Style rules: [[design/AudioDirection]]. How sound work is done: [docs/agents/audio-sfx.md](../../docs/agents/audio-sfx.md).
 
@@ -95,4 +103,4 @@ Boss and versus: lengths match their files, and 0.4 s of sound one loop apart co
 | 2 | The user picks | Done 2026-12-29 |
 | 3 | Full-length tracks, approved by ear | Done: lobby and versus 2026-12-29, boss 2026-12-30 |
 | 4 | Test upload, then the three tracks (ask before each) | Done 2026-12-30, all three passed Roblox's review |
-| 5 | `MusicController`, Music slider, playtest | Built 2026-12-30 and measured in a playtest; **the user has not listened in the game** |
+| 5 | `MusicController`, Music slider, playtest | Built 2026-12-30, measured in a playtest; accepted for now by the user 2026-12-31 |
