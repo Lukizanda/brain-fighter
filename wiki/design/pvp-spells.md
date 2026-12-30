@@ -391,8 +391,15 @@ The name is the user's (2026-12-31).
 - **Heals do not stack:** near several plants a player is healed by one (set by
   the director), or four players could sit in 20 a second.
 - Boss attacks do not aim at it.
-- New sounds and effects for this and Blizzard were asked for by the user
-  (2026-12-31); uploads need their yes first.
+- **Look (user, 2026-12-31): a "whoopee flower".** A squishy whoopee-cushion bulb on
+  the floor, a long arched stalk about twice a character's height, and a bloom
+  hanging from its end that toots the seed out. No pot, face, eyes or mouth: the
+  first build had them and the user found it too close to Plants vs. Zombies.
+  Not chosen: a living watering can, a pop-up storybook flower.
+- The bulb is the hit box; the whole plant can be tapped. The bloom sits near the
+  top of the 8 stud cabinets, so check that cover still protects from seeds.
+- Twelve new sounds for this and Blizzard are uploaded (2026-12-31), picked without
+  a listening round at the user's request; nobody has heard them.
 
 ### Tap to target (decided by the user, 2026-12-30; built with the plant)
 
