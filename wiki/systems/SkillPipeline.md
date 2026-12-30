@@ -1,7 +1,7 @@
 ---
 type: system
 description: Unified data + dispatch pipeline shared by player spells and boss attacks. SkillSpec (data) + SkillEffects (effects) + SkillDelivery (deliveries), with caller-resolved origin so any caster (player, boss, future NPC) plugs in the same way.
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Skill Pipeline
@@ -192,7 +192,7 @@ The three Phase 5.1 stubs resolved into **two** real effects and one deletion. W
 | Stub | Outcome | Why |
 |---|---|---|
 | `shield` | **Real effect.** Grants a flat absorb pool. | Blue T2 Shield and Green T3 Sanctuary both want it. |
-| `buff` | **Real effect.** Timed stat modifier, keyed by `buffKind`. | Its first consumer is Stasis's damage amp — which the registry had been declaring as `freeze.damageAmpMultiplier` while the freeze handler silently ignored it. |
+| `buff` | **Real effect.** Timed stat modifier, keyed by `buffKind`. | Its consumer is Blizzard's damage amp on a frozen boss (Stasis's before) — which the registry had been declaring as `freeze.damageAmpMultiplier` while the freeze handler silently ignored it. |
 | `wall` | **Deleted.** | Nothing ever used it. Stone Wall is a `world_spawn` *delivery* with an empty `onImpact` — the Part is the effect. The effect handler was a decoy. |
 
 ### Shield — ownership splits across two systems
@@ -386,6 +386,24 @@ the wall's look and drops the rubble where the copy was last seen. Names and loo
 constants: `Skills/ChargingWallConstants`; its `Vfx` table is where a sound of
 its own would go (it reuses the stone cues).
 
+### Blizzard — the `storm` delivery (2026-12-31)
+
+`Skills/Storm` owns a fixed area from landing to end; numbers are in
+`SpellRegistry`, names and look in `Skills/StormConstants`.
+
+- **Two modes, by parameter:** `tickSec` applies `onImpact` on entry and on every
+  beat while inside (duel); `dwellSec` applies it once per storm after that long
+  inside (boss). A boss's 1 s counts from the landing, warning included.
+- **Freeze rules:** under refreeze protection the storm waits; a second storm
+  never extends the first one's freeze. On a duelist two storms do not add slow,
+  but their damage adds up.
+- **Ends** when its time is up, the caster dies, leaves or changes arena, the round
+  ends or the arena closes (`server/SpellCast/StormTeardown`).
+- **Drawing:** the server parents one invisible part tagged `SkillStorm` with
+  server-clock stamps; `StormVfxController` and `StormVfx` draw from it and clear
+  when it goes. The ring's outer edge is the exact radius.
+- Tests: `Skills/blizzard`, `BotDuel/bot_and_blizzards`.
+
 ### Stone Wall — cracks and the crumble
 
 The wall's death is telegraphed and then collapsed, not a disappearance (2026-08-08). `client/Vfx/BarrierCrumbleController` owns both halves: fracture lines spreading across the faces through the last 2.5 s, then a 5×4 grid of falling chunks with the same ground plume. One controller rather than two because both write the same object's appearance on the same frames, which is the fight [[concepts/SingleOwnership]] exists to prevent — and because they are one effect told in order.
@@ -476,7 +494,7 @@ Added after the user found Frost Nip too punishing in a bot duel.
 - **`stoppedByShield` on an effect:** it does not land when the target's shield
   took all of the same skill's damage. If any damage gets through, it lands in
   full; a skill with no damage is never stopped. Set only on the `chill` of
-  Frost Nip's duel version, so boss fights and Stasis are unchanged.
+  Frost Nip's duel version, so boss fights are unchanged. Blizzard's duel slow uses it too, tick by tick.
 - **Path:** `DamageModifierRegistry` → `DamageResult.heldByShield` →
   `SkillEffects` → `SkillDelivery.applyImpactEffects`, for every delivery. Marked
   effects run last, so Frost Nip's damage now lands before its slow.
@@ -598,7 +616,7 @@ These are load-bearing. If you find yourself wanting to violate one, stop and re
 1. **Registries are pure.** No branching on caster type, no knowledge of staffs / boss rigs / cost / cooldown.
 2. **Origin is caller-resolved.** Callers compute `DeliveryCtx.origin` and pass it in. The delivery handler never asks "is this a Player?"
 3. **`SkillSpec` is data-only.** No functions, no behavior. Wrappers add context-specific fields outside `SkillSpec`.
-4. **`onImpact` is an array.** Multi-effect skills compose by listing entries. No nested effect specs. **`VfxController` plays one impact burst per unique `kind`** in the array, so multi-effect spells (GroundSlam `{ damage, knockup }`, Sanctuary `{ heal, shield }`, Stasis `{ freeze, buff }`) render layered VFX.
+4. **`onImpact` is an array.** Multi-effect skills compose by listing entries. No nested effect specs. **`VfxController` plays one impact burst per unique `kind`** in the array, so multi-effect spells (GroundSlam `{ damage, knockup }`, Sanctuary `{ heal, shield }`, Blizzard on a boss `{ freeze, buff }`) render layered VFX.
 5. **Single-write ownership.** Only `applyWalkSpeed` in `SkillEffects` writes `Humanoid.WalkSpeed` while a freeze or slow is on. Only `SkillDelivery.handlers.projectile` spawns projectiles. Only `SkillInterrupt` owns the per-Humanoid cast-token registry that gates async delivery work. Only `SkillBuffs` grants the `_shield` pool and only `DamageModifierRegistry` drains it — the one deliberate cross-system split, documented above. See [[concepts/SingleOwnership]].
 7. **Targeting is registry-declared, never colour-inferred.** Ask `SpellRegistry.needsEnemyTarget(spec)`. The colour heuristic it replaced ("green means self") silently broke the first self-buff that shipped outside green.
 6. **VFX color flows through `VfxConfig.COLORS`.** No `Color3.fromRGB(…)` literals in status visuals or delivery visuals; pull from the palette. Burst VFX entries declare `color = C.<color>` in their `EmitterSpec`.

@@ -81,7 +81,7 @@ The `ChargeState` remote itself lives in `server/SpellCast/ChargeStateService.se
 > **Resolved 2026-09-08 (refactor chunk 2).** The 150 used to be copied — `client/UI/SpellMenuGui` and `SpellCastConstants` each declared their own — with a comment noting a server Script can't require a LocalScript. Since `SpellRegistry` is a *shared* module, both sides can require it directly; there was never a cross-VM barrier here; only `SpellMenuGui`'s inline copy needed removing.
 
 **Frozen casters (2026-12-25).** Before this, a frozen player could still cast
-instant spells (Mend, Shield, Inferno, Frost Nip, Stasis); only projectiles were
+instant spells (Mend, Shield, Inferno, Frost Nip, and Stasis at the time); only projectiles were
 stopped, and those were still charged. Now only red goes out, so Stasis is
 stricter than it was ([[design/pvp-spells]] confirms the rule).
 

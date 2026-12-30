@@ -168,12 +168,22 @@ local CHARGING_WALL_HEALTH = 2
 -- way (SkillEffects `chill`).
 local FROST_NIP_CHILL_SEC = 3
 local FROST_NIP_DAMAGE_FRAC = 0.10
-local STASIS_FREEZE_SEC = 5
--- Stasis's payload is the amp, not the freeze: damage dealt to the frozen
--- target is amplified (x1.5) for the duration. Delivered as a separate `buff`
--- effect rather than a freeze parameter so the multiplier is reusable by
--- any future spell that amplifies without freezing.
-local STASIS_DAMAGE_AMP = 1.5
+
+-- Blizzard (user, 2026-12-30, wiki/design/pvp-spells.md § Blizzard): a storm
+-- that stays where the target stood. In a duel it drives a hiding rival out;
+-- a boss that stays in it freezes. The ring shows for WARN before it acts.
+local BLIZZARD_RADIUS_STUDS = 10
+local BLIZZARD_WARN_SEC = 0.6
+local BLIZZARD_DURATION_SEC = 4
+-- In a duel: 8 damage a second, and a slow that outlasts the stay by this.
+local BLIZZARD_TICK_SEC = 0.5
+local BLIZZARD_DUEL_DAMAGE_PER_SEC_FRAC = 0.08
+local BLIZZARD_SLOW_AFTER_SEC = 1
+-- On a boss or NPC: inside for DWELL, then frozen once, and weak while frozen.
+-- The amp is a `buff` of its own, so a later spell can weaken without freezing.
+local BLIZZARD_DWELL_SEC = 1
+local BLIZZARD_FREEZE_SEC = 5
+local BLIZZARD_DAMAGE_AMP = 1.5
 
 -- Per-color, tier-indexed spell table. Pinned to gameplay-loop.md
 -- § Spell roster (prototype).
@@ -376,22 +386,27 @@ local SPELLS: { [Color]: { Spec } } = {
 			},
 		},
 		{
-			name = "Stasis",
+			name = "Blizzard",
 			color = "blue",
 			tier = 3,
 			cost = TIER_COSTS[3],
 			targetingMode = "auto",
 			skill = {
-				name = "Stasis",
-				delivery = "instant",
-				deliveryParams = {},
+				name = "Blizzard",
+				delivery = "storm",
+				deliveryParams = {
+					radiusStuds = BLIZZARD_RADIUS_STUDS,
+					warnSec = BLIZZARD_WARN_SEC,
+					durationSec = BLIZZARD_DURATION_SEC,
+					dwellSec = BLIZZARD_DWELL_SEC,
+				},
 				onImpact = {
-					{ kind = "freeze", durationSec = STASIS_FREEZE_SEC },
+					{ kind = "freeze", durationSec = BLIZZARD_FREEZE_SEC },
 					{
 						kind = "buff",
 						buffKind = "damageAmp",
-						magnitude = STASIS_DAMAGE_AMP,
-						durationSec = STASIS_FREEZE_SEC,
+						magnitude = BLIZZARD_DAMAGE_AMP,
+						durationSec = BLIZZARD_FREEZE_SEC,
 					},
 				},
 			},
@@ -458,12 +473,27 @@ do
 		onImpact = { { kind = "damage", fractionOfMaxHP = CHARGING_WALL_DAMAGE_FRAC } },
 	}
 	local firebolt, fireball, inferno = SPELLS.red[1], SPELLS.red[2], SPELLS.red[3]
-	local frostNip = SPELLS.blue[2]
+	local blue = SPELLS.blue
+	local frostNip, blizzard = blue[2], blue[3]
 	firebolt.duelSkill = wearingShields(withDamage(firebolt.skill, FIREBOLT_DUEL_DAMAGE_FRAC))
 	fireball.duelSkill = wearingShields(withDamage(fireball.skill, FIREBALL_DUEL_DAMAGE_FRAC))
 	inferno.duelSkill = withDamage(inferno.skill, INFERNO_DUEL_DAMAGE_FRAC)
 	-- A Shield up in time stops the slow too (user, 2026-12-29).
 	frostNip.duelSkill = shieldStops(withDamage(frostNip.skill, FROST_NIP_DUEL_DAMAGE_FRAC), "chill")
+	blizzard.duelSkill = {
+		name = blizzard.skill.name,
+		delivery = "storm",
+		deliveryParams = {
+			radiusStuds = BLIZZARD_RADIUS_STUDS,
+			warnSec = BLIZZARD_WARN_SEC,
+			durationSec = BLIZZARD_DURATION_SEC,
+			tickSec = BLIZZARD_TICK_SEC,
+		},
+		onImpact = {
+			{ kind = "damage", fractionOfMaxHP = BLIZZARD_DUEL_DAMAGE_PER_SEC_FRAC * BLIZZARD_TICK_SEC },
+			{ kind = "chill", durationSec = BLIZZARD_SLOW_AFTER_SEC, stoppedByShield = true },
+		} :: { SkillTypes.EffectSpec },
+	}
 end
 
 -- Take the parked tiers out of play. Trimming here rather than deleting

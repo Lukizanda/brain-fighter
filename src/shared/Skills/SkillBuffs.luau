@@ -6,7 +6,7 @@
 -- Per-Humanoid registry for the two status effects that aren't freeze:
 --
 --   buff   — timed stat modifiers (currently only "damageAmp", the
---            multiplier Stasis puts on a frozen target so follow-up
+--            multiplier Blizzard puts on a frozen boss so follow-up
 --            spells hit harder).
 --   shield — a flat absorb pool that eats incoming damage before it
 --            reaches Health.
@@ -156,9 +156,8 @@ end
 ----------------------------------------------------------------------
 
 -- Apply a timed stat modifier. A second application of the same kind
--- overwrites rather than stacks — re-casting Stasis on an already-
--- amplified target refreshes the window instead of squaring the
--- multiplier.
+-- overwrites rather than stacks — a second amplification
+-- refreshes the window instead of squaring the multiplier.
 function SkillBuffs.applyBuff(target: any, buffKind: string, magnitude: number, durationSec: number?): boolean
 	local h = CharacterRefs.humanoidOf(target)
 	if not h then return false end

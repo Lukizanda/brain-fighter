@@ -4,8 +4,9 @@
 -- bot_is_hittable_and_freezable — a player's spells land on the bot
 ----------------------------------------------------------------------
 -- Through `CastPipeline`, the path a cast remote takes: a projectile damage
--- spell (which has to find the rig through `Hittables`), a slow and a freeze. Energy
--- is set through the ledger's dev seam.
+-- spell (which has to find the rig through `Hittables`), a slow, and Blizzard.
+-- No spell freezes a duelist, so the freeze is applied directly. Energy is set
+-- through the ledger's dev seam.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,12 +14,14 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
+local SkillEffects = require(ReplicatedStorage.Shared.Skills.SkillEffects)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 local fixture = require(ServerStorage.Tests.Helpers.botDuelFixture)
 
 local ARENA = "BotDuelTestHit"
 local TIMEOUT_SEC = 5
 local ENERGY = 100
+local FREEZE_SEC = 5
 -- Lets the pivoted human and the fresh rig settle before the shot.
 local SETTLE_SEC = 1
 local COLORS = { "red", "green", "blue" }
@@ -101,11 +104,20 @@ return {
 			end
 		end
 
-		local freeze = findSpell("freeze", "instant")
-		if cast(freeze) then
-			if rig:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) ~= true or humanoid.WalkSpeed ~= 0 then
-				table.insert(ctx.problems, freeze.name .. " did not freeze the rig")
+		local storm = findSpell("freeze", "storm")
+		healthBefore = humanoid.Health
+		if cast(storm) then
+			local hit = fixture.waitUntil(function()
+				return humanoid.Health < healthBefore
+			end, TIMEOUT_SEC)
+			if not hit or rig:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) == true then
+				table.insert(ctx.problems, storm.name .. " did not just hurt and slow the rig")
 			end
+		end
+
+		SkillEffects.apply({ kind = "freeze", durationSec = FREEZE_SEC } :: any, humanoid)
+		if rig:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) ~= true or humanoid.WalkSpeed ~= 0 then
+			table.insert(ctx.problems, "a freeze did not stop the rig")
 		end
 	end,
 

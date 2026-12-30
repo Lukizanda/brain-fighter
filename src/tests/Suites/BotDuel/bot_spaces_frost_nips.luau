@@ -53,14 +53,14 @@ return {
 			return true
 		end
 		local nip = SpellRegistry.getSpell("blue", 2)
-		local stasis = SpellRegistry.getSpell("blue", 3)
+		local blizzard = SpellRegistry.getSpell("blue", 3)
 		local nipGap, iceGap = C.FROST_NIP_INTERVAL_SEC, C.FREEZE_INTERVAL_SEC
 
 		check(brain:cast(body, "blue", 2, START), "the first Frost Nip was refused")
 		check(not brain:may(nip, body, START + nipGap - MARGIN_SEC), "second Frost Nip inside its gap")
 		check(brain:may(nip, body, START + nipGap + MARGIN_SEC), "Frost Nip refused after its gap")
-		check(not brain:may(stasis, body, START + iceGap - MARGIN_SEC), "Stasis on the heels of a Frost Nip")
-		check(brain:may(stasis, body, START + iceGap + MARGIN_SEC), "Stasis held to the Frost Nip gap")
+		check(not brain:may(blizzard, body, START + iceGap - MARGIN_SEC), "Blizzard on the heels of a Frost Nip")
+		check(brain:may(blizzard, body, START + iceGap + MARGIN_SEC), "Blizzard held to the Frost Nip gap")
 
 		brainFixture.energy().devSetCeiling(opened.duel.combatant.UserId, "blue", nip.cost)
 		check(brain:choose(body, START + 1, true) == nil, "holds out for a Frost Nip that is far off")
@@ -68,9 +68,9 @@ return {
 			"will not wait for a Frost Nip that is nearly due")
 
 		local later = START + nipGap + MARGIN_SEC
-		check(brain:cast(body, "blue", 3, later), "Stasis was refused")
-		check(not brain:may(nip, body, later + iceGap - MARGIN_SEC), "Frost Nip on the heels of a Stasis")
-		check(brain:may(nip, body, later + iceGap + MARGIN_SEC), "Frost Nip refused after the Stasis gap")
+		check(brain:cast(body, "blue", 3, later), "Blizzard was refused")
+		check(not brain:may(nip, body, later + iceGap - MARGIN_SEC), "Frost Nip on the heels of a Blizzard")
+		check(brain:may(nip, body, later + iceGap + MARGIN_SEC), "Frost Nip refused after the Blizzard gap")
 	end,
 
 	teardown = function(ctx: Ctx)

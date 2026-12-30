@@ -16,7 +16,6 @@
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local Modes = require(ReplicatedStorage.Shared.GameMode.Modes)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
@@ -32,11 +31,6 @@ export type Participant = {
 }
 
 local AutoTarget = {}
-
-local function allowsPvP(arenaId: string): boolean
-	local mode = Modes.find(Arena.slotModeOf(arenaId))
-	return mode ~= nil and mode.getConfig().allowsPvP == true
-end
 
 -- A living Model within SpellRegistry.AUTO_TARGET_RANGE_STUDS of
 -- `character`, or nil. With `needsSight`, the nearest one the caster can
@@ -78,7 +72,7 @@ function AutoTarget.find(
 		end
 	end
 
-	local pvp = allowsPvP(arenaId)
+	local pvp = Modes.allowsPvP(arenaId)
 	for _, tag in SkillConstants.DAMAGEABLE_TAGS do
 		for _, rig in CollectionService:GetTagged(tag) do
 			if TargetRules.mayTarget(arenaId, Hittables.arenaOfSource(rig), false, pvp) then

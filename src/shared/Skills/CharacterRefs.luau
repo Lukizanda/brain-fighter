@@ -36,6 +36,16 @@ function CharacterRefs.rootOf(model: Instance?): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
+-- Is this rig in the world and standing? False for nil and for a rig with no
+-- Humanoid.
+function CharacterRefs.isAlive(model: Instance?): boolean
+	if not model or not model:IsDescendantOf(workspace) then
+		return false
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0
+end
+
 -- Calls `onGone` when `humanoid` dies or is destroyed. HealthChanged backs up
 -- Died, which never fires on partial or synthetic rigs, so one death can call
 -- it more than once: `onGone` must be idempotent, and it disconnects the

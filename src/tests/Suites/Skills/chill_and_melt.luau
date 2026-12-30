@@ -4,9 +4,9 @@
 -- chill_and_melt — who is slowed, who is frozen, and what red undoes
 ----------------------------------------------------------------------
 --   * Frost Nip slows a duelist (player character, duel bot) and leaves
---     casting open; a boss or NPC it freezes. Stasis freezes a duelist.
+--     casting open; a boss or NPC it freezes.
 --   * A frozen caster is refused blue and green unpaid; red goes out and
---     ends the freeze, the slow and Stasis's damage amplification. Blue and
+--     ends the freeze, the slow and a damage amplification that came with it. Blue and
 --     green leave a slow alone.
 --   * The slow and the freeze overlap in either order, extend, never
 --     shorten, and give back the rig's current base speed.
@@ -44,6 +44,7 @@ local BETWEEN_SEC = 0.7
 local AFTER_SEC = 0.6
 local PURGE_SEC = 0.3
 local FAR_SEC = 30
+local AMP = 1.5
 
 type Ctx = {
 	player: Player?,
@@ -149,13 +150,14 @@ return {
 			check(false, "no player character")
 		end
 
-		-- Stasis: only red goes out, and it ends the whole spell.
+		-- A freeze with an amplification, which no roster spell puts on a
+		-- duelist: only red goes out, and it ends all of it.
 		do
 			local model, hum = rig(BotDuelTags.RIG_TAG)
 			castOn("blue", 2, enemy, model)
-			castOn("blue", 3, enemy, model)
-			check(hum.WalkSpeed == 0 and flag(model, FROZEN), "Stasis did not freeze the bot")
-			check(SkillBuffs.hasBuff(model, "damageAmp"), "Stasis did not amplify")
+			apply("freeze", hum, FAR_SEC)
+			SkillBuffs.applyBuff(hum, "damageAmp", AMP, FAR_SEC)
+			check(hum.WalkSpeed == 0 and flag(model, FROZEN), "a freeze did not stop the bot")
 			for _, spell in { { "blue", 1 }, { "green", 1 } } do
 				local color, tier = spell[1] :: any, spell[2] :: any
 				local spec = SpellRegistry.getSpell(color, tier)

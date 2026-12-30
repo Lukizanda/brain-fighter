@@ -73,14 +73,6 @@ local function flat(v: Vector3): Vector3
 	return Vector3.new(v.X, 0, v.Z)
 end
 
-local function casterAlive(source: Instance?): boolean
-	if not source or not source:IsDescendantOf(workspace) then
-		return false
-	end
-	local humanoid = source:FindFirstChildOfClass("Humanoid")
-	return humanoid ~= nil and humanoid.Health > 0
-end
-
 local function nearestRival(hittables: { Hittable }, source: Instance?, from: Vector3, range: number): Hittable?
 	local nearest: Hittable? = nil
 	local nearestDistance = range
@@ -311,7 +303,7 @@ function ChargingWall.launch(skill: SkillTypes.SkillSpec, ctx: SkillTypes.Delive
 			finish("removed")
 			return
 		end
-		if not casterAlive(source) then
+		if not CharacterRefs.isAlive(source) then
 			finish("its caster is gone")
 			return
 		end

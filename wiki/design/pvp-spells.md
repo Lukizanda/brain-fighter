@@ -348,7 +348,7 @@ The user wants to rethink Sanctuary and Stasis instead of only weakening them.
 
 | Colour | State |
 |---|---|
-| Blue | **Decided (user, 2026-12-30): Blizzard replaces Stasis.** Being built |
+| Blue | **Built 2026-12-31: Blizzard replaces Stasis** (decided by the user 2026-12-30). Not yet played by a person |
 | Green | **Decided (user, 2026-12-30/31): a turret plant that shoots seeds replaces Sanctuary**, and slowly heals its caster while they stand near it. It does not draw the boss: too much on top of already complex fights. Built after Blizzard |
 
 ### Blizzard: starting numbers (set by the director, not the user; tune in play)
@@ -365,6 +365,12 @@ The user wants to rethink Sanctuary and Stasis instead of only weakening them.
   This keeps the big team hit. Duelists never take the 1.5x.
 - Red still melts the slow. Teammates are never hurt or slowed.
 - The floor ring is the warning, so stage 3 covers Inferno only.
+- **As built:** code and rules in [[systems/SkillPipeline]] § Blizzard. Two choices
+  made in the build: the boss takes no damage from it, and two storms' damage adds up.
+- **Measured** (simulator, 500 fights, one player): win rates within 1 point.
+  Strong and Combo, who cast it, take about 4 s longer (3%). The team hit is not
+  measured. In a scripted bot duel one cast did 30 to the bot, which walked out.
+- **Not verified:** a person, the real boss and uneven ground, two clients, a phone.
 
 ### Pootunia, the turret plant: starting numbers (set by the director; tune in play)
 

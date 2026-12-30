@@ -797,6 +797,8 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		freezeImmuneUntil = 0,
 		ampUntil = 0,
 		ampMult = 1,
+		-- Blizzards on the ground: see stepStorms.
+		storms = {},
 		tow = nil,
 		nextEatAt = 0,
 		attacks = 0,
@@ -1157,8 +1159,49 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		return true
 	end
 
+	-- Skills/Storm on a boss: once inside for `dwellSec` it is frozen and
+	-- weakened, once per storm, and never while protected or already weakened.
+	-- The storm goes with its caster.
+	local function stepStorms()
+		for i = #b.storms, 1, -1 do
+			local storm = b.storms[i]
+			if now >= storm.endsAt or not p.alive then
+				table.remove(b.storms, i)
+				continue
+			end
+			if hdist(b.pos, storm.pos) > storm.params.radiusStuds then
+				storm.since = nil
+				continue
+			end
+			storm.since = storm.since or now
+			local refused = now >= b.frozenUntil and now < b.freezeImmuneUntil
+			if storm.spent or now - storm.since < storm.params.dwellSec or refused or now < b.ampUntil then
+				continue
+			end
+			storm.spent = true
+			for _, effect in storm.onImpact do
+				if effect.kind == "freeze" then
+					b.frozenUntil = now + effect.durationSec
+					b.freezeImmuneUntil = b.frozenUntil + (tune.freezeImmunitySec or 0)
+				elseif effect.kind == "buff" then
+					b.ampUntil = now + effect.durationSec
+					b.ampMult = tune.ampMult or effect.magnitude
+				end
+			end
+			emit("storm_freeze", {})
+		end
+	end
+
 	local function landSpell(spec: any)
 		emit("cast", { spell = spec.name, color = spec.color, tier = spec.tier, cost = spec.cost, hp = p.hp, bossState = b.state })
+		if spec.skill.delivery == "storm" then
+			local params = spec.skill.deliveryParams
+			table.insert(b.storms, {
+				pos = b.pos, params = params, onImpact = spec.skill.onImpact,
+				endsAt = now + params.warnSec + params.durationSec, since = now, spent = false,
+			})
+			return
+		end
 		for _, effect in spec.skill.onImpact do
 			if effect.kind == "damage" then
 				local frac = (tune.dmgFrac and tune.dmgFrac[spec.name]) or effect.fractionOfMaxHP or 0
@@ -2577,6 +2620,7 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 	while now < timeLimit do
 		stepWorld()
 		stepPlayer(TICK_SEC)
+		stepStorms()
 		stepBoss(TICK_SEC)
 		if b.spawned and b.hp <= 0 then
 			outcome = "win"

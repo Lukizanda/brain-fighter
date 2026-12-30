@@ -155,7 +155,7 @@ Bar cap per color: **60** (3×T3). Energy above the cap is discarded. (Rebalance
 | Green | T3 | Sanctuary | Full heal + 40 absorb | instant | self |
 | Blue | T1 | Shield | 25 damage absorbed on self for 4 s; taps add up | instant | self |
 | Blue | T2 | Frost Nip | 3 s slow on a duelist, freeze on a boss or NPC + 10% damage | instant | `auto` |
-| Blue | T3 | Stasis | 5 s freeze + 1.5× damage amp | instant | `auto` |
+| Blue | T3 | Blizzard | a 4 s storm: freezes a boss 5 s at 1.5× damage; hurts and slows a duelist | storm | `auto` |
 
 Since 2026-12-25: while frozen only red spells can be cast, and casting red melts your own ice ([[systems/SkillPipeline]] § Chill and melt).
 

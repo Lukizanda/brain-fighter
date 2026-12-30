@@ -10,7 +10,7 @@
 --
 -- Phase 5.2 adds the defensive layer: the shield absorb pool (granted by
 -- Skills, drained by Health's DamageModifierRegistry) and timed stat
--- buffs (the damageAmp behind Stasis).
+-- buffs (the damageAmp on a boss Blizzard froze).
 --
 -- Run from an MCP/console harness:
 --   require(game.ReplicatedStorage.Shared.Skills.__tests).run()
@@ -285,7 +285,7 @@ function M.run()
 	end
 	print("[Skills.__tests] shield-taps ok")
 
-	-- 10. A damageAmp buff multiplies damage dealt TO the target — Stasis's
+	-- 10. A damageAmp buff multiplies damage dealt TO the target — Blizzard's
 	-- actual payload. Before 5.2 the registry declared the multiplier and
 	-- the freeze handler quietly ignored it.
 	do

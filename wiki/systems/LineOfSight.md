@@ -7,7 +7,7 @@ updated: 2026-12-30
 # LineOfSight
 
 `src/shared/Skills/LineOfSight.luau`. An instant spell aimed at an enemy
-(Inferno, Frost Nip, Stasis) needs line of sight. Projectiles already stop at
+(Inferno, Frost Nip; Blizzard needs none) needs line of sight. Projectiles already stop at
 walls; self and placement spells have no target. It applies to every mode,
 including the boss fight and human duels. Decision:
 [[design/bot-duel]] § The sight rule.

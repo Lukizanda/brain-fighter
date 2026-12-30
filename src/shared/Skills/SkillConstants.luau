@@ -119,7 +119,7 @@ local DAMAGEABLE_TAGS: { string } = { "Damageable", "NPC", BOSS_TAG }
 
 -- After a freeze on a Boss-tagged rig ENDS, that rig cannot be frozen
 -- again for this long (design: wiki/design/ai-playtest.md, Fix 2). Stops
--- Frost Nip / Stasis chaining a boss into permanent lock. Players are
+-- Frost Nip / Blizzard chaining a boss into permanent lock. Players are
 -- exempt, so PvP freezes are unchanged. A refused freeze is a silent
 -- no-op that still reports ok, so the rest of the spell lands.
 local BOSS_FREEZE_IMMUNITY_SEC = 4

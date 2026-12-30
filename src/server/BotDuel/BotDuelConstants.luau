@@ -94,16 +94,21 @@ BotDuelConstants.MEMORIZE_SEC = 0.6
 -- Cast when the persona would rather save up: Frost Nip as soon as it is
 -- paid for. FROST_NIP_INTERVAL_SEC spaces them. Average casts it at the same
 -- price on its own since Frost Nip became tier 2 (2026-12-26), so this only
--- matters to personas that save blue for Stasis.
+-- matters to personas that save blue for Blizzard.
 BotDuelConstants.SPARE_SHOT = { color = "blue", tier = 2 }
 -- Its Charging Wall, cast when the persona has nothing better: the green it
 -- needs first (the price, and a Mend kept back) and the gap between two.
 BotDuelConstants.WALL_SHOT = { color = "green", tier = 2 }
 BotDuelConstants.WALL_MIN_GREEN = 15
 BotDuelConstants.WALL_INTERVAL_SEC = 15
--- How far past the edge of a charging wall's lane it steps.
+-- Its Blizzard, cast only when the persona has nothing and the human is out of
+-- sight: a storm needs no line and drives them out.
+BotDuelConstants.STORM_SHOT = { color = "blue", tier = 3 }
+-- Ways out of a storm it weighs, evenly round it.
+BotDuelConstants.STORM_EXIT_HEADINGS = 8
+-- How far past the edge of a charging wall's lane, or of a storm, it steps.
 BotDuelConstants.EVADE_MARGIN_STUDS = 1.5
--- How long a step out of the lane outranks standing still.
+-- How long a step out of a lane or a storm outranks standing still.
 BotDuelConstants.EVADE_SEC = 1.5
 -- How long it holds affordable mana for a shot it may not take yet.
 BotDuelConstants.DECIDE_WAIT_SEC = 5
@@ -123,7 +128,7 @@ BotDuelConstants.FREEZE_INTERVAL_SEC = 12
 -- Least time between two Frost Nips.
 BotDuelConstants.FROST_NIP_INTERVAL_SEC = 20
 -- The pair it never chains.
-BotDuelConstants.COMBO_OPENER = "Stasis"
+BotDuelConstants.COMBO_OPENER = "Blizzard"
 BotDuelConstants.COMBO_FINISHER = "Inferno"
 BotDuelConstants.COMBO_LOCK_SEC = 12
 

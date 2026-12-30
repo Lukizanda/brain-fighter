@@ -62,14 +62,14 @@ Roblox cannot replace an audio asset in place. Shipping a re-render means a new 
 - `client/Vfx/SfxPreloader` fetches every `VfxConfig.SFX` id at client start. Without it the first play of a sound started about 0.4 s late in Studio.
 - `spawnEffect(effect, anchor, soundStartSec)` starts a sound part-way into its file. The Telegraph uses it when a client sees the slam windup late, so the sound still ends on the landing. If less than 0.5 s of warning is left, the sound is skipped.
 
-**Colour, 2026-12-17.** The nine casts and the damage, freeze and heal hits were replaced by versions that open with their colour's signature (`BF_Red_…`, `BF_Blue_…`, `BF_Green_…`; see [[design/AudioDirection]]). `castEntry` takes an optional volume scale, used for the Shield and Stasis casts.
+**Colour, 2026-12-17.** The nine casts and the damage, freeze and heal hits were replaced by versions that open with their colour's signature (`BF_Red_…`, `BF_Blue_…`, `BF_Green_…`; see [[design/AudioDirection]]). `castEntry` takes an optional volume scale, used for the Shield and Blizzard (formerly Stasis) casts.
 
 **Ice events, 2026-12-25 (commit `dc5d8f1`, wired by the spell VFX session).** Five sounds for the looks of [[design/spell-vfx]], all unheard:
 
 | `VfxConfig.SFX` key | Plays on | Volume |
 |---|---|---|
 | `iceMelt` | `status_melt` | 0.7 |
-| `stasisHit` | `impact_freeze_t3`, in place of `freezeHit` | 0.9 |
+| `stasisHit` | `impact_freeze_t3`, now Blizzard freezing a boss | 0.9 |
 | `iceShatter` | `status_freeze_end`; `status_chill_end` quieter and pitched up | 0.8; 0.45 at speed 1.17–1.23 |
 | `flightFrostNip` | `projectile_blue_t2` | 0.4, jittered |
 | `shieldShockwave` | `shield_shockwave` | 0.9 |

@@ -77,6 +77,13 @@ function Registry.isDuelArena(arenaId: string): boolean
 	return mode ~= nil and mode.getConfig().isDuel == true
 end
 
+-- May two players in `arenaId` hurt each other? Read off the scene slot too,
+-- and false where there is none.
+function Registry.allowsPvP(arenaId: string): boolean
+	local mode = Registry.find(Arena.slotModeOf(arenaId))
+	return mode ~= nil and mode.getConfig().allowsPvP == true
+end
+
 function Registry.list(): { string }
 	local out: { string } = {}
 	for k in Modes do

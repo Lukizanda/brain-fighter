@@ -212,7 +212,7 @@ VfxConfig.SFX = {
 	castInferno   = "rbxassetid://113880956097334",
 	castFrostNip  = "rbxassetid://95000335486037",
 	castShield    = "rbxassetid://71030331348752",
-	castStasis    = "rbxassetid://70522587992700",
+	castBlizzard  = "rbxassetid://70522587992700",
 	castMend      = "rbxassetid://102922601567507",
 	castStoneWall = "rbxassetid://124081534546014",
 	castSanctuary = "rbxassetid://86802068066739",
@@ -230,7 +230,7 @@ VfxConfig.SFX = {
 	freezeHit         = "rbxassetid://140529085208725",
 	knockup           = "rbxassetid://91088698801249",
 	projectileDeath   = "rbxassetid://96481499721792",
-	stasisHit         = "rbxassetid://89960361792242",
+	iceCasing         = "rbxassetid://89960361792242",
 
 	-- Ice: melting off a rig, and a freeze or chill ending.
 	iceMelt    = "rbxassetid://127518345919481",
@@ -315,7 +315,7 @@ local SFX_JITTER = NumberRange.new(0.97, 1.03)
 local ARENA_EMITTER_SIZE = 120
 local ARENA_ROLLOFF_MAX_DISTANCE = 400
 
--- The Shield and Stasis cast files average about 5 dB under the other
+-- The Shield and Blizzard cast files average about 5 dB under the other
 -- casts: the sharp glass tick that opens them sets their peak, and files
 -- are levelled by peak. This makes up the difference at play time.
 local QUIET_CAST_VOLUME_SCALE = 1.7
@@ -558,7 +558,7 @@ VfxConfig.EFFECTS = {
 	cast_red_t4   = castEntry(C.red,   4, SFX.castFirebolt),
 	cast_blue_t1  = castEntry(C.blue,  1, SFX.castShield, QUIET_CAST_VOLUME_SCALE),
 	cast_blue_t2  = castEntry(C.blue,  2, SFX.castFrostNip),
-	cast_blue_t3  = castEntry(C.blue,  3, SFX.castStasis, QUIET_CAST_VOLUME_SCALE),
+	cast_blue_t3  = castEntry(C.blue,  3, SFX.castBlizzard, QUIET_CAST_VOLUME_SCALE),
 	-- Green was missing entirely until 2026-08-03: resolveCastId built
 	-- "cast_green_tN", found no entry, and VfxController silently skipped
 	-- the burst — so Mend, Stone Wall and Sanctuary cast with no muzzle

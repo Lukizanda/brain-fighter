@@ -240,7 +240,7 @@ local cases: { { any } } = {
 		"buff applies a damageAmp that multiplies subsequent damage",
 		function()
 			local model, humanoid = makeDummy()
-			-- No pure 'buff' spell exists in the roster (Stasis pairs it with
+			-- No pure 'buff' spell exists in the roster (Blizzard pairs it with
 			-- a freeze), so synthesize a spec to isolate the branch.
 			local spec = makeSpec("buff", { buffKind = "damageAmp", magnitude = 2.0, durationSec = 5 }, "TestBuff")
 			local res = SpellExecutor.cast(spec, humanoid, humanoid, { mode = "authoritative" })

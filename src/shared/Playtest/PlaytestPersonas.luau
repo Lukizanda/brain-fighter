@@ -128,7 +128,7 @@ local function castAverage(ctx: CastContext): CastChoice?
 	return nil
 end
 
--- Saves for the top tier and opens with Stasis when it can.
+-- Saves for the top tier and opens with Blizzard when it can.
 local function castStrong(ctx: CastContext): CastChoice?
 	local heal = healIfHurt(ctx, SANCTUARY_AT_HP_STRONG)
 	if heal then
@@ -157,7 +157,7 @@ local function castRusher(ctx: CastContext): CastChoice?
 	return nil
 end
 
--- Stasis then Inferno, nothing else.
+-- Blizzard then Inferno, nothing else.
 local function castCombo(ctx: CastContext): CastChoice?
 	if ctx.bossAmped and ctx.can("red", T3) then
 		return { color = "red", tier = T3 }

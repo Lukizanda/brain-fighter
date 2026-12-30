@@ -6,7 +6,7 @@
 -- Real casts through `CastPipeline`. In a duel, a shield that takes all of
 -- Frost Nip's damage stops the slow as well; if any damage gets through, the
 -- slow lands in full. The bot's handicap is part of the damage. A boss arena
--- and Stasis are as they were.
+-- is as it was. Blizzard carries the rule too; `blizzard` tests it there.
 --
 -- The rule is the effect's (`stoppedByShield`), so it is also checked on a
 -- shot that carries the same effects, and on a skill with no damage.
@@ -46,6 +46,8 @@ local TAP = SpellRegistry.SHIELD_TAP_ABSORB
 local STILL_SLOW_SEC = 2.7
 local OVER_SEC = 0.6
 local SHOT_SPEED = 80
+-- Frost Nip.
+local TIER = 2
 local BLOCK_EFFECT = "shield_block"
 
 local DUEL, BOT_DUEL, BOSS = "PvPDuel", "PvPBotDuel", "PvEBoss"
@@ -61,7 +63,6 @@ type Case = {
 	npc: boolean?,
 	health: number?,
 	frozen: boolean?,
-	tier: number?,
 }
 
 local CASES: { Case } = {
@@ -74,7 +75,6 @@ local CASES: { Case } = {
 	-- The damage lands first and kills: no slow is left on the body.
 	{ label = "killed", mode = DUEL, pool = 0, dealt = 10, left = 0, chilled = false, health = 10 },
 	{ label = "boss arena", mode = BOSS, pool = TAP, dealt = 0, left = 15, chilled = false, npc = true, frozen = true },
-	{ label = "Stasis", mode = DUEL, pool = TAP * 2, dealt = 0, left = TAP * 2, chilled = false, frozen = true, tier = 3 },
 }
 
 type Ctx = { made: { Instance }, problems: { string }, realSpark: any }
@@ -95,13 +95,13 @@ return {
 			end
 		end
 
-		-- Only the duel Frost Nip carries the rule.
+		-- Only the two duel slows carry the rule.
 		for _, color in { "red", "green", "blue" } do
 			for tier = 1, SpellRegistry.tierCount(color :: any) do
 				local spec = SpellRegistry.getSpell(color :: any, tier)
 				for which, skill in { shared = spec.skill, duel = spec.duelSkill } :: { [string]: any } do
 					for _, effect in skill.onImpact do
-						local expected = spec.name == "Frost Nip" and which == "duel" and effect.kind == "chill"
+						local expected = spec.color == "blue" and which == "duel" and effect.kind == "chill"
 						check((effect.stoppedByShield == true) == expected,
 							string.format("%s %s %s: wrong stoppedByShield", which, spec.name, effect.kind))
 					end
@@ -179,10 +179,9 @@ return {
 			if case.pool > 0 then
 				SkillBuffs.grantShield(humanoid, case.pool)
 			end
-			local tier = case.tier or 2
 			local before = humanoid.Health
-			EnergyLedger.devSetCeiling(ACTOR_ID, "blue", SpellRegistry.getSpell("blue", tier).cost)
-			local ok, reason = CastPipeline.cast(ACTOR_ID, caster, "blue", tier, target, nil)
+			EnergyLedger.devSetCeiling(ACTOR_ID, "blue", SpellRegistry.getSpell("blue", TIER).cost)
+			local ok, reason = CastPipeline.cast(ACTOR_ID, caster, "blue", TIER, target, nil)
 			check(ok, case.label .. ": refused: " .. tostring(reason))
 
 			local dealt, left = before - humanoid.Health, SkillBuffs.getShield(humanoid)
@@ -191,11 +190,8 @@ return {
 			check(SkillEffects.isChilled(target) == case.chilled, case.label .. ": wrong slow")
 			check((target:GetAttribute(SkillConstants.CHILLED_ATTRIBUTE) == true) == case.chilled, case.label .. ": wrong slow flag")
 			check(SkillEffects.isFrozen(target) == (case.frozen == true), case.label .. ": wrong freeze")
-			local blocked = case.mode ~= BOSS and case.tier == nil and case.dealt == 0
+			local blocked = case.mode ~= BOSS and case.dealt == 0
 			check(sparkedOn(target) == blocked, case.label .. ": wrong shield spark")
-			if case.tier then
-				check(SkillBuffs.hasBuff(target, "damageAmp"), case.label .. ": no amplification")
-			end
 			if case.chilled then
 				check(humanoid.WalkSpeed == WALK_SPEED * SkillConstants.CHILL_WALK_SPEED_FACTOR, case.label .. ": wrong speed")
 			end

@@ -111,7 +111,7 @@ toy box.
 | Inferno | Eruption, then burning limbs | Same; the eruption keeps its colour on cream |
 | Frost Nip | Sparkle hit; pale ice shell | A cluster of shards snapping onto the target; in duels an **ice shot** that can be dodged |
 | Shield | Faint bubble; sparkle on cast | A faceted glass shell with a visible rim; in duels a **shockwave ring** on cast |
-| Stasis | Same ice as Frost Nip | A full crystal casing, larger and darker than Frost Nip's shards, with a frost ring on the floor |
+| Stasis (replaced by Blizzard 2026-12-31; its casing now shows on a frozen boss) | Same ice as Frost Nip | A full crystal casing, larger and darker than Frost Nip's shards, with a frost ring on the floor |
 | Mend | Slow green sparkles | Leaves and motes rising round the caster |
 | Stone Wall | Rise, dust, crumble (reworked 2026-08) | Check on the stage; change only what fails rules 3 and 4 |
 | Sanctuary | Mend's sparkles plus the bubble | A ring of standing stones or a leaf dome that reads as bigger than Mend, with the shield shell |

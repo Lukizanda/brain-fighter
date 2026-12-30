@@ -323,7 +323,7 @@ SkillEffects.handlers = {
 		if not h then return { ok = false, reason = "damage requires Humanoid target" } end
 		local sink = _sink
 		if not sink then return { ok = false, reason = "no damage sink on this VM" } end
-		-- Stasis-style debuffs multiply damage dealt TO this target, whatever
+		-- A damageAmp buff (Blizzard's frozen boss) multiplies damage dealt TO this target, whatever
 		-- the spec's shape, so it is folded in before the request is built.
 		local amp = SkillBuffs.damageAmp(h)
 		local base: number = if spec.fractionOfMaxHP
@@ -501,8 +501,16 @@ function SkillEffects.isChilled(target: any): boolean
 	return hold ~= nil and hold.chilledUntil ~= nil
 end
 
+-- Would a freeze on `target` be quietly refused right now? True only inside a
+-- boss's refreeze protection; one that is still frozen can be extended.
+function SkillEffects.refusesFreeze(target: any): boolean
+	local h = CharacterRefs.humanoidOf(target)
+	local immuneUntil = h and _freezeImmuneUntil[h]
+	return immuneUntil ~= nil and os.clock() < immuneUntil and not SkillEffects.isFrozen(h)
+end
+
 -- The caster of a red spell thaws: the freeze, the chill and the damage
--- amplification Stasis carries all end. Returns whether there was ice to
+-- amplification that comes with a freeze all end. Returns whether there was ice to
 -- melt. Authoritative runs only; `SpellExecutor.cast` is the caller.
 function SkillEffects.melt(caster: any): boolean
 	local h = CharacterRefs.humanoidOf(caster)

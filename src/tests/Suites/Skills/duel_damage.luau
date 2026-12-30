@@ -5,7 +5,7 @@
 ----------------------------------------------------------------------
 -- Real casts through `CastPipeline`, one lane each, in a slot of every mode:
 -- at a duelist, at the duel bot with its handicap, and in a boss arena, each
--- also with Stasis's amplification and behind one Shield tap. The numbers
+-- also with Blizzard's amplification and behind one Shield tap. The numbers
 -- are the plan's (wiki/design/pvp-spells.md), written out here on purpose.
 --
 -- No spell may take a full-health duelist or bot to 0. One pair does, and is
@@ -108,7 +108,7 @@ return {
 				ampEffect = effect
 			end
 		end
-		assert(ampEffect, "Stasis has no amplification")
+		assert(ampEffect, "Blizzard has no amplification")
 
 		local function rig(name: string, at: Vector3, arenaId: string): (Model, Humanoid)
 			local model = Instance.new("Model")

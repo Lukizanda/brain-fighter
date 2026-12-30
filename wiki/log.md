@@ -2557,3 +2557,19 @@ The user saw the text over the lobby portals clip from the side. The signs turne
 ## [2026-12-30] decision | Tap to target
 
 The user wants a target mechanic for destroying plants in a duel: tap a plant to aim spells at it, tap the rival to switch back. Popping a plant with taps was turned down. Built together with the plant: design/pvp-spells § Ideas.
+
+## [2026-12-30] decision | Tap to target
+
+The user wants a target mechanic for destroying plants in a duel: tap a plant to aim spells at it, tap the rival to switch back. Popping a plant with taps was turned down. Built together with the plant: design/pvp-spells § Ideas.
+
+## [2026-12-31] decision | The turret plant replaces Sanctuary
+
+The user confirmed it: the plant shoots seeds and slowly heals its caster nearby; Sanctuary's half heal is dropped. Built after Blizzard, with tap to target. Numbers: design/pvp-spells § Ideas.
+
+## [2026-12-31] decision | Pootunia
+
+The user named the turret plant Pootunia, wants it to heal teammates too, and asked for new sounds and effects for it and Blizzard. See design/pvp-spells § Ideas.
+
+## [2026-12-31] ingest | Blizzard replaces Stasis
+
+Built in duels and boss fights as a new `storm` delivery; Stasis is gone. 233/233. Simulated boss fights barely change. Not played by a person yet. Updated design/pvp-spells, gameplay-loop, spell-vfx and systems/SkillPipeline, SpellRegistry, BotDuel, ChargeCast, LineOfSight, SpellCastService, AudioSFX, Tests.

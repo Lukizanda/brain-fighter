@@ -28,7 +28,11 @@ local INSTANT: { [string]: string } = {
 	["Sanctuary"] = "impact_heal_t3,impact_shield",
 	["Shield"] = "impact_shield",
 	["Frost Nip"] = "impact_chill",
-	["Stasis"] = "impact_freeze_t3,impact_buff",
+}
+-- Blizzard picks them the same way: a slow in a duel, a freeze on a boss.
+local STORM: { [string]: string } = {
+	shared = "impact_freeze_t3,impact_buff",
+	duel = "impact_chill",
 }
 -- The shots name theirs.
 local SHOTS: { [string]: string } = {
@@ -64,6 +68,9 @@ return {
 						checked += 1
 						local ids = SkillVisuals.impactEffectIds(skill.onImpact, spec.tier, spec.color)
 						expect(label, table.concat(ids, ","), INSTANT[spec.name])
+					elseif skill.delivery == "storm" then
+						local ids = SkillVisuals.impactEffectIds(skill.onImpact, spec.tier, spec.color)
+						expect(label, table.concat(ids, ","), STORM[which])
 					elseif skill.delivery == "projectile" then
 						expect(label, tostring(skill.deliveryParams.impactEffectId), SHOTS[spec.name])
 					end

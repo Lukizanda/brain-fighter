@@ -36,7 +36,7 @@ local HALF_HEALTH = 0.5
 local ACTIVITY: { [string]: boolean } = {
 	pop = true, memorize = true, cast = true, player_damage = true, boss_damage = true, tow_stolen = true,
 }
-local FREEZING_SPELLS: { [string]: boolean } = { ["Frost Nip"] = true, Stasis = true }
+local FREEZING_SPELLS: { [string]: boolean } = { ["Frost Nip"] = true, Blizzard = true }
 
 export type Metrics = { [string]: number }
 

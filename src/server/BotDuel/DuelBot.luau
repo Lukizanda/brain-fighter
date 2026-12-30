@@ -32,6 +32,7 @@ local PlaytestPersonas = require(ReplicatedStorage.Shared.Playtest.PlaytestPerso
 local SkillBuffs = require(ReplicatedStorage.Shared.Skills.SkillBuffs)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
+local Storm = require(ReplicatedStorage.Shared.Skills.Storm)
 local WordBuffer = require(ReplicatedStorage.Shared.WordBuffer)
 
 local server = ServerScriptService.Server
@@ -114,6 +115,9 @@ export type DuelBot = typeof(setmetatable(
 		_seenWall: BasePart?,
 		_evadeAt: number?,
 		_evadeUntil: number,
+		-- The human's storm it stands in, and when it starts to walk out.
+		_seenStorm: BasePart?,
+		_leaveStormAt: number,
 	},
 	DuelBot
 ))
@@ -156,6 +160,8 @@ function DuelBot.new(params: Params): DuelBot
 		_seenWall = nil :: BasePart?,
 		_evadeAt = nil :: number?,
 		_evadeUntil = -math.huge,
+		_seenStorm = nil :: BasePart?,
+		_leaveStormAt = 0,
 	}, DuelBot)
 end
 
@@ -172,6 +178,11 @@ function DuelBot._human(self: DuelBot): (Model?, Humanoid?, BasePart?)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
 	local root = character:FindFirstChild("HumanoidRootPart")
 	return character, humanoid, if root and root:IsA("BasePart") then root else nil
+end
+
+function DuelBot._seesHuman(self: DuelBot, body: Body): boolean
+	local character = self:_human()
+	return character ~= nil and LineOfSight.canSee(body.model, character)
 end
 
 -- A new or revived humanoid is a respawn.
@@ -270,14 +281,28 @@ local function isChargingWall(spec: any): boolean
 	return spec.skill.delivery == "charging_wall"
 end
 
+-- Blizzard: it needs no line of sight.
+local function isStorm(spec: any): boolean
+	return spec.skill.delivery == "storm"
+end
+
+local function slowsOrFreezes(spec: any): boolean
+	return hasEffect(spec, "chill") or hasEffect(spec, "freeze")
+end
+
+-- The slow with a longer gap of its own. A storm's slow is not one: it can be
+-- walked out of.
+local function isFrostNip(spec: any): boolean
+	return hasEffect(spec, "chill") and not isStorm(spec)
+end
+
 -- Seconds until the fairness gaps let it cast this again; 0 or less is now.
 function DuelBot._iceWait(self: DuelBot, spec: any, now: number): number
-	local chills = hasEffect(spec, "chill")
-	if not chills and not hasEffect(spec, "freeze") then
+	if not slowsOrFreezes(spec) then
 		return 0
 	end
 	local wait = self._lastFreezeAt + C.FREEZE_INTERVAL_SEC - now
-	return if chills then math.max(wait, self._lastFrostNipAt + C.FROST_NIP_INTERVAL_SEC - now) else wait
+	return if isFrostNip(spec) then math.max(wait, self._lastFrostNipAt + C.FROST_NIP_INTERVAL_SEC - now) else wait
 end
 
 -- Can the spell reach the human from here: range, and nothing solid between.
@@ -292,6 +317,9 @@ function DuelBot._reaches(self: DuelBot, spec: any, body: Body): boolean
 	local distance = (root.Position - body.root.Position).Magnitude
 	if distance > SpellRegistry.AUTO_TARGET_RANGE_STUDS then
 		return false
+	end
+	if isStorm(spec) then
+		return true
 	end
 	-- The server's own sight rule, so an instant spell is never released
 	-- just to be refused.
@@ -364,11 +392,11 @@ function DuelBot.cast(self: DuelBot, body: Body, color: string, tier: number, no
 		log:info(string.format("[%s] cast refused: %s", self._arenaId, tostring(reason)))
 		return false
 	end
-	if target and hasEffect(spec, "chill") then
+	if target and slowsOrFreezes(spec) then
 		self._lastFreezeAt = now
-		self._lastFrostNipAt = now
-	elseif target and hasEffect(spec, "freeze") then
-		self._lastFreezeAt = now
+		if isFrostNip(spec) then
+			self._lastFrostNipAt = now
+		end
 	end
 	if spec.name == C.COMBO_OPENER then
 		self._lastOpenerAt = now
@@ -385,7 +413,7 @@ function DuelBot.cast(self: DuelBot, body: Body, color: string, tier: number, no
 end
 
 -- The persona's choice. `ignoreRules` asks what it would cast if nothing
--- but the price stood in the way, leaving out a Frost Nip or Stasis whose
+-- but the price stood in the way, leaving out a slow or freeze whose
 -- gap outlasts DECIDE_WAIT_SEC: holding out for that is standing idle.
 function DuelBot.choose(self: DuelBot, body: Body, now: number, ignoreRules: boolean?): PlaytestPersonas.CastChoice?
 	local mana = self:mana()
@@ -413,6 +441,9 @@ function DuelBot.choose(self: DuelBot, body: Body, now: number, ignoreRules: boo
 	if not choice and not ignoreRules and mana[C.WALL_SHOT.color] >= C.WALL_MIN_GREEN
 		and can(C.WALL_SHOT.color, C.WALL_SHOT.tier) then
 		return C.WALL_SHOT
+	end
+	if not choice and not ignoreRules and can(C.STORM_SHOT.color, C.STORM_SHOT.tier) and not self:_seesHuman(body) then
+		return C.STORM_SHOT
 	end
 	if not choice and can(C.SPARE_SHOT.color, C.SPARE_SHOT.tier) then
 		return C.SPARE_SHOT
@@ -720,6 +751,47 @@ function DuelBot._watchWall(self: DuelBot, body: Body, now: number)
 	end
 end
 
+-- Standing in the human's storm: after the persona's delay, walk out by the
+-- shortest way that is open. It always notices this one, since it hurts.
+function DuelBot._watchStorm(self: DuelBot, body: Body, now: number)
+	local position = body.root.Position
+	local threat = Storm.threatTo(body.model, position)
+	if not threat then
+		return
+	end
+	if threat.storm ~= self._seenStorm then
+		self._seenStorm = threat.storm
+		self._leaveStormAt = now + self._persona.reactDelaySec
+	end
+	if now < self._leaveStormAt or now < self._evadeUntil then
+		return
+	end
+	local offset = Vector3.new(position.X - threat.centre.X, 0, position.Z - threat.centre.Z)
+	local clear = threat.radius + C.EVADE_MARGIN_STUDS
+	local exits: { Vector3 } = {}
+	for index = 1, C.STORM_EXIT_HEADINGS do
+		local angle = 2 * math.pi * index / C.STORM_EXIT_HEADINGS
+		local heading = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		-- From `offset` along `heading` to the circle of radius `clear`.
+		local along = offset:Dot(heading)
+		table.insert(exits, heading * (math.sqrt(along * along + clear * clear - offset:Dot(offset)) - along))
+	end
+	table.sort(exits, function(a, b)
+		return a.Magnitude < b.Magnitude
+	end)
+	local character = self:_human()
+	local ignore: { Instance } = { body.model }
+	if character then
+		table.insert(ignore, character)
+	end
+	for _, exit in exits do
+		if self._movement:sidestep(position, exit, exit, ignore, now) then
+			self._evadeUntil = now + C.EVADE_SEC
+			return
+		end
+	end
+end
+
 ----------------------------------------------------------------------
 -- Tick
 ----------------------------------------------------------------------
@@ -753,6 +825,7 @@ function DuelBot._advance(self: DuelBot, body: Body?, now: number)
 	end
 
 	self:_watchWall(body, now)
+	self:_watchStorm(body, now)
 	local evading = now < self._evadeUntil
 	if self.state == "think" then
 		self:_tickThink(body, now)

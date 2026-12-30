@@ -19,6 +19,8 @@
 --   world_spawn — place a solid barrier in the world (Stone Wall)
 --   charging_wall — a barrier that then slams at the rival (Stone Wall in a
 --                 duel); its life is Skills/ChargingWall
+--   storm       — a fixed area that acts on whoever is inside (Blizzard);
+--                 its life is Skills/Storm
 --
 -- EVERY handler is authoritative-only (Phase 5.6 Stage 4). A run with
 -- ctx.mode == "predicted" returns ok immediately, having spawned nothing,
@@ -53,6 +55,7 @@ local SkillEffects   = require(ReplicatedStorage.Shared.Skills.SkillEffects)
 local SkillInterrupt = require(ReplicatedStorage.Shared.Skills.SkillInterrupt)
 local SkillTypes     = require(ReplicatedStorage.Shared.Skills.SkillTypes)
 local SkillVisuals   = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
+local Storm          = require(ReplicatedStorage.Shared.Skills.Storm)
 local VfxBroadcast   = require(ReplicatedStorage.Shared.Vfx.VfxBroadcast)
 local VfxConfig      = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 
@@ -81,6 +84,8 @@ local WALL_PLACE_DISTANCE_STUDS = 12
 -- still finds it.
 local WALL_GROUND_PROBE_UP_STUDS = 10
 local WALL_GROUND_PROBE_DOWN_STUDS = 60
+
+local STORM_NEEDS_TARGET_REASON = "storm requires a target with a position"
 
 ----------------------------------------------------------------------
 -- Helpers
@@ -276,7 +281,7 @@ local SkillDelivery = {}
 SkillDelivery.handlers = {
 
 	-- "instant": apply onImpact immediately to ctx.target.
-	-- Used by Inferno, Mend, Frost Nip, Stasis, Shield, Sanctuary.
+	-- Used by Inferno, Mend, Frost Nip, Shield, Sanctuary.
 	-- (Firebolt and Fireball are projectile delivery — see below.)
 	instant = function(skill: SkillSpec, ctx: DeliveryCtx): Result
 		local result = applyImpactEffects(skill, ctx.target, ctx.source, ctx.mode)
@@ -1075,6 +1080,32 @@ SkillDelivery.handlers = {
 		})
 		return { ok = true }
 	end,
+
+	-- "storm": lands where ctx.target stands now and stays there; onImpact
+	-- lands on whoever is inside. Everything after this call is Storm's.
+	--
+	-- deliveryParams: radiusStuds, warnSec, durationSec, and tickSec or
+	--                 dwellSec.
+	storm = function(skill: SkillSpec, ctx: DeliveryCtx): Result
+		if ctx.mode ~= "authoritative" then
+			if ctx.onComplete then ctx.onComplete() end
+			return { ok = true }
+		end
+		local spot = resolveTargetPosition(ctx.target)
+		if not spot then
+			if ctx.onComplete then ctx.onComplete() end
+			return { ok = false, reason = STORM_NEEDS_TARGET_REASON }
+		end
+		Storm.launch(skill, ctx, spot, {
+			hittables = function(): { Hittable }
+				return collectHittables(ctx.source)
+			end,
+			applyImpact = function(humanoid: Humanoid): ImpactResult
+				return applyImpactEffects(skill, humanoid, ctx.source, ctx.mode)
+			end,
+		})
+		return { ok = true }
+	end,
 }
 
 ----------------------------------------------------------------------
@@ -1090,7 +1121,7 @@ SkillDelivery.handlers = {
 --     effects can be checked here, and their handler's return value is the
 --     effect result.
 --   projectile / aoe /
---   charging_wall         — against whatever the shot or the scan finds at
+--   charging_wall / storm — against whatever the shot or the scan finds at
 --     impact, which is not known yet and is usually not ctx.target at all.
 --     Pre-checking their effects against ctx.target would refuse a Fireball
 --     aimed at a point in space, which is legal. So they check only their
@@ -1126,6 +1157,13 @@ SkillDelivery.preconditions = {
 
 	-- Aims itself, and goes ahead of the caster when nobody is there.
 	charging_wall = function(_skill: SkillSpec, _target: any, _source: any?): Result
+		return { ok = true }
+	end,
+
+	storm = function(_skill: SkillSpec, target: any, _source: any?): Result
+		if not resolveTargetPosition(target) then
+			return { ok = false, reason = STORM_NEEDS_TARGET_REASON }
+		end
 		return { ok = true }
 	end,
 

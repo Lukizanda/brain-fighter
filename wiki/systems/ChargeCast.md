@@ -55,7 +55,7 @@ Drag away from the button and let go: nothing fires and nothing is spent. Rework
 - **The charge clock keeps running outside.** A clock that stopped would let a player park a charge at one tier, and the orb rivals watch would be untrue.
 - **Neighbours:** letting go over another button never casts that button's spell. The nearest fifth of it is still inside the margin and casts the held spell.
 - **Only the input that started the press ends it** (`Hud/SpellPressRules`). Before, any finger lifting ended the charge, so letting go of the movement stick cancelled a spell. A touch the system takes away and a lost window focus also cancel.
-- **Consequence for duels:** a charge can be faked for free to bait a Shield, and Frost Nip can be let go before it becomes Stasis. If fakes get spammed, add a short wait after a cancel.
+- **Consequence for duels:** a charge can be faked for free to bait a Shield, and Frost Nip can be let go before it becomes Blizzard. If fakes get spammed, add a short wait after a cancel.
 
 Not verified: a real phone, two fingers at once, a rival's screen. Open: a finger sliding onto a button starts a charge (seen once, emulated touch).
 

@@ -2,7 +2,7 @@
 ----------------------------------------------------------------------
 -- Effects/Blue
 ----------------------------------------------------------------------
--- Blue school, ice and glass: Shield, Frost Nip, Stasis.
+-- Blue school, ice and glass: Shield, Frost Nip, Blizzard.
 -- An entry here replaces the inline VfxConfig.EFFECTS entry of the same
 -- id. Move an entry here when you rework it. This file cannot require
 -- VfxConfig; take what you need from `context` (VfxTypes.EffectContext).
@@ -24,7 +24,7 @@ local ABYSS = Color3.fromRGB(12, 36, 112)
 
 local ICE_BODY = { DEEP, MID, MID }
 local ICE_EDGE = { PALE, FROST }
-local STASIS_BODY = { ABYSS, DEEP, DEEP }
+local CASING_BODY = { ABYSS, DEEP, DEEP }
 
 -- A blade with some thickness, so it reads as a crystal from any side.
 local CRYSTAL = Vector3.new(0.45, 1, 0.55)
@@ -302,7 +302,7 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 			anchor = "targetHumanoidRootPart",
 		},
 
-		-- Stasis (blue T3, found by resolveImpactId): a dark casing closes
+		-- Blizzard freezing a boss (blue T3, found by resolveImpactId): a dark casing closes
 		-- over the target and a frost ring opens on the floor.
 		impact_freeze_t3 = {
 			solids = {
@@ -322,14 +322,14 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 					count = 7,
 					size = NumberRange.new(7, 8.2),
 					proportions = Vector3.new(0.3, 1, 0.42),
-					colors = STASIS_BODY,
+					colors = CASING_BODY,
 					transparency = NumberSequence.new(0.15),
 					lifetime = NumberRange.new(1.3, 1.35),
 					onGround = true,
 					radius = 2.6,
 					tiltDeg = -16,
 					twistDeg = 20,
-					-- Fully closed at 0.30 s, with the Stasis sound's thunk.
+					-- Fully closed at 0.30 s, with the sound's thunk.
 					popSec = 0.3,
 					shrinkSec = 0.18,
 				},
@@ -366,10 +366,42 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 			},
 			emitters = { sparks(14) },
 			-- The thunk in the file is at 0.30 s, as the casing closes.
-			sound = { soundId = SFX.stasisHit, volume = 0.9 },
+			sound = { soundId = SFX.iceCasing, volume = 0.9 },
 			totalDurationSec = 0.7,
 			anchor = "targetHumanoidRootPart",
 		},
+
+		-- A Blizzard landing: a cold rush at the spot, for whoever cannot see the
+		-- caster. The ring is StormVfx's.
+		storm_land = {
+			sound = { soundId = SFX.flightFrostNip, volume = 0.9, pitchRange = NumberRange.new(0.72, 0.76) },
+			totalDurationSec = 0.6,
+			anchor = "worldPosition",
+		} :: VfxTypes.EffectSpec,
+		-- It starts to hurt: ice bursts up low and the wind hits.
+		storm_arm = {
+			solids = {
+				{
+					motion = "burst",
+					shape = "shard",
+					count = 10,
+					size = NumberRange.new(0.9, 1.6),
+					proportions = CRYSTAL,
+					colors = { MID, PALE },
+					lifetime = NumberRange.new(0.45, 0.6),
+					offset = Vector3.new(0, 0.5, 0),
+					radius = 5,
+					speed = NumberRange.new(10, 16),
+					spreadDeg = 50,
+					gravity = 45,
+					spinDegPerSec = 240,
+					shrinkSec = 0.2,
+				},
+			},
+			sound = { soundId = SFX.shieldShockwave, volume = 0.75, pitchRange = NumberRange.new(0.7, 0.74) },
+			totalDurationSec = 0.6,
+			anchor = "worldPosition",
+		} :: VfxTypes.EffectSpec,
 
 		-- A freeze or a chill running out (no melt). The chill's shatter is
 		-- the freeze's, quieter and higher.

@@ -57,7 +57,7 @@ the duel pad farthest from the human.
 **Declared handicap:** every hit on the bot is multiplied by
 `DAMAGE_TAKEN_MULTIPLIER` (1.5 since 2026-12-25; it was 5 for a day, before
 duel damage rose. A starting value: under 2, no single spell destroys a
-full-health bot, though Stasis then Inferno does 112.5), granted through [[systems/Health]]'s
+full-health bot, though Stasis then Inferno did 112.5 until Blizzard replaced it), granted through [[systems/Health]]'s
 `Vulnerability`. A tuning value.
 
 ## The brain
@@ -94,7 +94,9 @@ cancelled.
   the human's two home zones, never the block nearest the human; no attack for
   3 s after the human respawns; at most one slow or freeze in 12 s (`FREEZE_INTERVAL_SEC`), and one Frost Nip
   in 20 s (`FROST_NIP_INTERVAL_SEC`); no Inferno within
-  12 s of its Stasis.
+  12 s of its Blizzard. It casts Blizzard only when the persona has
+  nothing, the human is out of sight and it has 20 blue, and it walks out of
+  the human's storm after its reaction delay (2026-12-31).
 - **Windup:** real hold times for T2 and T3 plus 0.5 s at full charge
   (`FULL_CHARGE_SHOW_SEC`, so the right spell name is read), a 0.8 s windup for
   T1.

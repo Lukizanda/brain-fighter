@@ -95,7 +95,7 @@ Declared as `TIER_COSTS = { 5, 10, 20, 40 }` in `init.luau`; the fourth rung is 
 | Green | T3 | Sanctuary | self | `instant` | `heal fractionOfMaxHP=1.0 + shield amount=40` |
 | Blue | T1 | Shield | self | `instant` | `shield amount=25 durationSec=4` (`SHIELD_TAP_ABSORB`, `SHIELD_TAP_SEC`) |
 | Blue | T2 | Frost Nip | `auto` | `instant` | `chill durationSec=3 (FROST_NIP_CHILL_SEC) + damage fractionOfMaxHP=0.10` |
-| Blue | T3 | Stasis | `auto` | `instant` | `freeze durationSec=5 + buff damageAmp ×1.5 for 5s` |
+| Blue | T3 | Blizzard (replaced Stasis 2026-12-31) | `auto` | `storm` | Boss: `freeze durationSec=5 + buff damageAmp ×1.5 for 5s` after 1 s inside. Duel: 4 damage every 0.5 s and the slow |
 
 `chill` slows a duelist and freezes a boss or NPC ([[systems/SkillPipeline]] § Chill and melt).
 
