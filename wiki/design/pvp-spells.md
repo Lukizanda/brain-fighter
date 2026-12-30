@@ -370,11 +370,33 @@ The user wants to rethink Sanctuary and Stasis instead of only weakening them.
 
 - Rooted where the caster stands, one per caster, lasts about 10 s, dies to one
   Fireball. A seed every 1.5 s, slow enough to dodge, stopped by cover.
-- Auto-aimed spells ignore it, so it never soaks up an Inferno; shots that
-  cross it hit it.
+- The rival destroys it by targeting it (below). It is never the default target,
+  so it never soaks up an Inferno by surprise; shots that cross it hit it.
 - It works for the caster from behind cover, and Blizzard drives the rival out to it.
 - **Open:** green's only heal left would be Mend. Suggested: the plant also heals
   its caster a little while they stand near it. Simulate the boss fight first.
+
+### Tap to target (decided by the user, 2026-12-30; built with the plant)
+
+Every attack spell aims itself at the nearest enemy, so a player could not choose
+to shoot a plant. The user asked for a target mechanic, and turned down popping
+the plant with taps: destroying by tapping does not fit this game.
+
+- Tap a plant once to target it; a marker shows where attack spells will go. Tap
+  the rival to switch back. The tap chooses, the spell does the damage.
+- The rival is the default target. When the plant dies or its time ends, the
+  target returns to the rival. Players who never use it see no change.
+- One Fireball or two Firebolts kills a plant: 10 mana against its 20.
+- Duels only for now: in a boss fight nobody may target a teammate's plant.
+- **Not chosen:** the target nearest the screen's middle (it would jump while a
+  player looks for letters), and spells going to whatever is closest.
+- **Set by the director, not asked:** a letter wins when it overlaps the plant
+  under a tap; the plant gets a generous tap area.
+- **To work out:** what a targeted plant out of sight does to instant spells
+  ("Blocked", or fall back to the rival); when the bot spends a Fireball on a plant.
+- **Code:** `Skills/AutoTarget.find` is the one place that picks a target;
+  `SpellCastController` calls it on release and for the orb's "Blocked". The
+  server must accept a plant as a target through `TargetRules`.
 
 ### Next
 
