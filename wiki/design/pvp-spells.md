@@ -366,22 +366,27 @@ The user wants to rethink Sanctuary and Stasis instead of only weakening them.
 - Red still melts the slow. Teammates are never hurt or slowed.
 - The floor ring is the warning, so stage 3 covers Inferno only.
 
-### Turret plant: starting numbers (set by the director; tune in play)
+### Pootunia, the turret plant: starting numbers (set by the director; tune in play)
+
+The name is the user's (2026-12-31).
 
 - 20 mana, 3 s hold, in duels and boss fights alike.
-
 - Rooted where the caster stands, one per caster, lasts about 10 s, dies to one
   Fireball. A seed every 1.5 s, slow enough to dodge, stopped by cover.
 - The rival destroys it by targeting it (below). It is never the default target,
   so it never soaks up an Inferno by surprise; shots that cross it hit it.
 - It works for the caster from behind cover, and Blizzard drives the rival out to it.
-- **Heals its caster 5 a second within 8 studs**, so 50 at most over its life:
+- **Heals its caster, and teammates (user, 2026-12-31), 5 a second within 8 studs**,
+  so 50 at most each over its life:
   what the half heal would have given, but earned by holding a spot the rival can
   attack. Sanctuary's 40 shield goes with it.
 - A seed does 8 in a duel, about 48 if all six hit. Its boss damage is set with
   the simulator, which must also show what losing the full heal costs.
-- Boss attacks do not aim at it. It heals the caster only, not teammates.
-- **Open:** its name; whether teammates near it should heal too.
+- **Heals do not stack:** near several plants a player is healed by one (set by
+  the director), or four players could sit in 20 a second.
+- Boss attacks do not aim at it.
+- New sounds and effects for this and Blizzard were asked for by the user
+  (2026-12-31); uploads need their yes first.
 
 ### Tap to target (decided by the user, 2026-12-30; built with the plant)
 
