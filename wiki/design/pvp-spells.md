@@ -213,7 +213,7 @@ this plan builds on and does not change.
 | Stage | Work | Test |
 |---|---|---|
 | 1 | `isDuel`, `duelSkill` and the one chooser; duel damage; human duels end at one defeat (`DUEL_KILL_LIMIT` and the place's `DuelKillLimit` attribute, then save the place); bot handicap 1.5 | Each spell's damage in both duel modes and in a boss arena; no spell takes a full-health duelist or bot to 0; client and server choose the same skill |
-| 2 | **On hold (2026-12-30), see § Ideas.** Sanctuary's half heal, Stasis's length and protection (**Shield's block cost was built with the blue swap, 2026-12-26**) | A Fireball leaves 15 through one Shield tap; a boss shot still costs 5; a second Stasis neither extends nor amplifies; Sanctuary heals fully in a boss arena |
+| 2 | **Stasis's half replaced by Blizzard, Sanctuary's on hold (2026-12-30), see § Ideas.** Sanctuary's half heal, Stasis's length and protection (**Shield's block cost was built with the blue swap, 2026-12-26**) | A Fireball leaves 15 through one Shield tap; a boss shot still costs 5; a second Stasis neither extends nor amplifies; Sanctuary heals fully in a boss arena |
 | 3 | The warning for Inferno and Stasis, and the server's hold check | The receiver is warned about 1.8 s before release; not when the caster lacks 20 mana; not in a boss arena; it fades behind cover; an early release is refused and refunded, a laggy honest one is not |
 | 4 | Frost Nip as a shot: ice projectile look, sight rule no longer applied to it in duels | It misses a target that moves, slows one it hits, stops at a wall; still instant in a boss arena |
 | 5 | Shield's shockwave: `shove`, the ring, a sound | Pushes an opponent in reach and in sight; never a boss-fight teammate; nobody is pushed out of the arena |
@@ -342,52 +342,44 @@ so it cannot show what a well-timed one is worth.
 swapped casts by ear (Shield's cast is about 20% quieter as a tier 1 cast, Frost
 Nip's louder as a tier 2).
 
-## Ideas: new top spells for green and blue (2026-12-30, not decided)
+## Ideas: new top spells for green and blue (2026-12-30)
 
 The user wants to rethink Sanctuary and Stasis instead of only weakening them.
-**Stage 2 is on hold until this is settled.** Nothing here is built, measured or
-approved; everything not marked as the user's is a suggestion.
 
-### Green: a plant clone that attacks (the user's idea)
+| Colour | State |
+|---|---|
+| Blue | **Decided (user, 2026-12-30): Blizzard replaces Stasis.** Being built |
+| Green | **Leaning (user, 2026-12-30): a plain turret plant that shoots seeds.** It does not draw the boss: the user finds that too much on top of already complex fights. Not approved to build |
 
-A plant copy of the caster grows and attacks the rival. In a boss fight it also
-draws the boss's attention.
+### Blizzard: starting numbers (set by the director, not the user; tune in play)
 
-- **For it:** a full heal restarts a duel and makes it longer; a plant adds
-  pressure instead. It gives green an attack, as the Charging Wall did, and gives
-  the boss fight a decoy.
-- **What it costs:** green loses its big heal, so Mend is the only heal left. The
-  boss fight leans on Sanctuary; run the simulator before removing it.
-- **Suggested limits:** one plant per caster; rooted where it grows; dies to one
-  Fireball or after a set time; small, slow, dodgeable shots.
-- **To settle:**
-  - Do auto-aimed spells hit the plant or the player? As a decoy it could soak up
-    an Inferno.
-  - How long does it hold the boss, and can several players chain plants so the
-    boss never attacks anyone?
-  - Does the caster keep a small heal or shield with it?
-- **Code:** the boss tracks `nearestPlayer`, typed as a Player, so a plant target
-  is a change to the boss, not only a new spell.
+- 20 mana, 3 s hold, in duels and boss fights alike.
+- Lands where the target stands at release. The floor ring shows for 0.6 s
+  before anything hurts. The storm stays put for 4 s, radius 10 studs.
+- Needs no line of sight and covers both sides of a cabinet: its job is to push
+  a hiding player out.
+- **Duelist inside:** 8 damage a second, and the slow (half speed) while inside
+  and 1 s after. Casting stays open. A shield that holds a tick stops its slow.
+- **Boss inside for 1 s:** frozen once per storm for as long as Stasis froze it,
+  under its existing refreeze protection, and it takes 1.5x damage while frozen.
+  This keeps the big team hit. Duelists never take the 1.5x.
+- Red still melts the slow. Teammates are never hurt or slowed.
+- The floor ring is the warning, so stage 3 covers Inferno only.
 
-### Blue: suggestions
+### Turret plant: suggestion, open
 
-| Idea | In a duel | Against the boss | Risk |
-|---|---|---|---|
-| **Blizzard** (recommended) | A storm lands on the rival's spot for a few seconds; staying inside slows and hurts, so they must leave their cover | Slows, then freezes the boss if it stays inside | Less use against someone already moving; needs a clear edge on the floor |
-| **Ice Mirror** | For about 2 s, the next spell that hits you goes back to its caster | Sends a boss shot back | The 3 s hold gives it away, so rivals wait; overlaps Shield |
-| **Ice Prison** | Walls of ice close around the rival, who can still cast and breaks out with red or by spelling a word | Holds the boss until its ice is broken | Close to the Stasis we have; feels bad if breaking out is slow |
-| **Frozen Letters** | The rival's nearby letters ice over for a few seconds and take an extra hit to pop | Little use; needs a second effect | Stops the fun part of the game; one spell would do two different things |
-
-**Why Blizzard:** nobody stands helpless, it pushes a hiding player out, it works
-in both modes, and it pairs with a plant (one moves the rival, the other shoots).
-**What it loses:** Stasis also makes the target take 1.5x damage, which boss teams
-can build a big hit on. Decide whether Blizzard keeps some of that.
+- Rooted where the caster stands, one per caster, lasts about 10 s, dies to one
+  Fireball. A seed every 1.5 s, slow enough to dodge, stopped by cover.
+- Auto-aimed spells ignore it, so it never soaks up an Inferno; shots that
+  cross it hit it.
+- It works for the caster from behind cover, and Blizzard drives the rival out to it.
+- **Open:** green's only heal left would be Mend. Suggested: the plant also heals
+  its caster a little while they stand near it. Simulate the boss fight first.
 
 ### Next
 
-The user picks a blue idea and answers the plant questions; then one design
-session writes numbers for both, and the simulator checks the boss fight.
-If neither is built, stage 2 stands as written.
+Blizzard is built and measured first; then the user settles the plant. Sanctuary
+stays as it is until then, and its half heal in stage 2 stays on hold.
 
 ## Measuring
 
