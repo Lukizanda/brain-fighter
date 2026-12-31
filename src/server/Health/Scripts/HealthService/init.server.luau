@@ -49,29 +49,46 @@ local destroyed = false
 -- `applyDamage.heal`, so `Humanoid.Health` keeps its one writer. A dead
 -- member is skipped: the respawn owner (GameModeService) is about to hand
 -- them a fresh character anyway.
+local function healToFull(player: Player): boolean
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 or humanoid.Health >= humanoid.MaxHealth then
+		return false
+	end
+	local result = applyDamage.heal({
+		sourcePlayer = nil,
+		targetHumanoid = humanoid,
+		amount = humanoid.MaxHealth,
+		cause = DamageTypes.Cause.RoundStart,
+	})
+	return result ~= nil and result.healed > 0
+end
+
 local function healRosterOnRoundStart(roster: { Player }?, arenaId: any)
 	if type(roster) ~= "table" then
 		return
 	end
 	local healed = 0
 	for _, player in roster do
-		local character = player.Character
-		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if humanoid and humanoid.Health > 0 and humanoid.Health < humanoid.MaxHealth then
-			local result = applyDamage.heal({
-				sourcePlayer = nil,
-				targetHumanoid = humanoid,
-				amount = humanoid.MaxHealth,
-				cause = DamageTypes.Cause.RoundStart,
-			})
-			if result and result.healed > 0 then
-				healed += 1
-			end
+		if healToFull(player) then
+			healed += 1
 		end
 	end
 	if healed > 0 then
 		log:info(string.format("[%s] Round start — %d of %d roster members healed to full",
 			tostring(arenaId), healed, #roster))
+	end
+end
+
+-- Placed in an arena whose round has not begun: full health already, so the
+-- bar does not show the last fight's damage through the countdown.
+local function healBeforeRound(player: Player, arenaId: any)
+	local session = SessionRegistry.forPlayer(player)
+	if not session or session:isActive() or not SessionRegistry.runsRounds(session:getMode()) then
+		return
+	end
+	if healToFull(player) then
+		log:info(string.format("[%s] %s healed to full on arrival", tostring(arenaId), player.Name))
 	end
 end
 
@@ -196,6 +213,8 @@ function HealthService.enable()
 
 	-- Full health on every round start, for every mode.
 	table.insert(connections, roundStartedEvent.Event:Connect(healRosterOnRoundStart))
+
+	table.insert(connections, playerEnteredEvent.Event:Connect(healBeforeRound))
 
 	-- Brief protection for a player who has just been placed in a live round.
 	table.insert(connections, playerEnteredEvent.Event:Connect(grantArrivalProtection))

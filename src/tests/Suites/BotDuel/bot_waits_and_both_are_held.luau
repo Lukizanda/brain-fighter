@@ -4,8 +4,8 @@
 -- bot_waits_and_both_are_held — the seconds before a bot duel starts
 ----------------------------------------------------------------------
 -- The arena opens with a countdown. The bot has to be on its pad before the
--- human arrives and cannot be hurt; the human is held on their mark; at the
--- start the same bot is fair game and the human is free. Leaving during a
+-- human arrives and cannot be hurt; the human is held on their mark, at full
+-- health whatever they arrived with; at the start the same bot is fair game and the human is free. Leaving during a
 -- countdown frees the human too.
 ----------------------------------------------------------------------
 
@@ -22,6 +22,7 @@ local LEFT_ARENA = "BotDuelTestHoldLeft"
 local COUNTDOWN_SEC = 3
 local START_TIMEOUT_SEC = 10
 local STILL_STUDS = 0.5
+local HURT_HEALTH = 10
 local LEVEL = Vector3.new(1, 0, 1)
 
 type Ctx = {
@@ -64,6 +65,10 @@ return {
 			end
 		end
 
+		-- Hurt in an earlier fight.
+		local humanoid = (player.Character :: Model):FindFirstChildOfClass("Humanoid") :: Humanoid
+		humanoid.Health = HURT_HEALTH
+
 		local duel = fixture.open(ARENA, player, { arenaModel = true, opensWithCountdown = COUNTDOWN_SEC })
 		ctx.duel = duel
 		local rig: Model = duel.combatant.Character
@@ -74,6 +79,8 @@ return {
 		check(not duel.session:isActive(), "the round was already running")
 		check(Protection.isActive(rig), "the waiting bot can be hurt")
 		check(isHeld(player), "the human is not held")
+		task.wait()
+		check(humanoid.Health == humanoid.MaxHealth, "the human waits at " .. tostring(humanoid.Health) .. " health")
 
 		local botAt, humanAt = rig:GetPivot().Position, rootOf(player).Position
 		fixture.waitUntil(function()

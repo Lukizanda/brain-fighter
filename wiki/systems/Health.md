@@ -44,6 +44,8 @@ Whether player A may damage player B is a property of **the mode B is playing un
 
 `HealthService` listens to the GameMode `RoundStarted(roster, arenaId)` Bindable and heals every living roster member to `MaxHealth` through `applyDamage.heal` with cause `DamageTypes.Cause.RoundStart` (`"round_start"`), logging `[arena] Round start — N of M roster members healed to full` when anyone needed it. Phase 6 stage 6, user decision: a duellist arriving at 30 HP from a previous round would fight at a disadvantage nobody chose, and a boss party deserves the same start — so it applies to every mode, not just duels. Dead members are skipped; the respawn owner (GameModeService) is about to hand them a fresh body. `Humanoid.Health` still has exactly one writer.
 
+**On arrival too (2026-12-31).** A player placed in an arena whose round has not begun is healed at once (`healBeforeRound`, off `PlayerEntered`), so the bar does not show the last fight's damage through a duel's countdown. The round-start heal stays: they can still be hurt while waiting. Test `bot_waits_and_both_are_held`.
+
 ## Lifecycle and typing (2026-12-30)
 
 - **`HealthService`** `enable()` / `disable()` / `destroy()`, `destroy` bound to

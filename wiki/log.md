@@ -2601,3 +2601,7 @@ The user asked for a tracking eye laser in place of the fireball volley. Built a
 ## [2026-12-31] ingest | A bigger bot arena, and a duel that opens face to face
 
 The user found the arena too small and felt alone on arrival. Of three greyboxes they chose Face-Off (200 x 140, 18 cabinets, nothing between the pads) and that both are held for the countdown. The bot now waits on its pad, the player is anchored and turned to face it, and at GO the bot runs for cover. Found on the way: a side step could enter another cloud; fixed. Updated design/bot-duel, pvp-spells, build-plan and systems/BotDuel, GameMode, Health, Character, BreakableWalls, Tests.
+
+## [2026-12-31] ingest | Full health from the moment you arrive in a duel
+
+The director reported that health carried over between duels and the user asked for a full refill. The round start already healed everyone; only the countdown showed the old number. Players are now healed on arrival as well. BotDuel suite 25/25 and one live duel entered at 10 health. Updated systems/Health.
