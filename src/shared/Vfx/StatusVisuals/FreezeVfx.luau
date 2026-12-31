@@ -36,6 +36,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService        = game:GetService("RunService")
 local TweenService      = game:GetService("TweenService")
 
+local BodyShell = require(ReplicatedStorage.Shared.Vfx.BodyShell)
 local Logger    = require(ReplicatedStorage.Shared.Core.Logger)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
@@ -133,9 +134,7 @@ end
 
 local function encase(character: Instance, shell: Model): { Part }
 	local limbs: { BasePart } = {}
-	for _, desc in character:GetDescendants() do
-		if not desc:IsA("BasePart") then continue end
-		local limb = desc :: BasePart
+	for _, limb in BodyShell.partsOf(character) do
 		if limb.Name == "HumanoidRootPart" then continue end
 		-- Skip Accessory contents (hats, hair, handles) — they read as costume,
 		-- not body, and would litter the encasement with floating shards.

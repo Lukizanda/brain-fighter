@@ -37,6 +37,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService        = game:GetService("RunService")
 local TweenService      = game:GetService("TweenService")
 
+local BodyShell = require(ReplicatedStorage.Shared.Vfx.BodyShell)
 local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local Logger    = require(ReplicatedStorage.Shared.Core.Logger)
 local LoopSound = require(ReplicatedStorage.Shared.Vfx.LoopSound)
@@ -145,9 +146,7 @@ end
 -- Every visible body part big enough to carry fire, largest first.
 local function collectLimbs(character: Model): { BasePart }
 	local limbs: { BasePart } = {}
-	for _, desc in character:GetDescendants() do
-		if not desc:IsA("BasePart") then continue end
-		local limb = desc :: BasePart
+	for _, limb in BodyShell.partsOf(character) do
 		if limb.Name == "HumanoidRootPart" then continue end
 		-- Skip Accessory contents for the same reason FreezeVfx does: hats
 		-- and hair read as costume, not body, and setting them alight

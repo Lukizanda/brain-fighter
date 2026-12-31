@@ -412,7 +412,8 @@ local function emitBurst(state: State)
 		end
 	end)
 
-	-- The body is gone: hide it (client-only) and switch off its light and beams.
+	-- The body is gone: hide the rig (client-only) and switch off its light
+	-- and beams. `bodyGone` has the puppet hide the shell that draws it.
 	for _, descendant in model:GetDescendants() do
 		if descendant:IsA("BasePart") then
 			descendant.LocalTransparencyModifier = 1
@@ -431,7 +432,7 @@ local function applyDeath(state: State, ctx: PoseTypes.Context, pose: PoseTypes.
 
 	if t >= C.DEATH_BURST_AT_SEC then
 		emitBurst(state)
-		pose.lobeScale = Vector3.one * 0.01
+		pose.bodyGone = true
 		pose.coreLightScale = 0
 		pose.tintAlpha = 0
 		return

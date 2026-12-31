@@ -27,8 +27,9 @@
 --
 -- Ownership (wiki/concepts/SingleOwnership.md): the server builds the
 -- parts and joints once, and owns their colour and the BodyColor
--- attribute. Every joint's `Transform`, and each mesh's `Scale`, is
--- written only by the client's BossPuppet; neither replicates.
+-- attribute. Every joint's `Transform` is written only by the client's
+-- BossPuppet and does not replicate. Meshes here are never scaled: clients
+-- hide the visible parts and draw copies outside the rig (BrainDress).
 --
 -- Shared, not server-only, because the puppet reads the joint names and
 -- the rest values from here.
@@ -72,6 +73,8 @@ BrainBody.Name = {
 	LeftLobe  = "LeftLobe",
 	RightLobe = "RightLobe",
 	Core      = "Core",
+	Cerebellum = "Cerebellum",
+	Stem      = "Stem",
 	FacePivot = "FacePivot",
 	LeftEye   = "LeftEye",
 	RightEye  = "RightEye",
@@ -84,8 +87,8 @@ BrainBody.CORE_LIGHT_NAME = "CoreLight"
 BrainBody.LOBE_PARTS = { BrainBody.Name.LeftLobe, BrainBody.Name.RightLobe }
 
 -- Parts painted in the body colour, and in its darker groove shade.
-local FOLD_COLORED = { "Stem" }
-local GROOVE_COLORED = { BrainBody.Name.LeftLobe, BrainBody.Name.RightLobe, "Cerebellum" }
+local FOLD_COLORED = { BrainBody.Name.Stem }
+local GROOVE_COLORED = { BrainBody.Name.LeftLobe, BrainBody.Name.RightLobe, BrainBody.Name.Cerebellum }
 
 -- ---------------------------------------------------------------
 -- Part helpers, shared with client/Vfx/BrainDress
@@ -232,11 +235,11 @@ function BrainBody.build(boss: Model, hrp: BasePart, color: Color3)
 	buildLobe(N.LeftLobe, -1, root, brain, color)
 	buildLobe(N.RightLobe, 1, root, brain, color)
 
-	local cerebellum = BrainBody.newEllipsoid("Cerebellum", C.CEREBELLUM_SIZE, BrainBody.grooveColor(color), brain)
+	local cerebellum = BrainBody.newEllipsoid(N.Cerebellum, C.CEREBELLUM_SIZE, BrainBody.grooveColor(color), brain)
 	joint(J.Cerebellum, root, cerebellum, CFrame.new(C.CEREBELLUM_OFFSET), CFrame.identity)
 
 	-- The stem hangs from its top end.
-	local stem = BrainBody.newEllipsoid("Stem", C.STEM_SIZE, color, brain)
+	local stem = BrainBody.newEllipsoid(N.Stem, C.STEM_SIZE, color, brain)
 	local stemTop = CFrame.new(0, C.STEM_SIZE.Y / 2, 0)
 	joint(J.Stem, root, stem, C.STEM_CFRAME * stemTop, stemTop)
 

@@ -65,7 +65,6 @@ type Puppet = {
 	root: BasePart,
 	joints: { [string]: Motor6D },
 	neurons: { Motor6D },
-	lobeMeshes: { { mesh: SpecialMesh, base: Vector3 } },
 	dress: BrainDress.Dress,
 	-- The lobe scale the folds were last drawn at.
 	foldScale: Vector3,
@@ -169,9 +168,6 @@ local function restoreBody(puppet: Puppet)
 	for _, motor in puppet.neurons do
 		motor.Transform = CFrame.identity
 	end
-	for _, entry in puppet.lobeMeshes do
-		entry.mesh.Scale = entry.base
-	end
 	for _, synapse in puppet.synapses do
 		synapse.beam.Width0 = synapse.width
 		synapse.beam.Width1 = synapse.width
@@ -204,14 +200,6 @@ local function track(model: Model)
 		return
 	end
 
-	local lobeMeshes = {}
-	for _, lobeName in BrainBody.LOBE_PARTS do
-		local lobe = BrainBody.find(model, lobeName)
-		local mesh = lobe and lobe:FindFirstChildOfClass("SpecialMesh")
-		if mesh then
-			table.insert(lobeMeshes, { mesh = mesh, base = mesh.Scale })
-		end
-	end
 	local core = BrainBody.find(model, BrainBody.Name.Core)
 	local found = core and core:FindFirstChild(BrainBody.CORE_LIGHT_NAME)
 	local coreLight: PointLight? = if found and found:IsA("PointLight") then found else nil
@@ -230,7 +218,6 @@ local function track(model: Model)
 		root = root,
 		joints = joints,
 		neurons = neurons,
-		lobeMeshes = lobeMeshes,
 		dress = dress,
 		foldScale = Vector3.one,
 		coreLight = coreLight,
@@ -404,6 +391,10 @@ local function step(puppet: Puppet, dt: number, now: number, serverNow: number, 
 			log:warnThrottled("layer:" .. layer.name, C.LAYER_ERROR_LOG_SEC, "Pose layer " .. layer.name .. " failed: " .. tostring(err))
 		end
 	end
+	if pose.bodyGone then
+		BrainDress.hide(puppet.dress)
+		return
+	end
 	-- A dead boss does no idle motion; only the layers move it.
 	local motion = if alive then pose.motionScale else 0
 
@@ -436,7 +427,7 @@ local function step(puppet: Puppet, dt: number, now: number, serverNow: number, 
 	local breath = 1 + math.sin(t * C.BREATH_HZ * TAU) * C.BREATH_SCALE * motion
 	local squash = w * C.WOBBLE_SQUASH
 	local scale = Vector3.new(breath * (1 + squash / 2), breath * (1 - squash), breath * (1 + squash / 2)) * pose.lobeScale
-	for _, entry in puppet.lobeMeshes do
+	for _, entry in puppet.dress.lobeMeshes do
 		entry.mesh.Scale = entry.base * scale
 	end
 	scaleFolds(puppet, scale)
@@ -513,7 +504,13 @@ local function onPreSimulation(dt: number)
 	local now = os.clock()
 	local serverNow = workspace:GetServerTimeNow()
 	local camera = workspace.CurrentCamera
-	for _, puppet in puppets do
+	for model, puppet in puppets do
+		-- Streamed out: the shell would fall. Start again when it is back.
+		if not BrainDress.isAttached(puppet.dress) then
+			untrack(model)
+			pending[model] = true
+			continue
+		end
 		step(puppet, dt, now, serverNow, camera)
 	end
 end

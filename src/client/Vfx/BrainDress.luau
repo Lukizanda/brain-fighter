@@ -8,15 +8,21 @@
 -- and the dark outline. Shape and colours: BrainBodyConstants.
 --
 -- It only builds. BossPuppet calls `build` when it starts on a boss and
--- is the one writer of everything handed back. Each part is a child of the
--- body part it is welded to, so it leaves with that part when the boss
--- streams out.
+-- is the one writer of everything handed back.
+--
+-- The body is drawn by a shell outside the boss (Shared/Vfx/BodyShell):
+-- copies of the skeleton's visible parts, the folds and the cap, each
+-- welded to the skeleton. A lobe's mesh is scaled every frame, and inside
+-- a Humanoid rig that rebuilds the whole boss. The face stays in the rig;
+-- nothing in it changes size. When the skeleton streams out the shell has
+-- nothing to hang from, so BossPuppet drops it (`isAttached`).
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BrainBody = require(ReplicatedStorage.Shared.Boss.BrainBody)
 local C = require(ReplicatedStorage.Shared.Boss.BrainBodyConstants)
+local BodyShell = require(ReplicatedStorage.Shared.Vfx.BodyShell)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 
 local BrainDress = {}
@@ -32,19 +38,53 @@ export type Fold = {
 }
 
 export type Dress = {
+	shell: Model,
+	link: ObjectValue,
+	-- The skeleton's parts that the shell stands in for.
+	replaced: { BasePart },
+	-- What the puppet scales, and each mesh's scale at rest.
+	lobeMeshes: { { mesh: SpecialMesh, base: Vector3 } },
 	folds: { Fold },
 	-- A part shows only the nearest Highlight above it, so any wash of
 	-- colour over the body has to be drawn as the fill of these two: one
 	-- round the face, one round the rest of the brain.
 	bodyOutline: Highlight,
 	faceOutline: Highlight,
+	-- Welded to the face, inside the rig.
 	instances: { Instance },
+	connections: { RBXScriptConnection },
 }
 
+local SHELL_NAME = "BrainShell"
 local TAU = 2 * math.pi
 
 local function mirrored(v: Vector3, side: number): Vector3
 	return Vector3.new(v.X * side, v.Y, v.Z)
+end
+
+-- ---------------------------------------------------------------
+-- Shell
+-- ---------------------------------------------------------------
+
+-- A copy of `source` in the shell, welded onto it and following its colour,
+-- which the server owns.
+local function skin(dress: Dress, source: BasePart): (BasePart, SpecialMesh?)
+	local copy = source:Clone()
+	copy:ClearAllChildren()
+	local sourceMesh = source:FindFirstChildOfClass("SpecialMesh")
+	local mesh: SpecialMesh? = nil
+	if sourceMesh then
+		local made = sourceMesh:Clone()
+		made.Parent = copy
+		mesh = made
+	end
+	BrainBody.weld(source, copy, CFrame.identity)
+	copy.Parent = dress.shell
+	table.insert(dress.replaced, source)
+	table.insert(dress.connections, source:GetPropertyChangedSignal("Color"):Connect(function()
+		copy.Color = source.Color
+	end))
+	return copy, mesh
 end
 
 -- ---------------------------------------------------------------
@@ -74,10 +114,9 @@ local function buildFolds(dress: Dress, lobe: BasePart, side: number)
 			local tip = C.FOLD_TIP_THICKNESS
 			local thickness = C.FOLD_THICKNESS * (tip + (1 - tip) * math.sqrt(1 - middle * middle))
 			local size = Vector3.new(thickness, thickness, (b - a).Magnitude * C.FOLD_OVERLAP)
-			local part, mesh = BrainBody.newEllipsoid("Fold", size, lobe.Color, lobe)
+			local part, mesh = BrainBody.newEllipsoid("Fold", size, lobe.Color, dress.shell)
 			local at = CFrame.lookAt((a + b) / 2, b)
 			BrainBody.weld(lobe, part, at)
-			table.insert(dress.instances, part)
 			table.insert(dress.folds, {
 				part = part,
 				mesh = mesh,
@@ -141,10 +180,9 @@ end
 local function buildCap(dress: Dress, pivot: BasePart)
 	local toPivot = CFrame.new(-C.CAP_PIVOT) * C.CAP_CFRAME
 	local function piece(name: string, size: Vector3, at: CFrame, color: Color3): Part
-		local part = BrainBody.newPart(name, size, color, pivot)
+		local part = BrainBody.newPart(name, size, color, dress.shell)
 		part:SetAttribute(VfxConfig.COSTUME_ATTRIBUTE, true)
 		BrainBody.weld(pivot, part, toPivot * at)
-		table.insert(dress.instances, part)
 		return part
 	end
 	-- A cylinder standing on the Y axis of `at` (a Cylinder lies along X).
@@ -196,25 +234,44 @@ end
 function BrainDress.build(boss: Model): Dress?
 	local N = BrainBody.Name
 	local parts: { [string]: BasePart } = {}
-	for _, name in { N.LeftLobe, N.RightLobe, N.LeftEye, N.RightEye, N.FacePivot, N.CapPivot } do
+	for _, name in {
+		N.LeftLobe, N.RightLobe, N.Core, N.Cerebellum, N.Stem,
+		N.LeftEye, N.RightEye, N.FacePivot, N.CapPivot,
+	} do
 		local part = BrainBody.find(boss, name)
 		if not part or not part:IsA("BasePart") then
 			return nil
 		end
 		parts[name] = part
 	end
-	local brain, face = BrainBody.find(boss, N.Brain), BrainBody.find(boss, N.Face)
-	if not brain or not face then
+	local face = BrainBody.find(boss, N.Face)
+	if not face then
 		return nil
 	end
 
-	local bodyOutline, faceOutline = newOutline(brain), newOutline(face)
+	local shell = Instance.new("Model")
+	shell.Name = SHELL_NAME
+	local faceOutline = newOutline(face)
 	local dress: Dress = {
+		shell = shell,
+		link = nil :: any, -- set below, once the replaced parts are known
+		replaced = {},
+		lobeMeshes = {},
 		folds = {},
-		bodyOutline = bodyOutline,
+		bodyOutline = newOutline(shell),
 		faceOutline = faceOutline,
-		instances = { bodyOutline, faceOutline },
+		instances = { faceOutline },
+		connections = {},
 	}
+	for _, name in BrainBody.LOBE_PARTS do
+		local _, mesh = skin(dress, parts[name])
+		if mesh then
+			table.insert(dress.lobeMeshes, { mesh = mesh, base = mesh.Scale })
+		end
+	end
+	for _, name in { N.Core, N.Cerebellum, N.Stem } do
+		skin(dress, parts[name])
+	end
 	buildFolds(dress, parts[N.LeftLobe], -1)
 	buildFolds(dress, parts[N.RightLobe], 1)
 	buildEye(dress, parts[N.LeftEye], -1)
@@ -226,10 +283,32 @@ function BrainDress.build(boss: Model): Dress?
 	if typeof(color) == "Color3" then
 		BrainDress.paint(dress, color)
 	end
+	dress.link = BodyShell.attach(boss, shell, dress.replaced)
+	shell.Parent = workspace
 	return dress
 end
 
+-- False once part of the skeleton has left the world.
+function BrainDress.isAttached(dress: Dress): boolean
+	for _, part in dress.replaced do
+		if not part:IsDescendantOf(workspace) then
+			return false
+		end
+	end
+	return true
+end
+
+-- Takes the drawn body out of the world for good: the boss has burst.
+function BrainDress.hide(dress: Dress)
+	dress.shell.Parent = nil
+end
+
 function BrainDress.destroy(dress: Dress)
+	for _, connection in dress.connections do
+		connection:Disconnect()
+	end
+	BodyShell.detach(dress.link, dress.replaced)
+	dress.shell:Destroy()
 	for _, instance in dress.instances do
 		instance:Destroy()
 	end

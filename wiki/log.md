@@ -2605,3 +2605,7 @@ The user found the arena too small and felt alone on arrival. Of three greyboxes
 ## [2026-12-31] ingest | Full health from the moment you arrive in a duel
 
 The director reported that health carried over between duels and the user asked for a full refill. The round start already healed everyone; only the countdown showed the old number. Players are now healed on arrival as well. BotDuel suite 25/25 and one live duel entered at 10 health. Updated systems/Health.
+
+## [2026-12-31] ingest | Performance audit, and the boss drawn outside its rig
+
+A frame-rate audit found the boss's breathing rebuilding its whole mesh every frame, because scaling a mesh under a Humanoid invalidates the rig's batch. `BrainDress` now draws the scaled parts in a client-only `BrainShell` outside the boss, linked by the new `Shared/Vfx/BodyShell`. On one live boss: scene prepare 4.9 to 0.9 ms, render thread 10.1 to 5.7 ms (desktop; no phone yet). New client suite Boss (`brain_shell`). Full run 249/250: `bomb_seeker_reaches_player` fails because the heal on arrival (9f882e3) lands after the test's bombs. Added design/performance-plan; updated systems/Boss. Still to add once their pending edits are committed: index, build-plan and systems/Tests.

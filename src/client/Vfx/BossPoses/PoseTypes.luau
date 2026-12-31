@@ -55,6 +55,8 @@ export type Pose = {
 	-- A tint over the whole body when no hit flash is showing.
 	tint: Color3?,
 	tintAlpha: number,  -- 0 = none, 1 = solid
+	-- The body has burst: take it out of sight.
+	bodyGone: boolean,
 }
 
 export type Layer = {
@@ -83,6 +85,7 @@ function PoseTypes.neutral(): Pose
 		synapseGlow = 0,
 		tint = nil,
 		tintAlpha = 0,
+		bodyGone = false,
 	}
 end
 

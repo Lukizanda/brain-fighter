@@ -1,0 +1,100 @@
+--!strict
+
+----------------------------------------------------------------------
+-- brain_shell — the Brain is drawn outside its Humanoid
+----------------------------------------------------------------------
+-- Scaling a mesh under a Humanoid makes the engine rebuild the whole rig,
+-- every frame for a breathing brain (wiki/design/performance-plan.md). This
+-- holds what keeps that from coming back: nothing the puppet scales sits
+-- under the boss, and the ice and fire still find the drawn body.
+--
+-- The stage has no boss tag, so the live BossPuppet leaves it alone.
+-- NOT covered: the look, and the frame cost itself.
+----------------------------------------------------------------------
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BrainBody = require(ReplicatedStorage.Shared.Boss.BrainBody)
+local BodyShell = require(ReplicatedStorage.Shared.Vfx.BodyShell)
+
+local AT = CFrame.new(400, 1400, 400)
+local BODY_COLOR = Color3.fromRGB(214, 48, 40)
+local NEXT_COLOR = Color3.fromRGB(20, 90, 200)
+local HIDDEN = 1
+local SETTLE_SEC = 0.2
+
+return {
+	name = "brain_shell",
+
+	setup = function(ctx: any)
+		local scripts = Players.LocalPlayer:WaitForChild("PlayerScripts")
+		local vfx = scripts:WaitForChild("Client"):WaitForChild("Vfx")
+		ctx.BrainDress = require(vfx:WaitForChild("BrainDress") :: ModuleScript) :: any
+
+		local boss = Instance.new("Model")
+		boss.Name = "BrainShellTest"
+		local root = Instance.new("Part")
+		root.Name = "HumanoidRootPart"
+		root.Anchored = true
+		root.CFrame = AT
+		root.Parent = boss
+		Instance.new("Humanoid").Parent = boss
+		boss.Parent = workspace
+		ctx.boss = boss
+		BrainBody.build(boss, root, BODY_COLOR)
+	end,
+
+	run = function(ctx: any)
+		local boss: Model = ctx.boss
+		local dress = ctx.BrainDress.build(boss)
+		assert(dress, "the brain was not dressed")
+		ctx.dress = dress
+
+		assert(dress.shell:IsDescendantOf(workspace), "the shell is not in the world")
+		assert(not dress.shell:IsDescendantOf(boss), "the shell is under the Humanoid")
+		assert(#dress.lobeMeshes == #BrainBody.LOBE_PARTS, "a lobe has no drawn mesh")
+		for _, entry in dress.lobeMeshes do
+			assert(not entry.mesh:IsDescendantOf(boss), "a lobe mesh the puppet scales is under the Humanoid")
+		end
+		for _, fold in dress.folds do
+			assert(not fold.mesh:IsDescendantOf(boss), "a fold the puppet scales is under the Humanoid")
+		end
+
+		local drawn: { [BasePart]: boolean } = {}
+		for _, part in BodyShell.partsOf(boss) do
+			drawn[part] = true
+		end
+		for _, part: BasePart in dress.replaced do
+			assert(part.LocalTransparencyModifier == HIDDEN, part.Name .. " is drawn twice")
+			assert(not drawn[part], part.Name .. " counts as drawn while it is hidden")
+		end
+		assert(drawn[dress.folds[1].part], "ice and fire cannot find the folds")
+
+		BrainBody.recolor(boss, NEXT_COLOR)
+		task.wait(SETTLE_SEC)
+		local lobe = BrainBody.find(boss, BrainBody.Name.LeftLobe) :: BasePart
+		local copy = dress.shell:FindFirstChild(BrainBody.Name.LeftLobe) :: BasePart
+		assert(copy.Color == lobe.Color, "the drawn lobe did not follow the phase colour")
+
+		assert(ctx.BrainDress.isAttached(dress), "a whole skeleton reads as gone")
+		lobe.Parent = nil
+		assert(not ctx.BrainDress.isAttached(dress), "a lobe streamed out unnoticed")
+		lobe.Parent = BrainBody.find(boss, BrainBody.Name.Brain)
+
+		ctx.BrainDress.destroy(dress)
+		ctx.dress = nil
+		assert(not dress.shell.Parent, "the shell outlived the dress")
+		assert(lobe.LocalTransparencyModifier == 0, "the lobe stayed hidden")
+		assert(#BodyShell.partsOf(boss) > 0, "the bare skeleton has no parts")
+	end,
+
+	teardown = function(ctx: any)
+		if ctx.dress then
+			ctx.BrainDress.destroy(ctx.dress)
+		end
+		if ctx.boss then
+			ctx.boss:Destroy()
+		end
+	end,
+}
