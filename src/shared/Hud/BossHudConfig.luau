@@ -6,6 +6,10 @@
 -- Tunable constants for the boss health bar + phase indicator.
 ----------------------------------------------------------------------
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local WardConstants = require(ReplicatedStorage.Shared.BlockSpawner.WardConstants)
+
 local BossHudConfig = {
 	PHASE_LABELS = { "I", "II", "III", "IV", "V" },
 	BAR_TWEEN = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
@@ -48,6 +52,14 @@ local BossHudConfig = {
 	-- The bar flashes gold and back, this many times.
 	PULSE_TWEEN = TweenInfo.new(0.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, 2, true),
 	GAIN_SHOW_SEC = 3,
+
+	-- While the word ward holds: what to do about it, right of the name. It
+	-- shares its place with GAIN, which wins for the seconds it shows.
+	WARD_FORMAT = "SHIELDED! Pop the %d letters",
+	WARD_FORMAT_LAST = "SHIELDED! Pop the last letter",
+	WARD_POSITION = UDim2.new(0, 112, 0, 0),
+	WARD_SIZE = UDim2.new(1, -112, 1, 0),
+	WARD_COLOR = WardConstants.GLOW_COLOR,
 
 	-- Debug-only phase label toggle, off by default (see DevDebugHotkeys).
 	PHASE_DEBUG_KEY = Enum.KeyCode.Semicolon,

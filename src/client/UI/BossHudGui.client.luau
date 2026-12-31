@@ -10,14 +10,19 @@
 -- Hidden until a boss spawns (BossPhaseChanged fires with index ≥ 1).
 -- Hides again when the boss is defeated (phase index = 0).
 -- A player who enters mid-fight is sent the current state by the server
--- (Boss/Scripts/BossHudSync), so nothing is looked up here.
+-- (Boss/Scripts/BossHudSync), so health and phase are not looked up here. The word
+-- ward's message is read off the boss's own attributes.
 ----------------------------------------------------------------------
 
+local CollectionService = game:GetService("CollectionService")
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService        = game:GetService("RunService")
 local UserInputService  = game:GetService("UserInputService")
 
+local Arena             = require(ReplicatedStorage.Shared.GameMode.Arena)
+local BossConstants     = require(ReplicatedStorage.Shared.Boss.BossConstants)
+local SkillConstants    = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local Logger            = require(ReplicatedStorage.Shared.Core.Logger)
 local HudConstants       = require(ReplicatedStorage.Shared.Hud.HudConstants)
 local HudGate            = require(ReplicatedStorage.Shared.Hud.HudGate)
@@ -100,6 +105,36 @@ BossPhaseChanged.OnClientEvent:Connect(function(phaseIndex: number)
 		handle:setPhase(phaseIndex)
 	end
 end)
+
+-- ---------------------------------------------------------------
+-- Word ward: read off the boss itself, so a late joiner sees it too
+-- ---------------------------------------------------------------
+
+local player = Players.LocalPlayer
+
+local function refreshWard()
+	local lettersLeft = 0
+	for _, boss in CollectionService:GetTagged(SkillConstants.BOSS_TAG) do
+		local left = boss:GetAttribute(BossConstants.WARD_LETTERS_LEFT_ATTRIBUTE)
+		if type(left) == "number" and Arena.idOf(boss) == Arena.idOf(player) then
+			lettersLeft = left
+		end
+	end
+	handle:setWardLetters(lettersLeft)
+end
+
+local function watchBoss(boss: Instance)
+	-- Dropped with the boss when it is destroyed.
+	boss:GetAttributeChangedSignal(BossConstants.WARD_LETTERS_LEFT_ATTRIBUTE):Connect(refreshWard)
+	refreshWard()
+end
+
+CollectionService:GetInstanceAddedSignal(SkillConstants.BOSS_TAG):Connect(watchBoss)
+CollectionService:GetInstanceRemovedSignal(SkillConstants.BOSS_TAG):Connect(refreshWard)
+player:GetAttributeChangedSignal(Arena.ID_ATTRIBUTE):Connect(refreshWard)
+for _, boss in CollectionService:GetTagged(SkillConstants.BOSS_TAG) do
+	watchBoss(boss)
+end
 
 -- A player who leaves mid-fight is off the roster before the boss goes, so
 -- no "defeated" reaches them. Without this the old bar is waiting on their

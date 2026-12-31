@@ -2637,3 +2637,7 @@ The user reported a boss that would not go below half health. The word ward was 
 ## [2026-12-31] ingest | Letters no longer swell and hide their glyph
 
 The user saw letters by the cave doors enlarged with nothing on them. Any letter could do it: streaming delivered its parts one by one, and those arriving during the spawn-in were scaled up with it. Letters now stream atomically. New test `letter_streams_whole`; full run 253/253. Updated [[systems/LetterBlock]].
+
+## [2027-01-01] ingest | The word ward tells the player what to do
+
+At the user's request: the boss bar reads "SHIELDED! Pop the N letters" while the ward holds, and the ward letters glow gold (new `client/Vfx/WardLetterVisuals`). New client test `ward_cues`; full run 254/254. Updated [[systems/Boss]].

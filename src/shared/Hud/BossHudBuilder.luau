@@ -22,6 +22,8 @@ export type BossHud = {
 	setFighters: (self: BossHud, fighters: number) -> (),
 	-- The fight just grew: the bar flashes gold and the health added shows.
 	pulseGrowth: (self: BossHud, addedHealth: number) -> (),
+	-- Ward letters still to pop; 0 when the boss has no ward up.
+	setWardLetters: (self: BossHud, lettersLeft: number) -> (),
 	destroy: (self: BossHud) -> (),
 }
 
@@ -97,6 +99,14 @@ function BossHudBuilder.build(): BossHud
 	local gainLabel = scaleText("GainLabel", BossHudConfig.GAIN_POSITION, BossHudConfig.GAIN_SIZE)
 	local gainToken = 0
 
+	local wardLabel = scaleText("WardLabel", BossHudConfig.WARD_POSITION, BossHudConfig.WARD_SIZE)
+	wardLabel.TextColor3 = BossHudConfig.WARD_COLOR
+	wardLabel.TextXAlignment = Enum.TextXAlignment.Right
+	local wardLetters = 0
+	local function showWard()
+		wardLabel.Visible = wardLetters > 0 and not gainLabel.Visible
+	end
+
 	local barBg = Instance.new("Frame")
 	barBg.Name = "BarBg"
 	barBg.Size = BossHudConfig.BAR_BG_SIZE
@@ -146,14 +156,23 @@ function BossHudBuilder.build(): BossHud
 			local token = gainToken
 			gainLabel.Text = string.format(BossHudConfig.GAIN_FORMAT, math.floor(addedHealth))
 			gainLabel.Visible = true
+			showWard()
 			TweenService:Create(barFill, BossHudConfig.PULSE_TWEEN, {
 				BackgroundColor3 = BossHudConfig.SCALE_COLOR,
 			}):Play()
 			task.delay(BossHudConfig.GAIN_SHOW_SEC, function()
 				if token == gainToken then
 					gainLabel.Visible = false
+					showWard()
 				end
 			end)
+		end,
+		setWardLetters = function(_self, lettersLeft: number)
+			wardLetters = lettersLeft
+			wardLabel.Text = if lettersLeft == 1
+				then BossHudConfig.WARD_FORMAT_LAST
+				else string.format(BossHudConfig.WARD_FORMAT, lettersLeft)
+			showWard()
 		end,
 		destroy = function(self)
 			self.screenGui:Destroy()

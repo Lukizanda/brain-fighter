@@ -1,7 +1,7 @@
 ---
 type: system
 description: Full boss system — custom non-humanoid rig (BossBrain) on an invisible R15 skeleton, AI state machine, phase scaffolding, two attack types, and client HUD. One boss cycle per arena session, started on RoundStarted and stopped on RoundEnded; HUD remotes, perception and skill targets are all scoped to the BossPoint's arena (Phase 6 stage 3 + refactor chunk 9).
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # Boss
@@ -469,8 +469,8 @@ A type without `wardAtHpFraction` has no ward (Wizard).
   a borrowed look with their own sounds since 2026-11-28): a rumble as
   it goes up, a ring at the orbit radius every 1.5 s while it holds, a thud as it
   breaks. A hit that is held back still shows the attacker a damage number of 0. No
-  new art or audio, and ward letters look like any other letter (they carry the
-  `Block.Ward` mark for a client that wants to draw them differently).
+  new art or audio. Ward letters carry the `Block.Ward` mark, which the client reads
+  to make them glow.
 
 Verified 2026-11-18: `ward_holds_then_breaks`, `ward_ends_with_boss` and
 `phase_only_goes_forward`, in a full run of **112/112** (the first run was 111/112:
@@ -482,8 +482,15 @@ runs): health stopped at 750 of 1500, four letters popped, floor cleared, walk s
 **Fixed 2026-12-31:** clients drew the ward letters where they spawned, so the boss
 walked away from them and they looked like field letters. The user, in the first
 fight a person had with the ward, took it for a boss stuck at half health. Now they
-circle the boss on screen (test `ward_letter_follows`). Nothing on screen yet says
-the letters must be popped.
+circle the boss on screen (test `ward_letter_follows`).
+
+**Told to the player since 2027-01-01.** While the ward holds, the boss bar reads
+"SHIELDED! Pop the 4 letters" and counts down (`BossHudGui` reads `WardLettersLeft`
+off the boss, so a late joiner sees it), and `client/Vfx/WardLetterVisuals` gives the
+ward letters a breathing gold outline that shows through walls. Gold is the gate key
+letters' colour, "pop these and something opens"; the ring's pale blue was tried and
+is lost on a blue letter. Look: `WardConstants`, `BossHudConfig.WARD_*`. Test:
+`ward_cues`. Not seen on a phone.
 
 ## Scramble puzzle (Phase 8 stage 12, 2026-11-25)
 
