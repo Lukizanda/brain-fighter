@@ -34,6 +34,7 @@ local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
 local OrbBody = require(ReplicatedStorage.Shared.LetterBlocks.OrbBody)
 local TowConstants = require(ReplicatedStorage.Shared.BlockSpawner.TowConstants)
+local WardConstants = require(ReplicatedStorage.Shared.BlockSpawner.WardConstants)
 local TowCurve = require(ReplicatedStorage.Shared.BlockSpawner.TowCurve)
 local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local ViewCone = require(ReplicatedStorage.Shared.Vfx.ViewCone)
@@ -543,8 +544,18 @@ local function onHeartbeat(dt: number)
 				end
 			end
 
+			-- A ward letter circles the boss: same rule, its own attribute.
+			local wardPosition = block:GetAttribute(WardConstants.POSITION_ATTRIBUTE)
+			local warding = typeof(wardPosition) == "Vector3"
+			if warding then
+				state.basePosition = state.basePosition:Lerp(
+					wardPosition :: Vector3,
+					1 - math.exp(-WardConstants.FOLLOW_RATE_PER_SEC * dt)
+				)
+			end
+
 			local shouldUpdate: boolean
-			if intro or towed then
+			if intro or towed or warding then
 				-- Distance culling holds a block's pivot still for whole
 				-- frames. That is invisible on a settled block and very
 				-- visible on one mid-pop, so the intro opts out.

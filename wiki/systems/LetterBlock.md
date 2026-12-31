@@ -28,6 +28,7 @@ The user found the cubes jarring and too big on screen. A block is now a sphere,
 **What we learned building it:**
 - `BillboardGui.StudsOffset` runs along the camera's look direction, not toward the camera, so a fixed offset slides the letter off the ball away from screen centre. `OrbBody.faceCamera` re-aims it every rendered frame, after the camera moves.
 - Under streaming the tag arrives before the parts. Looking the glyph up once in `track` missed every orb; the animator now looks until it finds it.
+- **Letters stream whole (2026-12-31).** `LetterBlocks.spawn` sets `ModelStreamingMode = Atomic`. Before, 175 of 283 new letters in a stress test reached the client in pieces; a part landing while the spawn-in had the block shrunk (`ScaleTo`) was regrown up to 12.5 times too large. The user saw huge orbs with no letter by the cave doors; oversized invisible tap areas were as common. After: none of 314. Test `letter_streams_whole`.
 - A see-through shell without a solid core washes out on the gym's cream walls. Glass also hides particles behind it, hence the motes' `ZOffset`.
 - The letter grows with distance (0.78 of its box within 30 studs, 1.1 past 90). At the near size throughout, letters were hard to read at 125 studs.
 
@@ -59,7 +60,7 @@ The Cube properties: `Size = 4×4×4`, `Anchored = true`, `CanCollide = false`, 
 
 - `src/shared/LetterBlocks/init.luau` — module: spawn / applyVisualState / constants.
 - `src/shared/LetterBlocks/Template/init.meta.json` — Template Model, `ignoreUnknownInstances`, default attributes (`Block.Letter = "A"`, `Block.Color = "red"`).
-- `src/client/LetterBlockAnimator.client.luau` — CollectionService Heartbeat loop: bob 0.5 studs / 1.5 s period, tumble 28 deg/s about an axis tilted 20° off vertical, per-block phase offset and tilt bearing, distance-bucketed culling, and the spawn-in intro. Blocks outside the camera's view (`Shared/Vfx/ViewCone`) hold still and their letters are not turned, unless they are spawning or towed; numbers in [[design/performance-plan]].
+- `src/client/LetterBlockAnimator.client.luau` — CollectionService Heartbeat loop: bob 0.5 studs / 1.5 s period, tumble 28 deg/s about an axis tilted 20° off vertical, per-block phase offset and tilt bearing, distance-bucketed culling, and the spawn-in intro. Blocks outside the camera's view (`Shared/Vfx/ViewCone`) hold still and their letters are not turned, unless they are spawning, towed or ward letters. A block the server moves must publish its position (`Block.TowPosition`, `Block.WardPosition`): the animator owns the pivot on the client; numbers in [[design/performance-plan]].
 - `BrainFighter.rbxl` (not under Rojo) — holds the MCP-created Cube + SurfaceGuis + ParticleEmitter children of `Template`. Saving the `.rbxl` is what persists them.
 
 ## Behavioural verification (2026-05-14 playtest — superseded)

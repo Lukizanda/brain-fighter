@@ -17,6 +17,12 @@
 local WardConstants = {
 	-- Boolean on the block model: this block is a ward letter.
 	ATTRIBUTE = "Block.Ward",
+	-- Vector3: where the server has the letter now, without the client's bob
+	-- and tumble. LetterBlockAnimator rewrites every block's pivot, so this is
+	-- what it follows (as TowConstants.POSITION_ATTRIBUTE is for a tow).
+	POSITION_ATTRIBUTE = "Block.WardPosition",
+	-- Client smoothing: the fraction-per-second of the gap closed each frame.
+	FOLLOW_RATE_PER_SEC = 14,
 }
 
 return WardConstants

@@ -1,7 +1,7 @@
 ---
 type: system
 description: Server-side letter-block populator — one instance per arena, maintaining that arena's target count of floating LetterBlocks with Scrabble-weighted letter distribution, configurable color weights, and a per-block respawn cooldown.
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # BlockSpawner
@@ -312,7 +312,9 @@ pool and every quota, never refilled, never towed, and taken by the round-start 
 - `pool:spawnWardLetter(letter, color, position)` returns the block, carrying the
   `Block.Ward` mark (`shared/BlockSpawner/WardConstants.luau`).
 - `pool:moveWardLetter(block, position)`: the pool stays the one writer of a block's
-  position; the boss only says where.
+  position; the boss only says where. It also publishes it as `Block.WardPosition`,
+  because `LetterBlockAnimator` rewrites every block's pivot and would otherwise draw
+  the letter where it spawned (it did until 2026-12-31).
 - `pool:getWardLetters()` and `pool:clearWardLetters()`. The boss reaches all of them
   through `BlockPoolRegistry`, by arena id.
 - `getWardLetters` leaves out a block that has left the world. The signal that

@@ -1128,6 +1128,7 @@ function BlockSpawner.spawnWardLetter(self: BlockSpawner, letter: string, color:
 	local block = LetterBlocks.spawn(letter, color, CFrame.new(position), self._opts.parent)
 	block:SetAttribute(Arena.ID_ATTRIBUTE, self.arenaId)
 	block:SetAttribute(WardConstants.ATTRIBUTE, true)
+	block:SetAttribute(WardConstants.POSITION_ATTRIBUTE, position)
 	self._timed[block] = true
 	self._wards[block] = true
 	block.Destroying:Connect(function()
@@ -1144,6 +1145,7 @@ function BlockSpawner.moveWardLetter(self: BlockSpawner, block: Model, position:
 		return false
 	end
 	block:PivotTo(CFrame.new(position) * block:GetPivot().Rotation)
+	block:SetAttribute(WardConstants.POSITION_ATTRIBUTE, position)
 	return true
 end
 

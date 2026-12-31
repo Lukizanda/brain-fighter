@@ -431,6 +431,10 @@ function LetterBlocks.spawn(letter: string, color: string, cframe: CFrame, paren
 	assert(COLOR_TINTS[color] ~= nil, "unknown color: " .. tostring(color))
 
 	local block = TemplatePath:Clone()
+	-- All its parts reach a client together. Streamed in one by one, a part
+	-- that landed while the spawn-in had the block shrunk was blown up with it:
+	-- a huge orb hiding its letter, or a huge tap area (measured 2026-12-31).
+	block.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 	-- normalize() keeps the wildcard as "*" and reduces anything else to
 	-- a single uppercase character.
 	block:SetAttribute(LETTER_ATTRIBUTE, Wildcard.normalize(letter))

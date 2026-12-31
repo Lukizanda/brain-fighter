@@ -2629,3 +2629,11 @@ At the user's request, `IslandGreybox` and the old `Default` arena joined `Serve
 ## [2026-12-31] ingest | Letters out of view hold still
 
 Performance plan step 3. Baking letters into the orbs was considered and measured first: drawing about 40 letters costs 0.2 to 0.3 ms, while `LetterBlockAnimator` cost about 1.0 ms moving orbs nobody could see. It now skips blocks outside the camera's view (new `Shared/Vfx/ViewCone`) and costs about 0.3 ms in a boss fight. New client test `view_cone`; full run 251/251. See [[design/performance-plan]] and [[systems/LetterBlock]].
+
+## [2026-12-31] ingest | Ward letters circle the boss on screen
+
+The user reported a boss that would not go below half health. The word ward was holding, but clients drew its four letters where they spawned instead of round the boss: `LetterBlockAnimator` rewrote their pivots. The pool now publishes `Block.WardPosition` and the animator follows it. New client test `ward_letter_follows`; full run 252/252. Updated [[systems/Boss]], [[systems/BlockSpawner]] and [[systems/LetterBlock]]. systems/Tests has another session's pending edits, so its total is not updated.
+
+## [2026-12-31] ingest | Letters no longer swell and hide their glyph
+
+The user saw letters by the cave doors enlarged with nothing on them. Any letter could do it: streaming delivered its parts one by one, and those arriving during the spawn-in were scaled up with it. Letters now stream atomically. New test `letter_streams_whole`; full run 253/253. Updated [[systems/LetterBlock]].

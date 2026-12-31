@@ -9,7 +9,8 @@
 --   * the next tick hangs `wardLetterCount` marked letters at the orbit
 --     radius, none of them in the pool's field count;
 --   * a hit while they are out does nothing;
---   * the letters move round the boss and keep their distance;
+--   * the letters move round the boss and keep their distance, and publish
+--     where they are (the client draws them from that);
 --   * popping all but one leaves the ward up; popping the last drops it;
 --   * afterwards damage lands, and the ward does not come back.
 -- A pop here is the block being destroyed, which is all the ward reads.
@@ -111,6 +112,7 @@ return {
 		local before = first:GetPivot().Position
 		ward:tick(TICK_SEC)
 		local after = first:GetPivot().Position
+		ctx.published = first:GetAttribute(WardConstants.POSITION_ATTRIBUTE) == after
 		ctx.moved = (after - before).Magnitude >= MOVED_AT_LEAST_STUDS
 		ctx.radiusKept = math.abs(flatDistance(after, root.Position) - spec.wardOrbitRadius) <= RADIUS_TOLERANCE
 
@@ -167,6 +169,9 @@ return {
 		end
 		if not ctx.moved or not ctx.radiusKept then
 			return false, "the ward letters did not circle the boss at the orbit radius"
+		end
+		if not ctx.published then
+			return false, "a moved ward letter did not publish its position, so clients would draw it where it spawned"
 		end
 		if not ctx.upWithOneLeft or ctx.leftWithOne ~= 1 then
 			return false, "the ward dropped (or miscounted) with one letter still out"
