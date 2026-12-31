@@ -378,7 +378,7 @@ The name is the user's (2026-12-31).
 
 - 20 mana, 3 s hold, in duels and boss fights alike.
 - Rooted where the caster stands, one per caster, lasts about 10 s, dies to one
-  Fireball. A seed every 1.5 s, slow enough to dodge, stopped by cover.
+  Fireball. A lobbed bomb about every 2.5 s (below).
 - The rival destroys it by targeting it (below). It is never the default target,
   so it never soaks up an Inferno by surprise; shots that cross it hit it.
 - It works for the caster from behind cover, and Blizzard drives the rival out to it.
@@ -386,18 +386,23 @@ The name is the user's (2026-12-31).
   so 50 at most each over its life:
   what the half heal would have given, but earned by holding a spot the rival can
   attack. Sanctuary's 40 shield goes with it.
-- A seed does 8 in a duel, about 48 if all six hit. Its boss damage is set with
-  the simulator, which must also show what losing the full heal costs.
+- A bomb's boss damage is set with the simulator, which must also show what losing the full heal costs.
 - **Heals do not stack:** near several plants a player is healed by one (set by
   the director), or four players could sit in 20 a second.
 - Boss attacks do not aim at it.
-- **Look (user, 2026-12-31): a "whoopee flower".** A squishy whoopee-cushion bulb on
-  the floor, a long arched stalk about twice a character's height, and a bloom
-  hanging from its end that toots the seed out. No pot, face, eyes or mouth: the
-  first build had them and the user found it too close to Plants vs. Zombies.
-  Not chosen: a living watering can, a pop-up storybook flower.
-- The bulb is the hit box; the whole plant can be tapped. The bloom sits near the
-  top of the 8 stud cabinets, so check that cover still protects from seeds.
+- **Look (user, later on 2026-12-31): the "Stink Onion".** From the user's own
+  sketch: a fat, ribbed, pointed bulb on splayed roots, with a small sprout and
+  flower at the tip, about 1.5 times a character's height. No face. It swells and
+  burps a baby onion out of the top; it loses layers as it is hurt. This replaces the
+  tall whoopee flower, which was built and shown but never committed. Turned
+  down before it: a potted flower with a face (too close to Plants vs. Zombies).
+  Not chosen: a patched rubber bulb, a glowing volcano pod.
+- **Shots are lobbed bombs (user, 2026-12-31), not seeds.** One about every 2.5 s,
+  aimed where the target stands when it is fired; a circle on the floor shows where
+  it lands. It flies over cabinets and the blast ignores them, so hiding still
+  means moving. Director's numbers: 1.2 s in the air, 5 stud blast, 14 damage in a
+  duel (56 if all four hit), cabinets are not damaged.
+- The whole bulb is the hit box and the tap area.
 - **Sounds:** twelve in use for this and Blizzard, uploaded and approved by Roblox
   (2026-12-31). Shot, hurt and destroyed were remade as a toot, an air leak and a
   let-go balloon; `tools/sfx/chosen.json` keeps the ids they replaced. Picked without
@@ -427,11 +432,11 @@ the plant with taps: destroying by tapping does not fit this game.
 
 ### Next (pick-up list, 2026-12-31)
 
-1. **The user has feedback on Pootunia's look**, not given yet. Ask first. They have
-   seen pictures of the whoopee flower; it is built but not committed.
+1. The Stink Onion's look and its lobbed bombs are being built (2026-12-31). Show the
+   user pictures before committing.
 2. Pootunia's gameplay, tap to target and Sanctuary's removal are being built
    (uncommitted). Review it, above all boss fights without the full heal and
-   whether cover still protects from seeds, then commit it with the look.
+   whether the lobbed bombs can be dodged, then commit it with the look.
 3. The practice room's wall sign still says "Frost Nip and Stasis can't hit you".
    It exists only in the place file: change it to leave Blizzard out, then save.
 4. The user plays Blizzard and Pootunia and judges the new sounds, unheard so far.
