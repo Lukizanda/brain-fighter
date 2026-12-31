@@ -160,6 +160,9 @@ function fixture.begin(ctx: any, spec: any?, maxHealth: number?): boolean
 	if not bf:build(player, { entranceDelaySec = nil }) then
 		return false
 	end
+	-- HealthService heals the player on arrival, from a deferred event. Let it
+	-- land now, not after the test's first hit.
+	task.wait(SETTLE_SEC)
 	local hf = hungerFixture.new(bf.arenaId)
 	ctx.hf = hf
 	local boss, humanoid, root = hf:fakeBoss(maxHealth)

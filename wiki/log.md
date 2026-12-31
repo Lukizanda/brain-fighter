@@ -2613,3 +2613,7 @@ A frame-rate audit found the boss's breathing rebuilding its whole mesh every fr
 ## [2026-12-31] ingest | Letter spawners off in the unused arenas
 
 At the user's request, the 24 spawn volumes of `Default` and `IslandGreybox` were retagged `BlockSpawnVolumeDisabled` in the place file; the arenas stay for now. Letters in the game: 207 to 106. Updated design/performance-plan (with how to undo it).
+
+## [2026-12-31] ingest | Bomb tests wait for the arrival heal
+
+`bomb_seeker_reaches_player` failed once: the new heal on arrival landed after the test's burst. `bombFixture.begin` now waits for it; the game was not affected. Full run 250/250. Updated systems/Health.
