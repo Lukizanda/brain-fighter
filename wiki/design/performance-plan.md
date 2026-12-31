@@ -6,7 +6,7 @@ updated: 2026-12-31
 
 # Performance plan
 
-**Status:** measured 2026-12-31. Step 1 is done, tested in Studio on a desktop PC only. Steps 2 to 6 are not started.
+**Status:** measured 2026-12-31. Step 1 is done, tested in Studio on a desktop PC only. Step 2 is half done: the unused arenas' letter spawners are off, the arenas themselves are still in the place. Steps 3 to 6 are not started.
 
 ## Verdict
 
@@ -99,6 +99,13 @@ Frames over 20 ms were rare in both (at most 1 in about 130), so on this PC the 
 - **Seen working:** outline, folds, cap, eye laser, ice and flames; the shell goes at the death burst and leaves nothing behind. The hit flash was checked on a still brain in Edit mode.
 - **Test:** client suite `Boss`, `brain_shell`. It covers where the parts sit, not the frame cost.
 - **Not checked:** a phone, two players, a boss streaming out and back, and the look at long range.
+
+## Step 2, first half (2026-12-31): spawners off
+
+The user chose to switch the letter spawners off before deleting anything. In the place file, 24 volumes (8 `Workspace.BlockSpawnVolume` of `Default`, 16 `Zone_*` in `IslandGreybox`) had the tag `BlockSpawnVolume` swapped for `BlockSpawnVolumeDisabled`, and were made invisible with `CanQuery` off, as the boot does for live volumes.
+
+- **Result:** 106 letters in a playtest with a boss fight running, where the audit counted 207. Pools: Lobby 24, IslandReview 76, Duel1 and Duel2 5 each. No frame time was measured.
+- **To undo:** swap the tag back. For editing, the old transparency was 0.95 (`Default`) and 0.8 (`IslandGreybox`).
 
 ## Not measured
 
