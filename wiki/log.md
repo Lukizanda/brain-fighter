@@ -2593,3 +2593,7 @@ The user asked for a step to choose where the plant goes, with a white or red ma
 ## [2026-12-31] ingest | Stone Wall is placed by hand too
 
 The user asked for Pootunia's marker on Stone Wall. Same step, a box the size of the wall; in a duel it still turns and charges. `PlantSpot` is now `PlaceSpot`. Closes the reticle left open since Phase 5.2. Updated design/gameplay-loop, pvp-spells and systems/ChargeCast, SkillPipeline, SpellRegistry, Tests.
+
+## [2026-12-31] ingest | A bigger bot arena, and a duel that opens face to face
+
+The user found the arena too small and felt alone on arrival. Of three greyboxes they chose Face-Off (200 x 140, 18 cabinets, nothing between the pads) and that both are held for the countdown. The bot now waits on its pad, the player is anchored and turned to face it, and at GO the bot runs for cover. Found on the way: a side step could enter another cloud; fixed. Updated design/bot-duel, pvp-spells, build-plan and systems/BotDuel, GameMode, Health, Character, BreakableWalls, Tests.

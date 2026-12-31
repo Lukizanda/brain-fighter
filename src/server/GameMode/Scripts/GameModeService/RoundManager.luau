@@ -40,6 +40,7 @@ local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
 
 local ScoreTracker = require(script.Parent.ScoreTracker)
+local StartHold = require(script.Parent.Parent.StartHold)
 
 local log = Logger.new("RoundManager")
 
@@ -132,8 +133,32 @@ function RoundManager.addPlayer(self: RoundManager, player: Player)
 end
 
 function RoundManager.removePlayer(self: RoundManager, player: Player)
+	if self._roster[player] and player.Character then
+		StartHold.release(player.Character)
+	end
 	self._roster[player] = nil
 	self._scoreTracker:removePlayer(player)
+end
+
+-- A roster member's character now stands in the arena. In a mode that
+-- `holdsUntilStart` it stays on that spot until the round is Active.
+function RoundManager.onPlaced(self: RoundManager, player: Player)
+	local character = player.Character
+	if not character or not self._roster[player] then
+		return
+	end
+	local waiting = self._currentState == RoundState.WaitingForPlayers or self._currentState == RoundState.Countdown
+	if waiting and self._refs.modeDefinition.getConfig().holdsUntilStart then
+		StartHold.hold(character)
+	end
+end
+
+function RoundManager._releaseRoster(self: RoundManager)
+	for player in self._roster do
+		if player.Character then
+			StartHold.release(player.Character)
+		end
+	end
 end
 
 function RoundManager.hasPlayer(self: RoundManager, player: Player): boolean
@@ -329,6 +354,7 @@ function RoundManager._activeRound(self: RoundManager, generation: number): (num
 	-- per-arena sets off it, and an empty roster — the Default round
 	-- starts at boot with nobody in it — cannot name the arena on its own.
 	self._refs.roundStartedEvent:Fire(self:getPlayers(), self.arenaId)
+	self:_releaseRoster()
 
 	log:info(string.format("[%s] Round started! Timer: %s Score limit: %s",
 		self.arenaId,
@@ -596,6 +622,7 @@ function RoundManager.disable(self: RoundManager)
 	if self._currentState == RoundState.Active then
 		self:_guarded("mode onRoundEnd", self._refs.modeDefinition.onRoundEnd, self.arenaId)
 	end
+	self:_releaseRoster()
 	self._running = false
 	self._thread = nil
 	self._currentState = RoundState.WaitingForPlayers

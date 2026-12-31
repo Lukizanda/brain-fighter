@@ -54,6 +54,14 @@ local GameModeConstants = {
 	BOT_OPPONENT_NAME = "Scribble [BOT]",
 
 	----------------------------------------------------------------------
+	-- Start hold (`holdsUntilStart`: StartHold, client StartFacing)
+	----------------------------------------------------------------------
+	-- How far below a placed player to look for the ground to stand on.
+	START_HOLD_GROUND_PROBE_STUDS = 12,
+	-- The camera looks this far down at the opponent.
+	START_FACING_PITCH_DEG = 8,
+
+	----------------------------------------------------------------------
 	-- Scoring (ScoreTracker)
 	----------------------------------------------------------------------
 	-- Damage dealt within this many seconds of the kill earns an assist.

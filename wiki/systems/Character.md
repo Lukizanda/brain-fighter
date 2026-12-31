@@ -58,7 +58,7 @@ Works regardless of `TPS_CHARACTER_ENABLED` — runs on top of the default Roblo
 
 - Drives a `LinearVelocity` (since 2026-12-30; before that a `BodyVelocity`) in `Plane` mode on world X and Z, so gravity and floor contact are unaffected. `MaxForce = math.huge` is required: the default PlayerModule actively decelerates the character when no key is held, and smaller forces lose to it.
 - Direction is `hrp.CFrame.LookVector` flattened to XZ (world −Z if the flat part is under `GameConfig.DASH.MIN_LOOK_STUDS`). The constraint is `RelativeTo = World` with tangent axes X and Z: an attachment's own axes sent the character upward.
-- `trigger()` is refused while the character is frozen, since a freeze stops `WalkSpeed`, which a dash does not use (test `dash_refused_while_frozen`).
+- `trigger()` is refused while the character is frozen, since a freeze stops `WalkSpeed`, which a dash does not use (test `dash_refused_while_frozen`), and while the player is held for a round's start ([[systems/GameMode]] § Start hold).
 - Animations loaded from `ReplicatedStorage.Shared.DashAnimations` (Dash, Roll). Sounds are the sound-only effects `VfxConfig.EFFECTS.dash` / `roll`, played through `spawnEffect` (since 2026-11-28; they used to be `Sound` instances in `ReplicatedStorage.Shared.DashSounds`, which is now unused). VFX template from `ReplicatedStorage.Shared.DashEffects.DashParticles`. **The animation and VFX instances live only in the `.rbxl` — re-create via MCP after a fresh place open.**
 - All timing and speed constants live in `GameConfig.DASH`.
 

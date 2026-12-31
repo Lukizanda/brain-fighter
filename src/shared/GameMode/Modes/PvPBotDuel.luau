@@ -17,6 +17,8 @@
 --   - `allowsPvP = false`: no other player may damage the duellist. The
 --     bot's hits have no source player, so the PvP gate never sees them.
 --   - `countsForLeaderstats = false`.
+--   - `holdsUntilStart = true`: the human stands on their mark, facing the
+--     bot on its own, until the countdown is over.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -53,6 +55,7 @@ function PvPBotDuel.getConfig()
 	config.allowsPvP = false
 	config.botOpponent = true
 	config.countsForLeaderstats = false
+	config.holdsUntilStart = true
 	config.arenaTemplate = ARENA_TEMPLATE
 	return config
 end

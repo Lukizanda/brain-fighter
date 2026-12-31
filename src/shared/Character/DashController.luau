@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Core.GameConfig)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local spawnEffect = require(ReplicatedStorage.Shared.Vfx.spawnEffect)
@@ -218,6 +219,10 @@ function DashController.trigger(self: DashControllerImpl)
 	if not self._enabled then return end
 	if self._character:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) == true then
 		log:info("dash blocked — frozen")
+		return
+	end
+	if self._character:GetAttribute(Arena.START_HOLD_ATTRIBUTE) ~= nil then
+		log:info("dash blocked — the round has not started")
 		return
 	end
 	if self:_isGrounded() then

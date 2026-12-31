@@ -71,7 +71,7 @@ State follows health: at or below two thirds is `cracked`, at or below one third
 **Why 30.** Brain's volley is 20 shots. A wall that cannot outlast one volley is no
 cover, so the default is a volley and a half: it survives a full volley even if every
 shot lands, and the second volley finishes it. `VOLLEY_SHOTS` mirrors
-`BossConfig`'s `FireballVolley.count`, and the suite asserts they match, so retuning
+`BossConfig`'s `FireballVolley.count` and the eye laser's 20 hit passes, and the suite asserts they match, so retuning
 the volley fails a test instead of quietly thinning every wall.
 
 ## Spell damage: destructible cover (2026-12-25)
@@ -96,7 +96,7 @@ judge in play.
   in `ServerStorage` are ignored and each clone registers when parented
   ([[systems/ArenaInstancer]]).
 - The bot needs no code: its live raycasts see and walk through gaps.
-- In the template the six `Cover` boxes carry the tag and attributes above, and
+- In the template the 18 `Cover` boxes carry the tag and attributes above, and
   their art is now `Deco_<n>` children (`Dressing.CoverArt` is gone;
   `tools/levelart/botduel/cover.luau`).
 - Tests (`Suites/Arena/`): `wall_spell_damage_rules`,

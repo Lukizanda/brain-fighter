@@ -34,6 +34,7 @@ tooling, conventions and designer rulings on this page apply to both.
 | `greybox/hazards.luau` | **Not art: gameplay parts.** The fall pits under the three exits (shelf, kill volume, invisible walls) and the ready room's walls. See § Fall pits |
 | `dress/hazards.luau` | The fall pits' art (`Dress_Hazards`): fangs, jaw rim, underside. Run after `greybox/hazards.luau` |
 | `dress/lighting.luau` | Local lights on the island (dais, cave, rim crystals). Run after `dress/setpieces.luau`. The sky, sun and haze are game code, not here: `client/Arena/ArenaLighting` |
+| `botduel/arena.luau`, `botduel/preview.luau` | The bot duel arena's layout (floor, cover, pads, letter zones, lamps), and a preview copy in the Workspace |
 | `duel/dress.luau` | The two 1v1 duel arenas (`Workspace.DuelPads`): court, walls, windows, roof, home ends, exit door. Self-contained, with its own audit and undo (see its header) |
 
 ## Running a file

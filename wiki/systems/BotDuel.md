@@ -27,16 +27,20 @@ the combatant and the scoring are on [[systems/GameMode]].
 
 ## Life of a duel
 
-`RoundStarted` for a session with an opponent starts a duel: the bot's ledger
-row is forgotten (the round reset covers players only), the arena Model is
-found (a cloned one through [[systems/ArenaInstancer]], else the `ArenaSlot`
-Model) and a brain and a rig are made. A session with no arena Model gets a rig
-that stands still.
+`ArenaLifecycle.onOpened` makes the brain and the rig before the human arrives: the
+bot waits on its pad, protected, its brain not ticking. `RoundStarted` begins the duel:
+the protection is lifted, the clock and the analytics start. An authored arena never
+"opens", so there both are made at `RoundStarted`. The bot's ledger row is forgotten (the
+round reset covers players only) and the arena Model is found (a cloned one through
+[[systems/ArenaInstancer]], else the `ArenaSlot` Model); without one the rig stands still.
+
+- **The human is held** until the round is Active (`holdsUntilStart`,
+  [[systems/GameMode]] § Start hold).
 
 - **Death.** The dead rig stays as `Character` until its replacement exists,
   because kill routing matches on it. The replacement comes after the mode's
   `respawnTime` with `Protection` for `BotDuelConstants.RESPAWN_PROTECTION_SEC`
-  ([[systems/Health]] § Protection). The first rig of a round is unprotected.
+  ([[systems/Health]] § Protection). In the round the first rig is unprotected.
 - **End.** `RoundEnded`, `ArenaLifecycle.onClosing`, `BindToClose`, or a 1 s
   watchdog for the ways that fire nothing (session gone or halted, no human
   left). The watchdog also retries a failed rig build. Removal drops the bot's
@@ -61,6 +65,11 @@ full-health bot, though Stasis then Inferno did 112.5 until Blizzard replaced it
 `Vulnerability`. A tuning value.
 
 ## The brain
+
+**Opening (2026-12-31).** On the round's first tick it plans a walk to the nearest waypoint
+the human has no line to, and takes it while it thinks (`_runsForCover`). With nothing to
+hide behind it stands and thinks, as it always did. Tests `bot_opens_by_running_for_cover`,
+`bot_waits_and_both_are_held`.
 
 `Think → Pop → Memorize → Decide → Charge (and cast) → Think`, ticked at 10 Hz,
 movement alongside; `Decide` can turn into `Hunt`. The state is published on the
@@ -118,8 +127,8 @@ cancelled.
   after 10 s (`HUNT_MAX_SEC`), waits 12 s after a hunted shot before hunting
   again, and does not hunt a human respawned less than 8 s ago.
 - **Movement:** a 35–60 stud band with strafe arcs, goals clamped to
-  x -20..62, z ±42 and checked for clearance, twelve waypoints round cover and
-  when stuck. Every position is an offset from the arena Model's pivot, read at
+  x -30..94, z ±64 and checked for clearance, 42 waypoints (linked up to 48 studs) round
+  cover and when stuck. A side step never enters another cloud (`bot_sidesteps_around_clouds`). Every position is an offset from the arena Model's pivot, read at
   round start. It stands still while popping, and while charging a shot it went
   hunting for.
 
@@ -133,7 +142,7 @@ median gap 27 s, the player slowed about 8% of the time. Test
 **Duel length and win rate (2026-12-25):** both miss their targets in scripted
 duels ([[design/pvp-spells]] § Measuring).
 
-**Cover breaks (2026-12-25).** The six cover boxes take spell damage and grow
+**Cover breaks (2026-12-25).** The cover boxes (18 since 2026-12-31, six before) take spell damage and grow
 back after 15 s ([[systems/BreakableWalls]] § Spell damage). No bot code changed.
 
 **Charging Wall (2026-12-26).** When its persona has nothing better to cast, the
@@ -196,8 +205,8 @@ The rig is a combatant to the status VFX already. Four cues needed a change:
 
 ## Tests
 
-`Suites/BotDuel/` (18), plus `bot_duel_*` in Multiplayer and
-`bot_duel_template_is_valid` in Arena ([[systems/Tests]]). Seen on a client
+`Suites/BotDuel/` (25), plus `bot_duel_*` in Multiplayer and
+`bot_duel_template_is_valid` and `bot_duel_layout_fits_the_bot` in Arena ([[systems/Tests]]). Seen on a client
 (2026-12-24): the charge orb and spell name, a freeze on the player, the loss
 card with the tip, and the shield bubble drawing (shield set by hand). Not seen:
 the bot casting its own shield, and a deflection.

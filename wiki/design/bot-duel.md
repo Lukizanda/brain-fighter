@@ -341,6 +341,40 @@ changes:
   client bot driving a real player) should be pointed at the duel bot for
   bot-versus-bot runs is a follow-up, not in these stages.
 
+## The bigger arena: "Face-Off" (user, 2026-12-31)
+
+The user: the arena "is still too small, can we make it at least 2 times bigger, and when
+the duel starts, we should be able to see our opponent, and then we run for cover. Right now
+it feels like im spawning into an empty room by myself". Of three greyboxes they chose
+**Face-Off**, and for the countdown **both held in place**. Built the same day; the place is
+saved (version 828, not published). **This replaces the numbers of § Footprint, § Layout,
+§ Letter economy and § What it asks of the bot below**, kept for the reasoning.
+
+| | Now | Was |
+|---|---|---|
+| Floor | 200 x 140, 2.14 times the area | 136 x 96 |
+| Pads | human (-40, 0), bot (40, 0): 80 apart, facing, nothing between | 100 apart, a cabinet before each; two human pads |
+| Cover | 18 breakable boxes, 8 high | 6 |
+| Letters | 22 in 11 zones | 16 in 9 |
+| Lamps | about 34 up | about 22 |
+
+- **Cover** (offsets, mirrored): (44, 18) 4 x 16, (18, 32) 4 x 14, (0, 52) 16 x 4,
+  (76, 17) 4 x 14, (64, 48) 14 x 4. The nearest is about 16 studs from a pad: one second.
+- **Letter zones:** Home (82, 40) `Common`, Side (38, 44) and Lane (0, 36) `Standard`,
+  Centre (0, 0) `Premium`; 2 letters each. From anywhere at least 4 are in sight.
+- **No larger than this:** spells reach 110 to 150 studs, so at double length and width
+  most of the room would be out of range.
+- **The bot:** goals inside x -30..94, z ±64; 42 waypoints, linked up to 48 studs. The
+  human's refuge is behind the two western back cabinets.
+- **The opening.** The bot stands on its pad from the moment the arena opens and cannot be
+  hurt. The human is put on their mark, turned to face it, and held there for the 5 s
+  countdown; they can look around. At GO both are free and the bot runs to the nearest spot
+  the human cannot see, thinking of its first word on the way. Nobody has mana at GO.
+  Only the bot duel does this; human duels still let you walk in the countdown.
+- **Source:** `tools/levelart/botduel/arena.luau`. The old arena is kept in the place as
+  `ServerStorage["BotDuel_Backup_136x96_2026-12-31"]` until the user is happy.
+- **Not checked:** a person playing it, a phone, two clients, duel length and win rate.
+
 ## The arena (senior level designer, 2026-12-24)
 
 **Proposed; the four questions at the end are open.** No Studio instance was

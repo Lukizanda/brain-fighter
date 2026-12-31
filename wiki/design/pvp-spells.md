@@ -414,8 +414,8 @@ The name is the user's (2026-12-31).
   14) and 88 for standing in all four. The gas is soft smoke, not solid balls. The
   cloud was the point: it takes a spot away for a while instead of only hitting it.
 - **A higher arc (user, 2026-12-31).** The bomb tops out about 24 studs over the floor
-  (was 20). Lamps in the duel room hang at 21, so it passes among them until the bigger
-  arena raises them.
+  (was 20). Lamps in the duel room hung at 21; since the bigger arena they are at
+  about 34, clear of it.
 - **You choose where it goes (user, 2026-12-31).** Letting go of the charge does not cast:
   a marker lies on the floor 16 studs ahead, white where the plant can stand and red where
   it cannot, and a tap anywhere on the screen plants it there. Look and walk to aim. The

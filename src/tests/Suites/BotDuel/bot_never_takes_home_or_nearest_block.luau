@@ -18,6 +18,8 @@ type Ctx = {
 	problems: { string },
 }
 
+local BLOCK_LIFT = Vector3.new(0, 12, 0)
+
 return {
 	name = "bot_never_takes_home_or_nearest_block",
 
@@ -46,8 +48,9 @@ return {
 		local frame = CFrame.new(fixture.ORIGIN)
 		local eye = fixture.ORIGIN + Vector3.new(25, 10, 0)
 		local human = fixture.ORIGIN + Vector3.new(-10, 4, 0)
-		local north = fixture.block(duel, "A", "red", Vector3.new(-36, 12, 31))
-		local south = fixture.block(duel, "B", "red", Vector3.new(-36, 12, -31))
+		local homes = (require(ServerScriptService.Server.BotDuel.BotDuelConstants) :: any).HUMAN_HOME_ZONES
+		local north = fixture.block(duel, "A", "red", homes[1] + BLOCK_LIFT)
+		local south = fixture.block(duel, "B", "red", homes[2] + BLOCK_LIFT)
 		local nearest = fixture.block(duel, "C", "red", Vector3.new(-8, 6, 0))
 		local free = fixture.block(duel, "D", "red", Vector3.new(10, 8, 0))
 

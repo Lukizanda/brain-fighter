@@ -21,9 +21,9 @@ local PvPBotDuel = require(ReplicatedStorage.Shared.GameMode.Modes.PvPBotDuel)
 local MODE_KEY = "PvPBotDuel"
 local ORIGIN = Vector3.new(0, 600, 3000)
 -- The real arena's inner floor (design/bot-duel § Footprint). The bot's
--- movement limits reach X 62 and Z ±42 from the centre, so a smaller floor
+-- movement limits reach X 94 and Z ±64 from the centre, so a smaller floor
 -- with no walls lets it walk off the edge mid-test.
-local FLOOR_SIZE = Vector3.new(136, 2, 96)
+local FLOOR_SIZE = Vector3.new(200, 2, 140)
 local PAD_SIZE = Vector3.new(6, 1, 6)
 local BOT_PAD_OFFSET = Vector3.new(25, 1.5, 0)
 -- The second is the farther one from a human standing on the first.
@@ -82,11 +82,11 @@ function fixture.waitUntil(predicate: () -> boolean, timeoutSec: number): boolea
 	return predicate()
 end
 
-local function testMode(holder: { endRound: boolean, winnerId: number? }, winnerId: number)
+local function testMode(holder: { endRound: boolean, winnerId: number? }, winnerId: number, countdownSec: number)
 	local mode = setmetatable({}, { __index = PvPBotDuel }) :: any
 	mode.getConfig = function()
 		local config = PvPBotDuel.getConfig()
-		config.countdownSec = 0
+		config.countdownSec = countdownSec
 		config.respawnTime = RESPAWN_SEC
 		return config
 	end
@@ -135,7 +135,13 @@ end
 -- Builds the arena, moves `human` into it and starts its round. Returns once
 -- the bot has a body, or after a timeout (`combatant.Character` then nil).
 -- Without `arenaModel` the rig stands still, for a test that drives it.
-function fixture.open(arenaId: string, human: Player, options: { noBotPad: boolean?, arenaModel: boolean? }?): Duel
+-- `opensWithCountdown` announces the arena before the human arrives, as
+-- ArenaInstancer does, and counts down that many seconds.
+function fixture.open(
+	arenaId: string,
+	human: Player,
+	options: { noBotPad: boolean?, arenaModel: boolean?, opensWithCountdown: number? }?
+): Duel
 	local duel = { arenaId = arenaId, human = human, humanPads = {}, parts = {}, endRound = false } :: any
 
 	table.insert(duel.parts, part("BotDuelTestFloor", FLOOR_SIZE, Vector3.zero, arenaId, nil))
@@ -157,8 +163,17 @@ function fixture.open(arenaId: string, human: Player, options: { noBotPad: boole
 	end
 
 	local SessionRegistry = registry()
-	duel.session = SessionRegistry.create(arenaId, testMode(duel, human.UserId))
+	local countdownSec = options and options.opensWithCountdown
+	duel.session = SessionRegistry.create(arenaId, testMode(duel, human.UserId, countdownSec or 0))
 	duel.combatant = duel.session:getOpponent()
+	if countdownSec then
+		local ArenaLifecycle = require(ServerScriptService.Server.Arena.ArenaLifecycle) :: any
+		-- An empty stand-in: the listeners look for letter volumes in it.
+		ArenaLifecycle.opened(arenaId, Instance.new("Model"))
+		fixture.waitUntil(function()
+			return duel.combatant.Character ~= nil
+		end, SPAWN_TIMEOUT_SEC)
+	end
 	SessionRegistry.transferPlayer(human, arenaId)
 	duel.session:start()
 

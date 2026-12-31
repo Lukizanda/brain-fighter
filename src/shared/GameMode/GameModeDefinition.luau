@@ -42,6 +42,11 @@ export type ModeConfig = {
 	-- state; the round goes live the moment MIN_PLAYERS is met.
 	countdownSec: number?,
 
+	-- Whether a player stays on the spot they were placed on, facing the
+	-- pad's way, until the round is Active. They can still look around.
+	-- Optional; absent means false.
+	holdsUntilStart: boolean?,
+
 	-- Seconds a dead player waits before GameModeService respawns them.
 	respawnTime: number,
 

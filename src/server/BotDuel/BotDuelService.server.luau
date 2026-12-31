@@ -3,10 +3,12 @@
 ----------------------------------------------------------------------
 -- BotDuelService
 ----------------------------------------------------------------------
--- Gives a session's bot opponent a body and a brain for the length of a
--- round: spawns the rig on `RoundStarted`, replaces it `respawnTime` after it
--- dies, ticks its `DuelBot`, and takes both away when the duel is over. The
--- sole writer of the opponent's `Combatant.Character`.
+-- Gives a session's bot opponent a body and a brain for one duel: the rig
+-- stands on its pad, untouchable, from the moment the arena opens, so the
+-- human arrives to somebody waiting; on `RoundStarted` it comes alive; it is
+-- replaced `respawnTime` after it dies; and both go when the duel is over.
+-- An authored arena never "opens", so there the rig comes with the round.
+-- The sole writer of the opponent's `Combatant.Character`.
 --
 -- The brain needs the arena's Model (its positions are offsets from the
 -- pivot); in a session with none the rig stands still.
@@ -67,6 +69,8 @@ type Duel = {
 	body: BotRig.Body?,
 	brain: DuelBot.DuelBot?,
 	respawnPending: boolean,
+	-- False while the bot waits for the round.
+	started: boolean,
 	-- For analytics and the loss tip.
 	human: Player?,
 	tier: string,
@@ -77,6 +81,7 @@ type Duel = {
 
 local duels: { [string]: Duel } = {}
 local connections: { RBXScriptConnection } = {}
+local unsubscribeOpened: (() -> ())? = nil
 local unsubscribeClosing: (() -> ())? = nil
 local watchdog: thread? = nil
 local destroyed = false
@@ -129,7 +134,7 @@ local function tickBrains(dt: number)
 	local now = os.clock()
 	for arenaId, duel in duels do
 		local brain = duel.brain
-		if not brain then
+		if not brain or not duel.started then
 			continue
 		end
 		local ok, err = pcall(brain.tick, brain, duel.body, now)
@@ -153,8 +158,9 @@ end
 local onBodyLost: (duel: Duel, body: BotRig.Body) -> ()
 
 -- Puts a rig on the arena's pad, replacing whatever the duel had. May yield
--- the first time, while the rig template is built.
-local function spawnBody(duel: Duel, protected: boolean)
+-- the first time, while the rig template is built. A bot still waiting for
+-- its round is protected until `beginDuel` lifts that.
+local function spawnBody(duel: Duel, respawned: boolean)
 	local source = BotRig.loadTemplate()
 	if not source or not isCurrent(duel) then
 		return
@@ -171,7 +177,9 @@ local function spawnBody(duel: Duel, protected: boolean)
 	end
 
 	local body = BotRig.spawn(source, duel.combatant, duel.arenaId, pad, function(model)
-		if protected then
+		if not duel.started then
+			Protection.grant(model, BotDuelConstants.WAITING_PROTECTION_SEC)
+		elseif respawned then
 			Protection.grant(model, BotDuelConstants.RESPAWN_PROTECTION_SEC)
 		end
 		-- The declared handicap, through Health's own multiplier.
@@ -192,7 +200,7 @@ local function spawnBody(duel: Duel, protected: boolean)
 		onBodyLost(duel, body)
 	end))
 	log:info(string.format("[%s] %s spawned%s", duel.arenaId, duel.combatant.Name,
-		if protected then " (protected)" else ""))
+		if not duel.started then " (waiting for the round)" elseif respawned then " (protected)" else ""))
 end
 
 -- A duel's first body. `respawnPending` keeps the watchdog from starting a
@@ -235,7 +243,7 @@ local function endDuel(arenaId: string, reason: string)
 	end
 	duels[arenaId] = nil
 
-	if duel.human then
+	if duel.human and duel.started then
 		BotDuelAnalytics.ended(duel.human, duel.tier, duel.outcome or BotDuelAnalytics.Outcome.Abandoned,
 			math.floor(os.clock() - duel.startedAt))
 	end
@@ -262,11 +270,12 @@ local function endDuel(arenaId: string, reason: string)
 	log:info(string.format("[%s] Bot removed (%s)", arenaId, reason))
 end
 
-local function startDuel(arenaId: string)
+-- The duel's bot takes its place, waiting. Nil in a session with no bot.
+local function createDuel(arenaId: string, started: boolean): Duel?
 	local session = SessionRegistry.forArena(arenaId)
 	local combatant = session and session:getOpponent()
 	if not session or not combatant then
-		return
+		return nil
 	end
 
 	endDuel(arenaId, "new round")
@@ -277,7 +286,6 @@ local function startDuel(arenaId: string)
 		log:warn(string.format("[%s] No arena Model — the bot will stand still", arenaId))
 	end
 	local skill = persona()
-	local human = session:getPlayers()[1]
 	local duel: Duel = {
 		arenaId = arenaId,
 		session = session,
@@ -291,18 +299,47 @@ local function startDuel(arenaId: string)
 			frame = model:GetPivot(),
 		}),
 		respawnPending = false,
-		human = human,
+		started = started,
+		human = nil,
 		tier = skill.name,
 		startedAt = os.clock(),
 	}
 	duels[arenaId] = duel
+	return duel
+end
+
+-- The arena is up and the human on their way.
+local function awaitRound(arenaId: string)
+	local duel = createDuel(arenaId, false)
+	if duel then
+		-- Building the rig may yield, and an opened listener must not.
+		task.spawn(spawnFirstBody, duel)
+	end
+end
+
+local function startDuel(arenaId: string)
+	local waiting = duels[arenaId]
+	local duel: Duel? = if waiting and not waiting.started and waiting.session == SessionRegistry.forArena(arenaId)
+		then waiting
+		else createDuel(arenaId, true)
+	if not duel then
+		return
+	end
+	duel.started = true
+	duel.startedAt = os.clock()
+	local human = duel.session:getPlayers()[1]
+	duel.human = human
 	if human then
 		if practised[human] == nil then
 			practised[human] = false
 		end
 		BotDuelAnalytics.started(human, duel.tier, BotDuelConstants.ANALYTICS_SOURCE)
 	end
-	spawnFirstBody(duel)
+	if duel.body then
+		Protection.clear(duel.body.model)
+	elseif not duel.respawnPending then
+		spawnFirstBody(duel)
+	end
 end
 
 -- A human duel starting for someone who has practised against the bot.
@@ -356,6 +393,9 @@ local function staleReason(duel: Duel): string?
 	if SessionRegistry.forArena(duel.arenaId) ~= duel.session then
 		return "session gone"
 	end
+	if not duel.started then
+		return nil
+	end
 	if duel.session:getPlayerCount() == 0 then
 		return "no human left"
 	end
@@ -397,6 +437,10 @@ function BotDuelService.disable()
 		connection:Disconnect()
 	end
 	table.clear(connections)
+	if unsubscribeOpened then
+		unsubscribeOpened()
+		unsubscribeOpened = nil
+	end
 	if unsubscribeClosing then
 		unsubscribeClosing()
 		unsubscribeClosing = nil
@@ -432,6 +476,9 @@ function BotDuelService.enable()
 	table.insert(connections, Players.PlayerRemoving:Connect(function(player: Player)
 		practised[player] = nil
 	end))
+	unsubscribeOpened = ArenaLifecycle.onOpened(function(arenaId: string)
+		awaitRound(arenaId)
+	end)
 	unsubscribeClosing = ArenaLifecycle.onClosing(function(arenaId: string)
 		endDuel(arenaId, "arena closing")
 		padReported[arenaId] = nil

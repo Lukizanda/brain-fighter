@@ -64,16 +64,20 @@ function BotMovement.new(frame: CFrame, rng: Random): BotMovement
 end
 
 -- The circles to walk round from now on. Leaving one it stands in is
--- `sidestep`'s, which does not look at them.
+-- `sidestep`'s, which looks only at the others.
 function BotMovement.avoid(self: BotMovement, circles: { Circle })
 	self._avoid = circles
 end
 
--- Does the straight walk pass through a circle to avoid?
-function BotMovement._crosses(self: BotMovement, from: Vector3, to: Vector3): boolean
+-- Does the straight walk pass through a circle to avoid? `leaving` leaves out
+-- those it already stands in.
+function BotMovement._crosses(self: BotMovement, from: Vector3, to: Vector3, leaving: boolean?): boolean
 	local walk = flat(to - from)
 	for _, circle in self._avoid do
 		local toCentre = flat(circle.centre - from)
+		if leaving and toCentre.Magnitude < circle.radius + C.CLOUD_CLEARANCE_STUDS then
+			continue
+		end
 		local along = if walk.Magnitude > 0
 			then math.clamp(toCentre:Dot(walk) / walk:Dot(walk), 0, 1)
 			else 0
@@ -194,7 +198,7 @@ function BotMovement.route(
 		table.insert(points, self._frame:PointToWorldSpace(Vector3.new(offset.X, height, offset.Z)))
 	end
 
-	-- Shortest walk to each waypoint (Dijkstra; there are a dozen).
+	-- Shortest walk to each waypoint (Dijkstra; there are a few dozen).
 	local walked: { [number]: number } = {}
 	local previous: { [number]: number } = {}
 	local done: { [number]: boolean } = {}
@@ -221,8 +225,9 @@ function BotMovement.route(
 			best, bestScore = current, value
 		end
 		for index, point in points do
-			local length = walked[current] + (point - points[current]).Magnitude
-			if not done[index] and (walked[index] == nil or length < walked[index])
+			local link = (point - points[current]).Magnitude
+			local length = walked[current] + link
+			if not done[index] and link <= C.WAYPOINT_LINK_STUDS and (walked[index] == nil or length < walked[index])
 				and BotMovement.isClear(points[current], point, ignore) then
 				walked[index] = length
 				previous[index] = current
@@ -274,8 +279,10 @@ function BotMovement.dodge(self: BotMovement, now: number)
 	self._nextGoalAt = now
 end
 
--- Make for a point `offset` away, or `other` when something is in the way.
--- `update` walks it. False when neither is clear.
+-- Make for a point `offset` away, or `other` when something is in the way: a
+-- solid part, or a circle to avoid that it is not in yet. `update` walks it.
+-- With two different ways out and a circle over both it takes one anyway, since
+-- what it is dodging hurts more. False when neither is clear.
 function BotMovement.sidestep(
 	self: BotMovement,
 	from: Vector3,
@@ -284,14 +291,23 @@ function BotMovement.sidestep(
 	ignore: { Instance },
 	now: number
 ): boolean
+	local throughCircle: Vector3? = nil
 	for _, step in { offset, other } do
 		local goal = self:clamp(from + step)
 		-- A goal the clamp pulled back would leave it in the lane.
 		if (goal - (from + step)).Magnitude <= C.GOAL_CHANGE_STUDS and BotMovement.isClear(from, goal, ignore) then
-			self:_takeDetour(goal, now)
-			self._nextGoalAt = now
-			return true
+			if not self:_crosses(from, goal, true) then
+				self:_takeDetour(goal, now)
+				self._nextGoalAt = now
+				return true
+			end
+			throughCircle = throughCircle or goal
 		end
+	end
+	if throughCircle and offset ~= other then
+		self:_takeDetour(throughCircle, now)
+		self._nextGoalAt = now
+		return true
 	end
 	return false
 end

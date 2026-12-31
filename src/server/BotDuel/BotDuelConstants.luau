@@ -21,6 +21,9 @@ BotDuelConstants.MAX_HEALTH = HealthConstants.DEFAULT_MAX_HEALTH
 BotDuelConstants.WALK_SPEED = 16
 -- Invulnerability a replacement rig arrives with.
 BotDuelConstants.RESPAWN_PROTECTION_SEC = 3
+-- Protection while it waits for the round. Lifted when the round starts, so
+-- this only has to outlast the wait.
+BotDuelConstants.WAITING_PROTECTION_SEC = 1e6
 -- Gap between the pad's top face and the rig's feet on spawn.
 BotDuelConstants.SPAWN_CLEARANCE_STUDS = 0.5
 
@@ -152,9 +155,11 @@ BotDuelConstants.AIM_ERROR_STUDS = 3
 ----------------------------------------------------------------------
 -- Senses (offsets are from the arena Model's pivot; +X is the bot's side)
 ----------------------------------------------------------------------
+-- These and the ground and waypoints below describe the template that
+-- tools/levelart/botduel/arena.luau builds: change them together.
 -- The human's two home letter zones, which the bot never takes from.
-BotDuelConstants.HUMAN_HOME_ZONES = { Vector3.new(-36, 0, 31), Vector3.new(-36, 0, -31) }
-BotDuelConstants.HUMAN_HOME_HALF_SIZE = Vector3.new(7, 0, 12)
+BotDuelConstants.HUMAN_HOME_ZONES = { Vector3.new(-82, 0, 40), Vector3.new(-82, 0, -40) }
+BotDuelConstants.HUMAN_HOME_HALF_SIZE = Vector3.new(8, 0, 13)
 
 ----------------------------------------------------------------------
 -- Movement
@@ -172,9 +177,9 @@ BotDuelConstants.BAND_MAX_STUDS = 60
 BotDuelConstants.BAND_STRAFE_SHARE = 0.5
 BotDuelConstants.STRAFE_FLIP_MIN_SEC = 1
 BotDuelConstants.STRAFE_FLIP_MAX_SEC = 3
-BotDuelConstants.GOAL_MIN_X = -20
-BotDuelConstants.GOAL_MAX_X = 62
-BotDuelConstants.GOAL_MAX_Z = 42
+BotDuelConstants.GOAL_MIN_X = -30
+BotDuelConstants.GOAL_MAX_X = 94
+BotDuelConstants.GOAL_MAX_Z = 64
 BotDuelConstants.BODY_RADIUS_STUDS = 2.5
 BotDuelConstants.STUCK_WINDOW_SEC = 1
 BotDuelConstants.STUCK_PROGRESS_STUDS = 2
@@ -182,15 +187,28 @@ BotDuelConstants.STUCK_PROGRESS_STUDS = 2
 BotDuelConstants.WAYPOINT_MIN_STUDS = 8
 -- A detour to a waypoint is given up after this long.
 BotDuelConstants.DETOUR_MAX_SEC = 3
+-- The longest walk between two waypoints of a route; every one has another
+-- this near. Keeps a route from testing every pair across the room.
+BotDuelConstants.WAYPOINT_LINK_STUDS = 48
+-- The bot's quarter of the room, mirrored to the other three. It goes no
+-- deeper into the human's side than HUNT_MIN_X.
+BotDuelConstants.HUNT_MIN_X = -62
 BotDuelConstants.WAYPOINTS = (function()
+	local quarter = {
+		Vector3.new(0, 0, 0), Vector3.new(0, 0, 20), Vector3.new(0, 0, 42), Vector3.new(0, 0, 61),
+		Vector3.new(30, 0, 0), Vector3.new(30, 0, 24), Vector3.new(30, 0, 44), Vector3.new(30, 0, 61),
+		Vector3.new(58, 0, 0), Vector3.new(54, 0, 32), Vector3.new(62, 0, 18), Vector3.new(60, 0, 61),
+		Vector3.new(66, 0, 34), Vector3.new(84, 0, 20), Vector3.new(86, 0, 0), Vector3.new(84, 0, 44),
+	}
 	local points: { Vector3 } = {}
-	for _, x in { -24, 0, 24 } do
-		for _, z in { -32, 0, 32 } do
-			table.insert(points, Vector3.new(x, 0, z))
+	for _, at in quarter do
+		for _, x in if at.X == 0 then { 0 } else { at.X, -at.X } do
+			for _, z in if at.Z == 0 then { 0 } else { at.Z, -at.Z } do
+				if x >= BotDuelConstants.HUNT_MIN_X then
+					table.insert(points, Vector3.new(x, 0, z))
+				end
+			end
 		end
-	end
-	for _, z in { 0, 32, -32 } do
-		table.insert(points, Vector3.new(50, 0, z))
 	end
 	return points
 end)()

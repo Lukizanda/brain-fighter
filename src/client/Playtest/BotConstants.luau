@@ -95,9 +95,12 @@ BotConstants.DUEL_BODY_RADIUS_STUDS = 2.5
 -- The human's half, as offsets from the arena's pivot: the mirror of the duel
 -- bot's waypoints, plus the refuge behind the home screen.
 BotConstants.DUEL_SPOTS = {
-	Vector3.new(-50, 0, -32), Vector3.new(-44, 0, 0), Vector3.new(-50, 0, 32),
-	Vector3.new(-24, 0, -32), Vector3.new(-24, 0, 0), Vector3.new(-24, 0, 32),
-	Vector3.new(0, 0, -32), Vector3.new(0, 0, 0), Vector3.new(0, 0, 32),
+	Vector3.new(-84, 0, -44), Vector3.new(-86, 0, 0), Vector3.new(-84, 0, 44),
+	Vector3.new(-54, 0, -32), Vector3.new(-58, 0, 0), Vector3.new(-54, 0, 32),
+	Vector3.new(-30, 0, -44), Vector3.new(-30, 0, -24), Vector3.new(-30, 0, 0),
+	Vector3.new(-30, 0, 24), Vector3.new(-30, 0, 44),
+	Vector3.new(0, 0, -42), Vector3.new(0, 0, -20), Vector3.new(0, 0, 0),
+	Vector3.new(0, 0, 20), Vector3.new(0, 0, 42),
 }
 -- How long it stays at a spot, and how far it wanders to the next.
 BotConstants.DUEL_REST_MIN_SEC = 8

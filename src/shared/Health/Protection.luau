@@ -14,7 +14,7 @@
 -- so an expired window needs no cleanup, and the client reads the same value
 -- to draw its cue (server time is the only clock both VMs share).
 --
--- `grant` is the attribute's only writer.
+-- `grant` and `clear` are the attribute's only writers.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -54,6 +54,11 @@ function Protection.grant(character: Instance, durationSec: number): number
 	end
 	character:SetAttribute(ATTRIBUTE, closesAt)
 	return closesAt
+end
+
+-- Close the window now, for a granter that did not know how long it would be.
+function Protection.clear(character: Instance)
+	character:SetAttribute(ATTRIBUTE, nil)
 end
 
 return Protection

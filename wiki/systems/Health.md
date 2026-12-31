@@ -305,5 +305,5 @@ Since 2026-12-30 a respawn opens this window too. The 3 s `ForceField` `GameMode
 used to give a respawned player was removed the same day: `applyDamage` writes
 `Humanoid.Health` directly, which a `ForceField` does not guard.
 
-The duel bot's respawn uses the same grant for `BotDuelConstants.RESPAWN_PROTECTION_SEC`
+The duel bot waiting for its round is protected until `Protection.clear` at the start; its respawn uses the same grant for `BotDuelConstants.RESPAWN_PROTECTION_SEC`
 (3 s, [[systems/BotDuel]]).

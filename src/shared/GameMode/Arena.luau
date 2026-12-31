@@ -56,6 +56,11 @@ Arena.PlayerState = {
 -- whether it is asked of a spawn pad or of a person.
 Arena.STATE_ATTRIBUTE = "PlayerState"
 
+-- On a *character* standing on its mark until the round starts: the
+-- direction it was put there facing (a Vector3). Absent once it may move.
+-- Written by the server's StartHold.
+Arena.START_HOLD_ATTRIBUTE = "StartHoldFacing"
+
 -- Scene-authored arena slots (Phase 6 stage 6). A Model or Part carrying
 -- this tag plus an `ArenaId` and a `Mode` attribute (a key from
 -- `Modes/init.luau`) gets a session created for it by GameModeService at

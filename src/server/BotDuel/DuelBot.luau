@@ -7,6 +7,8 @@
 -- cast) -> Think, with movement alongside and Frozen and Dead overriding.
 -- Decide turns into Hunt when a shot is paid for but the human is out of
 -- sight: it walks to where it could see a slightly stale fix of them.
+-- The round opens face to face, so its first think is done on the run: to
+-- the nearest spot the human cannot see.
 -- It plays through the same server paths a player does: `BlockConsume`,
 -- the energy ledger and `CastPipeline`, under its combatant's id.
 --
@@ -99,6 +101,10 @@ export type DuelBot = typeof(setmetatable(
 		_rescoutAt: number,
 		_hunted: boolean,
 		_noHuntUntil: number,
+		-- The run for cover the round opens with: not yet planned, and the
+		-- walk itself.
+		_opening: boolean,
+		_openingRoute: { Vector3 }?,
 		_nextDecideAt: number,
 		_charge: Charge?,
 		_lastNow: number?,
@@ -157,6 +163,8 @@ function DuelBot.new(params: Params): DuelBot
 		_rescoutAt = 0,
 		_hunted = false,
 		_noHuntUntil = -math.huge,
+		_opening = true,
+		_openingRoute = nil :: { Vector3 }?,
 		_nextDecideAt = 0,
 		_charge = nil :: Charge?,
 		_lastNow = nil :: number?,
@@ -704,6 +712,47 @@ function DuelBot._vantageRoute(self: DuelBot, body: Body, character: Model, fix:
 	end, ignore)
 end
 
+-- The walk to the nearest spot the human cannot see; nil when it is hidden
+-- already or there is nothing to hide behind.
+function DuelBot._coverRoute(self: DuelBot, body: Body): { Vector3 }?
+	local character, _, root = self:_human()
+	if not character or not root then
+		return nil
+	end
+	local ignore: { Instance } = { body.model, character }
+	local eye = root.Position
+	if not BotSenses.hasLine(eye, body.root.Position, ignore) then
+		return nil
+	end
+	local route = self._movement:route(body.root.Position, function(point: Vector3, walked: number): number
+		return if BotSenses.hasLine(eye, point, ignore) then C.HUNT_NO_SIGHT_PENALTY + walked else walked
+	end, ignore)
+	if not route or BotSenses.hasLine(eye, route[#route], ignore) then
+		return nil
+	end
+	return route
+end
+
+-- Plans the opening run on the round's first tick, then walks it. False once
+-- it is over.
+function DuelBot._runsForCover(self: DuelBot, body: Body, now: number): boolean
+	if self._opening then
+		self._opening = false
+		self._openingRoute = self:_coverRoute(body)
+		log:info(string.format("[%s] opening: %s", self._arenaId,
+			if self._openingRoute then "running for cover" else "no cover to run for"))
+	end
+	local route = self._openingRoute
+	if not route then
+		return false
+	end
+	if self._movement:follow(body, route, now) ~= "moving" then
+		self._openingRoute = nil
+		return false
+	end
+	return true
+end
+
 function DuelBot._tickHunt(self: DuelBot, body: Body, now: number)
 	local character, _, root = self:_human()
 	local wanted = self:choose(body, now, true)
@@ -961,6 +1010,9 @@ function DuelBot._advance(self: DuelBot, body: Body?, now: number)
 	local evading = now < self._evadeUntil
 	if self.state == "think" then
 		self:_tickThink(body, now)
+		if self.state == "think" and not evading and self:_runsForCover(body, now) then
+			return
+		end
 		-- It stands still while it thinks: the human's opening.
 		if self.state == "think" and not self._roaming and not evading then
 			self._movement:stop(body)

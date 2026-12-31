@@ -365,6 +365,7 @@ end
 local function announceEntered(player: Player)
 	local session = playerSessions[player]
 	if session then
+		session:onPlaced(player)
 		playerEnteredEvent:Fire(player, session:getArenaId())
 	end
 end
