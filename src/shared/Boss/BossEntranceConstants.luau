@@ -24,10 +24,11 @@ local BossEntranceConstants = {
 	-- On the boss: when its eyes open. Asleep before that; left on after.
 	AWAKE_AT_ATTRIBUTE = "BossAwakeAt",
 
-	-- It rumbles and twitches, opens its eyes, jumps up and roars.
+	-- It snorts, opens its eyes and heaves itself up, then slams down and
+	-- roars.
 	STIR_BEFORE_END_SEC = 4,
-	AWAKE_BEFORE_END_SEC = 2.7,
-	ROAR_BEFORE_END_SEC = 2,
+	AWAKE_BEFORE_END_SEC = 3.3,
+	ROAR_BEFORE_END_SEC = 1.8,
 
 	-- VfxConfig.EFFECTS ids played at the BossPoint through VfxBroadcast.
 	STIR_VFX = "boss_entrance_start",

@@ -109,6 +109,16 @@ local function shotView(at: CFrame, left: number, startedLeft: number): CFrame
 	return CFrame.lookAt(eye, look)
 end
 
+-- The boss slamming down is felt by the camera: down, then settling.
+local function jolt(left: number): Vector3
+	local since = EntranceConstants.ROAR_BEFORE_END_SEC - left
+	if since < 0 then
+		return Vector3.zero
+	end
+	local swing = math.sin(since * C.JOLT_HZ * 2 * math.pi) * math.exp(-C.JOLT_DECAY * since)
+	return -Vector3.yAxis * swing * C.JOLT_STUDS
+end
+
 -- Nothing solid between the camera and what it looks at.
 local function clearOfWalls(view: CFrame, target: Vector3, ignore: { Instance }): CFrame
 	local params = RaycastParams.new()
@@ -220,7 +230,7 @@ local function render()
 			table.insert(ignore, other.Character)
 		end
 	end
-	local view = clearOfWalls(shotView(at, left, startedLeft), at.Position, ignore)
+	local view = clearOfWalls(shotView(at, left, startedLeft), at.Position, ignore) + jolt(left)
 	if left < C.RETURN_SEC then
 		local k = ease(1 - left / C.RETURN_SEC)
 		view = view:Lerp(playerView(root, current.point.Position, current.zoom), k)

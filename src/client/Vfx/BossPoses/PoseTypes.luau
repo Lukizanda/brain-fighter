@@ -40,6 +40,8 @@ export type Pose = {
 	-- Multiplies the lobes' mesh scale (squash and stretch).
 	lobeScale: Vector3,
 	stemOffset: CFrame,
+	-- Studs the cap is lifted off the head.
+	capLift: number,
 	-- Overrides where the eyes look (world point), and turns them after.
 	eyeTarget: Vector3?,
 	eyeOffset: CFrame,
@@ -76,6 +78,7 @@ function PoseTypes.neutral(): Pose
 		lobeOpen = 0,
 		lobeScale = Vector3.one,
 		stemOffset = CFrame.identity,
+		capLift = 0,
 		eyeTarget = nil,
 		eyeOffset = CFrame.identity,
 		eyeUnclamped = false,

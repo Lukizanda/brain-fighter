@@ -439,7 +439,7 @@ local function step(puppet: Puppet, dt: number, now: number, serverNow: number, 
 	-- as the lobes fall open or collapse the cap comes to rest on the core.
 	j[J.Face].Transform = CFrame.new(0, 0, -C.FACE_DEPTH * (scale.Z - 1))
 	local capLift = C.CAP_HEIGHT * (scale.Y - 1) - C.CAP_SINK_PER_RADIAN * math.max(open, 0)
-	j[J.Cap].Transform = CFrame.new(0, math.max(capLift, -C.CAP_MAX_SINK), 0)
+	j[J.Cap].Transform = CFrame.new(0, math.max(capLift, -C.CAP_MAX_SINK) + pose.capLift, 0)
 
 	-- The stem trails the lean and sways.
 	local sway = math.sin(t * C.STEM_SWAY_HZ * TAU) * C.STEM_SWAY_RADIANS * motion

@@ -5,14 +5,13 @@
 ----------------------------------------------------------------------
 -- Stage 11d (wiki/design/boss-movement.md). Three beats, all client-side:
 --
---   Entrance  the boss is asleep: slumped, eyes shut, snoring. It twitches,
---             opens its eyes, then leaps up and roars: a squash on a spring,
---             the lobes flung open, the core flaring, and the eyes look left,
---             right, then at the room. Timed by the server's
+--   Entrance  the boss is asleep: slumped, eyes shut, snoring. Then it wakes
+--             (WakeMotion): heaves itself up, crouches, leaps, slams down and
+--             roars. Timed by the server's
 --             BossEntranceConstants.AWAKE_AT_ATTRIBUTE.
 --   Landing   a boss without an entrance (a respawn) is dropped onto its
---             BossPoint instead: still while it falls, the same squash, flare
---             and look as it lands.
+--             BossPoint instead: still while it falls, then a squash on a
+--             spring, a flare of the core, and a look left and right.
 --   Ward      while WardUp is set the lobes clamp shut and shell plates
 --             cover the brain; each time WardLettersLeft drops one plate
 --             blows off, and when WardUp clears the rest go.
@@ -39,6 +38,8 @@ local BrainBody = require(ReplicatedStorage.Shared.Boss.BrainBody)
 local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 local C = require(script.Parent.CeremonyConstants)
 local PoseTypes = require(script.Parent.PoseTypes)
+local WakeConstants = require(script.Parent.WakeMotionConstants)
+local WakeMotion = require(script.Parent.WakeMotion)
 
 local TAU = 2 * math.pi
 
@@ -53,7 +54,7 @@ type State = {
 	model: Model,
 	-- entrance
 	entranceDone: boolean,
-	roaring: boolean,
+	slammed: boolean,
 	snores: { BillboardGui },
 	attachedAt: number,
 	airborne: boolean,
@@ -301,72 +302,85 @@ local function applySnores(state: State, ctx: PoseTypes.Context)
 	end
 end
 
--- `weight` 1 = fast asleep, 0 = up.
-local function applySleep(ctx: PoseTypes.Context, pose: PoseTypes.Pose, weight: number, stir: number)
-	local function toward(sleeping: number): number
-		return 1 + (sleeping - 1) * weight
-	end
-	local breath = math.sin(ctx.clock * C.SLEEP_BREATH_HZ * TAU) * C.SLEEP_BREATH_SCALE * weight
-	local twitch = math.sin(ctx.clock * C.STIR_HZ * TAU) * C.STIR_RADIANS * stir * stir
-	pose.lobeScale *= Vector3.new(1 + breath / 2, 1 + breath, 1 + breath / 2)
-	pose.rootOffset *= CFrame.new(0, -C.SLEEP_SINK_STUDS * weight, 0)
-		* CFrame.identity:Lerp(C.SLEEP_TILT, weight)
-		* CFrame.Angles(0, 0, twitch)
-	pose.motionScale = toward(C.SLEEP_MOTION_SCALE)
-	pose.coreLightScale *= toward(C.SLEEP_CORE_LIGHT_SCALE)
-	pose.neuronSpeedScale *= toward(C.SLEEP_NEURON_SPEED_SCALE)
-	pose.neuronHeightOffset -= C.SLEEP_NEURON_DROP_STUDS * weight
-	pose.synapseGlow = math.max(pose.synapseGlow, stir)
+-- One sleeping breath: a slow swell, then a quicker sigh. -1 to 1.
+local function sleepBreath(clock: number): number
+	local phase = clock * C.SLEEP_BREATH_HZ * TAU
+	return math.sin(phase + C.SLEEP_BREATH_SKEW * math.sin(phase))
 end
 
-local function lidsAt(sinceAwake: number): number
-	local previous = C.WAKE_LIDS[1]
-	for _, key in C.WAKE_LIDS do
-		if sinceAwake < key.at then
-			local k = (sinceAwake - previous.at) / (key.at - previous.at)
-			return previous.shut + (key.shut - previous.shut) * math.max(k, 0)
-		end
-		previous = key
+-- The slam throws up a ring of dust where it stands.
+local function emitDust(ctx: PoseTypes.Context)
+	local gap = groundGap(ctx)
+	if not gap then
+		return
 	end
-	return previous.shut
+	local part = newFxPart(C.DUST_AREA, fxFolder())
+	part.Transparency = 1
+	part.Position = ctx.root.Position - Vector3.yAxis * gap
+	local dust = Instance.new("ParticleEmitter")
+	dust.Enabled = false
+	dust.Texture = C.DUST_TEXTURE
+	dust.Color = ColorSequence.new(C.DUST_COLOR)
+	dust.Shape = Enum.ParticleEmitterShape.Cylinder
+	dust.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+	dust.Speed = NumberRange.new(C.DUST_SPEED * 0.5, C.DUST_SPEED)
+	dust.Drag = C.DUST_DRAG
+	dust.Lifetime = NumberRange.new(C.DUST_LIFETIME * 0.6, C.DUST_LIFETIME)
+	dust.Rotation = NumberRange.new(0, 360)
+	dust.Size = NumberSequence.new(C.DUST_SIZE_START, C.DUST_SIZE_END)
+	dust.Transparency = NumberSequence.new(C.DUST_TRANSPARENCY, 1)
+	dust.Parent = part
+	dust:Emit(C.DUST_COUNT)
+	Debris:AddItem(part, C.DUST_LIFETIME)
 end
 
--- Asleep, stirring or opening its eyes. True while that is all there is to
--- draw; false once it roars, which `state.landedAt` marks for the landing.
-local function applyWaking(state: State, ctx: PoseTypes.Context, pose: PoseTypes.Pose, awakeAt: number): boolean
+-- Asleep, then the whole of waking up, all from the server's clock: whoever
+-- joins part-way sees it from there. WakeMotion has the movement.
+local function applyWaking(state: State, ctx: PoseTypes.Context, pose: PoseTypes.Pose, awakeAt: number)
 	local since = ctx.serverNow - awakeAt
-	local roarAfter = EntranceConstants.AWAKE_BEFORE_END_SEC - EntranceConstants.ROAR_BEFORE_END_SEC
+	if since >= WakeConstants.DONE_AT then
+		clearSnores(state)
+		state.entranceDone = true
+		return
+	end
+	local body = WakeMotion.sample(since)
+	-- 1 = fast asleep, falling to 0 as it stirs; then 0 to 1 as it settles
+	-- into the idle motion of a boss that is up.
+	local asleep = math.clamp(-since / C.STIR_SEC, 0, 1)
+	local risen = math.clamp((since - WakeConstants.SLAM_AT) / (WakeConstants.DONE_AT - WakeConstants.SLAM_AT), 0, 1)
+	local drowsy = 1 - math.clamp(since / WakeConstants.SLAM_AT, 0, 1)
+
+	local breath = sleepBreath(ctx.clock) * asleep
+	local squash = body.squash - breath * C.SLEEP_BREATH_SCALE
+	pose.lobeScale *= Vector3.new(1 + squash / 2, 1 - squash, 1 + squash / 2)
+	pose.rootOffset *= CFrame.new(0, body.lift + breath * C.SLEEP_BREATH_LIFT_STUDS, 0)
+		* CFrame.Angles(body.pitch + breath * C.SLEEP_BREATH_NOD, 0, body.roll)
+	pose.stemOffset *= CFrame.Angles(body.stemPitch, 0, body.stemRoll)
+	pose.capLift += body.capLift
+	pose.lobeOpen = math.max(pose.lobeOpen, body.lobeOpen)
+	pose.motionScale = risen
+	pose.eyesShut = body.eyesShut
+	if since < WakeConstants.SLAM_AT - C.WAKE_LOOK_UP_SEC then
+		pose.eyeTarget = ctx.root.Position + ctx.root.CFrame:VectorToWorldSpace(C.WAKE_LOOK_DOWN)
+	end
+
+	local roar = body.lobeOpen / C.ROAR_FULL_LOBE_OPEN
+	pose.coreLightScale *= body.coreLight
+	pose.neuronHeightOffset += body.neuronLift - C.SLEEP_NEURON_DROP_STUDS * drowsy
+	pose.neuronSpeedScale *= 1 + (C.SLEEP_NEURON_SPEED_SCALE - 1) * drowsy + (C.ROAR_NEURON_SPEED_SCALE - 1) * roar
+	pose.synapseGlow = math.max(pose.synapseGlow, roar)
+
 	if since < 0 then
-		pose.eyesShut = 1
-		applySleep(ctx, pose, 1, math.clamp(1 + since / C.STIR_SEC, 0, 1))
 		applySnores(state, ctx)
-		return true
+		return
 	end
 	clearSnores(state)
-	if since < roarAfter then
-		pose.eyesShut = lidsAt(since)
-		applySleep(ctx, pose, 1, 0)
-		return true
-	end
-	if state.landedAt == nil then
-		if since > C.WAKE_STALE_SEC then
-			state.entranceDone = true
-			return true
+	if since >= WakeConstants.SLAM_AT and not state.slammed then
+		state.slammed = true
+		if since < WakeConstants.SLAM_AT + C.DUST_LATE_SEC then
+			emitDust(ctx)
 		end
-		state.roaring = true
-		state.landedAt = ctx.clock
-		state.strength = 1
-		state.spring = 1
-		state.springVelocity = 0
 	end
-	return false
-end
-
-local function applyRoar(pose: PoseTypes.Pose, since: number)
-	local fade = math.max(1 - since / C.ROAR_SEC, 0)
-	pose.lobeOpen = math.max(pose.lobeOpen, C.ROAR_LOBE_OPEN * fade)
-	pose.synapseGlow = math.max(pose.synapseGlow, fade)
-	pose.neuronSpeedScale *= 1 + (C.ROAR_NEURON_SPEED_SCALE - 1) * fade
 end
 
 local function applyEntrance(state: State, ctx: PoseTypes.Context, pose: PoseTypes.Pose)
@@ -376,7 +390,8 @@ local function applyEntrance(state: State, ctx: PoseTypes.Context, pose: PoseTyp
 	local dt = math.min(ctx.dt, 0.1)
 
 	local awakeAt = ctx.model:GetAttribute(EntranceConstants.AWAKE_AT_ATTRIBUTE)
-	if typeof(awakeAt) == "number" and applyWaking(state, ctx, pose, awakeAt) then
+	if typeof(awakeAt) == "number" then
+		applyWaking(state, ctx, pose, awakeAt)
 		return
 	end
 
@@ -407,9 +422,6 @@ local function applyEntrance(state: State, ctx: PoseTypes.Context, pose: PoseTyp
 
 	local landedAt = state.landedAt :: number
 	local since = ctx.clock - landedAt
-	if state.roaring then
-		applyRoar(pose, since)
-	end
 
 	-- Squash and settle: x'' = -k x - c x'; x = 1 is fully squashed, a
 	-- negative x is the rebound stretch.
@@ -596,7 +608,7 @@ local layer: PoseTypes.Layer = {
 		local state: State = {
 			model = model,
 			entranceDone = false,
-			roaring = false,
+			slammed = false,
 			snores = {},
 			attachedAt = os.clock(),
 			airborne = false,

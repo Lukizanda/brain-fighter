@@ -329,9 +329,9 @@ players spent behind cover: all four spawn pads have the boss's spot blocked fro
 | Before the end | What happens | Constant (`BossEntranceConstants`) |
 |---|---|---|
 | 8 s | Round starts. Boss appears asleep; players held; captions 1 and 2 | `entranceDelaySec` |
-| 4 s | It rumbles and twitches; caption 3. **The short version starts here** | `STIR_BEFORE_END_SEC` |
-| 2.7 s | Eyes open | `AWAKE_BEFORE_END_SEC` |
-| 2 s | It leaps up and roars; name card | `ROAR_BEFORE_END_SEC` |
+| 4 s | It rumbles, then snorts; caption 3. **The short version starts here** | `STIR_BEFORE_END_SEC` |
+| 3.3 s | Heavy eyes open; it pushes itself up, sags, crouches and leaps | `AWAKE_BEFORE_END_SEC` |
+| 1.8 s | It slams down and roars; name card | `ROAR_BEFORE_END_SEC` |
 | 0 | Players let go, camera returned, tip shown | |
 | +3 s | The boss's first tick | `entranceHeadStartSec` |
 
@@ -342,6 +342,12 @@ players spent behind cover: all four spawn pads have the boss's spot blocked fro
   `BossPoint`: tag `BossEntranceTell`, `BossEntranceEndsAt` (server time) and
   `BossEntranceRepeat`. `BossPoses/Ceremony` draws the body from the boss's `BossAwakeAt`.
   `client/Arena/BossIntro` runs the camera and story; the text is in `Hud/BossIntroConfig`.
+- **How it moves.** `BossPoses/WakeMotion` is one continuous curve per channel (keys in
+  `WakeMotionConstants`), all from the server's clock. The first version switched the
+  sleeping pose off in one frame, which read as mechanical. What gives it weight: it lies
+  on the floor, gathers before it leaps, falls faster than it rises, squashes flat and
+  recovers slowly, and its cap, stem, lobes and neurons follow late. The slam adds dust
+  and a camera jolt (`BossIntroConstants.JOLT_*`).
 - **Holding players** is the round's job: [[systems/GameMode]] § RoundManager, Opening.
   `BossService` ends it; the round ends it itself after `OPENING_MAX_SEC` (15).
 - **HUD.** `HudGate.setCutscene` hides the arena HUD, and `BossIntro` also switches off the
@@ -354,7 +360,7 @@ players spent behind cover: all four spawn pads have the boss's spot blocked fro
   `boss_entrance_land` (thud) at the roar. There is no snore or roar sound.
 - **The bar.** `BossHudGui` hides itself when the player leaves an arena (2026-12-30).
 
-Tests: `boss_sleeps_then_wakes`, `boss_opening_holds_players`,
+Tests: `wake_is_one_motion` (client: nothing jumps in a frame), `boss_sleeps_then_wakes`, `boss_opening_holds_players`,
 `boss_instant_without_delay`, `boss_round_end_cancels`. Through the real portal: held on
 arrival, released at 8.2 s, boss acting at 11.2 s. **Not verified:** two clients, a
 player joining mid-entrance, a phone screen, how the reused cues sound.

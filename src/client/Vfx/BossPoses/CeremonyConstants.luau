@@ -10,25 +10,22 @@
 
 local CeremonyConstants = {
 	-- ── Asleep ─────────────────────────────────────────────────
-	-- Slumped on the floor, nodding forward and over to one side, breathing
-	-- deep and slow, everything about it dimmed.
-	SLEEP_SINK_STUDS = 2,
-	SLEEP_TILT = CFrame.Angles(math.rad(-9), 0, math.rad(8)),
+	-- Slumped on the floor (WakeMotionConstants has the pose), breathing deep
+	-- and slow: it swells, rises and nods with each breath.
 	SLEEP_BREATH_HZ = 0.4,
 	SLEEP_BREATH_SCALE = 0.07,
-	SLEEP_MOTION_SCALE = 0.15,
-	SLEEP_CORE_LIGHT_SCALE = 0.3,
+	SLEEP_BREATH_SKEW = 0.5,
+	SLEEP_BREATH_LIFT_STUDS = 0.25,
+	SLEEP_BREATH_NOD = math.rad(2),
 	SLEEP_NEURON_SPEED_SCALE = 0.2,
 	SLEEP_NEURON_DROP_STUDS = 1.5,
-	-- Before its eyes open it twitches, harder and harder.
-	STIR_SEC = 1.3,
-	STIR_HZ = 5,
-	STIR_RADIANS = math.rad(5),
+	-- Its breathing gives way to waking over this long before its eyes open.
+	STIR_SEC = 0.7,
 	-- Snores: letters that drift up, one every so often.
 	SNORE_COUNT = 3,
 	SNORE_TEXT = "Z",
 	SNORE_CYCLE_SEC = 2.4,
-	SNORE_FROM = Vector3.new(3.5, 4, -3),
+	SNORE_FROM = Vector3.new(3.5, 2.5, -3),
 	SNORE_DRIFT = Vector3.new(4, 7, 0),
 	SNORE_SIZE_START = 1.8,
 	SNORE_SIZE_END = 4.5,
@@ -38,21 +35,26 @@ local CeremonyConstants = {
 	SNORE_COLOR = Color3.fromRGB(235, 240, 255),
 
 	-- ── Waking ─────────────────────────────────────────────────
-	-- How shut the eyes are, this long after they first open: bleary, a slow
-	-- blink, then wide.
-	WAKE_LIDS = {
-		{ at = 0, shut = 1 },
-		{ at = 0.2, shut = 0.5 },
-		{ at = 0.35, shut = 0.5 },
-		{ at = 0.45, shut = 1 },
-		{ at = 0.6, shut = 0 },
-	},
-	-- The roar: the lobes fling open on the core, which blazes, and close.
-	ROAR_SEC = 1.1,
-	ROAR_LOBE_OPEN = math.rad(26),
+	-- It looks at the floor in front of it (in its own frame) until this long
+	-- before the slam, then at the players.
+	WAKE_LOOK_DOWN = Vector3.new(0, -14, -20),
+	WAKE_LOOK_UP_SEC = 0.35,
+	-- The roar, at its full when the lobes are this far open.
+	ROAR_FULL_LOBE_OPEN = math.rad(27),
 	ROAR_NEURON_SPEED_SCALE = 5,
-	-- A body first seen this long after waking has nothing left to play.
-	WAKE_STALE_SEC = 3,
+	-- Dust off the floor where it slams down; none for a body first seen
+	-- later than this after it.
+	DUST_LATE_SEC = 0.3,
+	DUST_COUNT = 60,
+	DUST_AREA = Vector3.new(9, 0.5, 9),
+	DUST_TEXTURE = "rbxasset://textures/particles/smoke_main.dds",
+	DUST_COLOR = Color3.fromRGB(180, 160, 135),
+	DUST_SPEED = 30,
+	DUST_DRAG = 4,
+	DUST_LIFETIME = 1.1,
+	DUST_SIZE_START = 2.5,
+	DUST_SIZE_END = 7,
+	DUST_TRANSPARENCY = 0.1,
 
 	-- ── Landing (a boss that spawns awake is dropped in) ───────
 	-- A boss that was never seen airborne this long after it appeared is
