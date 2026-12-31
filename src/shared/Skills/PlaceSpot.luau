@@ -1,16 +1,17 @@
 --!strict
 
 ----------------------------------------------------------------------
--- PlantSpot
+-- PlaceSpot
 ----------------------------------------------------------------------
--- May a plant be put at this spot? The one rule for the marker its caster
+-- May a plant or a wall be put at this spot? The one rule for the marker its caster
 -- sees and for the server's check of the spot they send, so the two cannot
 -- disagree on anything but where the caster has got to since.
 --
 -- A spot is good when it is near enough, on a floor about level with the
--- caster's own or below it, with room for the bulb, and could be reached by
+-- caster's own or below it, with room for its middle, and could be reached by
 -- hand over the top of cover: behind a cabinet is fine, in one or through a
--- room's wall is not. Rigs and letter blocks are never in the way.
+-- room's wall is not. Rigs and letter blocks are never in the way. The ends of
+-- a Stone Wall may run into cover: it is wide, and closing a gap is its use.
 --
 -- Pure: reads the world, writes nothing. Rays only, because an overlap test
 -- by bounds would call the inside of a hollow arena shell full.
@@ -39,16 +40,16 @@ local MAX_DROP_STUDS = 12
 local OVERHEAD_STUDS = 9.5
 -- Something this low on the spot is floor.
 local CLUTTER_STUDS = 0.5
--- Round the stem, at the bulb's middle.
+-- Round the middle: the plant's bulb, or the core a Charging Wall travels by.
 local CLEAR_RADIUS_STUDS = 2.5
 local CLEAR_HEIGHT_STUDS = 3
 local CLEAR_RAYS = 8
 
-local PlantSpot = {}
+local PlaceSpot = {}
 
--- The floor to plant on at `point`, or nil and why not. `reachStuds` is how
+-- The floor to stand on at `point`, or nil and why not. `reachStuds` is how
 -- far along the floor the spot may be from the caster.
-function PlantSpot.find(source: Model, point: Vector3, reachStuds: number): (Vector3?, string?)
+function PlaceSpot.find(source: Model, point: Vector3, reachStuds: number): (Vector3?, string?)
 	local root = CharacterRefs.rootOf(source)
 	if not root then
 		return nil, SkillConstants.DEAD_CASTER_REFUSAL_REASON
@@ -103,4 +104,4 @@ function PlantSpot.find(source: Model, point: Vector3, reachStuds: number): (Vec
 	return floor, nil
 end
 
-return PlantSpot
+return PlaceSpot

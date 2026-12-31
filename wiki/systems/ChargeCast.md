@@ -65,15 +65,16 @@ This does **not** pop the block behind the HUD. [[systems/BlockShoot]]'s `BlockT
 
 ## Placing a spell (2026-12-31)
 
-A spell with `placeAheadStuds` (Pootunia) is not cast on release.
+A spell with `placeAheadStuds` (Pootunia 16, Stone Wall 12) is not cast on release.
 
 1. `SpellCastController` answers the menu with `placing`, and `client/SpellPlacing` starts.
    The orb ends as for a cancel, without the fizzle.
-2. A marker lies ahead along the camera's heading: white or red by `Skills/PlantSpot`. The
+2. A marker lies ahead along the camera's heading: white or red by `Skills/PlaceSpot`,
+   round, or the wall's own footprint (`deliveryParams.size`). The
    prompt (`Hud/PlacePromptBuilder`) says what a tap does and has an X.
 3. `TapInput.take` gives it every tap on the world. A tap on red fizzles and stays; on
    white it casts, with the spot as the target. The mana drains here.
-4. The server runs `PlantSpot` again with 8 studs more reach, for the walking since. A bad
+4. The server runs `PlaceSpot` again with 8 studs more reach, for the walking since. A bad
    spot is refused before the debit.
 
 It also ends when another charge starts, the player dies or the arena changes. A

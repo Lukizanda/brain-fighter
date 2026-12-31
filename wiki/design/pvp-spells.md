@@ -566,8 +566,10 @@ user dislikes being unable to act.
 
 **Defaults set by the builder, not asked**
 
-- It rises between the two duelists, nearer the caster than 12 studs when the
-  rival is close, so it never lands behind them.
+- **Its caster puts it down (user, 2026-12-31)**, 12 studs ahead, by the same marker as
+  Pootunia but shaped as the wall. It stands as drawn, then turns to the rival at the lock.
+  Its ends may overlap cover; its middle may not. The bot still gets the old placing: between
+  the two duelists, nearer than 12 studs when the rival is close.
 - Its direction locks when the shake starts (0.6 s) and a lane is drawn on the
   floor. It then travels 40 studs/s for up to 70 studs in a straight line.
 - Cover stops it and takes a Fireball's worth of damage. Cover also protects

@@ -88,6 +88,20 @@ return {
 			task.wait(FRAMES_SEC)
 			assert(colorOf(marker) ~= WHITE, "still white through a wall")
 
+			-- A wall's marker is a box, across the player's view.
+			local BOX = Vector2.new(16, 2)
+			SpellPlacing.begin({
+				aheadStuds = AHEAD,
+				footprint = BOX,
+				place = function(): boolean
+					return true
+				end,
+			})
+			task.wait(FRAMES_SEC)
+			local box = markers()[2]
+			assert(box and box.Size.X == BOX.X and box.Size.Z == BOX.Y, "the box is not the wall's footprint")
+			assert(math.abs(box.CFrame.LookVector:Dot(heading)) > 0.99, "the box does not lie across the view")
+
 			SpellPlacing.cancel("the test is done")
 			task.wait(FRAMES_SEC)
 			assert(not SpellPlacing.isActive() and not TapInput.isTaken(), "it still takes the taps")

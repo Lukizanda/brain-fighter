@@ -8,7 +8,7 @@
 ----------------------------------------------------------------------
 
 local PlacePromptConfig = {
-	READY_TEXT = "Tap to plant",
+	READY_TEXT = "Tap to place",
 	BLOCKED_TEXT = "No room here",
 	CANCEL_TEXT = "X",
 

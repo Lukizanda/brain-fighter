@@ -481,7 +481,7 @@ Two gotchas worth keeping:
 - The wall's facing comes from the caster's **HumanoidRootPart**, not `ctx.origin`. (The origin was once the staff's Tip attachment, whose LookVector tracked the swing; the staff was removed in Phase 5.7.)
 - The base is settled onto the floor with a downward raycast using `RespectCanCollide = true`. Without it the probe stops on the arena's non-collidable trigger volumes (`SpawnZoneBox`, block spawn volumes) and the wall hovers ~9 studs up with a gap the boss walks straight under. Caught in playtest 2026-08-03.
 
-**Still outstanding:** there is no placement reticle. `world_spawn` accepts a `Vector3` target when one is supplied, but the cast UI passes `nil`, so a Stone Wall currently drops a fixed 12 studs ahead of the caster's facing. The reticle UX is Phase 5.3 ([[design/gameplay-loop]] § Targeting describes the intended ⌖ marker).
+**A player's cast names the spot (2026-12-31).** The target is then a floor `Skills/PlaceSpot` has passed, so `world_spawn` and `charging_wall` use it as it is, across the line from the caster. A cast without one (the bots) keeps the placing above. See [[systems/ChargeCast]] § Placing a spell.
 
 ### Self-cast relay
 

@@ -13,6 +13,8 @@
 --   ownshot   the caster's own Fireball does not: it still hits
 --   boss      a plain Stone Wall: still standing, still in place, no harm
 --   noslot    the same in an arena with no mode, as the hub is
+--   duelput   put to one side by its caster: rises there, still hits
+--   bossput   a plain Stone Wall put there: stands there, across their line
 ----------------------------------------------------------------------
 
 local CollectionService = game:GetService("CollectionService")
@@ -38,6 +40,9 @@ local COVER_OFFSET = Vector3.new(0, 1, 28)
 local COVER_SIZE = Vector3.new(24, 8, 4)
 local FLOOR_SIZE = Vector3.new(60, 1, 140)
 local ROOT_HEIGHT = 3
+-- Where a caster puts theirs, from their root: to one side, 12 studs off.
+local SPOT = Vector3.new(7, -ROOT_HEIGHT, 9)
+local SPOT_NEAR = 0.1
 -- Off the lane: half the wall, a body and some.
 local DODGE = Vector3.new(14, 0, 0)
 local FULL_HEALTH = 100
@@ -138,6 +143,11 @@ return {
 		lane("ownshot", "PvPDuel", EXPECTED_DAMAGE)
 		lane("boss", "PvEBoss", 0)
 		lane("noslot", nil, 0)
+		lane("duelput", "PvPDuel", EXPECTED_DAMAGE)
+		lane("bossput", "PvEBoss", 0)
+		local function isPut(name: string): boolean
+			return name == "duelput" or name == "bossput"
+		end
 		task.wait(SETTLE_SEC)
 
 		local coverHits = 0
@@ -174,7 +184,8 @@ return {
 		end
 		for name, each in lanes do
 			EnergyLedger.devSetCeiling(ACTOR_ID, "green", duelSpec.cost)
-			local ok, reason = CastPipeline.cast(ACTOR_ID, each.caster, "green", 2, nil, nil)
+			local spot = if isPut(name) then each.caster:GetPivot().Position + SPOT else nil
+			local ok, reason = CastPipeline.cast(ACTOR_ID, each.caster, "green", 2, spot, nil)
 			check(ok, name .. " refused: " .. tostring(reason))
 		end
 
@@ -187,6 +198,13 @@ return {
 				continue
 			end
 			each.stoodAt = slab.Position
+			if isPut(name) then
+				local off = (slab.Position - each.caster:GetPivot().Position - SPOT) * Vector3.new(1, 0, 1)
+				check(off.Magnitude < SPOT_NEAR, `{name}: it stands {off.Magnitude} studs off its spot`)
+				local across = math.abs(slab.CFrame.LookVector:Dot((SPOT * Vector3.new(1, 0, 1)).Unit))
+				check(across > 1 - SPOT_NEAR, `{name}: it does not face its caster`)
+				continue
+			end
 			local ahead = slab.Position.Z - (each.caster.PrimaryPart :: BasePart).Position.Z
 			local isDuel = each.mode ~= nil and each.mode ~= "PvEBoss"
 			-- In a duel toward the rival; otherwise ahead of the caster.
@@ -210,7 +228,7 @@ return {
 			check(math.abs(dealt - each.damage) <= TOLERANCE,
 				string.format("%s: expected %d damage, dealt %.2f", name, each.damage, dealt))
 			local slab = each.slab
-			if name == "boss" or name == "noslot" then
+			if name == "boss" or name == "noslot" or name == "bossput" then
 				check(slab and slab.Parent and each.stoodAt and (slab.Position - each.stoodAt).Magnitude <= TOLERANCE,
 					name .. ": the plain wall moved or left early")
 			else

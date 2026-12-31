@@ -2589,3 +2589,7 @@ The user asked for a lingering area, bigger and rarer bombs, a longer life and r
 ## [2026-12-31] ingest | Pootunia is placed by hand, and its bombs fly higher
 
 The user asked for a step to choose where the plant goes, with a white or red marker, and a higher arc. Built: `SpellPlacing`, `PlantSpot`, `TapInput.take`; the server checks the spot again. Arc 20 studs over the line (was 15), 1.8 s in the air. Seen in a bot duel with real clicks; not on a phone. The bigger bot arena is a session of its own. Updated design/pvp-spells and systems/ChargeCast, SkillPipeline, SpellRegistry, SpellCastService, BotDuel, Tests.
+
+## [2026-12-31] ingest | Stone Wall is placed by hand too
+
+The user asked for Pootunia's marker on Stone Wall. Same step, a box the size of the wall; in a duel it still turns and charges. `PlantSpot` is now `PlaceSpot`. Closes the reticle left open since Phase 5.2. Updated design/gameplay-loop, pvp-spells and systems/ChargeCast, SkillPipeline, SpellRegistry, Tests.

@@ -99,8 +99,10 @@ local function castSpell(color: string, tier: number, spot: Vector3?, atOnce: bo
 		if SpellExecutor.isHeldByFreeze(spec, character) then
 			return { ok = false, reason = SkillConstants.FROZEN_REFUSAL_REASON }
 		end
+		local size = spec.skill.deliveryParams.size
 		SpellPlacing.begin({
 			aheadStuds = spec.placeAheadStuds,
+			footprint = if typeof(size) == "Vector3" then Vector2.new(size.X, size.Z) else nil,
 			place = function(at: Vector3): boolean
 				return castSpell(color, tier, at).ok
 			end,

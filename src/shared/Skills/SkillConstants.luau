@@ -220,7 +220,7 @@ local ARENA_REFUSAL_REASON = "target is in another arena"
 local NO_TARGET_REFUSAL_REASON = "no target"
 local OUT_OF_RANGE_REFUSAL_REASON = "target out of range"
 local DEAD_TARGET_REFUSAL_REASON = "target is dead"
--- The spot sent for a placed spell has no floor or no space (PlantSpot).
+-- The spot sent for a placed spell has no floor or no space (PlaceSpot).
 local NO_ROOM_REFUSAL_REASON = "no room there"
 -- SpellExecutor gave no reason of its own.
 local CAST_FAILED_REFUSAL_REASON = "cast failed"

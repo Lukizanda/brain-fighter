@@ -10,7 +10,7 @@
 -- The marker keeps a fixed distance along the camera's heading, so it is
 -- aimed by looking and walking, the same with a mouse and with a finger. All
 -- taps on the world are taken while it is up (TapInput.take): a letter cannot
--- be popped by the tap that plants. Nothing is spent until the cast, so
+-- be popped by the tap that places. Nothing is spent until the cast, so
 -- giving up costs nothing.
 --
 -- SpellCastController starts it and does the casting; SpellMenuGui ends it
@@ -27,7 +27,7 @@ local HudConstants = require(ReplicatedStorage.Shared.Hud.HudConstants)
 local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local PlacePromptBuilder = require(ReplicatedStorage.Shared.Hud.PlacePromptBuilder)
 local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
-local PlantSpot = require(ReplicatedStorage.Shared.Skills.PlantSpot)
+local PlaceSpot = require(ReplicatedStorage.Shared.Skills.PlaceSpot)
 local groundUnder = require(ReplicatedStorage.Shared.Skills.groundUnder)
 local CosmeticRing = require(ReplicatedStorage.Shared.Vfx.CosmeticRing)
 local FizzleSound = require(script.Parent.FizzleSound)
@@ -51,6 +51,9 @@ local FLOOR_PROBE_STUDS = 16
 export type Request = {
 	-- How far ahead of the player the marker is.
 	aheadStuds: number,
+	-- What stands there: this wide across the player's view and this deep.
+	-- Without it the marker is a circle.
+	footprint: Vector2?,
 	-- Cast at this spot. False when the cast did not go out.
 	place: (spot: Vector3) -> boolean,
 }
@@ -89,14 +92,17 @@ function SpellPlacing.begin(request: Request)
 	end
 	local arenaId = Arena.idOf(player)
 
+	local footprint = request.footprint
 	local rim = CosmeticRing.new(Vector3.zero, {
 		radius = MARKER_RADIUS_STUDS + RIM_EXTRA_STUDS,
+		box = if footprint then footprint + Vector2.one * RIM_EXTRA_STUDS * 2 else nil,
 		color = RIM_COLOR,
 		strokeStuds = MARKER_STROKE_STUDS + RIM_EXTRA_STUDS * 2,
 		outlineTransparency = RIM_TRANSPARENCY,
 	})
 	local ring = CosmeticRing.new(Vector3.zero, {
 		radius = MARKER_RADIUS_STUDS,
+		box = footprint,
 		color = GOOD_COLOR,
 		strokeStuds = MARKER_STROKE_STUDS,
 		outlineTransparency = 0,
@@ -138,12 +144,13 @@ function SpellPlacing.begin(request: Request)
 			SpellPlacing.cancel("left the arena")
 			return
 		end
-		local ahead = root.Position + heading(root) * request.aheadStuds
+		local facing = heading(root)
+		local ahead = root.Position + facing * request.aheadStuds
 		-- Measured from here, so the marker is always just within its reach.
-		spot = PlantSpot.find(character, ahead, request.aheadStuds + 1)
+		spot = PlaceSpot.find(character, ahead, request.aheadStuds + 1)
 		local drawnAt = spot or groundUnder(ahead, {}, FLOOR_PROBE_STUDS)
-		rim.moveTo(drawnAt)
-		ring.moveTo(drawnAt + Vector3.yAxis * MARKER_LIFT_STUDS)
+		rim.moveTo(drawnAt, facing)
+		ring.moveTo(drawnAt + Vector3.yAxis * MARKER_LIFT_STUDS, facing)
 		ring.setColor(if spot then GOOD_COLOR else BAD_COLOR)
 		prompt:setValid(spot ~= nil)
 	end

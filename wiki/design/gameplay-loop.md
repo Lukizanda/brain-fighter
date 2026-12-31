@@ -169,7 +169,7 @@ All ten are implemented as of Phase 5.2 (2026-08-03). Two notes where the shippe
 **In a duel Stone Wall is the Charging Wall** (2026-12-26): it aims itself at the
 rival and slams at them for 25 ([[design/pvp-spells]] § The Charging Wall).
 
-**Stone Wall has no placement reticle yet** — it currently drops 12 studs ahead of where the caster is facing. The ⌖ marker and second aim step described under Targeting are still outstanding (Phase 5.3).
+**Stone Wall and Pootunia are put down by hand** (user, 2026-12-31): after the charge a marker lies on the floor ahead, white or red, and a tap places the spell there ([[systems/ChargeCast]] § Placing a spell).
 
 ## Worked examples
 

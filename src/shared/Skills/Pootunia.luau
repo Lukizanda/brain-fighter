@@ -4,7 +4,7 @@
 -- Pootunia
 ----------------------------------------------------------------------
 -- The life of one Pootunia, green's tier 3: a plant rooted where its caster
--- put it (`ctx.target`, a floor PlantSpot has passed), or where they stood. It lobs bombs at the caster's opponent (Skills/PootuniaBomb) and heals
+-- put it (`ctx.target`, a floor PlaceSpot has passed), or where they stood. It lobs bombs at the caster's opponent (Skills/PootuniaBomb) and heals
 -- the caster and their teammates beside it, until its time is up, it is destroyed, or its
 -- caster falls or leaves. See wiki/design/pvp-spells.md § Pootunia.
 --

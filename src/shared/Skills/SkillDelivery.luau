@@ -79,7 +79,7 @@ local worldImpactEvent = skillEvents.WorldImpact :: BindableEvent
 local aoeImpactEvent   = skillEvents.AoeImpact :: BindableEvent
 
 -- world_spawn fallback, used when a spec omits it. The placement
--- distance only applies to target-less casts (no placement reticle yet);
+-- distance only applies to casts without a spot (the bots');
 -- far enough ahead that the wall lands between the caster and whatever
 -- they're facing rather than on top of them.
 local WALL_PLACE_DISTANCE_STUDS = 12
@@ -1015,9 +1015,9 @@ SkillDelivery.handlers = {
 			return { ok = true }
 		end
 
-		-- Placement mode hands us a Vector3; until the placement reticle
-		-- ships, a target-less cast drops the wall a fixed distance ahead
-		-- of the caster, standing across their facing.
+		-- A player's cast names the spot, a floor PlaceSpot has passed. One
+		-- without drops the wall a fixed distance ahead of the caster,
+		-- standing across their facing.
 		local placeDistance: number = params.placeDistanceStuds or WALL_PLACE_DISTANCE_STUDS
 		local footCFrame: CFrame
 		local explicitPos = typeof(ctx.target) == "Vector3" and (ctx.target :: Vector3) or nil
@@ -1046,10 +1046,8 @@ SkillDelivery.handlers = {
 			local flatLook = Vector3.new(look.X, 0, look.Z)
 			flatLook = flatLook.Magnitude > 0 and flatLook.Unit or Vector3.new(0, 0, -1)
 			local footPos = placeFrom.Position + flatLook * placeDistance
-			footCFrame = CFrame.lookAt(footPos, footPos - flatLook)
+			footCFrame = settleOnGround(CFrame.lookAt(footPos, footPos - flatLook), ctx.source)
 		end
-
-		footCFrame = settleOnGround(footCFrame, ctx.source)
 
 		SkillVisuals.spawnBarrier(footCFrame, {
 			size             = params.size,
@@ -1076,8 +1074,9 @@ SkillDelivery.handlers = {
 		return result
 	end,
 
-	-- "charging_wall": a barrier that rises facing the nearest rival, stands,
-	-- then slams at them; onImpact lands on whoever it hits. Everything after
+	-- "charging_wall": a barrier that rises at ctx.target, or facing the
+	-- nearest rival when that is no spot, stands, then slams at them;
+	-- onImpact lands on whoever it hits. Everything after
 	-- this call is ChargingWall's.
 	--
 	-- deliveryParams: size, color, cosmeticEffectId, placeDistanceStuds,

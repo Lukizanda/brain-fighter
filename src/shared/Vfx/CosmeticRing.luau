@@ -1,7 +1,8 @@
 --!strict
 
 ----------------------------------------------------------------------
--- CosmeticRing — a flat ground marker: an outline plus a fill that grows.
+-- CosmeticRing — a flat ground marker, round or a box: an outline plus a fill
+-- that grows.
 ----------------------------------------------------------------------
 -- Geometry and Parts only, so both the lob telegraph (CosmeticLob) and the
 -- seekers' burst radius (BombVisuals) can require it without
@@ -40,6 +41,8 @@ local PART_NAME = "CosmeticRing"
 
 export type RingStyle = {
 	radius: number,
+	-- A box this wide and deep instead of a circle; `radius` is then unused.
+	box: Vector2?,
 	color: Color3,
 	-- Defaults to `color`.
 	fillColor: Color3?,
@@ -55,7 +58,8 @@ export type Ring = {
 	-- Outline and fill together.
 	setColor: (color: Color3) -> (),
 	-- `ground` as in `new`.
-	moveTo: (ground: Vector3) -> (),
+	-- A box's depth lies along `facing`.
+	moveTo: (ground: Vector3, facing: Vector3?) -> (),
 	destroy: () -> (),
 }
 
@@ -75,7 +79,9 @@ end
 
 -- `ground` is the surface point the ring is centred on.
 function CosmeticRing.new(ground: Vector3, style: RingStyle): Ring
+	local box = style.box
 	local diameter = style.radius * DIAMETER_PER_RADIUS
+	local footprint = box or Vector2.new(diameter, diameter)
 	local strokeStuds = style.strokeStuds or DEFAULT_STROKE_STUDS
 	local strokePixels = math.max(1, math.floor(strokeStuds * PIXELS_PER_STUD))
 
@@ -83,7 +89,7 @@ function CosmeticRing.new(ground: Vector3, style: RingStyle): Ring
 	part.Name = PART_NAME
 	makeInert(part, true)
 	part.Transparency = 1
-	part.Size = Vector3.new(diameter, SHEET_THICKNESS_STUDS, diameter)
+	part.Size = Vector3.new(footprint.X, SHEET_THICKNESS_STUDS, footprint.Y)
 	part.CFrame = sheetAt(ground)
 
 	local gui = Instance.new("SurfaceGui")
@@ -101,7 +107,9 @@ function CosmeticRing.new(ground: Vector3, style: RingStyle): Ring
 	outline.Size = UDim2.new(1, -strokePixels * 2, 1, -strokePixels * 2)
 	outline.BackgroundTransparency = 1
 	outline.Parent = gui
-	round(outline)
+	if not box then
+		round(outline)
+	end
 
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = style.color
@@ -119,7 +127,9 @@ function CosmeticRing.new(ground: Vector3, style: RingStyle): Ring
 	fill.BorderSizePixel = 0
 	fill.Visible = false
 	fill.Parent = outline
-	round(fill)
+	if not box then
+		round(fill)
+	end
 
 	part.Parent = workspace
 
@@ -134,8 +144,9 @@ function CosmeticRing.new(ground: Vector3, style: RingStyle): Ring
 			stroke.Color = color
 			fill.BackgroundColor3 = color
 		end,
-		moveTo = function(at: Vector3)
-			part.CFrame = sheetAt(at)
+		moveTo = function(at: Vector3, facing: Vector3?)
+			local sheet = sheetAt(at)
+			part.CFrame = if facing then CFrame.lookAlong(sheet.Position, facing) else sheet
 		end,
 		destroy = function()
 			part:Destroy()

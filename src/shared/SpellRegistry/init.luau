@@ -179,6 +179,8 @@ local POOTUNIA_CLOUD_DUEL_DAMAGE_FRAC = 0.03
 
 local STONE_WALL_DURATION_SEC = SkillConstants.DEFAULT_BARRIER_LIFETIME_SEC
 local STONE_WALL_SIZE = Vector3.new(16, 10, 2)
+-- Near enough to hide behind, far enough not to rise under its caster.
+local STONE_WALL_PLACE_STUDS = 12
 local STONE_WALL_COLOR = Color3.fromRGB(120, 118, 110)
 
 -- Stone Wall in a duel: the Charging Wall (user, 2026-12-26,
@@ -186,7 +188,7 @@ local STONE_WALL_COLOR = Color3.fromRGB(120, 118, 110)
 -- around now slams at them. 25 is under Fireball's 40 for the same mana,
 -- because the caster also gets the cover.
 local CHARGING_WALL_DAMAGE_FRAC = 0.25
-local CHARGING_WALL_PLACE_STUDS = 12
+local CHARGING_WALL_PLACE_STUDS = STONE_WALL_PLACE_STUDS
 -- From the cast to the shake, its rise (about 0.7 s) included.
 local CHARGING_WALL_STAND_SEC = 2
 -- The warning. Its direction is locked throughout, so moving aside works.
@@ -352,6 +354,7 @@ local SPELLS: { [Color]: { Spec } } = {
 			tier = 2,
 			cost = TIER_COSTS[2],
 			targetingMode = "placement",
+			placeAheadStuds = STONE_WALL_PLACE_STUDS,
 			skill = {
 				name = "Stone Wall",
 				delivery = "world_spawn",

@@ -3,8 +3,8 @@
 ----------------------------------------------------------------------
 -- ChargingWall
 ----------------------------------------------------------------------
--- The life of one Charging Wall, Stone Wall's duel version: it rises facing
--- the rival, stands as cover, locks a direction and shakes, then travels that
+-- The life of one Charging Wall, Stone Wall's duel version: it rises where
+-- its caster put it (`ctx.target`), or facing the rival when that is no spot, stands as cover, locks a direction and shakes, then travels that
 -- line until it hits a rival, meets cover, is broken or runs out of reach.
 -- See wiki/design/pvp-spells.md § The Charging Wall.
 --
@@ -167,7 +167,17 @@ function ChargingWall.launch(skill: SkillTypes.SkillSpec, ctx: SkillTypes.Delive
 		distance = math.min(distance, toRival.Magnitude * C.PLACE_MAX_SHARE)
 	end
 	local footPosition = from.Position + heading * distance
-	local foot = hooks.settle(CFrame.lookAt(footPosition, footPosition + heading))
+	local foot: CFrame
+	local spot = ctx.target
+	if typeof(spot) == "Vector3" then
+		-- Across the line from its caster, as their marker showed it. It turns to
+		-- the rival at the lock.
+		local ahead = flat(spot - from.Position)
+		heading = if ahead.Magnitude > 0 then ahead.Unit else heading
+		foot = CFrame.lookAlong(spot, heading)
+	else
+		foot = hooks.settle(CFrame.lookAt(footPosition, footPosition + heading))
+	end
 
 	local slab = SkillVisuals.spawnBarrier(foot, {
 		size = size,

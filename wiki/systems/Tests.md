@@ -222,6 +222,8 @@ The arena art pass ran 182/182 in one run with the dressing in place.
 
 **2026-12-31, placing Pootunia:** **241/241**, 241 files; new `pootunia_placed` (ten spots through the real cast) and client `placing_a_plant` (the marker). A run before it failed `bot_and_plants`: with 0.2 s more flight the bot strolled back under the bomb it had left; it now stays out. The bulb's clearance went from 2 to 2.5 studs after that run; Skills alone re-run.
 
+**2026-12-31, placing Stone Wall:** **242/242**, one file of them the bot arena session's; `charging_wall` gained two lanes with a spot, `placing_a_plant` the wall's marker.
+
 **2026-12-29, shield and cancel:** first run 208/212, the four `gate_*` Arena tests failing with "the player has no character" (the known intermittent, untraced); second run of the same code **212/212**, 212 files. With the impact fix the same evening: **213/213**, 213 files.
 
 **2026-12-30, boss-safe spawns:** **209/209**, 209 files; new `spawn_hides_from_boss` ([[systems/GameMode]] § SpawnManager).
