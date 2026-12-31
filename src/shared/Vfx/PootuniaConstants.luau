@@ -37,8 +37,8 @@ return {
 		SHOT_AT = "_plantShotAt",
 	},
 
-	-- One bomb in the air: an anchored part on the floor where it will land.
-	-- Set the attributes before parenting it; destroy it as it lands.
+	-- One bomb, then its cloud: an anchored part on the floor where it will
+	-- land. Set the attributes before parenting it; destroy it as the cloud ends.
 	BOMB_TAG = "PootuniaBomb",
 	BOMB_MARKER_NAME = "PootuniaBomb",
 	BombAttribute = {
@@ -47,7 +47,8 @@ return {
 		-- GetServerTimeNow() stamps.
 		FIRED_AT = "_bombFiredAt",
 		LANDS_AT = "_bombLandsAt",
-		-- The blast, in studs.
+		CLOUD_ENDS_AT = "_bombCloudEndsAt",
+		-- The blast and the cloud, in studs.
 		RADIUS = "_bombRadius",
 		-- As the plant's OWNER_ID.
 		OWNER_ID = "_bombOwnerId",
@@ -212,12 +213,14 @@ return {
 	BOMB_DRAG = 1.7,
 	BOMB_TUMBLES = 1.5,
 	-- It leaves the tip small and swells up.
-	BOMB_GROW_SEC = 0.15,
+	BOMB_GROW_SEC = 0.2,
 	BOMB_GROW_FROM = 0.45,
+	-- Of the baby onion in PootuniaBody.
+	BOMB_SCALE = 1.8,
 	-- Its middle is this far over the floor as it lands.
-	BOMB_LAND_HEIGHT_STUDS = 0.7,
+	BOMB_LAND_HEIGHT_STUDS = 1.2,
 	BOMB_TRAIL_COLOR = Color3.fromRGB(196, 214, 120),
-	BOMB_TRAIL_WIDTH_STUDS = 1.1,
+	BOMB_TRAIL_WIDTH_STUDS = 2,
 	BOMB_TRAIL_SEC = 0.25,
 	-- A marker removed this long before its landing has still landed: the
 	-- clocks of two machines never quite agree.
@@ -242,6 +245,37 @@ return {
 		strokeStuds = 0.3,
 		outlineTransparency = 0.35,
 		fillTransparency = 0.8,
+	},
+
+	-- The stink cloud: soft gas over the whole circle, low enough to see a
+	-- fighter's head and the letters over it. The circle's edge stays under it,
+	-- its fill gone, until it stops hurting; then the gas thins out.
+	Cloud = {
+		TEXTURE = "rbxasset://textures/particles/smoke_main.dds",
+		COLOR = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(214, 222, 96)),
+			ColorSequenceKeypoint.new(0.5, Color3.fromRGB(150, 178, 58)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(122, 138, 70)),
+		}),
+		-- Under this over the floor.
+		HEIGHT_STUDS = 1.5,
+		-- Puffs start inside the circle, so their soft edge ends about on it.
+		RADIUS_SHARE = 0.72,
+		SIZE = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 2.5),
+			NumberSequenceKeypoint.new(0.3, 5),
+			NumberSequenceKeypoint.new(1, 6.5),
+		}),
+		RIVAL_TRANSPARENCY = 0.35,
+		OWN_TRANSPARENCY = 0.6,
+		LIFETIME = NumberRange.new(1.2, 1.9),
+		RISE = NumberRange.new(0.3, 1.1),
+		SPIN_DEG_PER_SEC = NumberRange.new(-35, 35),
+		-- Puffs a second for each square stud, and at once as it bursts.
+		RATE_PER_STUD2 = 0.17,
+		BURST_PER_STUD2 = 0.14,
+		REDUCED_SHARE = 0.5,
+		LIGHT_INFLUENCE = 0.35,
 	},
 
 	----------------------------------------------------------------------

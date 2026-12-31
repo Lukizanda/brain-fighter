@@ -1,18 +1,19 @@
 --!strict
 
 ----------------------------------------------------------------------
--- pootunia_shoots_and_heals — what one plant does in its ten seconds
+-- pootunia_shoots_and_heals — what one plant does in its sixteen seconds
 ----------------------------------------------------------------------
 -- Real casts through `CastPipeline`, one arena each, on one clock. The numbers
 -- are the plan's (wiki/design/pvp-spells.md), written out here on purpose.
 --
---   stands    a duelist who stands still takes four bombs of 14
+--   stands    a duelist who stands still takes four bombs of 10, and
+--             four beats of 3 from the cloud of each
 --   walks     one who keeps walking takes none; each bomb is aimed at where
 --             they were when it was fired
 --   covered   cover is no help
 --   close     a rival beside the plant is hit, and its caster is not
 --   boss      four bombs, and at the boss, not at the nearer NPC
---   healed    the caster gets 50 in all; out of the ring, nothing
+--   healed    the caster gets 48 in all; out of the ring, nothing
 --   friends   in a boss fight a teammate is healed too; two plants heal no
 --             faster than one; a duel rival is never healed; a bomb never
 --             hurts a teammate
@@ -35,17 +36,20 @@ local ORIGIN = Vector3.new(-900, 900, 1200)
 local FRIENDS_ORIGIN = Vector3.new(-1100, 900, 1200)
 local DUEL, BOSS = "PvPDuel", "PvEBoss"
 
-local PLANT_SEC = 10
-local FLIGHT_SEC = 1.2
-local LANDS_AT = { 2.7, 5.2, 7.7, 10.2 }
+local PLANT_SEC = 16
+local FLIGHT_SEC = 1.6
+local CLOUD_SEC = 4
+local LANDS_AT = { 3.6, 7.6, 11.6, 15.6 }
 local BOMBS = #LANDS_AT
-local BLAST_STUDS = 5
-local DUEL_BOMB_DAMAGE = 14
-local BOSS_BOMB_DAMAGE = 4
+local BLAST_STUDS = 7
+local DUEL_BLAST = 10
+-- With the four beats of its cloud.
+local DUEL_BOMB_DAMAGE = 22
+local BOSS_BOMB_DAMAGE = 4.1
 local HURT_TO = 20
-local HEAL_IN_ALL = 50
+local HEAL_IN_ALL = 48
 local WALK_SPEED = 16
-local WATCH_SEC = 11
+local WATCH_SEC = 20
 -- A couple of slow frames, and a walker's way in them.
 local FRAME_SLACK_SEC = 0.15
 local AIM_SLACK_STUDS = 1.5
@@ -59,6 +63,8 @@ local COVER_SIZE = Vector3.new(24, 14, 4)
 -- The heal alone, with a short life: seven beats from 0 to 3 s.
 local SHORT_SEC = 3.2
 local SHORT_TICKS = 7
+-- Its one bomb has landed, and its cloud not yet hurt anyone.
+local SHORT_LANDED_SEC = 3.9
 
 type Ctx = {
 	player: Player?,
@@ -118,6 +124,8 @@ return {
 			check(bomb:GetAttribute(names.RADIUS) == BLAST_STUDS, "blast " .. tostring(bomb:GetAttribute(names.RADIUS)))
 			local flight = (bomb:GetAttribute(names.LANDS_AT) :: number) - (bomb:GetAttribute(names.FIRED_AT) :: number)
 			check(math.abs(flight - FLIGHT_SEC) < SLACK, "in the air for " .. flight)
+			local cloud = (bomb:GetAttribute(names.CLOUD_ENDS_AT) :: number) - (bomb:GetAttribute(names.LANDS_AT) :: number)
+			check(math.abs(cloud - CLOUD_SEC) < SLACK, "a cloud of " .. cloud)
 			local from = bomb:GetAttribute(names.FROM) :: Vector3
 			check((from - walks.at).Magnitude < PootuniaConstants.TIP_HEIGHT_STUDS, "it left from " .. tostring(from))
 		end))
@@ -149,10 +157,11 @@ return {
 		local radius = plantFixture.RIVAL_OFFSET.Magnitude
 		table.insert(ctx.connections, RunService.Heartbeat:Connect(function()
 			local at = os.clock() - startedAt
-			if stands.rival.humanoid.Health < last then
-				last = stands.rival.humanoid.Health
+			local health = stands.rival.humanoid.Health
+			if last - health > DUEL_BLAST - SLACK then
 				table.insert(landed, at)
 			end
+			last = health
 			local angle = at * WALK_SPEED / radius
 			walks.rival.model:PivotTo(CFrame.new(walks.at + Vector3.new(math.sin(angle), 0, math.cos(angle)) * radius))
 		end))
@@ -190,6 +199,7 @@ return {
 							end
 						end,
 						applyBlast = function() end,
+						applyCloud = function() end,
 					})
 				end
 				return healed
@@ -218,8 +228,9 @@ return {
 						blasts.foe += 1
 					end
 				end,
+				applyCloud = function() end,
 			})
-			task.wait(SHORT_SEC + SLACK)
+			task.wait(SHORT_LANDED_SEC)
 			check(blasts.foe == 1, "the bomb hit the enemy " .. blasts.foe .. " times")
 			check(blasts.mate == 0, "the bomb hurt a teammate")
 			check(friends.mate == SHORT_TICKS,
@@ -280,6 +291,6 @@ return {
 		if #ctx.problems > 0 then
 			return false, table.concat(ctx.problems, "; ")
 		end
-		return true, "four bombs, dodged by walking and not by cover; 50 health for friends only"
+		return true, "four bombs, dodged by walking and not by cover; 48 health for friends only"
 	end,
 }

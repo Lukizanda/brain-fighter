@@ -152,7 +152,7 @@ Bar cap per color: **60** (3×T3). Energy above the cap is discarded. (Rebalance
 | ~~Red~~ | ~~T4~~ | ~~Volley~~ | ~~3 × flat-12 damage projectiles~~ | ~~projectile~~ | **parked 2026-09-23** |
 | Green | T1 | Mend | ~15% self-heal | instant | `auto` |
 | Green | T2 | Stone Wall | 6 s solid barrier, blocks everything | world_spawn | `placement` |
-| Green | T3 | Pootunia (replaced Sanctuary 2026-12-31) | a 10 s plant: four lobbed bombs at 4% boss HP each, heals its caster and teammates beside it 5 a second | plant | self |
+| Green | T3 | Pootunia (replaced Sanctuary 2026-12-31) | a 16 s plant: four big lobbed bombs, each 4.1% boss HP with the 4 s stink cloud it leaves; heals its caster and teammates beside it 3 a second | plant | self |
 | Blue | T1 | Shield | 25 damage absorbed on self for 4 s; taps add up | instant | self |
 | Blue | T2 | Frost Nip | 3 s slow on a duelist, freeze on a boss or NPC + 10% damage | instant | `auto` |
 | Blue | T3 | Blizzard | a 4 s storm: freezes a boss 5 s at 1.5× damage; hurts and slows a duelist | storm | `auto` |

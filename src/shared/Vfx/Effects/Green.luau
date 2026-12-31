@@ -42,9 +42,49 @@ local Pootunia = PootuniaConstants.Vfx
 -- Pootunia: floor dust, onion skin, scent, stink.
 local DUST = { Color3.fromRGB(214, 196, 164), Color3.fromRGB(186, 164, 128) }
 local ONION = { Color3.fromRGB(204, 88, 170), Color3.fromRGB(246, 206, 230) }
-local SCENT = { Color3.fromRGB(255, 176, 214), Color3.fromRGB(190, 232, 150) }
-local STINK = { Color3.fromRGB(196, 214, 120), Color3.fromRGB(222, 200, 226) }
-local PUFF = { Color3.fromRGB(255, 246, 214), LEAF_PALE }
+local SCENT = ColorSequence.new(Color3.fromRGB(255, 190, 222), Color3.fromRGB(190, 232, 150))
+local STINK = PootuniaConstants.Cloud.COLOR
+local PUFF = ColorSequence.new(Color3.fromRGB(255, 246, 214), LEAF_PALE)
+
+-- Gas: the same soft smoke as the cloud. The fire's own picture looks like
+-- flames in these colours.
+local GAS = "FireSmoke"
+local GAS_GROWN_AT = 0.4
+local GAS_SHOWN_AT = 0.15
+
+-- Puffs of gas that swell to `size` and thin out, along the anchor's up.
+-- `clear`: how see-through they are at their thickest.
+local function gas(
+	count: number,
+	size: number,
+	colors: ColorSequence,
+	speed: NumberRange,
+	spreadDeg: number,
+	lifetime: NumberRange,
+	clear: number
+): VfxTypes.EmitterSpec
+	return {
+		template = GAS,
+		texture = PootuniaConstants.Cloud.TEXTURE,
+		rotation = NumberRange.new(0, 360),
+		colorSequence = colors,
+		lightInfluence = PootuniaConstants.Cloud.LIGHT_INFLUENCE,
+		emitCount = count,
+		size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, size / 2),
+			NumberSequenceKeypoint.new(GAS_GROWN_AT, size),
+			NumberSequenceKeypoint.new(1, size * 1.25),
+		}),
+		speed = speed,
+		spreadAngle = Vector2.new(spreadDeg, spreadDeg),
+		lifetime = lifetime,
+		transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(GAS_SHOWN_AT, clear),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	}
+end
 
 -- Leaves that drift up from the floor round the point, starting `lift`
 -- studs above it.
@@ -215,9 +255,8 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 		},
 		-- Played with "up" along the shot. Silent: TOOT is its sound.
 		[Pootunia.SHOT] = {
+			emitters = { gas(5, 2.6, PUFF, NumberRange.new(5, 9), 28, NumberRange.new(0.5, 0.8), 0.3) },
 			solids = {
-				thrown("ball", 4, NumberRange.new(0.6, 1), PUFF,
-					NumberRange.new(5, 9), 34, 0, NumberRange.new(0.3, 0.42)),
 				thrown("leaf", 2, NumberRange.new(0.5, 0.7), ONION,
 					NumberRange.new(6, 9), 45, 12, NumberRange.new(0.4, 0.6)),
 			},
@@ -226,56 +265,31 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 		},
 		[Pootunia.HURT] = {
 			sound = { soundId = context.sfx.plantHurt, volume = 0.6 },
-			solids = {
-				thrown("ball", 5, NumberRange.new(0.7, 1.2), PUFF,
-					NumberRange.new(8, 12), 80, 4, NumberRange.new(0.35, 0.5)),
-			},
-			totalDurationSec = 0.6,
+			emitters = { gas(5, 2.4, PUFF, NumberRange.new(6, 10), 80, NumberRange.new(0.4, 0.65), 0.3) },
+			totalDurationSec = 0.7,
 			anchor = "worldPosition",
 		},
 		[Pootunia.LEAK] = {
-			solids = {
-				thrown("ball", 2, NumberRange.new(0.45, 0.75), PUFF,
-					NumberRange.new(4, 6), 70, -3, NumberRange.new(0.5, 0.7)),
-			},
-			totalDurationSec = 0.7,
+			emitters = { gas(2, 1.8, STINK, NumberRange.new(3, 5), 60, NumberRange.new(0.6, 0.9), 0.4) },
+			totalDurationSec = 1,
 			anchor = "worldPosition",
 		},
 		-- Slow and see-through: over the heal ring for as long as it stands.
 		[Pootunia.SCENT] = {
-			solids = {
-				{
-					motion = "burst",
-					shape = "ball",
-					count = 2,
-					size = NumberRange.new(0.6, 1),
-					colors = SCENT,
-					speed = NumberRange.new(1.8, 2.8),
-					spreadDeg = 88,
-					gravity = -0.3,
-					lifetime = NumberRange.new(2, 2.6),
-					popSec = 0.4,
-					shrinkSec = 0.8,
-					transparency = NumberSequence.new(0.45, 0.8),
-				},
-			},
+			emitters = { gas(2, 2.4, SCENT, NumberRange.new(1.8, 2.8), 80, NumberRange.new(2, 2.6), 0.6) },
 			totalDurationSec = 2.6,
 			anchor = "worldPosition",
 		},
 		-- One sound for the flight and the pop, so BURST has none.
 		[Pootunia.DEFLATE] = {
 			sound = { soundId = context.sfx.plantDie, volume = 0.8 },
-			solids = {
-				thrown("ball", 6, NumberRange.new(0.8, 1.3), PUFF,
-					NumberRange.new(6, 10), 90, 0, NumberRange.new(0.35, 0.5)),
-			},
-			totalDurationSec = 0.8,
+			emitters = { gas(6, 2.8, PUFF, NumberRange.new(6, 10), 90, NumberRange.new(0.5, 0.8), 0.3) },
+			totalDurationSec = 0.9,
 			anchor = "worldPosition",
 		},
 		[Pootunia.BURST] = {
+			emitters = { gas(8, 4, PUFF, NumberRange.new(5, 9), 180, NumberRange.new(0.4, 0.7), 0.25) },
 			solids = {
-				thrown("ball", 5, NumberRange.new(1.2, 2), PUFF,
-					NumberRange.new(5, 9), 180, 0, NumberRange.new(0.25, 0.35)),
 				thrown("leaf", 7, NumberRange.new(0.9, 1.5), ONION,
 					NumberRange.new(9, 15), 180, 26, NumberRange.new(0.35, 0.45)),
 				thrown("leaf", 4, NumberRange.new(1, 1.5), { LEAF_DEEP, LEAF_MID },
@@ -286,25 +300,21 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 		},
 		[Pootunia.WILT] = {
 			sound = { soundId = context.sfx.plantWilt, volume = 0.28 },
-			solids = {
-				thrown("ball", 3, NumberRange.new(0.7, 1.1), PUFF,
-					NumberRange.new(2, 3.5), 40, -2, NumberRange.new(0.8, 1.1)),
-			},
+			emitters = { gas(3, 2.4, PUFF, NumberRange.new(2, 3.5), 40, NumberRange.new(0.9, 1.3), 0.45) },
 			totalDurationSec = 1.3,
 			anchor = "worldPosition",
 		},
 
-		-- Where a bomb lands: a splat of skins in a puff of stink as wide as the
-		-- blast. `seedHit` stands in until it has a sound of its own.
+		-- Where a bomb lands: a splat of skins and a puff straight up. The cloud
+		-- it leaves is PootuniaBombVfx's. `seedHit` stands in until it has a sound of its own.
 		[Pootunia.BOMB_BURST] = {
 			sound = { soundId = context.sfx.seedHit, volume = 0.6, pitchRange = context.sfxJitter },
+			emitters = { gas(8, 5.5, STINK, NumberRange.new(5, 11), 60, NumberRange.new(0.6, 0.95), 0.2) },
 			solids = {
-				thrown("ball", 7, NumberRange.new(1.6, 2.5), STINK,
-					NumberRange.new(7, 11), 88, -4, NumberRange.new(0.45, 0.65)),
-				thrown("leaf", 8, NumberRange.new(1, 1.6), ONION,
-					NumberRange.new(12, 18), 75, 40, NumberRange.new(0.45, 0.65)),
+				thrown("leaf", 10, NumberRange.new(1.4, 2.2), ONION,
+					NumberRange.new(14, 21), 75, 40, NumberRange.new(0.45, 0.65)),
 			},
-			totalDurationSec = 0.7,
+			totalDurationSec = 1,
 			anchor = "worldPosition",
 		},
 		[Pootunia.HEAL_START] = {

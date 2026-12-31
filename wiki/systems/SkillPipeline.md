@@ -418,7 +418,10 @@ the tip to landing. Numbers are in `SpellRegistry`, names, size and shot timing 
 - **A shot** is announced `WINDUP_SEC` ahead (`SHOT_AT`) and made, and aimed, when that
   moment comes. It lands on the floor where the target stood. The blast is a circle:
   cover, ceilings and plants play no part. A boss is hit when the circle touches its body.
-- **A bomb outlives** its plant and a fallen caster. It goes without a blast when
+- **Its cloud** fills the same circle for `cloudSec`. Each rig has its own beat: a
+  second after the blast for whoever that hit, at once for whoever walks in, and
+  stepping out and back does not start a new one.
+- **A bomb and its cloud outlive** the plant and a fallen caster. They go when
   the caster leaves, the round ends or the arena closes.
 - **Heals** go through `onImpact`, once a tick for each rig however many plants stand near.
 - **Drawing:** clients draw plants and bombs from marker parts; the contract is at the

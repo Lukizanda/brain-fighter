@@ -93,6 +93,10 @@ local function applyEmitterOverrides(emitter: ParticleEmitter, spec: VfxConfig.E
 	-- The flipbook fire templates ship at LightEmission 1 (fully additive)
 	-- for a reason; being quietly halved to 0.5 is the difference between
 	-- flame and a brown smear.
+	if spec.texture then
+		emitter.Texture = spec.texture
+		emitter.FlipbookLayout = Enum.ParticleFlipbookLayout.None
+	end
 	if spec.colorSequence then
 		emitter.Color = spec.colorSequence
 	elseif spec.color then

@@ -1133,7 +1133,8 @@ SkillDelivery.handlers = {
 	--
 	-- deliveryParams: durationSec, health, healRadiusStuds, healTickSec,
 	--                 firstBombSec, bombEverySec, bombFlightSec,
-	--                 bombRadiusStuds, bombImpact (one bomb's effects).
+	--                 bombRadiusStuds, bombImpact (one blast's effects),
+	--                 cloudSec, cloudTickSec, cloudImpact (one beat's effects).
 	plant = function(skill: SkillSpec, ctx: DeliveryCtx): Result
 		if ctx.mode ~= "authoritative" then
 			if ctx.onComplete then ctx.onComplete() end
@@ -1141,6 +1142,8 @@ SkillDelivery.handlers = {
 		end
 		local bomb = table.clone(skill)
 		bomb.onImpact = skill.deliveryParams.bombImpact
+		local cloud = table.clone(skill)
+		cloud.onImpact = skill.deliveryParams.cloudImpact
 		Pootunia.launch(skill, ctx, {
 			hittables = function(): { Hittable }
 				return collectHittables(ctx.source)
@@ -1150,6 +1153,9 @@ SkillDelivery.handlers = {
 			end,
 			applyBlast = function(humanoid: Humanoid)
 				applyImpactEffects(bomb, humanoid, ctx.source, ctx.mode)
+			end,
+			applyCloud = function(humanoid: Humanoid)
+				applyImpactEffects(cloud, humanoid, ctx.source, ctx.mode)
 			end,
 		})
 		return { ok = true }

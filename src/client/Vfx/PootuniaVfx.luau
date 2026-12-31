@@ -23,9 +23,10 @@
 --   Bomb     one more anchored, invisible part per shot, on the floor where it
 --            will land, tag C.BOMB_TAG, with C.BombAttribute set before it is
 --            parented (FROM is C.TIP_HEIGHT_STUDS over the plant's marker,
---            FIRED_AT is the shot's SHOT_AT). Destroy it as it lands. Clients
---            draw the flight, the landing circle and the burst from that
---            (PootuniaBombVfx). Destroyed early, it just goes: no burst.
+--            FIRED_AT is the shot's SHOT_AT). Destroy it as its cloud ends.
+--            Clients draw the flight, the landing circle, the burst and the
+--            cloud from that (PootuniaBombVfx). Destroyed in the air, it just
+--            goes: no burst.
 --   Healing  on each heal tick, set C.HEALING_UNTIL_ATTRIBUTE on the healed
 --            character to a stamp a little past the next tick
 --            (HealSignVfxController draws it).

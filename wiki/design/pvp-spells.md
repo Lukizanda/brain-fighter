@@ -377,16 +377,17 @@ The user wants to rethink Sanctuary and Stasis instead of only weakening them.
 The name is the user's (2026-12-31).
 
 - 20 mana, 3 s hold, in duels and boss fights alike.
-- Rooted where the caster stands, one per caster, lasts about 10 s, dies to one
-  Fireball. A lobbed bomb about every 2.5 s (below).
+- Rooted where the caster stands, one per caster, lasts 16 s (10 until the user asked for longer,
+  2026-12-31), dies to one Fireball. A big lobbed bomb every 4 s (below).
 - The rival destroys it by targeting it (below). It is never the default target,
   so it never soaks up an Inferno by surprise; shots that cross it hit it.
 - It works for the caster from behind cover, and Blizzard drives the rival out to it.
-- **Heals its caster, and teammates (user, 2026-12-31), 5 a second within 8 studs**,
-  so 50 at most each over its life:
+- **Heals its caster, and teammates (user, 2026-12-31), 3 a second within 8 studs**,
+  so 48 at most each over its life (5 a second while it lived 10 s):
   what the half heal would have given, but earned by holding a spot the rival can
   attack. Sanctuary's 40 shield goes with it.
-- **A bomb does 4% of a boss's health.** Simulator, 500 fights a persona, Sanctuary to
+- **A bomb and its cloud do 4.1% of a boss's health** (blast 2.5%, four beats of 0.4%).
+  With one 4% blast: simulator, 500 fights a persona, Sanctuary to
   Pootunia: win rates within 1 point. Weak evidence: the personas plant about once in 3 to 8
   fights, and 3% to 8% a bomb gave nearly the same times. A person has to judge it.
 - **Heals do not stack:** near several plants a player is healed by one (set by
@@ -402,11 +403,16 @@ The name is the user's (2026-12-31).
   tall: magenta with a petunia for your side, dark violet with acid-green spikes for a rival's.
 - **The shot (user, 2026-12-31):** the bulb swells, squashes to half its height, then
   springs up tall as the bomb leaves, 0.72 s in all. Killed before that, it fires nothing.
-- **Shots are lobbed bombs (user, 2026-12-31), not seeds.** One about every 2.5 s,
-  aimed where the target stands when it is fired; a circle on the floor shows where
-  it lands. It flies over cabinets and the blast ignores them, so hiding still
-  means moving. Director's numbers: 1.2 s in the air, 5 stud blast, 14 damage in a
-  duel (56 if all four hit), cabinets are not damaged.
+- **Shots are lobbed bombs (user, 2026-12-31), not seeds.** Aimed where the target
+  stands when fired; a circle on the floor shows where it lands. It flies over
+  cabinets and the blast ignores them, so hiding still means moving. Cabinets are not
+  damaged.
+- **Bigger, rarer bombs that leave a stink cloud (user, 2026-12-31).** Director's
+  numbers: one every 4 s (was 2.5), 1.6 s in the air (was 1.2), 7 stud circle (was 5).
+  The cloud fills the circle for 4 s and hurts once a second whoever is inside. In a
+  duel the blast does 10 and each beat 3, so 22 for standing in it all (was a single
+  14) and 88 for standing in all four. The gas is soft smoke, not solid balls. The
+  cloud was the point: it takes a spot away for a while instead of only hitting it.
 - The whole bulb is the hit box and the tap area.
 - **Sounds:** twelve in use for this and Blizzard, uploaded and approved by Roblox
   (2026-12-31). Shot, hurt and destroyed were remade as a toot, an air leak and a

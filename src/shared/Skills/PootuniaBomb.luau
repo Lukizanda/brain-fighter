@@ -3,15 +3,19 @@
 ----------------------------------------------------------------------
 -- PootuniaBomb
 ----------------------------------------------------------------------
--- One bomb a Pootunia lobs, from the moment it leaves the plant until it
--- lands. See wiki/design/pvp-spells.md § Pootunia.
+-- One bomb a Pootunia lobs, from the moment it leaves the plant until the
+-- stink cloud it leaves is gone. See wiki/design/pvp-spells.md § Pootunia.
 --
 -- It lands on the floor under where its target stood when it was fired; it
 -- neither leads nor follows. The blast is that circle and nothing else: no
 -- shot flies through the world, so cover does not stop it and neither does a
 -- low ceiling, and it damages neither cover nor plants.
 --
--- It outlives its plant, and a caster who falls. It goes without a blast when
+-- The cloud fills the same circle and hurts on a beat of its own for each rig:
+-- the first a beat after the blast for whoever that hit, and at once for whoever
+-- walks in. Walking out and back in does not start a new one.
+--
+-- It outlives its plant, and a caster who falls. It goes, blast or cloud, when
 -- the caster leaves or the round is over.
 --
 -- Server only; Skills/Pootunia is the caller. Each client draws a bomb from
@@ -36,6 +40,8 @@ local GROUND_PROBE_STUDS = 60
 -- is no way out, another storey is.
 local BLAST_BELOW_STUDS = 6
 local BLAST_ABOVE_STUDS = 14
+-- Beats added up on a clock this large do not land on the cloud's end exactly.
+local BEAT_SLACK_SEC = 0.001
 
 type Hittable = Hittables.Hittable
 
@@ -50,21 +56,26 @@ export type Launch = {
 	-- The plant's SHOT_AT for this bomb, a frame ago at most.
 	firedAt: number,
 	flightSec: number,
+	cloudSec: number,
+	cloudTickSec: number,
 	-- Every rig in the caster's arena, and whom of them the caster may hit.
 	hittables: () -> { Hittable },
 	mayHit: (h: Hittable) -> boolean,
-	-- The bomb's damage, on one rig.
+	-- The blast's damage, on one rig, and one beat of the cloud's.
 	applyBlast: (humanoid: Humanoid) -> (),
+	applyCloud: (humanoid: Humanoid) -> (),
 }
 
--- A bomb as someone standing where it lands sees it.
-export type Threat = { bomb: BasePart, centre: Vector3, radius: number }
+-- A bomb as someone standing where it lands sees it. `landed`: it is a cloud
+-- now.
+export type Threat = { bomb: BasePart, centre: Vector3, radius: number, landed: boolean }
 
 type Live = {
 	source: Instance?,
 	arenaId: string?,
 	centre: Vector3,
 	radius: number,
+	landed: boolean,
 	finish: (why: string) -> (),
 }
 
@@ -85,15 +96,26 @@ local function widthBeyondAPerson(h: Hittable): number
 	return if CollectionService:HasTag(h.model, SkillConstants.BOSS_TAG) then h.model:GetExtentsSize().X / 2 else 0
 end
 
--- The bomb coming down on `root`, unless `rig` fired it. For the duel bot,
+-- The bomb coming down on `root`, or the cloud it stands in, unless `rig` fired it. For the duel bot,
 -- which cannot see a circle.
 function PootuniaBomb.threatTo(rig: Instance, root: BasePart): Threat?
 	for marker, bomb in live do
 		if bomb.source ~= rig and reaches(bomb.centre, bomb.radius, root) then
-			return { bomb = marker, centre = bomb.centre, radius = bomb.radius }
+			return { bomb = marker, centre = bomb.centre, radius = bomb.radius, landed = bomb.landed }
 		end
 	end
 	return nil
+end
+
+-- Every cloud on the ground that would hurt `rig`, for the bot to walk round.
+function PootuniaBomb.cloudsFor(rig: Instance): { Threat }
+	local clouds: { Threat } = {}
+	for marker, bomb in live do
+		if bomb.landed and bomb.source ~= rig then
+			table.insert(clouds, { bomb = marker, centre = bomb.centre, radius = bomb.radius, landed = true })
+		end
+	end
+	return clouds
 end
 
 -- Removes every bomb in an arena whose round or arena is over.
@@ -113,6 +135,7 @@ function PootuniaBomb.launch(launch: Launch): BasePart
 	local source = launch.source
 	local centre = groundUnder(launch.target, launch.hittables(), GROUND_PROBE_STUDS)
 	local landsAt = launch.firedAt + launch.flightSec
+	local cloudEndsAt = landsAt + launch.cloudSec
 
 	local marker = Instance.new("Part")
 	marker.Name = C.BOMB_MARKER_NAME
@@ -123,6 +146,7 @@ function PootuniaBomb.launch(launch: Launch): BasePart
 	marker:SetAttribute(C.BombAttribute.FROM, launch.from)
 	marker:SetAttribute(C.BombAttribute.FIRED_AT, launch.firedAt)
 	marker:SetAttribute(C.BombAttribute.LANDS_AT, landsAt)
+	marker:SetAttribute(C.BombAttribute.CLOUD_ENDS_AT, cloudEndsAt)
 	marker:SetAttribute(C.BombAttribute.RADIUS, launch.radius)
 	marker:SetAttribute(C.BombAttribute.OWNER_ID, launch.ownerId)
 	CollectionService:AddTag(marker, C.BOMB_TAG)
@@ -142,21 +166,36 @@ function PootuniaBomb.launch(launch: Launch): BasePart
 		log:info("bomb ended: " .. why)
 	end
 
-	local function land()
-		local struck: { [Humanoid]: true } = {}
+	local this: Live = {
+		source = source,
+		arenaId = launch.arenaId,
+		centre = centre,
+		radius = launch.radius,
+		landed = false,
+		finish = finish,
+	}
+	-- When the cloud next hurts each rig it has met.
+	local nextBeatAt: { [Humanoid]: number } = {}
+
+	-- The blast, once, and then the cloud: everyone inside whose beat is due.
+	local function hurt(now: number)
+		local apply: (humanoid: Humanoid) -> () = if this.landed then launch.applyCloud else launch.applyBlast
+		-- A slow frame does not move the beats.
+		local at = if this.landed then now else landsAt
+		this.landed = true
 		for _, h in launch.hittables() do
 			-- A hit can end the round, and with it this bomb.
 			if ended then
 				return
 			end
-			if struck[h.hum] or h.isPlant or h.hum.Health <= 0
+			local dueAt = nextBeatAt[h.hum] or at
+			if at < dueAt - BEAT_SLACK_SEC or h.isPlant or h.hum.Health <= 0
 				or not launch.mayHit(h) or not reaches(centre, launch.radius + widthBeyondAPerson(h), h.hrp) then
 				continue
 			end
-			struck[h.hum] = true
-			launch.applyBlast(h.hum)
+			nextBeatAt[h.hum] = (if at - dueAt < launch.cloudTickSec then dueAt else at) + launch.cloudTickSec
+			apply(h.hum)
 		end
-		finish("landed")
 	end
 
 	connection = RunService.Heartbeat:Connect(function()
@@ -164,11 +203,18 @@ function PootuniaBomb.launch(launch: Launch): BasePart
 			finish("removed")
 		elseif source and (not source:IsDescendantOf(workspace) or Hittables.arenaOfSource(source) ~= launch.arenaId) then
 			finish("its caster left")
-		elseif workspace:GetServerTimeNow() >= landsAt then
-			land()
+		else
+			local now = workspace:GetServerTimeNow()
+			if now >= landsAt then
+				-- The last beat falls on the cloud's end.
+				hurt(math.min(now, cloudEndsAt))
+			end
+			if now >= cloudEndsAt then
+				finish("over")
+			end
 		end
 	end)
-	live[marker] = { source = source, arenaId = launch.arenaId, centre = centre, radius = launch.radius, finish = finish }
+	live[marker] = this
 	marker.Parent = workspace
 	return marker
 end

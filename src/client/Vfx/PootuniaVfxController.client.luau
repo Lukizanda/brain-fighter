@@ -3,7 +3,7 @@
 ----------------------------------------------------------------------
 -- PootuniaVfxController
 ----------------------------------------------------------------------
--- Draws every Pootunia in the world, and every bomb they have in the air,
+-- Draws every Pootunia in the world, and every bomb and cloud of theirs,
 -- while its marker part is there, and its farewell after. The contract is at the top of PootuniaVfx.
 ----------------------------------------------------------------------
 

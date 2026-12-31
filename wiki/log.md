@@ -2581,3 +2581,7 @@ From the user's sketch: a fat ribbed bulb about 1.5 characters tall that lobs ex
 ## [2026-12-31] ingest | Pootunia replaces Sanctuary, and tap to target
 
 The Stink Onion is built: lobbed bombs, a slow heal, a swell-squash-stretch shot, and a tap that aims spells at a rival's plant. Sanctuary is gone. 239/239; seen in live bot duels, not played by a person, on a phone or by two players. The practice room's sign no longer names Stasis (place version 809). Updated design/pvp-spells, gameplay-loop, ai-playtest, bot-duel, build-plan, index and systems/SkillPipeline, SpellRegistry, SpellExecutor, BotDuel, BlockShoot, Tests.
+
+## [2026-12-31] ingest | Pootunia's bombs leave a stink cloud
+
+The user asked for a lingering area, bigger and rarer bombs, a longer life and real gas. Built: 16 s plant, a bomb every 4 s, a 7 stud circle that stays a cloud for 4 s, soft smoke for every puff. Damage and healing over a plant's life are about the same against a boss. Simulator (200 fights each): win rates unchanged. The bot walks round clouds. 239/239. Updated design/pvp-spells, gameplay-loop and systems/SpellRegistry, SkillPipeline, BotDuel, Tests.

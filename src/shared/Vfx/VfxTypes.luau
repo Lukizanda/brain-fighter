@@ -18,6 +18,8 @@ export type ColorPalette = {
 
 export type EmitterSpec = {
 	template: string,
+	-- One still picture in place of the template's own, flipbook and all.
+	texture: string?,
 	color: ColorPalette?,
 	-- Wins over `color` when both are set.
 	--

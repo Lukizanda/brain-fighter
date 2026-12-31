@@ -18,6 +18,8 @@ local C = require(script.Parent.BotDuelConstants)
 local log = Logger.new("BotMovement")
 
 export type Mover = { humanoid: Humanoid, root: BasePart }
+-- Ground it does not walk onto of its own accord.
+export type Circle = { centre: Vector3, radius: number }
 
 local BotMovement = {}
 BotMovement.__index = BotMovement
@@ -35,6 +37,7 @@ export type BotMovement = typeof(setmetatable(
 		_progressAt: number,
 		_detour: Vector3?,
 		_detourUntil: number,
+		_avoid: { Circle },
 	},
 	BotMovement
 ))
@@ -56,7 +59,29 @@ function BotMovement.new(frame: CFrame, rng: Random): BotMovement
 		_progressAt = 0,
 		_detour = nil :: Vector3?,
 		_detourUntil = 0,
+		_avoid = {},
 	}, BotMovement)
+end
+
+-- The circles to walk round from now on. Leaving one it stands in is
+-- `sidestep`'s, which does not look at them.
+function BotMovement.avoid(self: BotMovement, circles: { Circle })
+	self._avoid = circles
+end
+
+-- Does the straight walk pass through a circle to avoid?
+function BotMovement._crosses(self: BotMovement, from: Vector3, to: Vector3): boolean
+	local walk = flat(to - from)
+	for _, circle in self._avoid do
+		local toCentre = flat(circle.centre - from)
+		local along = if walk.Magnitude > 0
+			then math.clamp(toCentre:Dot(walk) / walk:Dot(walk), 0, 1)
+			else 0
+		if (toCentre - walk * along).Magnitude < circle.radius + C.CLOUD_CLEARANCE_STUDS then
+			return true
+		end
+	end
+	return false
 end
 
 -- `position` pulled inside the bot's ground, at the same height.
@@ -100,7 +125,7 @@ function BotMovement._waypoint(
 		local point = self._frame:PointToWorldSpace(Vector3.new(offset.X, height, offset.Z))
 		local value = score(point)
 		if value < bestScore and (point - from).Magnitude > C.WAYPOINT_MIN_STUDS
-			and BotMovement.isClear(from, point, ignore) then
+			and BotMovement.isClear(from, point, ignore) and not self:_crosses(from, point) then
 			best, bestScore = point, value
 		end
 	end
@@ -133,7 +158,8 @@ function BotMovement._pick(
 		local heading = if radial == Vector3.zero then tangent else radial + tangent * C.BAND_STRAFE_SHARE
 		local goal = self:clamp(from + heading.Unit * C.GOAL_STEP_STUDS)
 		-- A goal the clamp folded back onto the bot is no goal.
-		if (goal - from).Magnitude > C.GOAL_REACHED_STUDS and BotMovement.isClear(from, goal, ignore) then
+		if (goal - from).Magnitude > C.GOAL_REACHED_STUDS and BotMovement.isClear(from, goal, ignore)
+			and not self:_crosses(from, goal) then
 			self._side = side
 			return goal, true
 		end
@@ -311,6 +337,9 @@ function BotMovement.update(self: BotMovement, mover: Mover, threat: Vector3, ig
 			self:_takeDetour(goal, now)
 		end
 		self:_moveTo(mover, goal, now)
+	elseif #self._avoid > 0 then
+		-- Hemmed in: wait for a cloud to go.
+		self:stop(mover)
 	end
 end
 
@@ -330,7 +359,7 @@ function BotMovement.goBeside(
 		self:stop(mover)
 		return true
 	end
-	if not BotMovement.isClear(from, from + offset, ignore) then
+	if not BotMovement.isClear(from, from + offset, ignore) or self:_crosses(from, from + offset) then
 		return false
 	end
 	self:_moveTo(mover, from + offset, now)

@@ -145,18 +145,27 @@ return {
 		energy.devSetCeiling(player.UserId, "green", green.cost)
 		check(CastPipeline.cast(player.UserId, character, "green", 3, nil, nil), "the human's second Pootunia was refused")
 		think(false)
-		local landedAt = 0
+		local story = "unhurt"
 		local function takenFromNextBomb(chance: number): number
 			local noticing = table.clone(brain._persona)
 			noticing.reactChance = chance
 			local before = brain._persona
 			brain._persona = noticing
+			-- The one before it may still be a cloud under the bot.
+			for _, old in CollectionService:GetTagged(PootuniaConstants.BOMB_TAG) do
+				old:Destroy()
+			end
 			local bomb = CollectionService:GetInstanceAddedSignal(PootuniaConstants.BOMB_TAG):Wait()
 			local health = body.humanoid.Health
 			local centre = (bomb :: BasePart).Position
+			local firedAt = os.clock()
+			story = "unhurt"
 			while bomb.Parent do
 				brain:tick(body, os.clock())
-				landedAt = ((body.root.Position - centre) * Vector3.new(1, 0, 1)).Magnitude
+				if story == "unhurt" and body.humanoid.Health < health then
+					local out = ((body.root.Position - centre) * Vector3.new(1, 0, 1)).Magnitude
+					story = string.format("hurt %.2f s after the shot, %.1f studs from the middle", os.clock() - firedAt, out)
+				end
 				task.wait()
 			end
 			task.wait()
@@ -164,7 +173,7 @@ return {
 			return health - body.humanoid.Health
 		end
 		check(takenFromNextBomb(0) > 0, "a bomb it did not notice missed it")
-		check(takenFromNextBomb(1) == 0, "it was only " .. landedAt .. " from the middle of a bomb it noticed")
+		check(takenFromNextBomb(1) == 0, "a bomb it noticed: " .. story)
 	end,
 
 	teardown = function(ctx: Ctx)

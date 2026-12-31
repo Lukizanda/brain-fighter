@@ -834,8 +834,10 @@ function DuelBot._watchStorm(self: DuelBot, body: Body, now: number)
 end
 
 -- The human's bomb coming down where it stands: noticed or not, once, as a wall
--- is, and then the same way out as from a storm.
+-- is, and then the same way out as from a storm. Its cloud hurts, so that one
+-- it always notices.
 function DuelBot._watchBomb(self: DuelBot, body: Body, now: number)
+	self._movement:avoid(PootuniaBomb.cloudsFor(body.model))
 	local threat = PootuniaBomb.threatTo(body.model, body.root)
 	if not threat then
 		return
@@ -845,6 +847,9 @@ function DuelBot._watchBomb(self: DuelBot, body: Body, now: number)
 		self._leaveBombAt = if self._rng:NextNumber() < self._persona.reactChance
 			then now + self._persona.reactDelaySec
 			else nil
+	end
+	if threat.landed and not self._leaveBombAt then
+		self._leaveBombAt = now + self._persona.reactDelaySec
 	end
 	local leaveAt = self._leaveBombAt
 	if leaveAt and now >= leaveAt and now >= self._evadeUntil then

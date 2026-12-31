@@ -804,7 +804,7 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		ampMult = 1,
 		-- Blizzards on the ground: see stepStorms.
 		storms = {},
-		-- Pootunia bombs in the air: { landsAt, aimedAt, reach, frac }.
+		-- Pootunia bombs in the air and their clouds: see stepPlant.
 		plantBombs = {},
 		tow = nil,
 		nextEatAt = 0,
@@ -1207,11 +1207,20 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 			if now < shot.landsAt then
 				continue
 			end
-			table.remove(b.plantBombs, i)
 			local hit = b.spawned and b.hp > 0 and hdist(b.pos, shot.aimedAt) <= shot.reach
-			emit("plant_bomb", { hit = hit })
-			if hit then
-				hurtBoss(shot.frac, shot.spell, shot.tier)
+			if not shot.landed then
+				shot.landed = true
+				shot.nextBeatAt = if hit then shot.landsAt + shot.beatSec else now
+				emit("plant_bomb", { hit = hit })
+				if hit then
+					hurtBoss(shot.frac, shot.spell, shot.tier)
+				end
+			elseif hit and now >= shot.nextBeatAt then
+				shot.nextBeatAt = math.max(shot.nextBeatAt, now - shot.beatSec) + shot.beatSec
+				hurtBoss(shot.cloudFrac, shot.spell, shot.tier)
+			end
+			if now >= shot.cloudEndsAt then
+				table.remove(b.plantBombs, i)
 			end
 		end
 		local plant = p.plant
@@ -1237,7 +1246,10 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 			plant.nextBombAt += params.bombEverySec
 			if b.spawned and b.hp > 0 then
 				table.insert(b.plantBombs, {
-					landsAt = now + params.bombFlightSec, aimedAt = b.pos, spell = plant.spell, tier = plant.tier,
+					landsAt = now + params.bombFlightSec,
+					cloudEndsAt = now + params.bombFlightSec + params.cloudSec,
+					beatSec = params.cloudTickSec, cloudFrac = params.cloudImpact[1].fractionOfMaxHP,
+					aimedAt = b.pos, spell = plant.spell, tier = plant.tier,
 					reach = params.bombRadiusStuds + BOSS_EXTRA_REACH_STUDS,
 					frac = (tune.dmgFrac and tune.dmgFrac[plant.spell]) or params.bombImpact[1].fractionOfMaxHP,
 				})

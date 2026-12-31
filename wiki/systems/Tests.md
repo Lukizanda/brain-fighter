@@ -218,6 +218,8 @@ The arena art pass ran 182/182 in one run with the dressing in place.
 
 **2026-12-31, Pootunia and tap to target:** **239/239**, 239 files, two of them the camera session's; new client suite `Aim` (`tap_to_target`: a letter wins the tap; plant, rival and empty taps; a hidden plant).
 
+**2026-12-31, stink clouds:** **239/239**, 239 files. Two runs before it failed `bot_and_plants`: the bot walked back into a cloud it had just left; fixed in `BotMovement`.
+
 **2026-12-29, shield and cancel:** first run 208/212, the four `gate_*` Arena tests failing with "the player has no character" (the known intermittent, untraced); second run of the same code **212/212**, 212 files. With the impact fix the same evening: **213/213**, 213 files.
 
 **2026-12-30, boss-safe spawns:** **209/209**, 209 files; new `spawn_hides_from_boss` ([[systems/GameMode]] § SpawnManager).

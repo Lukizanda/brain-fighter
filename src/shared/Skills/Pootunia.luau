@@ -59,8 +59,9 @@ export type Hooks = {
 	hittables: () -> { Hittable },
 	-- The spell's onImpact, on one rig.
 	applyImpact: (humanoid: Humanoid) -> (),
-	-- One bomb's damage, on one rig.
+	-- One bomb's damage, on one rig, and one beat of its cloud's.
 	applyBlast: (humanoid: Humanoid) -> (),
+	applyCloud: (humanoid: Humanoid) -> (),
 }
 
 type Live = {
@@ -289,9 +290,12 @@ function Pootunia.launch(skill: SkillTypes.SkillSpec, ctx: SkillTypes.DeliveryCt
 			firedAt = firedAt,
 			radius = params.bombRadiusStuds,
 			flightSec = params.bombFlightSec,
+			cloudSec = params.cloudSec,
+			cloudTickSec = params.cloudTickSec,
 			hittables = hooks.hittables,
 			mayHit = isFoe,
 			applyBlast = hooks.applyBlast,
+			applyCloud = hooks.applyCloud,
 		})
 	end
 

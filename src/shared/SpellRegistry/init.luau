@@ -144,25 +144,31 @@ local MEND_HEAL_FRAC = 0.15
 
 -- Pootunia (user, 2026-12-31, wiki/design/pvp-spells.md § Pootunia): a plant
 -- where the caster stands that lobs bombs at their opponent and heals those
--- beside it, 5 health a second for each player.
-local POOTUNIA_DURATION_SEC = 10
+-- beside it, 3 health a second for each player, so about 50 over its life.
+local POOTUNIA_DURATION_SEC = 16
 local POOTUNIA_HEAL_RADIUS_STUDS = 8
 local POOTUNIA_HEAL_TICK_SEC = 0.5
-local POOTUNIA_HEAL_PER_SEC_FRAC = 0.05
+local POOTUNIA_HEAL_PER_SEC_FRAC = 0.03
 -- In a duel the rival can destroy it. Hits take their duel share of a
 -- duelist's 100 from this, so one Firebolt (17.5) leaves it standing and two,
 -- or one of any 10-mana attack, do not.
 local POOTUNIA_HEALTH = 25
--- Four bombs, at 1.5, 4, 6.5 and 9 s. Each lands where its target stood when it
--- was fired, over cover and all, so moving is the answer to it.
-local POOTUNIA_FIRST_BOMB_SEC = 1.5
-local POOTUNIA_BOMB_EVERY_SEC = 2.5
-local POOTUNIA_BOMB_FLIGHT_SEC = 1.2
-local POOTUNIA_BOMB_RADIUS_STUDS = 5
--- Set with the fight simulator: boss fights last as long as they did with the
--- full heal this replaced.
-local POOTUNIA_BOMB_DAMAGE_FRAC = 0.04
-local POOTUNIA_BOMB_DUEL_DAMAGE_FRAC = 0.14
+-- Four big bombs, at 2, 6, 10 and 14 s. Each lands where its target stood when
+-- it was fired, over cover and all, so moving is the answer to it.
+local POOTUNIA_FIRST_BOMB_SEC = 2
+local POOTUNIA_BOMB_EVERY_SEC = 4
+local POOTUNIA_BOMB_FLIGHT_SEC = 1.6
+local POOTUNIA_BOMB_RADIUS_STUDS = 7
+-- It leaves a stink cloud over the whole circle, which hurts whoever is in it
+-- once a second: a spot they lose for a while, more than a hit.
+local POOTUNIA_CLOUD_SEC = 4
+local POOTUNIA_CLOUD_TICK_SEC = 1
+-- Shares of health, for the blast and for each beat of its cloud. Together a
+-- boss that stands in it all loses 4.1%, a duelist 22.
+local POOTUNIA_BOMB_DAMAGE_FRAC = 0.025
+local POOTUNIA_CLOUD_DAMAGE_FRAC = 0.004
+local POOTUNIA_BOMB_DUEL_DAMAGE_FRAC = 0.10
+local POOTUNIA_CLOUD_DUEL_DAMAGE_FRAC = 0.03
 
 local STONE_WALL_DURATION_SEC = SkillConstants.DEFAULT_BARRIER_LIFETIME_SEC
 local STONE_WALL_SIZE = Vector3.new(16, 10, 2)
@@ -375,6 +381,9 @@ local SPELLS: { [Color]: { Spec } } = {
 					bombFlightSec = POOTUNIA_BOMB_FLIGHT_SEC,
 					bombRadiusStuds = POOTUNIA_BOMB_RADIUS_STUDS,
 					bombImpact = { { kind = "damage", fractionOfMaxHP = POOTUNIA_BOMB_DAMAGE_FRAC } },
+					cloudSec = POOTUNIA_CLOUD_SEC,
+					cloudTickSec = POOTUNIA_CLOUD_TICK_SEC,
+					cloudImpact = { { kind = "damage", fractionOfMaxHP = POOTUNIA_CLOUD_DAMAGE_FRAC } },
 				},
 				-- One heal tick.
 				onImpact = { { kind = "heal", fractionOfMaxHP = POOTUNIA_HEAL_PER_SEC_FRAC * POOTUNIA_HEAL_TICK_SEC } },
@@ -500,6 +509,7 @@ do
 	local duelPlant = table.clone(pootunia.skill)
 	duelPlant.deliveryParams = table.clone(pootunia.skill.deliveryParams)
 	duelPlant.deliveryParams.bombImpact = { { kind = "damage", fractionOfMaxHP = POOTUNIA_BOMB_DUEL_DAMAGE_FRAC } }
+	duelPlant.deliveryParams.cloudImpact = { { kind = "damage", fractionOfMaxHP = POOTUNIA_CLOUD_DUEL_DAMAGE_FRAC } }
 	pootunia.duelSkill = duelPlant
 	local firebolt, fireball, inferno = SPELLS.red[1], SPELLS.red[2], SPELLS.red[3]
 	local blue = SPELLS.blue

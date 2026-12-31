@@ -1,10 +1,10 @@
 --!strict
 
 ----------------------------------------------------------------------
--- pootunia_bombs — one bomb, from the plant to the floor
+-- pootunia_bombs — one bomb, from the plant to the end of its cloud
 ----------------------------------------------------------------------
--- Each lane's plant fires its first bomb at 1.5 s, to land at 2.7 s. Something
--- happens in between.
+-- Each lane's plant fires its first bomb at 2 s, to land at 3.6 s, with a cloud
+-- until 7.6 s. Something happens in between.
 --
 --   steps_out   out of the circle before it lands: nothing
 --   edge        still inside it: hurt
@@ -14,6 +14,9 @@
 --   removed     its caster gone or elsewhere, the round over, the arena
 --               closed: no blast, and no bomb left
 --   wound_up    its plant destroyed while it swells for the shot: no shot
+--   the cloud   hurts whoever stays, once a second; whoever walks in, at once,
+--               but not again for stepping out and back; nobody who left. It
+--               outlives its plant and caster, and goes when the round is over
 --   always      cover is told of no hit, so it takes none
 ----------------------------------------------------------------------
 
@@ -34,16 +37,21 @@ local aoeImpactEvent = ReplicatedStorage.Shared.Skills.SkillEvents.AoeImpact :: 
 
 local ORIGIN = Vector3.new(-900, 900, 2100)
 local DUEL = "PvPDuel"
-local DAMAGE = 14
+local DAMAGE = 10
+local BEAT = 3
+local BEATS = 4
 local SHIELD = 25
-local FIRST_SHOT_SEC = 1.5
+local FIRST_SHOT_SEC = 2
 -- In the wind-up for it.
-local WINDING_SEC = 1.2
-local IN_AIR_SEC = 1.9
-local JUST_BEFORE_SEC = 2.5
-local LANDED_SEC = 3
-local OUT = Vector3.new(6, 0, 0)
-local EDGE = Vector3.new(4.5, 0, 0)
+local WINDING_SEC = 1.7
+local IN_AIR_SEC = 2.4
+local JUST_BEFORE_SEC = 3.4
+local LANDED_SEC = 3.9
+-- Before the next bomb lands, and after the first one's cloud.
+local CLOUD_LATE_SEC = 7.4
+local CLOUD_OVER_SEC = 7.9
+local OUT = Vector3.new(8.5, 0, 0)
+local EDGE = Vector3.new(6.5, 0, 0)
 local FRAMES_SEC = 0.15
 local SKILL_NAME = "Pootunia"
 
@@ -156,7 +164,9 @@ return {
 		local lost: { [string]: number } = {}
 		for name, lane in lanes do
 			lost[name] = 100 - lane.rival.humanoid.Health
-			check(bombsAt(lane) == 0, name .. ": a bomb is left after landing")
+		end
+		for _, name in { "edge", "destroyed", "dies", "shielded", "steps_out" } do
+			check(bombsAt(lanes[name]) == 1, name .. ": no cloud where it landed")
 		end
 		-- Beside its own plant, so a heal tick or two has landed since.
 		check(lost.plants > 0, "nothing hurt the rival beside their plant")
@@ -173,6 +183,28 @@ return {
 			"shield left: " .. SkillBuffs.getShield(lanes.shielded.rival.humanoid))
 		local rivals = rivalsPlant:FindFirstChildOfClass("Humanoid")
 		check(rivals and rivals.Health == rivals.MaxHealth, "a bomb hurt the rival's plant")
+
+		-- The cloud. `out` walks in, out and in again within a beat.
+		local inside = out.rival.root.Position - OUT
+		local outside = inside + OUT
+		local function lostBy(lane: plantFixture.Lane): number
+			return 100 - lane.rival.humanoid.Health
+		end
+		roundEndedEvent:Fire(nil, nil, lanes.shielded.arenaId)
+		edge.rival.model:PivotTo(CFrame.new(edge.rival.root.Position + OUT))
+		for _, at in { inside, outside, inside, outside } do
+			out.rival.model:PivotTo(CFrame.new(at))
+			task.wait(FRAMES_SEC)
+		end
+		check(math.abs(lostBy(out) - BEAT) < 0.1, "in and out of the cloud cost " .. lostBy(out))
+		check(bombsAt(lanes.shielded) == 0, "the round is over and its cloud is still there")
+		waitUntil(CLOUD_LATE_SEC)
+		check(math.abs(lostBy(edge) - DAMAGE) < 0.1, "leaving the cloud still cost " .. lostBy(edge) - DAMAGE)
+		waitUntil(CLOUD_OVER_SEC)
+		for _, name in { "destroyed", "dies" } do
+			check(math.abs(lostBy(lanes[name]) - DAMAGE - BEATS * BEAT) < 0.1, name .. ": staying in the cloud cost " .. lostBy(lanes[name]))
+			check(bombsAt(lanes[name]) == 0, name .. ": the cloud outlived its time")
+		end
 		check(coverTold == 0, "cover was told of a hit")
 	end,
 
@@ -189,6 +221,6 @@ return {
 		if #ctx.problems > 0 then
 			return false, table.concat(ctx.problems, "; ")
 		end
-		return true, "lands once, where it was aimed; dodged by stepping out; outlives its plant, not its round"
+		return true, "lands once, where it was aimed; its cloud hurts by the second; both outlive the plant, not the round"
 	end,
 }
