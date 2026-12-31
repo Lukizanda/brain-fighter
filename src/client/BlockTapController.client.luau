@@ -282,7 +282,8 @@ end
 local function updateHover()
 	local character = livingCharacter()
 	local camera = workspace.CurrentCamera
-	if not character or not camera then
+	-- A tap that places a spell pops nothing, so nothing glows.
+	if not character or not camera or TapInput.isTaken() then
 		clearHover()
 		return
 	end

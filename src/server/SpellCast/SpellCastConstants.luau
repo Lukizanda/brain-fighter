@@ -28,6 +28,10 @@ local TARGET_DRIFT_ALLOWANCE_STUDS = 50
 SpellCastConstants.MAX_TARGET_DISTANCE_STUDS =
 	CLIENT_AUTO_TARGET_RANGE_STUDS + TARGET_DRIFT_ALLOWANCE_STUDS
 
+-- The same drift for a placed spell's spot, which is far nearer: half a second
+-- at a run.
+SpellCastConstants.SPOT_REACH_SLACK_STUDS = 8
+
 -- Refusal reason for a cast at a player the caster may not fight (see
 -- `SpellCastValidation.mayTarget`). The caster's own picker never offers such
 -- a target. The other refusal reasons are in SkillConstants.

@@ -377,7 +377,7 @@ The user wants to rethink Sanctuary and Stasis instead of only weakening them.
 The name is the user's (2026-12-31).
 
 - 20 mana, 3 s hold, in duels and boss fights alike.
-- Rooted where the caster stands, one per caster, lasts 16 s (10 until the user asked for longer,
+- Rooted where its caster puts it (below), one per caster, lasts 16 s (10 until the user asked for longer,
   2026-12-31), dies to one Fireball. A big lobbed bomb every 4 s (below).
 - The rival destroys it by targeting it (below). It is never the default target,
   so it never soaks up an Inferno by surprise; shots that cross it hit it.
@@ -408,11 +408,21 @@ The name is the user's (2026-12-31).
   cabinets and the blast ignores them, so hiding still means moving. Cabinets are not
   damaged.
 - **Bigger, rarer bombs that leave a stink cloud (user, 2026-12-31).** Director's
-  numbers: one every 4 s (was 2.5), 1.6 s in the air (was 1.2), 7 stud circle (was 5).
+  numbers: one every 4 s (was 2.5), 1.8 s in the air (was 1.2, then 1.6), 7 stud circle (was 5).
   The cloud fills the circle for 4 s and hurts once a second whoever is inside. In a
   duel the blast does 10 and each beat 3, so 22 for standing in it all (was a single
   14) and 88 for standing in all four. The gas is soft smoke, not solid balls. The
   cloud was the point: it takes a spot away for a while instead of only hitting it.
+- **A higher arc (user, 2026-12-31).** The bomb tops out about 24 studs over the floor
+  (was 20). Lamps in the duel room hang at 21, so it passes among them until the bigger
+  arena raises them.
+- **You choose where it goes (user, 2026-12-31).** Letting go of the charge does not cast:
+  a marker lies on the floor 16 studs ahead, white where the plant can stand and red where
+  it cannot, and a tap anywhere on the screen plants it there. Look and walk to aim. The
+  director's rules: mana is spent on the tap; the X on the prompt or charging another spell
+  gives up for free; letters cannot be popped meanwhile; no time limit; behind a cabinet
+  is allowed, inside one or through a wall is not. 16 studs is outside the 8 stud heal, so
+  planting forward and healing beside it is a choice.
 - The whole bulb is the hit box and the tap area.
 - **Sounds:** twelve in use for this and Blizzard, uploaded and approved by Roblox
   (2026-12-31). Shot, hurt and destroyed were remade as a toot, an air leak and a

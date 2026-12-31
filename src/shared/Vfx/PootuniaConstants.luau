@@ -206,9 +206,9 @@ return {
 	-- The bombs
 	----------------------------------------------------------------------
 	-- The arc's top over the straight line from tip to floor. It has to clear
-	-- an 8 stud cabinet with the target close behind it, and stay under the
-	-- arena's lamps at 21.
-	BOMB_RISE_STUDS = 15,
+	-- an 8 stud cabinet with the target close behind it. The bomb tops out
+	-- about 24 over the floor, and an arena's lamps have to hang above that.
+	BOMB_RISE_STUDS = 20,
 	-- Over 1 the bomb slows down along the floor, so it comes down steeply.
 	BOMB_DRAG = 1.7,
 	BOMB_TUMBLES = 1.5,

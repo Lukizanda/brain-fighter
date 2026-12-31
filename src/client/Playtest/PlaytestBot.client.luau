@@ -450,7 +450,7 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 			return
 		end
 		local ok, result = pcall(function(): any
-			return (requestCast :: BindableFunction):Invoke(cast.color, cast.tier)
+			return (requestCast :: BindableFunction):Invoke(cast.color, cast.tier, true)
 		end)
 		if ok and type(result) == "table" and result.ok then
 			for _, effect in spec.skill.onImpact do

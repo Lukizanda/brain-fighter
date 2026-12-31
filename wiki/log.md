@@ -2585,3 +2585,7 @@ The Stink Onion is built: lobbed bombs, a slow heal, a swell-squash-stretch shot
 ## [2026-12-31] ingest | Pootunia's bombs leave a stink cloud
 
 The user asked for a lingering area, bigger and rarer bombs, a longer life and real gas. Built: 16 s plant, a bomb every 4 s, a 7 stud circle that stays a cloud for 4 s, soft smoke for every puff. Damage and healing over a plant's life are about the same against a boss. Simulator (200 fights each): win rates unchanged. The bot walks round clouds. 239/239. Updated design/pvp-spells, gameplay-loop and systems/SpellRegistry, SkillPipeline, BotDuel, Tests.
+
+## [2026-12-31] ingest | Pootunia is placed by hand, and its bombs fly higher
+
+The user asked for a step to choose where the plant goes, with a white or red marker, and a higher arc. Built: `SpellPlacing`, `PlantSpot`, `TapInput.take`; the server checks the spot again. Arc 20 studs over the line (was 15), 1.8 s in the air. Seen in a bot duel with real clicks; not on a phone. The bigger bot arena is a session of its own. Updated design/pvp-spells and systems/ChargeCast, SkillPipeline, SpellRegistry, SpellCastService, BotDuel, Tests.

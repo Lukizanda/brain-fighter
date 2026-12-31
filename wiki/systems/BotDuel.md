@@ -102,7 +102,8 @@ cancelled.
   plant, and each bomb coming down on it, by the persona's `reactChance`: one Fireball
   for the plant, a walk out of the circle for the bomb. A cloud it stands in it always
   notices, and it does not walk into one by itself (`BotMovement.avoid`): it used to
-  leave a circle in time and stroll back into the cloud. In the one duel watched it took
+  leave a circle in time and stroll back into the cloud. The same goes for the circle of
+  a bomb it is leaving, before it lands. In the one duel watched it took
   about two minutes to plant.
 - **Windup:** real hold times for T2 and T3 plus 0.5 s at full charge
   (`FULL_CHARGE_SHOW_SEC`, so the right spell name is read), a 0.8 s windup for

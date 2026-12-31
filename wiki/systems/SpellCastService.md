@@ -27,6 +27,8 @@ It exists because a client-side `Humanoid.Health` write does not replicate to th
 
 `target` is legitimately `nil` for self-buffs and placement spells (Phase 5.2). A self-buff has to land on the server because `applyDamage` reads the shield pool there; Stone Wall has to spawn there because a client-side Part can't block the server-owned boss. `SpellRegistry.needsEnemyTarget(spec)` decides which spells may omit it — never branch on colour, since blue Shield is a self-buff while the rest of blue demands an enemy.
 
+A spell with `placeAheadStuds` takes a Vector3 as its target: the spot (`SpellCastValidation.checkSpot`). Every other spell that needs no enemy still ignores its target.
+
 ## Refusal replies (2026-12-30)
 
 Every refusal is answered on the same remote with `(color, tier, reason, debited, balance?)`. The one exception is a payload whose colour is not a string or whose tier is not a number, which came from no client of ours. `CastPipeline.cast` returns `(ok, reason, quiet, debited, balance)`; `quiet` refusals (ordinary play, or already logged) are not logged again.

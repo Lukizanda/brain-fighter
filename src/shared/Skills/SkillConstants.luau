@@ -220,6 +220,8 @@ local ARENA_REFUSAL_REASON = "target is in another arena"
 local NO_TARGET_REFUSAL_REASON = "no target"
 local OUT_OF_RANGE_REFUSAL_REASON = "target out of range"
 local DEAD_TARGET_REFUSAL_REASON = "target is dead"
+-- The spot sent for a placed spell has no floor or no space (PlantSpot).
+local NO_ROOM_REFUSAL_REASON = "no room there"
 -- SpellExecutor gave no reason of its own.
 local CAST_FAILED_REFUSAL_REASON = "cast failed"
 
@@ -250,6 +252,7 @@ return {
 	NO_TARGET_REFUSAL_REASON    = NO_TARGET_REFUSAL_REASON,
 	OUT_OF_RANGE_REFUSAL_REASON = OUT_OF_RANGE_REFUSAL_REASON,
 	DEAD_TARGET_REFUSAL_REASON  = DEAD_TARGET_REFUSAL_REASON,
+	NO_ROOM_REFUSAL_REASON      = NO_ROOM_REFUSAL_REASON,
 	CAST_FAILED_REFUSAL_REASON  = CAST_FAILED_REFUSAL_REASON,
 	FROZEN_ATTRIBUTE   = FROZEN_ATTRIBUTE,
 	CHILLED_ATTRIBUTE  = CHILLED_ATTRIBUTE,

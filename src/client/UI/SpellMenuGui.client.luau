@@ -31,13 +31,14 @@ local Colors            = require(ReplicatedStorage.Shared.Core.Colors)
 local SpellRegistry     = require(ReplicatedStorage.Shared.SpellRegistry)
 local ChargeOrbVfx      = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.ChargeOrbVfx)
 local FizzleSound       = require(script.Parent.Parent.FizzleSound)
+local SpellPlacing      = require(script.Parent.Parent.SpellPlacing)
 local PlayerSession     = require(script.Parent.Parent.PlayerSession)
 local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
 
 local chargeStateRemote = ReplicatedStorage.Shared.SpellCast.Remotes.ChargeState :: RemoteEvent
 
 -- The cast seam. SpellCastController answers `(color, tier)` with
--- `{ ok, name?, reason? }` — see its header.
+-- `{ ok, name?, reason?, placing? }` — see its header.
 local requestCast = script.Parent.Parent
 	:WaitForChild("SpellCastController")
 	:WaitForChild("RequestCast") :: BindableFunction
@@ -113,6 +114,7 @@ local function finishCharge(firedTier: number)
 end
 
 menu.chargeStarted:Connect(function(color: string)
+	SpellPlacing.cancel("another charge")
 	local character = player.Character
 	if not character then
 		log:warn("charge started but no character")
@@ -163,6 +165,9 @@ menu.castRequested:Connect(function(color: string, tier: number)
 		finishCharge(tier)
 		menu:playFiredFlash(color)
 		log:info(string.format("Cast: %s (t%d)", tostring(result.name), tier))
+	elseif result and result.placing then
+		-- Not cast yet: a tap on the world does that. The orb is done.
+		finishCharge(0)
 	else
 		finishCharge(0)
 		FizzleSound.play()

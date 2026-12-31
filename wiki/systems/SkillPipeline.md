@@ -406,6 +406,9 @@ its own would go (it reuses the stone cues).
 
 ### Pootunia — the `plant` delivery (2026-12-31)
 
+It stands at `ctx.target` when that is a spot, else where the caster stands (the bots).
+The spot comes from the player: see [[systems/ChargeCast]] § Placing a spell.
+
 `Skills/Pootunia` owns a plant from planting to end, `Skills/PootuniaBomb` one bomb from
 the tip to landing. Numbers are in `SpellRegistry`, names, size and shot timing in
 `Vfx/PootuniaConstants`.

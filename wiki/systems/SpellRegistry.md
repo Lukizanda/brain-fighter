@@ -55,6 +55,7 @@ export type Spec = {
   cost: number,         -- equals TIER_COSTS[tier] by design (drain == threshold)
   targetingMode: TargetingMode,
   selfTarget: boolean?,         -- resolves on the caster (Mend, Shield, Pootunia)
+  placeAheadStuds: number?,     -- its player puts it down, this far ahead (Pootunia, 16)
   skill: SkillTypes.SkillSpec,  -- delivery + onImpact effects
 }
 ```

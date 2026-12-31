@@ -837,7 +837,16 @@ end
 -- is, and then the same way out as from a storm. Its cloud hurts, so that one
 -- it always notices.
 function DuelBot._watchBomb(self: DuelBot, body: Body, now: number)
-	self._movement:avoid(PootuniaBomb.cloudsFor(body.model))
+	-- Its own walks keep out of every cloud, and out of the circle of a bomb it
+	-- is leaving: it is out well before the landing, and would stroll back in.
+	local leaving = self._leaveBombAt ~= nil and now >= self._leaveBombAt
+	local circles: { PootuniaBomb.Threat } = {}
+	for _, circle in PootuniaBomb.circlesFor(body.model) do
+		if circle.landed or (leaving and circle.bomb == self._seenBomb) then
+			table.insert(circles, circle)
+		end
+	end
+	self._movement:avoid(circles)
 	local threat = PootuniaBomb.threatTo(body.model, body.root)
 	if not threat then
 		return

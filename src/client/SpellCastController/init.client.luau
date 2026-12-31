@@ -14,6 +14,8 @@
 --   2b. An instant spell needs line of sight (LineOfSight, the server's own
 --       test). Out of sight: nothing is drained or relayed and the orb
 --       breaks with "Blocked". While charging, the orb dims to say so.
+--   2c. A spell its player puts down (`placeAheadStuds`) stops here until they
+--       tap: SpellPlacing asks where and comes back with the spot.
 --   3. CastAction.castSpecific — validates, drains the client reservoir,
 --      runs the predicted executor pass and fires `SpellResolved`.
 --   4. Relay every accepted cast over SpellCastServer. The server is the
@@ -37,9 +39,11 @@ local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local AutoTarget = require(ReplicatedStorage.Shared.Skills.AutoTarget)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
+local SpellExecutor = require(ReplicatedStorage.Shared.SpellExecutor)
 local ChargeOrbVfx = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.ChargeOrbVfx)
 local FizzleSound = require(script.Parent.FizzleSound)
 local PlayerSession = require(script.Parent.PlayerSession)
+local SpellPlacing = require(script.Parent.SpellPlacing)
 local TargetChoice = require(script.Parent.TargetChoice)
 
 local spellCastRemote = ReplicatedStorage.Shared.SpellCast.Remotes.SpellCastServer :: RemoteEvent
@@ -58,6 +62,8 @@ export type CastRequestResult = {
 	ok: boolean,
 	name: string?,
 	reason: string?,
+	-- The spell waits for the player to put it down.
+	placing: boolean?,
 }
 
 -- The enemy to lock, chosen by the shared AutoTarget rule from this
@@ -73,7 +79,9 @@ local function findAutoTarget(character: Model, needsSight: boolean): (Model?, b
 	return AutoTarget.find(character, Arena.idOf(player), others, needsSight, TargetChoice.current())
 end
 
-local function castSpell(color: string, tier: number): CastRequestResult
+-- `spot` is where a placed spell goes. Without one the player is asked for it,
+-- unless `atOnce`, which leaves it to the server: where the caster stands.
+local function castSpell(color: string, tier: number, spot: Vector3?, atOnce: boolean?): CastRequestResult
 	local character = player.Character
 	if not character then
 		log:warn("cast requested but no character")
@@ -86,6 +94,20 @@ local function castSpell(color: string, tier: number): CastRequestResult
 		return { ok = false, reason = tostring(specOrErr) }
 	end
 	local spec = SpellRegistry.forCaster(specOrErr :: SpellRegistry.Spec, character)
+
+	if spec.placeAheadStuds and not spot and not atOnce then
+		if SpellExecutor.isHeldByFreeze(spec, character) then
+			return { ok = false, reason = SkillConstants.FROZEN_REFUSAL_REASON }
+		end
+		SpellPlacing.begin({
+			aheadStuds = spec.placeAheadStuds,
+			place = function(at: Vector3): boolean
+				return castSpell(color, tier, at).ok
+			end,
+		})
+		log:info(string.format("placing %s", spec.name))
+		return { ok = false, name = spec.name, placing = true }
+	end
 
 	local target: Model? = nil
 	if SpellRegistry.needsEnemyTarget(spec) then
@@ -108,7 +130,7 @@ local function castSpell(color: string, tier: number): CastRequestResult
 		tier,
 		session.energyReservoirs,
 		character,
-		target
+		target or spot
 	)
 	if not result.ok then
 		log:info(string.format("cast fizzle: %s", result.reason or "?"))
@@ -120,18 +142,18 @@ local function castSpell(color: string, tier: number): CastRequestResult
 	-- is read by applyDamage server-side; Stone Wall because a
 	-- client-spawned Part can't block the server-owned boss.
 	if result.cast then
-		spellCastRemote:FireServer(result.cast.color, result.cast.tier, target)
+		spellCastRemote:FireServer(result.cast.color, result.cast.tier, target or spot)
 	end
 	local name = if result.cast then result.cast.name else spec.name
-	log:info(string.format("cast: %s (t%d) -> %s", name, tier, if target then target.Name else "self"))
+	log:info(string.format("cast: %s (t%d) -> %s", name, tier, if target then target.Name elseif spot then tostring(spot) else "self"))
 	return { ok = true, name = name }
 end
 
-requestCast.OnInvoke = function(color: any, tier: any): CastRequestResult
+requestCast.OnInvoke = function(color: any, tier: any, atOnce: any): CastRequestResult
 	if typeof(color) ~= "string" or typeof(tier) ~= "number" then
 		return { ok = false, reason = "malformed cast request" }
 	end
-	return castSpell(color, tier)
+	return castSpell(color, tier, nil, atOnce == true)
 end
 
 -- The server refused a cast this client had predicted. `debited` is true when

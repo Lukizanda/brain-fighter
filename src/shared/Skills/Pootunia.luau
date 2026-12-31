@@ -4,7 +4,7 @@
 -- Pootunia
 ----------------------------------------------------------------------
 -- The life of one Pootunia, green's tier 3: a plant rooted where its caster
--- stood. It lobs bombs at the caster's opponent (Skills/PootuniaBomb) and heals
+-- put it (`ctx.target`, a floor PlantSpot has passed), or where they stood. It lobs bombs at the caster's opponent (Skills/PootuniaBomb) and heals
 -- the caster and their teammates beside it, until its time is up, it is destroyed, or its
 -- caster falls or leaves. See wiki/design/pvp-spells.md § Pootunia.
 --
@@ -168,7 +168,9 @@ function Pootunia.launch(skill: SkillTypes.SkillSpec, ctx: SkillTypes.DeliveryCt
 
 	local root = CharacterRefs.rootOf(source)
 	local from = if root then root.CFrame else ctx.origin
-	local floor = groundUnder(from.Position, hooks.hittables(), GROUND_PROBE_STUDS)
+	local floor = if typeof(ctx.target) == "Vector3"
+		then ctx.target
+		else groundUnder(from.Position, hooks.hittables(), GROUND_PROBE_STUDS)
 	local look = flat(from.LookVector)
 	local foot = if look.Magnitude > 0 then CFrame.lookAlong(floor, look.Unit) else CFrame.new(floor)
 

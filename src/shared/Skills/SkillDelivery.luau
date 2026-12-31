@@ -21,7 +21,7 @@
 --                 duel); its life is Skills/ChargingWall
 --   storm       — a fixed area that acts on whoever is inside (Blizzard);
 --                 its life is Skills/Storm
---   plant       — a turret that lobs bombs and heals from where the caster stood
+--   plant       — a turret that lobs bombs and heals from where the caster put it
 --                 (Pootunia); its life is Skills/Pootunia
 --
 -- EVERY handler is authoritative-only (Phase 5.6 Stage 4). A run with
@@ -1128,7 +1128,8 @@ SkillDelivery.handlers = {
 		return { ok = true }
 	end,
 
-	-- "plant": a turret rooted where the caster stands; onImpact (the heal)
+	-- "plant": a turret rooted at ctx.target, or where the caster stands when
+	-- that is no spot; onImpact (the heal)
 	-- lands on friends beside it. Everything after this call is Pootunia's.
 	--
 	-- deliveryParams: durationSec, health, healRadiusStuds, healTickSec,

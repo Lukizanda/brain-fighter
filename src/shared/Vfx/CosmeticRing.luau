@@ -52,6 +52,10 @@ export type Ring = {
 	part: Part,
 	-- 0 to 1: the fill's radius as a fraction of the marker's.
 	setFill: (fraction: number) -> (),
+	-- Outline and fill together.
+	setColor: (color: Color3) -> (),
+	-- `ground` as in `new`.
+	moveTo: (ground: Vector3) -> (),
 	destroy: () -> (),
 }
 
@@ -59,6 +63,14 @@ local function round(frame: Frame)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(FULL_CORNER_RADIUS, 0)
 	corner.Parent = frame
+end
+
+local function sheetAt(ground: Vector3): CFrame
+	return CFrame.new(
+		ground.X,
+		ground.Y + SURFACE_CLEARANCE_STUDS - SHEET_THICKNESS_STUDS * CENTRE,
+		ground.Z
+	)
 end
 
 -- `ground` is the surface point the ring is centred on.
@@ -72,11 +84,7 @@ function CosmeticRing.new(ground: Vector3, style: RingStyle): Ring
 	makeInert(part, true)
 	part.Transparency = 1
 	part.Size = Vector3.new(diameter, SHEET_THICKNESS_STUDS, diameter)
-	part.CFrame = CFrame.new(
-		ground.X,
-		ground.Y + SURFACE_CLEARANCE_STUDS - SHEET_THICKNESS_STUDS * CENTRE,
-		ground.Z
-	)
+	part.CFrame = sheetAt(ground)
 
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Top
@@ -121,6 +129,13 @@ function CosmeticRing.new(ground: Vector3, style: RingStyle): Ring
 			local clamped = math.clamp(fraction, 0, 1)
 			fill.Visible = clamped > 0
 			fill.Size = UDim2.fromScale(clamped, clamped)
+		end,
+		setColor = function(color: Color3)
+			stroke.Color = color
+			fill.BackgroundColor3 = color
+		end,
+		moveTo = function(at: Vector3)
+			part.CFrame = sheetAt(at)
 		end,
 		destroy = function()
 			part:Destroy()

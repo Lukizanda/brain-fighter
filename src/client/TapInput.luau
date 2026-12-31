@@ -18,6 +18,9 @@ local TapRules = require(ReplicatedStorage.Shared.BlockShoot.TapRules)
 
 local TapInput = {}
 
+-- Whoever has every tap to itself for now.
+local taker: ((position: Vector2) -> ())? = nil
+
 -- `input.Position` rather than GetMouseLocation: a touch has no cursor. It is
 -- measured from below the topbar, unlike GetMouseLocation.
 local function positionOf(input: InputObject): Vector2
@@ -26,7 +29,12 @@ end
 
 -- Calls `onTap` with the screen position of each tap. Returns a function that
 -- stops it.
-function TapInput.connect(onTap: (position: Vector2) -> ()): () -> ()
+function TapInput.connect(listener: (position: Vector2) -> ()): () -> ()
+	local function onTap(position: Vector2)
+		if taker == nil or taker == listener then
+			listener(position)
+		end
+	end
 	-- Every finger keeps one InputObject for as long as it is down.
 	local fingers: { [InputObject]: TapRules.Press } = {}
 
@@ -66,6 +74,25 @@ function TapInput.connect(onTap: (position: Vector2) -> ()): () -> ()
 		changed:Disconnect()
 		ended:Disconnect()
 		table.clear(fingers)
+	end
+end
+
+function TapInput.isTaken(): boolean
+	return taker ~= nil
+end
+
+-- As `connect`, and until the returned function is called no other listener
+-- hears a tap. The tap that ends it is not passed on either.
+function TapInput.take(onTap: (position: Vector2) -> ()): () -> ()
+	taker = onTap
+	local stop = TapInput.connect(onTap)
+	return function()
+		stop()
+		task.defer(function()
+			if taker == onTap then
+				taker = nil
+			end
+		end)
 	end
 end
 

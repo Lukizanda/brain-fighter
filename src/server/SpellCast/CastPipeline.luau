@@ -55,7 +55,9 @@ end
 --
 -- A spell that needs no enemy (a self-buff, a placement) ignores a supplied
 -- target: its own client never sends one, and applying it there would shield
--- or heal whoever was named.
+-- or heal whoever was named. A spell its player puts down
+-- (`placeAheadStuds`) takes a spot as its target, judged by PlantSpot; with
+-- none it goes where the caster stands.
 --
 -- Returns (true) once applied. Otherwise (false, reason, quiet, debited,
 -- balance): `quiet` means the refusal is ordinary play, or already logged,
@@ -89,7 +91,11 @@ function CastPipeline.cast(
 	spec = SpellRegistry.forCaster(spec, caster)
 
 	local needsTarget = SpellRegistry.needsEnemyTarget(spec)
+	local spot: any = nil
 	if not needsTarget then
+		if spec.placeAheadStuds and typeof(target) == "Vector3" then
+			spot = target
+		end
 		target = nil
 	end
 
@@ -129,6 +135,15 @@ function CastPipeline.cast(
 	if SpellExecutor.isHeldByFreeze(spec, caster) then
 		return false, SkillConstants.FROZEN_REFUSAL_REASON, false, false
 	end
+	-- And here: a spot that went bad on the way costs nothing.
+	local floor: Vector3? = nil
+	if spot then
+		local spotReason: string?
+		floor, spotReason = SpellCastValidation.checkSpot(spec, caster, spot)
+		if not floor then
+			return false, spotReason or SkillConstants.NO_ROOM_REFUSAL_REASON, true, false
+		end
+	end
 	EnergyLedger.debitCast(actorId, spec.color, spec.cost)
 
 	-- Self-buffs and placement spells legitimately arrive with no target.
@@ -156,7 +171,7 @@ function CastPipeline.cast(
 		log:info(string.format("%s cast %s on %s (server apply)", casterName, spec.name, checked.Name))
 	end
 
-	local deliveryTarget: (Model | Vector3)? = targetModel
+	local deliveryTarget: (Model | Vector3)? = targetModel or floor
 	if aimPoint and targetModel and not predictedBy and spec.skill.delivery == "projectile" then
 		deliveryTarget = aimPoint
 	end

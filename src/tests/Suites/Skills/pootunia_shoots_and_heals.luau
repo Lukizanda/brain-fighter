@@ -37,9 +37,9 @@ local FRIENDS_ORIGIN = Vector3.new(-1100, 900, 1200)
 local DUEL, BOSS = "PvPDuel", "PvEBoss"
 
 local PLANT_SEC = 16
-local FLIGHT_SEC = 1.6
+local FLIGHT_SEC = 1.8
 local CLOUD_SEC = 4
-local LANDS_AT = { 3.6, 7.6, 11.6, 15.6 }
+local LANDS_AT = { 3.8, 7.8, 11.8, 15.8 }
 local BOMBS = #LANDS_AT
 local BLAST_STUDS = 7
 local DUEL_BLAST = 10

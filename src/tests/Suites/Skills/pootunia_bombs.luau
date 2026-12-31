@@ -3,7 +3,7 @@
 ----------------------------------------------------------------------
 -- pootunia_bombs — one bomb, from the plant to the end of its cloud
 ----------------------------------------------------------------------
--- Each lane's plant fires its first bomb at 2 s, to land at 3.6 s, with a cloud
+-- Each lane's plant fires its first bomb at 2 s, to land at 3.8 s, with a cloud
 -- until 7.6 s. Something happens in between.
 --
 --   steps_out   out of the circle before it lands: nothing

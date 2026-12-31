@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 local Hittables = require(ReplicatedStorage.Shared.Skills.Hittables)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
+local PlantSpot = require(ReplicatedStorage.Shared.Skills.PlantSpot)
 local Plants = require(ReplicatedStorage.Shared.Skills.Plants)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local TargetRules = require(ReplicatedStorage.Shared.Skills.TargetRules)
@@ -195,6 +196,16 @@ function SpellCastValidation.checkSight(spec: SpellRegistry.Spec, caster: Model,
 		return true
 	end
 	return LineOfSight.canSee(caster, model)
+end
+
+-- The floor a placed spell goes on at the spot this caster sent, or nil and
+-- why not. The caster has moved since their client judged it, so the reach is
+-- a little longer here.
+function SpellCastValidation.checkSpot(spec: SpellRegistry.Spec, caster: Model, spot: any): (Vector3?, string?)
+	if not spec.placeAheadStuds or not validateVector3(spot) then
+		return nil, SkillConstants.NO_ROOM_REFUSAL_REASON
+	end
+	return PlantSpot.find(caster, spot, spec.placeAheadStuds + SpellCastConstants.SPOT_REACH_SLACK_STUDS)
 end
 
 -- The tier a ChargeState payload names: a whole number from 0 (not yet T1, or

@@ -107,15 +107,16 @@ function PootuniaBomb.threatTo(rig: Instance, root: BasePart): Threat?
 	return nil
 end
 
--- Every cloud on the ground that would hurt `rig`, for the bot to walk round.
-function PootuniaBomb.cloudsFor(rig: Instance): { Threat }
-	local clouds: { Threat } = {}
+-- Every circle that would hurt `rig`: the clouds on the ground and where the
+-- bombs in the air will land.
+function PootuniaBomb.circlesFor(rig: Instance): { Threat }
+	local circles: { Threat } = {}
 	for marker, bomb in live do
-		if bomb.landed and bomb.source ~= rig then
-			table.insert(clouds, { bomb = marker, centre = bomb.centre, radius = bomb.radius, landed = true })
+		if bomb.source ~= rig then
+			table.insert(circles, { bomb = marker, centre = bomb.centre, radius = bomb.radius, landed = bomb.landed })
 		end
 	end
-	return clouds
+	return circles
 end
 
 -- Removes every bomb in an arena whose round or arena is over.

@@ -54,6 +54,10 @@ export type Spec = {
 	-- target. Read it through needsEnemyTarget rather than branching on
 	-- color anywhere.
 	selfTarget: boolean?,
+	-- Set for a spell its player puts down: how far ahead of them it goes.
+	-- The cast then carries a spot (client/SpellPlacing), and without one it
+	-- goes where the caster stands.
+	placeAheadStuds: number?,
 	skill: SkillTypes.SkillSpec,
 	-- What the spell does when its caster is in a duel; nil when it does the
 	-- same everywhere. Read it through `forCaster`.
@@ -147,6 +151,9 @@ local MEND_HEAL_FRAC = 0.15
 -- beside it, 3 health a second for each player, so about 50 over its life.
 local POOTUNIA_DURATION_SEC = 16
 local POOTUNIA_HEAL_RADIUS_STUDS = 8
+-- Past the heal's edge, and far enough that the caster's own back does not hide
+-- the marker.
+local POOTUNIA_PLACE_AHEAD_STUDS = 16
 local POOTUNIA_HEAL_TICK_SEC = 0.5
 local POOTUNIA_HEAL_PER_SEC_FRAC = 0.03
 -- In a duel the rival can destroy it. Hits take their duel share of a
@@ -157,7 +164,7 @@ local POOTUNIA_HEALTH = 25
 -- it was fired, over cover and all, so moving is the answer to it.
 local POOTUNIA_FIRST_BOMB_SEC = 2
 local POOTUNIA_BOMB_EVERY_SEC = 4
-local POOTUNIA_BOMB_FLIGHT_SEC = 1.6
+local POOTUNIA_BOMB_FLIGHT_SEC = 1.8
 local POOTUNIA_BOMB_RADIUS_STUDS = 7
 -- It leaves a stink cloud over the whole circle, which hurts whoever is in it
 -- once a second: a spot they lose for a while, more than a hit.
@@ -368,6 +375,7 @@ local SPELLS: { [Color]: { Spec } } = {
 			cost = TIER_COSTS[3],
 			targetingMode = "auto",
 			selfTarget = true,
+			placeAheadStuds = POOTUNIA_PLACE_AHEAD_STUDS,
 			skill = {
 				name = "Pootunia",
 				delivery = "plant",
