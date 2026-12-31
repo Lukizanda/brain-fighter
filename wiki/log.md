@@ -2625,3 +2625,7 @@ The user asked whether the game meets Roblox's recommendations. It does on a des
 ## [2026-12-31] ingest | The old arenas moved to ServerStorage
 
 At the user's request, `IslandGreybox` and the old `Default` arena joined `ServerStorage.DevContent`, with their tags kept in a `StoredTags` attribute. Workspace is 8,171 instances, from 14,330 at the start of the day. Full run 250/250, `bomb_seeker_reaches_player` included. Updated design/performance-plan. The release-plan line in design/build-plan that asks for this is not ticked yet; that page has another session's pending edits.
+
+## [2026-12-31] ingest | Letters out of view hold still
+
+Performance plan step 3. Baking letters into the orbs was considered and measured first: drawing about 40 letters costs 0.2 to 0.3 ms, while `LetterBlockAnimator` cost about 1.0 ms moving orbs nobody could see. It now skips blocks outside the camera's view (new `Shared/Vfx/ViewCone`) and costs about 0.3 ms in a boss fight. New client test `view_cone`; full run 251/251. See [[design/performance-plan]] and [[systems/LetterBlock]].

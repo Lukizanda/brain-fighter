@@ -6,7 +6,7 @@ updated: 2026-12-31
 
 # Performance plan
 
-**Status:** measured 2026-12-31. Step 1 is done, tested in Studio on a desktop PC only. Step 2 is done: the unused arenas and the development content are out of `Workspace`. Steps 3 to 6 are not started.
+**Status:** measured 2026-12-31. Step 1 is done, tested in Studio on a desktop PC only. Step 2 is done: the unused arenas and the development content are out of `Workspace`. Step 3 is done, in a different form: letters out of view are no longer moved. Steps 4 to 6 are not started.
 
 ## Verdict
 
@@ -107,6 +107,23 @@ The user chose to switch the letter spawners off before deleting anything. In th
 - **Result:** 106 letters in a playtest with a boss fight running, where the audit counted 207. Pools: Lobby 24, IslandReview 76, Duel1 and Duel2 5 each. No frame time was measured.
 - **To undo:** the volumes are now in `ServerStorage.DevContent` (see the order of work below); after moving them back, give them the tag `BlockSpawnVolume`. For editing, the old transparency was 0.95 (`Default`) and 0.8 (`IslandGreybox`).
 
+## Step 3 result (2026-12-31): letters out of view hold still
+
+The user asked whether baking the letters into the orbs would help. Measured first, in a boss fight, about 60 frames per reading, frame time without `Present`:
+
+| What | Cost, ms per frame |
+|---|---|
+| Drawing the letters, about 40 in view, wide fixed camera (all on against all off) | 0.2 to 0.3 on the main thread, and about 100 draws |
+| `LetterBlockAnimator`, normal play, 1 to 3 letters in view | 1.01 to 1.07 |
+| Same, after this change, 2 or 3 in view | 0.28 to 0.37 |
+| Main thread, normal play, before and after | 4.98 to 5.33, then 4.32 to 4.59 |
+
+- **Why:** the script moved nearly every orb and turned every letter, behind the camera too. Moving is the dear part: `PivotTo` on all 98 took 1.9 ms, turning the letters 0.37, the view check 0.02 (timed on their own).
+- **Change:** `Shared/Vfx/ViewCone` answers "could the camera see this point", and the animator skips what it cannot. Spawning and towed blocks still move everywhere. No letter in view is hidden, so there is no distance cutoff and no `MaxDistance`.
+- **Baking was not built.** It could save at most the first row, and would need 27 uploaded symbols and palette recolouring. Reconsider it if a phone is short on draws.
+- **Checked:** camera spun at 150 degrees a second next to the player. No letter off its ball in 787 readings, no orb within 57 studs standing still in 563. Client suite `Vfx`, `view_cone`; full run 251/251.
+- **Not measured:** a phone, and many letters in view within 60 studs, where every orb still moves each frame.
+
 ## Checked against Roblox's guidance (2026-12-31, after steps 1 and 2a)
 
 Criteria from the Creator docs (performance-optimization: design, identify, improve, test-on-hardware; workspace/streaming) and Roblox's scene-analysis skill. One 24 s boss fight and 9 s in the hub, desktop Studio, 934x631, one player.
@@ -123,7 +140,7 @@ Criteria from the Creator docs (performance-optimization: design, identify, impr
 | No server-side tweens, lights without shadows, box collision on meshes | none, 0 of 41, all 30 | met |
 | Only send players what they need | about 5,900 of 14,330 Workspace instances are development content, and the client had 14,054 loaded in the fight | **gap**, closed the same day (order of work, 1) |
 | No shadows from small parts | 2,670 of 8,576 casters are under 4 studs | **gap** |
-| Event-driven code rather than per-frame | `LetterBlockAnimator` and `BlockTapController` run over the letters every frame | **gap** |
+| Event-driven code rather than per-frame | `BlockTapController` runs over the letters every frame, mouse only; `LetterBlockAnimator` skips letters out of view since step 3 | **gap**, smaller |
 | Test on a low-end baseline device, 10 to 15 minutes for heat | never done. Android is about 65% of a typical player base, and about 60% of those have 2 to 4 GB of RAM | **gap, the largest** |
 | Client memory, load time, crash rate under 2 to 3% | not known; Studio's memory figures include Studio itself | **not measured** |
 
@@ -132,7 +149,7 @@ Criteria from the Creator docs (performance-optimization: design, identify, impr
 1. ✅ **Done 2026-12-31: development content moved out of `Workspace`.** `LevelArtShowcase` (4,416 instances), `AnimationDummy` (540), `PREVIEW_BotDuel` (470) and five loose animation clips (440) are now in `ServerStorage.DevContent`, which players never receive. `Workspace` went from 14,330 to 8,464 instances; the client had 10,291 loaded in a boss fight, down from 14,054. To see an item, drag it into `Workspace` and back before saving. `tools/levelart` finds the showcase in either place.
    The two unused arenas followed the same day: `DevContent.IslandGreybox`, and `DevContent.DefaultArena` (its floor, spawn pad, return pad, death zone, `BossPoint` and eight spawn volumes). `Workspace` is now 8,171 instances. Their CollectionService tags are removed, because some systems read a tag wherever the part is; each part keeps them in a `StoredTags` attribute (comma-separated), and each moved item its old parent in `StoredFrom`. To restore one, move it back and re-add those tags. The `Default` session is still created at boot and waits for players who never come: no portal leads there, and its spawn fallback is the lobby's `SpawnLocation`. Full run 250/250.
 2. **Test on a phone:** a 2 to 4 GB Android, on a private published build. Hub, a boss fight and a duel for 10 to 15 minutes, recording fps, memory, join time and any crash. Take a MicroProfiler dump of the fight.
-3. **Fix what the phone shows.** Ready candidates: letters off screen or far away (step 3), hover search rate (step 4), small shadows (step 5). Roblox turns shadows off below quality level 4, so step 5 helps mid-range devices, not the weakest.
+3. **Fix what the phone shows.** Ready candidates: hover search rate (step 4), small shadows (step 5). Roblox turns shadows off below quality level 4, so step 5 helps mid-range devices, not the weakest.
 4. **Load test** with several players, watching server heartbeat.
 5. **After launch:** watch frame rate, memory and crashes on the Performance Dashboard.
 

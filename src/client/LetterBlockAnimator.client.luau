@@ -36,10 +36,18 @@ local OrbBody = require(ReplicatedStorage.Shared.LetterBlocks.OrbBody)
 local TowConstants = require(ReplicatedStorage.Shared.BlockSpawner.TowConstants)
 local TowCurve = require(ReplicatedStorage.Shared.BlockSpawner.TowCurve)
 local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
+local ViewCone = require(ReplicatedStorage.Shared.Vfx.ViewCone)
 
 local NEAR_THRESHOLD_STUDS = 60
 local FAR_THRESHOLD_STUDS  = 150
 local N_BUCKETS             = 4
+
+-- A block out of the camera's view holds still and its letter is not turned.
+-- Moving the blocks was most of this script's cost, and most of them are
+-- behind the camera at any moment (wiki/design/performance-plan.md). This is
+-- how far a block and its bob may reach from its resting place; a cube's
+-- corner is 5.2 studs out, and the rest covers a camera turning in one frame.
+local VIEW_RADIUS_STUDS = 8
 
 local BOB_AMPLITUDE_STUDS = 0.5
 local BOB_PERIOD_SECONDS = 1.5
@@ -414,7 +422,11 @@ local function faceGlyphs()
 	if not camera then
 		return
 	end
+	local cone = ViewCone.ofCamera(camera, VIEW_RADIUS_STUDS)
 	for block, state in trackedBlocks do
+		if not ViewCone.contains(cone, state.basePosition) then
+			continue
+		end
 		if not (state.glyph and state.glyph.Parent and state.body and state.body.Parent) then
 			state.glyph, state.body = OrbBody.find(block)
 		end
@@ -433,6 +445,7 @@ local function onHeartbeat(dt: number)
 	local playerPos: Vector3? = if hrp then hrp.Position else nil
 
 	local camera = workspace.CurrentCamera
+	local cone = if camera then ViewCone.ofCamera(camera, VIEW_RADIUS_STUDS) else nil
 
 	local now = os.clock()
 	for block, state in pairs(trackedBlocks) do
@@ -536,6 +549,8 @@ local function onHeartbeat(dt: number)
 				-- frames. That is invisible on a settled block and very
 				-- visible on one mid-pop, so the intro opts out.
 				shouldUpdate = true
+			elseif cone and not ViewCone.contains(cone, state.basePosition) then
+				shouldUpdate = false
 			elseif playerPos then
 				local dist = (state.basePosition - playerPos).Magnitude
 				if dist > FAR_THRESHOLD_STUDS then

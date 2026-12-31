@@ -1,7 +1,7 @@
 ---
 type: system
 description: Floating letter prefab — since 2026-12-30 a small glass orb with one camera-facing letter; the earlier tumbling cube is still there behind GameConfig.BLOCK_STYLE. Spawn API, color tints, CollectionService tag for the animator, and the spawn-in intro.
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # LetterBlock
@@ -59,7 +59,7 @@ The Cube properties: `Size = 4×4×4`, `Anchored = true`, `CanCollide = false`, 
 
 - `src/shared/LetterBlocks/init.luau` — module: spawn / applyVisualState / constants.
 - `src/shared/LetterBlocks/Template/init.meta.json` — Template Model, `ignoreUnknownInstances`, default attributes (`Block.Letter = "A"`, `Block.Color = "red"`).
-- `src/client/LetterBlockAnimator.client.luau` — CollectionService Heartbeat loop: bob 0.5 studs / 1.5 s period, tumble 28 deg/s about an axis tilted 20° off vertical, per-block phase offset and tilt bearing, distance-bucketed culling, and the spawn-in intro.
+- `src/client/LetterBlockAnimator.client.luau` — CollectionService Heartbeat loop: bob 0.5 studs / 1.5 s period, tumble 28 deg/s about an axis tilted 20° off vertical, per-block phase offset and tilt bearing, distance-bucketed culling, and the spawn-in intro. Blocks outside the camera's view (`Shared/Vfx/ViewCone`) hold still and their letters are not turned, unless they are spawning or towed; numbers in [[design/performance-plan]].
 - `BrainFighter.rbxl` (not under Rojo) — holds the MCP-created Cube + SurfaceGuis + ParticleEmitter children of `Template`. Saving the `.rbxl` is what persists them.
 
 ## Behavioural verification (2026-05-14 playtest — superseded)
