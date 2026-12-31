@@ -32,6 +32,8 @@ SpellCastConstants.MAX_TARGET_DISTANCE_STUDS =
 -- `SpellCastValidation.mayTarget`). The caster's own picker never offers such
 -- a target. The other refusal reasons are in SkillConstants.
 SpellCastConstants.PLAYER_TARGET_REFUSAL_REASON = "no target: player outside the caster's PvP arena"
+-- The same for a turret plant: the caster's own, or any outside a duel.
+SpellCastConstants.PLANT_TARGET_REFUSAL_REASON = "no target: not a rival's plant"
 
 -- Flood guard, NOT the affordability check: CastPipeline prices every cast
 -- against EnergyLedger (`EconomyConstants.ENFORCE`). The floor is derived from what

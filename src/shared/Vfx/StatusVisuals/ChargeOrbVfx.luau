@@ -191,7 +191,7 @@ local HALO_CEILING_RATE_FACTOR = 2.2
 -- Billboard footprint in studs (the Scale half of a BillboardGui's Size
 -- is studs, not a fraction). Wide enough for the longest name in the
 -- roster at a readable weight; the TextLabel is TextScaled, so "Mend"
--- and "Sanctuary" fill the same box rather than jumping in size.
+-- and "Stone Wall" fill the same box rather than jumping in size.
 local LABEL_WIDTH_STUDS  = 9
 local LABEL_HEIGHT_STUDS = 1.6
 

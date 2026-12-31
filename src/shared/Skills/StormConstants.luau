@@ -29,6 +29,8 @@ return {
 	Vfx = {
 		LAND    = "storm_land",
 		ARM     = "storm_arm",
+		-- Played by each client as it stops drawing the storm.
+		END     = "storm_end",
 		-- A shield that took a whole tick.
 		BLOCKED = "shield_block",
 	},
@@ -50,6 +52,10 @@ return {
 	----------------------------------------------------------------------
 	-- Client
 	----------------------------------------------------------------------
+	-- The wind, from when it starts to act until just before it ends.
+	LOOP_VOLUME = 0.35,
+	LOOP_FADE_SEC = 0.35,
+
 	RING_COLOR = Color3.fromRGB(18, 62, 178),
 	RING_FILL_COLOR = Color3.fromRGB(140, 214, 255),
 	RING_STROKE_STUDS = 0.7,

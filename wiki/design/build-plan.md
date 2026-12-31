@@ -71,8 +71,8 @@ soft-launch order further down still gives the overall sequence.
    - `BlocksSight` on the 76 invisible parts on `IslandReview`.
    - Remove the old `Default` arena, `IslandGreybox` and `LevelArtShowcase` from
      the place, after a backup save.
-   - Phase 14 stage 2 (Shield, Sanctuary and Stasis numbers). Without it,
-     one-defeat duels are likely to stall to the clock.
+   - Phase 14 stage 2 (built 2026-12-31 as Blizzard and Pootunia): the user's
+     playtest of it, above all whether one-defeat duels stall to the clock.
    - The blocklist review. Also reject kit and bomb shuffles that contain a blocked
      word; 20 of the 225 kit and key words hold the letters of a shorter one.
    - ✅ 2026-12-30: two touch bugs closed. A second finger no longer cancels a charge
@@ -185,7 +185,7 @@ The soft-launch order below still stands.
 1c. **Bot duel (Phase 11), built; tuning open.** Added 2026-12-24: the user chose to build a practice duel against a bot ahead of the unlisted publish. Stages 1–7 and arena cloning (I0–I4) were built the same day. The place is saved (version 654, not published). Open: the two-client check, the user's playtest of the tuned bot, and the boss-fight simulator re-run with the new sight rule before it ships. See [[design/bot-duel]] § Pick up here.
 1d. **No waiting (Phase 12).** Added 2026-12-24: the user set the criterion "people should be able to start playing the game without waiting". Stages 1 (human duels fightable) and 2 (dead time) are built; no two-client play yet. See [[design/no-wait]].
 1e. **Boss scaling, join vote and rewards (Phase 13).** Added 2026-12-24. Stages 1 (damage base) and 2 (growth on join) are built; the vote was next until it was cut on 2026-12-25 (§ Release plan). See [[design/boss-scaling]].
-1f. **Duel spells (Phase 14).** Added 2026-12-25: the user decided how spells differ in duels. Stages 0 (chill and melt) and 1 (duel damage, one defeat wins) are built; the re-run of the scripted duels with working cover (2026-12-25) misses the length and win-rate targets. **2026-12-30: stage 2 replaced by two new spells**; the user chose **Blizzard to replace Stasis** (built 2026-12-31) and **Pootunia, a seed-shooting turret plant, to replace Sanctuary**, healing its caster and teammates nearby (next after Blizzard), destroyed through a new **tap to target** (decided, built with the plant), see [[design/pvp-spells]] § Ideas. Order: stage 2, stage 3, stage 4, then re-measure with mana recorded, then attack rate before damage, then the bot's search time; a person plays to judge cover. See [[design/pvp-spells]] § Measuring.
+1f. **Duel spells (Phase 14).** Added 2026-12-25: the user decided how spells differ in duels. Stages 0 (chill and melt) and 1 (duel damage, one defeat wins) are built; the re-run of the scripted duels with working cover (2026-12-25) misses the length and win-rate targets. **2026-12-30: stage 2 replaced by two new spells**; the user chose **Blizzard to replace Stasis** (built 2026-12-31) and **Pootunia, an onion-shaped turret plant that lobs bombs, to replace Sanctuary**, healing its caster and teammates nearby, destroyed through a new **tap to target** (both built 2026-12-31; 239/239, not played by a person), see [[design/pvp-spells]] § Ideas. Order: stage 2, stage 3, stage 4, then re-measure with mana recorded, then attack rate before damage, then the bot's search time; a person plays to judge cover. See [[design/pvp-spells]] § Measuring.
 1g. **Spell VFX overhaul (Phase 15).** Added 2026-12-25: the user asked for better spell visuals. Stages 0 and 1 and a first pass of all three schools are built, seen on the capture stage only; next are a real-cast check, the user's review, cast moments and the duel looks. See [[design/spell-vfx]].
 2. **Unlisted publish, early.** This is the only way to check analytics delivery to the dashboard. It also gives the friends playtest a build, and that playtest feeds the tuning pass.
 3. **Tutorial (5.3), on a minimal `PlayerData`.** The user chose to pull the ProfileStore-backed `PlayerData` module forward from 5.5, with a schema holding only the tutorial-seen flag. 5.5 then extends that module instead of starting from nothing. The tutorial needs a design pass first: [[systems/Tutorial]] still assumes a raw DataStore flag.
@@ -613,7 +613,7 @@ One spell set, with higher damage and a few variants when the enemy is a duelist
 | 1 | Duel switch, duel damage, one defeat wins, bot handicap 1.5 | Built 2026-12-25; no person has played it |
 | 1b | Blue swap: Shield is the 5-mana tap (25 for 4 s, taps add up), Frost Nip the 10-mana hold, in duels and the boss fight; duel shots spend their damage on a shield | Built 2026-12-26; no person has played it |
 | 1c | Charging Wall: in a duel Stone Wall aims itself, stands 2 s, then slams at the rival for 25; the bot casts and dodges it | Built 2026-12-26; no person has played it |
-| 2 | Sanctuary's half heal, short Stasis with protection (Shield's part came with 1b) | After 1 |
+| 2 | Blizzard replaces Stasis, Pootunia replaces Sanctuary, tap to target | Built 2026-12-31; no person has played it |
 | 3 | On-screen warning for Inferno and Stasis; server checks the hold | After 2 |
 | 4 | Frost Nip as a dodgeable shot | After 3 |
 | 5 | Shield's shockwave (15 studs since the blue swap) | After 4 |

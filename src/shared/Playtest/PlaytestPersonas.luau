@@ -22,6 +22,8 @@ export type CastContext = {
 	shield: number,
 	bossAmped: boolean,
 	bossHp: number,
+	-- Their own Pootunia is standing.
+	planted: boolean,
 	can: (color: string, tier: number) -> boolean,
 }
 
@@ -64,8 +66,10 @@ export type Persona = {
 -- Blue's T1 is Shield and its T2 Frost Nip.
 local T1, T2, T3 = 1, 2, 3
 local MEND_AT_HP = 40
-local SANCTUARY_AT_HP_AVERAGE = 25
-local SANCTUARY_AT_HP_STRONG = 30
+-- Pootunia heals over ten seconds, so it goes down while there is health left
+-- to lose, well above the point where a Mend is needed.
+local PLANT_AT_HP_AVERAGE = 60
+local PLANT_AT_HP_STRONG = 70
 
 local function evenWants(_mana: { [string]: number }): { [string]: number }
 	return { red = 1, green = 1, blue = 1 }
@@ -84,8 +88,8 @@ local function comboWants(mana: { [string]: number }): { [string]: number }
 	return { red = 1 }
 end
 
-local function healIfHurt(ctx: CastContext, sanctuaryAt: number?): CastChoice?
-	if sanctuaryAt and ctx.hp <= sanctuaryAt and ctx.can("green", T3) then
+local function healIfHurt(ctx: CastContext, plantAt: number?): CastChoice?
+	if plantAt and not ctx.planted and ctx.hp <= plantAt and ctx.can("green", T3) then
 		return { color = "green", tier = T3 }
 	end
 	if ctx.hp <= MEND_AT_HP and ctx.can("green", T1) then
@@ -111,7 +115,7 @@ end
 
 -- Fireball at 10, Inferno when 20 is already banked.
 local function castAverage(ctx: CastContext): CastChoice?
-	local heal = healIfHurt(ctx, SANCTUARY_AT_HP_AVERAGE)
+	local heal = healIfHurt(ctx, PLANT_AT_HP_AVERAGE)
 	if heal then
 		return heal
 	end
@@ -130,7 +134,7 @@ end
 
 -- Saves for the top tier and opens with Blizzard when it can.
 local function castStrong(ctx: CastContext): CastChoice?
-	local heal = healIfHurt(ctx, SANCTUARY_AT_HP_STRONG)
+	local heal = healIfHurt(ctx, PLANT_AT_HP_STRONG)
 	if heal then
 		return heal
 	end
@@ -287,6 +291,12 @@ combo.distMin = 80
 combo.distMax = 120
 combo.chooseCast = castCombo
 combo.healBelowHp = nil -- never heals
+
+-- With a plant of their own standing, anyone below this health walks to it and
+-- stays beside it. For every persona, the duel bot and the simulator alike.
+PlaytestPersonas.STAY_BY_PLANT_BELOW_HP = 85
+-- How near the plant counts as beside it, well inside the ring.
+PlaytestPersonas.BESIDE_PLANT_STUDS = 5
 
 PlaytestPersonas.ALL = { novice, average, strong, turtle, rusher, combo }
 

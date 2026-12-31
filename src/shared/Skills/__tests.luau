@@ -231,7 +231,7 @@ function M.run()
 	end
 	print("[Skills.__tests] shield-absorb ok")
 
-	-- 9. Shield stacks additively (Sanctuary layered on Shield) and purges
+	-- 9. Shield stacks additively (two grants with no clock) and purges
 	-- on death. A pool granted without a duration has no timer, so death
 	-- cleanup is the only thing standing between it and an indefinite leak.
 	do
@@ -250,7 +250,7 @@ function M.run()
 	print("[Skills.__tests] shield-purge ok")
 
 	-- 9b. Timed taps add up and run out one by one. Damage comes off the
-	-- oldest first, and the part with no clock (Sanctuary) outlives them.
+	-- oldest first, and the part with no clock outlives them.
 	do
 		local model, humanoid = makeDummy()
 		humanoid.MaxHealth = 100

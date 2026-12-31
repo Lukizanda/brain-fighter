@@ -21,6 +21,8 @@
 --                 duel); its life is Skills/ChargingWall
 --   storm       — a fixed area that acts on whoever is inside (Blizzard);
 --                 its life is Skills/Storm
+--   plant       — a turret that lobs bombs and heals from where the caster stood
+--                 (Pootunia); its life is Skills/Pootunia
 --
 -- EVERY handler is authoritative-only (Phase 5.6 Stage 4). A run with
 -- ctx.mode == "predicted" returns ok immediately, having spawned nothing,
@@ -49,6 +51,8 @@ local CharacterRefs     = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local ChargingWall      = require(ReplicatedStorage.Shared.Skills.ChargingWall)
 local Hittables         = require(ReplicatedStorage.Shared.Skills.Hittables)
 local Logger         = require(ReplicatedStorage.Shared.Core.Logger)
+local Plants         = require(ReplicatedStorage.Shared.Skills.Plants)
+local Pootunia       = require(ReplicatedStorage.Shared.Skills.Pootunia)
 local SkillBuffs     = require(ReplicatedStorage.Shared.Skills.SkillBuffs)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SkillEffects   = require(ReplicatedStorage.Shared.Skills.SkillEffects)
@@ -124,6 +128,11 @@ local function applyImpactEffects(
 ): ImpactResult
 	if mode ~= "authoritative" then return { ok = true } end
 
+	-- A plant takes damage and nothing else: it has no legs to slow and no
+	-- body to set alight.
+	local target = CharacterRefs.humanoidOf(hitTarget)
+	local isPlant = target ~= nil and Plants.markerOf(target.Parent) ~= nil
+
 	local firstFailure: ImpactResult? = nil
 	local dealtDamage = false
 	local heldByShield = true
@@ -140,6 +149,9 @@ local function applyImpactEffects(
 
 	local stoppable: { SkillTypes.EffectSpec } = {}
 	for _, effectSpec in skill.onImpact do
+		if isPlant and effectSpec.kind ~= "damage" then
+			continue
+		end
 		if effectSpec.stoppedByShield then
 			table.insert(stoppable, effectSpec)
 		else
@@ -203,13 +215,22 @@ local DEFAULT_DESTROY_EFFECT_ID = "projectile_destroy"
 -- sourceless delivery is the Default arena's, as every unattributed thing
 -- in the place is.
 --
+-- A rival's turret plants are added here: they are targets for this caster
+-- and nobody else (see Skills/Plants).
+--
 -- Hittables frame-caches per arena, so Boss Volley's 30 concurrent
 -- projectiles still share one query per Heartbeat.
 type Hittable = Hittables.Hittable
 
 local function collectHittables(source: Instance?): { Hittable }
 	local arenaId = Hittables.arenaOfSource(source) or Arena.DEFAULT_ID
-	return Hittables.collect(BroadcastAudience.forArena(arenaId), arenaId)
+	local rigs = Hittables.collect(BroadcastAudience.forArena(arenaId), arenaId)
+	local plants = Plants.hostileTo(source)
+	if #plants == 0 then
+		return rigs
+	end
+	-- `rigs` is the shared cache; the plants are this caster's alone.
+	return table.move(plants, 1, #plants, #rigs + 1, table.clone(rigs))
 end
 
 -- Map a raycast hit back to the rig that owns it, if any. Lets the swept
@@ -281,7 +302,7 @@ local SkillDelivery = {}
 SkillDelivery.handlers = {
 
 	-- "instant": apply onImpact immediately to ctx.target.
-	-- Used by Inferno, Mend, Frost Nip, Shield, Sanctuary.
+	-- Used by Inferno, Mend, Frost Nip, Shield.
 	-- (Firebolt and Fireball are projectile delivery — see below.)
 	instant = function(skill: SkillSpec, ctx: DeliveryCtx): Result
 		local result = applyImpactEffects(skill, ctx.target, ctx.source, ctx.mode)
@@ -515,7 +536,7 @@ SkillDelivery.handlers = {
 				for _, h in collectHittables(source) do
 					if h.hum.Parent == source then continue end -- skip caster
 					if h.hum.Health <= 0 then continue end
-					if (h.hrp.Position - hitPos).Magnitude <= impactRadius then
+					if Hittables.gapTo(h, hitPos) <= impactRadius then
 						applyImpactEffects(skill, h.hum, source, mode)
 						struck += 1
 					end
@@ -839,7 +860,7 @@ SkillDelivery.handlers = {
 					for _, h in hittables do
 						if h.hum.Parent == source then continue end -- skip caster
 						if pierced[h.hum] then continue end
-						if (h.hrp.Position - pos).Magnitude <= proximityRadius then
+						if Hittables.gapTo(h, pos) <= proximityRadius then
 							-- The shell is wider than any proximity radius in the
 							-- roster, so a shielded rig is normally caught by the
 							-- swept test above. This is the degenerate case: a
@@ -1106,6 +1127,33 @@ SkillDelivery.handlers = {
 		})
 		return { ok = true }
 	end,
+
+	-- "plant": a turret rooted where the caster stands; onImpact (the heal)
+	-- lands on friends beside it. Everything after this call is Pootunia's.
+	--
+	-- deliveryParams: durationSec, health, healRadiusStuds, healTickSec,
+	--                 firstBombSec, bombEverySec, bombFlightSec,
+	--                 bombRadiusStuds, bombImpact (one bomb's effects).
+	plant = function(skill: SkillSpec, ctx: DeliveryCtx): Result
+		if ctx.mode ~= "authoritative" then
+			if ctx.onComplete then ctx.onComplete() end
+			return { ok = true }
+		end
+		local bomb = table.clone(skill)
+		bomb.onImpact = skill.deliveryParams.bombImpact
+		Pootunia.launch(skill, ctx, {
+			hittables = function(): { Hittable }
+				return collectHittables(ctx.source)
+			end,
+			applyImpact = function(humanoid: Humanoid)
+				applyImpactEffects(skill, humanoid, ctx.source, ctx.mode)
+			end,
+			applyBlast = function(humanoid: Humanoid)
+				applyImpactEffects(bomb, humanoid, ctx.source, ctx.mode)
+			end,
+		})
+		return { ok = true }
+	end,
 }
 
 ----------------------------------------------------------------------
@@ -1121,7 +1169,7 @@ SkillDelivery.handlers = {
 --     effects can be checked here, and their handler's return value is the
 --     effect result.
 --   projectile / aoe /
---   charging_wall / storm — against whatever the shot or the scan finds at
+--   charging_wall / storm / plant — against whatever the shot or the scan finds at
 --     impact, which is not known yet and is usually not ctx.target at all.
 --     Pre-checking their effects against ctx.target would refuse a Fireball
 --     aimed at a point in space, which is legal. So they check only their
@@ -1152,6 +1200,11 @@ SkillDelivery.preconditions = {
 	-- Falls back to ctx.origin.Position when no centre is given, so there is
 	-- nothing it can be missing.
 	aoe = function(_skill: SkillSpec, _target: any, _source: any?): Result
+		return { ok = true }
+	end,
+
+	-- Grows where the caster stands, whoever is there.
+	plant = function(_skill: SkillSpec, _target: any, _source: any?): Result
 		return { ok = true }
 	end,
 

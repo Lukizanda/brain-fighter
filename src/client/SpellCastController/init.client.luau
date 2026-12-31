@@ -40,6 +40,7 @@ local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local ChargeOrbVfx = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.ChargeOrbVfx)
 local FizzleSound = require(script.Parent.FizzleSound)
 local PlayerSession = require(script.Parent.PlayerSession)
+local TargetChoice = require(script.Parent.TargetChoice)
 
 local spellCastRemote = ReplicatedStorage.Shared.SpellCast.Remotes.SpellCastServer :: RemoteEvent
 local requestCast     = script:WaitForChild("RequestCast") :: BindableFunction
@@ -60,7 +61,8 @@ export type CastRequestResult = {
 }
 
 -- The enemy to lock, chosen by the shared AutoTarget rule from this
--- client's view of who else is here and which arena each of them is in.
+-- client's view of who else is here and which arena each of them is in, or
+-- the rival's plant this player tapped.
 local function findAutoTarget(character: Model, needsSight: boolean): (Model?, boolean)
 	local others: { AutoTarget.Participant } = {}
 	for _, other in Players:GetPlayers() do
@@ -68,7 +70,7 @@ local function findAutoTarget(character: Model, needsSight: boolean): (Model?, b
 			table.insert(others, { arenaId = Arena.idOf(other), character = other.Character })
 		end
 	end
-	return AutoTarget.find(character, Arena.idOf(player), others, needsSight)
+	return AutoTarget.find(character, Arena.idOf(player), others, needsSight, TargetChoice.current())
 end
 
 local function castSpell(color: string, tier: number): CastRequestResult

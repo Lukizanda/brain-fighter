@@ -54,7 +54,7 @@ export type Spec = {
   tier: number,         -- 1 | 2 | 3  (4 while T4 is parked is not reachable)
   cost: number,         -- equals TIER_COSTS[tier] by design (drain == threshold)
   targetingMode: TargetingMode,
-  selfTarget: boolean?,         -- resolves on the caster (Mend, Shield, Sanctuary)
+  selfTarget: boolean?,         -- resolves on the caster (Mend, Shield, Pootunia)
   skill: SkillTypes.SkillSpec,  -- delivery + onImpact effects
 }
 ```
@@ -92,7 +92,7 @@ Declared as `TIER_COSTS = { 5, 10, 20, 40 }` in `init.luau`; the fourth rung is 
 | ~~Red~~ | ~~T4~~ | ~~Volley~~ | — | — | **parked** — spec still in the file, trimmed out of the roster |
 | Green | T1 | Mend | self | `instant` | `heal fractionOfMaxHP=0.15` |
 | Green | T2 | Stone Wall | `placement` | `world_spawn` | _(none; the barrier Part is the effect — `durationSec=6`)_ |
-| Green | T3 | Sanctuary | self | `instant` | `heal fractionOfMaxHP=1.0 + shield amount=40` |
+| Green | T3 | Pootunia (replaced Sanctuary 2026-12-31) | self | `plant` | One heal tick: `heal fractionOfMaxHP=0.025` every 0.5 s. A bomb (`deliveryParams.bombImpact`): `damage` 0.04, 0.14 in a duel |
 | Blue | T1 | Shield | self | `instant` | `shield amount=25 durationSec=4` (`SHIELD_TAP_ABSORB`, `SHIELD_TAP_SEC`) |
 | Blue | T2 | Frost Nip | `auto` | `instant` | `chill durationSec=3 (FROST_NIP_CHILL_SEC) + damage fractionOfMaxHP=0.10` |
 | Blue | T3 | Blizzard (replaced Stasis 2026-12-31) | `auto` | `storm` | Boss: `freeze durationSec=5 + buff damageAmp ×1.5 for 5s` after 1 s inside. Duel: 4 damage every 0.5 s and the slow |

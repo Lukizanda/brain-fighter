@@ -152,7 +152,7 @@ Bar cap per color: **60** (3×T3). Energy above the cap is discarded. (Rebalance
 | ~~Red~~ | ~~T4~~ | ~~Volley~~ | ~~3 × flat-12 damage projectiles~~ | ~~projectile~~ | **parked 2026-09-23** |
 | Green | T1 | Mend | ~15% self-heal | instant | `auto` |
 | Green | T2 | Stone Wall | 6 s solid barrier, blocks everything | world_spawn | `placement` |
-| Green | T3 | Sanctuary | Full heal + 40 absorb | instant | self |
+| Green | T3 | Pootunia (replaced Sanctuary 2026-12-31) | a 10 s plant: four lobbed bombs at 4% boss HP each, heals its caster and teammates beside it 5 a second | plant | self |
 | Blue | T1 | Shield | 25 damage absorbed on self for 4 s; taps add up | instant | self |
 | Blue | T2 | Frost Nip | 3 s slow on a duelist, freeze on a boss or NPC + 10% damage | instant | `auto` |
 | Blue | T3 | Blizzard | a 4 s storm: freezes a boss 5 s at 1.5× damage; hurts and slows a duelist | storm | `auto` |
@@ -163,8 +163,8 @@ Numbers are starting points for first-prototype tuning, not final balance. **Ret
 
 All ten are implemented as of Phase 5.2 (2026-08-03). Two notes where the shipped behavior differs from the original sketch:
 
-- **Shield is a reaction** (user, 2026-12-26; it was tier 2, 40 damage and no expiry): one tap absorbs 25 for 4 s, and each further tap adds 25 with its own 4 s. It swapped tiers with Frost Nip ([[design/pvp-spells]] § The blue swap). Sanctuary's shield is still 40 with no expiry.
-- **Self-cast spells are marked in the registry** (`selfTarget`), not inferred from colour. Mend, Shield and Sanctuary are self-resolving and never need an enemy in range; the table's `targeting` column reads "self" for those.
+- **Shield is a reaction** (user, 2026-12-26; it was tier 2, 40 damage and no expiry): one tap absorbs 25 for 4 s, and each further tap adds 25 with its own 4 s. It swapped tiers with Frost Nip ([[design/pvp-spells]] § The blue swap).
+- **Self-cast spells are marked in the registry** (`selfTarget`), not inferred from colour. Mend, Shield and Pootunia are self-resolving and never need an enemy in range; the table's `targeting` column reads "self" for those.
 
 **In a duel Stone Wall is the Charging Wall** (2026-12-26): it aims itself at the
 rival and slams at them for 25 ([[design/pvp-spells]] § The Charging Wall).

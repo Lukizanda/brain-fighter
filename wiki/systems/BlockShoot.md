@@ -51,6 +51,12 @@ Verified by A/B with the GUI as the only variable: an input-consuming button pla
 
 `BlockTapController` requires a character with a `Humanoid` above 0 HP. Holding the staff was an implicit gate — a corpse has no equipped Tool, so `Tool.Activated` could not fire. A global handler has no such gate, and without the check a dead player clicking would spend rate-limit budget on consumes the server can only reject.
 
+## A tap that finds no letter (2026-12-31)
+
+`BlockTapController` asks `TargetAim`, which asks `BlockAim` first, so a letter always wins.
+In a duel with a rival's plant standing, a tap near the plant or the rival then picks
+the target for attack spells: [[systems/SkillPipeline]] § Pootunia.
+
 ## Aiming — screen space vs viewport space
 
 Roblox has two mouse coordinate spaces that differ by the GUI inset, and two matching `Camera` methods. **Pairing them wrong does not fail loudly — it tilts the ray.**

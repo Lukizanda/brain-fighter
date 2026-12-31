@@ -104,6 +104,14 @@ BotDuelConstants.WALL_INTERVAL_SEC = 15
 -- Its Blizzard, cast only when the persona has nothing and the human is out of
 -- sight: a storm needs no line and drives them out.
 BotDuelConstants.STORM_SHOT = { color = "blue", tier = 3 }
+-- Its answer to the human's Pootunia: one Fireball, which destroys it. Each
+-- plant is noticed or not by the persona's `reactChance`, once, and it does
+-- not bother with one that has less than this left.
+BotDuelConstants.PLANT_SHOT = { color = "red", tier = 2 }
+BotDuelConstants.PLANT_SHOT_MIN_LEFT_SEC = 4
+-- At or below this health it keeps its green for a Pootunia instead of a
+-- Charging Wall.
+BotDuelConstants.SAVE_GREEN_AT_HP = 60
 -- Ways out of a storm it weighs, evenly round it.
 BotDuelConstants.STORM_EXIT_HEADINGS = 8
 -- How far past the edge of a charging wall's lane, or of a storm, it steps.

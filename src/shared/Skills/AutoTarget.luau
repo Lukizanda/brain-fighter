@@ -11,6 +11,10 @@
 -- only if `TargetRules` allows it: same arena, and for a player an arena whose
 -- mode has `allowsPvP`. So never a player in the hub, never a boss-fight
 -- teammate, never anything across arenas.
+--
+-- A turret plant is never a candidate. It is aimed at only when the player
+-- chose it with a tap, and then the choice stands: a plant out of sight is
+-- reported as hidden, never swapped for somebody else.
 ----------------------------------------------------------------------
 
 local CollectionService = game:GetService("CollectionService")
@@ -21,6 +25,7 @@ local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local Hittables = require(ReplicatedStorage.Shared.Skills.Hittables)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
+local Plants = require(ReplicatedStorage.Shared.Skills.Plants)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local TargetRules = require(ReplicatedStorage.Shared.Skills.TargetRules)
 
@@ -36,17 +41,28 @@ local AutoTarget = {}
 -- `character`, or nil. With `needsSight`, the nearest one the caster can
 -- see; when none is visible, the nearest hidden one with `seen = false`, so
 -- the caller can say "Blocked". Otherwise simply the nearest.
+--
+-- `chosen` is a plant the player tapped. While it stands and may be aimed at
+-- nobody else is the answer: seen, hidden, or nil when it is out of range.
 function AutoTarget.find(
 	character: Model,
 	arenaId: string,
 	others: { Participant },
-	needsSight: boolean
+	needsSight: boolean,
+	chosen: Model?
 ): (Model?, boolean)
 	local hrp = CharacterRefs.rootOf(character)
 	if not hrp then
 		return nil, false
 	end
 	local origin = hrp.Position
+
+	if chosen and CharacterRefs.isAlive(chosen) and Plants.mayTarget(character, arenaId, chosen) then
+		if (chosen:GetPivot().Position - origin).Magnitude >= SpellRegistry.AUTO_TARGET_RANGE_STUDS then
+			return nil, false
+		end
+		return chosen, not needsSight or LineOfSight.canSee(character, chosen)
+	end
 
 	local candidates: { { model: Model, distance: number } } = {}
 	local listed: { [Instance]: true } = {}

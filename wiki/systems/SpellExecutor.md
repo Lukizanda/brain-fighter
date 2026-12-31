@@ -109,7 +109,7 @@ so a duel cast delivers the duel numbers on every side
 
 All effect kinds are real. The three former stubs resolved into two implementations and one deletion:
 
-- **Shield** (Blue T2 Shield, Green T3 Sanctuary) — implemented as a flat absorb pool on the character's `_shield` attribute, which [[systems/Health]]'s `DamageModifierRegistry` was already draining inside `applyDamage`. Skills grants, Health drains.
+- **Shield** (Blue T1 Shield) — implemented as a flat absorb pool on the character's `_shield` attribute, which [[systems/Health]]'s `DamageModifierRegistry` was already draining inside `applyDamage`. Skills grants, Health drains.
 - **Buff** — implemented as a timed per-Humanoid modifier in `SkillBuffs`. Its first consumer is Stasis's damage amp, which the registry had been declaring while the freeze handler ignored it.
 - **Wall** — **deleted.** Nothing ever dispatched it. Stone Wall is a `world_spawn` *delivery* with an empty `onImpact`; the barrier Part is the effect.
 

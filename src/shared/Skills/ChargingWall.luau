@@ -77,7 +77,7 @@ local function nearestRival(hittables: { Hittable }, source: Instance?, from: Ve
 	local nearest: Hittable? = nil
 	local nearestDistance = range
 	for _, h in hittables do
-		if h.hum.Parent == source or h.hum.Health <= 0 then
+		if h.isPlant or h.hum.Parent == source or h.hum.Health <= 0 then
 			continue
 		end
 		local distance = (h.hrp.Position - from).Magnitude
@@ -248,30 +248,41 @@ function ChargingWall.launch(skill: SkillTypes.SkillSpec, ctx: SkillTypes.Delive
 		SkillVisuals.spawnEffectAtPoint(foot.Position, C.Vfx.WARN)
 	end
 
+	local flattened: { [Humanoid]: true } = {}
+
 	-- The rival the wall runs into between `before` and `after`, unless cover
-	-- stands between them and where the wall started.
+	-- stands between them and where the wall started. A plant in its way is hit
+	-- once and rolled over.
 	local function victimIn(before: number, after: number, hittables: { Hittable }, cover: RaycastParams): Hittable?
-		local halfDepth = size.Z / 2 + C.BODY_RADIUS_STUDS
+		local victim: Hittable? = nil
 		for _, h in hittables do
 			if h.hum.Parent == source or h.hum.Health <= 0 then
 				continue
 			end
+			local girth = if h.isPlant then h.hrp.Size.X / 2 else C.BODY_RADIUS_STUDS
+			local halfDepth = size.Z / 2 + girth
 			local offset = h.hrp.Position - standing.Position
 			local along = offset:Dot(direction)
 			if along < before - halfDepth or along > after + halfDepth then
 				continue
 			end
-			if math.abs(offset:Dot(right)) > size.X / 2 + C.BODY_RADIUS_STUDS
-				or math.abs(offset.Y) > size.Y / 2 + C.BODY_RADIUS_STUDS then
+			if math.abs(offset:Dot(right)) > size.X / 2 + girth
+				or math.abs(offset.Y) > size.Y / 2 + girth then
 				continue
 			end
 			local origin = h.hrp.Position - direction * along
 			if along > 0 and workspace:Raycast(origin, direction * along, cover) then
 				continue
 			end
-			return h
+			if not h.isPlant then
+				victim = victim or h
+			elseif not flattened[h.hum] then
+				flattened[h.hum] = true
+				hooks.applyImpact(h.hum)
+				SkillVisuals.spawnEffectAtPoint(h.hrp.Position, C.Vfx.HIT)
+			end
 		end
-		return nil
+		return victim
 	end
 
 	local function travel(sinceLaunch: number)

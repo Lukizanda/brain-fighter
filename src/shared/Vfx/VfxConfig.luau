@@ -215,7 +215,6 @@ VfxConfig.SFX = {
 	castBlizzard  = "rbxassetid://70522587992700",
 	castMend      = "rbxassetid://102922601567507",
 	castStoneWall = "rbxassetid://124081534546014",
-	castSanctuary = "rbxassetid://86802068066739",
 
 	-- Shots in flight (one-shot at launch; the sound rides the shot).
 	flightFirebolt = "rbxassetid://115859273363493",
@@ -235,6 +234,24 @@ VfxConfig.SFX = {
 	-- Ice: melting off a rig, and a freeze or chill ending.
 	iceMelt    = "rbxassetid://127518345919481",
 	iceShatter = "rbxassetid://114700906882378",
+
+	-- Blizzard's storm: the warning's build-up is timed to its 0.6 s ring.
+	stormLand = "rbxassetid://113605102290372",
+	stormArm  = "rbxassetid://93794232038640",
+	stormLoop = "rbxassetid://114287286136985",
+	stormEnd  = "rbxassetid://140285800397248",
+
+	-- Pootunia. The sprout says its name.
+	plantSprout = "rbxassetid://113540869992195",
+	seedShot  = "rbxassetid://101346288943193",
+	seedHit   = "rbxassetid://78123342554499",
+	plantHeal = "rbxassetid://102173088604061",
+	plantHurt = "rbxassetid://120281393027354",
+	plantDie  = "rbxassetid://77575116315346",
+	plantWilt = "rbxassetid://108028439029499",
+
+	-- A tap picking a target.
+	targetMark = "rbxassetid://105058289056587",
 
 	-- Shield.
 	shieldForm    = "rbxassetid://126949143318318",
@@ -357,7 +374,8 @@ local TIER_PROFILES = {
 	[4] = { template = "BurstMedium", emitCount = 36, lifetime = NumberRange.new(0.35, 0.60), sizePeak = 0.90, speed = NumberRange.new(12, 20),  spreadDeg = 45, totalSec = 0.65, soundVol = 1.0 },
 }
 
-local function castEntry(palette: ColorPalette, tier: number, soundId: string, volumeScale: number?): EffectSpec
+-- Without a `soundId` the burst is silent.
+local function castEntry(palette: ColorPalette, tier: number, soundId: string?, volumeScale: number?): EffectSpec
 	local p = TIER_PROFILES[tier]
 	return {
 		emitters = {
@@ -369,7 +387,7 @@ local function castEntry(palette: ColorPalette, tier: number, soundId: string, v
 				spreadDeg = p.spreadDeg,
 			}),
 		},
-		sound            = { soundId = soundId, volume = p.soundVol * (volumeScale or 1) },
+		sound            = if soundId then { soundId = soundId, volume = p.soundVol * (volumeScale or 1) } else nil,
 		totalDurationSec = p.totalSec,
 		-- Was "casterStaffTip" until Phase 5.7 deleted the staff.
 		anchor           = "caster",
@@ -561,11 +579,12 @@ VfxConfig.EFFECTS = {
 	cast_blue_t3  = castEntry(C.blue,  3, SFX.castBlizzard, QUIET_CAST_VOLUME_SCALE),
 	-- Green was missing entirely until 2026-08-03: resolveCastId built
 	-- "cast_green_tN", found no entry, and VfxController silently skipped
-	-- the burst — so Mend, Stone Wall and Sanctuary cast with no muzzle
-	-- effect and no sound at all. Green has only three tiers (no T4).
+	-- the burst — so its spells cast with no muzzle effect and no sound
+	-- at all. Green has only three tiers (no T4).
 	cast_green_t1 = castEntry(C.green, 1, SFX.castMend),
 	cast_green_t2 = castEntry(C.green, 2, SFX.castStoneWall),
-	cast_green_t3 = castEntry(C.green, 3, SFX.castSanctuary),
+	-- Silent: Pootunia is heard as it sprouts, at the same moment.
+	cast_green_t3 = castEntry(C.green, 3),
 
 	-- ── Charge motes ───────────────────────────────────────────────────
 	-- The sparkle halo around a hold-to-charge orb. Unlike every other

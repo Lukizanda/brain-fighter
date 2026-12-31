@@ -191,7 +191,7 @@ The three Phase 5.1 stubs resolved into **two** real effects and one deletion. W
 
 | Stub | Outcome | Why |
 |---|---|---|
-| `shield` | **Real effect.** Grants a flat absorb pool. | Blue T2 Shield and Green T3 Sanctuary both want it. |
+| `shield` | **Real effect.** Grants a flat absorb pool. | Blue T1 Shield uses it (Green T3 Sanctuary did until 2026-12-31). |
 | `buff` | **Real effect.** Timed stat modifier, keyed by `buffKind`. | Its consumer is Blizzard's damage amp on a frozen boss (Stasis's before) — which the registry had been declaring as `freeze.damageAmpMultiplier` while the freeze handler silently ignored it. |
 | `wall` | **Deleted.** | Nothing ever used it. Stone Wall is a `world_spawn` *delivery* with an empty `onImpact` — the Part is the effect. The effect handler was a decoy. |
 
@@ -201,14 +201,14 @@ The absorb pool lives in the character Model's `_shield` attribute, **not** in a
 
 So ownership splits deliberately, and this is the one place it's allowed to:
 
-- **Skills grants** the pool (`SkillBuffs.grantShield`) — additive, so Sanctuary layered on Shield is worth both.
+- **Skills grants** the pool (`SkillBuffs.grantShield`) — additive, so each Shield tap adds to the last.
 - **Health drains** it (`DamageModifierRegistry.shieldModifier`) for damage that reaches the body through `applyDamage`.
 - **Skills also drains** it (`SkillBuffs.consumeShield`) at a flat cost per projectile the shell deflects — see [Shell](#shield--the-shell-blocks-projectiles) below.
 - Nothing else writes the attribute.
 
 The two drain sites never both fire for one hit. A projectile stopped at the shell is destroyed there and never runs an effect handler, so `consumeShield` is its only charge; anything that reaches the body is charged once, in `shieldModifier`. (Until 2026-09-08 the split was load-bearing for a worse reason — player spells wrote `Humanoid.Health` directly and never entered `applyDamage`; see § Damage paths.) `Skills/__tests` scenario 8 pins the once-only drain.
 
-**Timed grants (2026-12-26).** `grantShield(target, amount, durationSec?)`: Shield's taps carry 4 s, each on its own clock; Sanctuary's 40 has none. The drain sites know nothing of taps. `SkillBuffs` works out what damage took by comparing the pool with its own list when a tap is granted or runs out, and takes it from the oldest tap first. When a tap fades it stamps `_shieldFadedAt` just before lowering `_shield`, so clients can tell fading from a hit.
+**Timed grants (2026-12-26).** `grantShield(target, amount, durationSec?)`: Shield's taps carry 4 s, each on its own clock; a grant without a duration has none. The drain sites know nothing of taps. `SkillBuffs` works out what damage took by comparing the pool with its own list when a tap is granted or runs out, and takes it from the oldest tap first. When a tap fades it stamps `_shieldFadedAt` just before lowering `_shield`, so clients can tell fading from a hit.
 
 A grant with no duration lasts until damage eats it or the holder dies. That makes death cleanup the only thing standing between it and an indefinite leak, so `SkillBuffs` installs the same `Died` / `HealthChanged<=0` / `Destroying` hooks the other registries use. Give it a duration in `SpellRegistry` if playtest says it overstays.
 
@@ -398,11 +398,37 @@ its own would go (it reuses the stone cues).
   never extends the first one's freeze. On a duelist two storms do not add slow,
   but their damage adds up.
 - **Ends** when its time is up, the caster dies, leaves or changes arena, the round
-  ends or the arena closes (`server/SpellCast/StormTeardown`).
+  ends or the arena closes (`server/SpellCast/SpellTeardown`).
 - **Drawing:** the server parents one invisible part tagged `SkillStorm` with
   server-clock stamps; `StormVfxController` and `StormVfx` draw from it and clear
   when it goes. The ring's outer edge is the exact radius.
 - Tests: `Skills/blizzard`, `BotDuel/bot_and_blizzards`.
+
+### Pootunia — the `plant` delivery (2026-12-31)
+
+`Skills/Pootunia` owns a plant from planting to end, `Skills/PootuniaBomb` one bomb from
+the tip to landing. Numbers are in `SpellRegistry`, names, size and shot timing in
+`Vfx/PootuniaConstants`.
+
+- **A plant** is a Model with a Humanoid, an invisible root the size of the bulb and a
+  tagged marker. It has no damageable tag, so nothing meets it by accident: whoever may
+  hit one asks `Skills/Plants`, by `TargetRules.mayTargetPlant` (only a rival's, only in a
+  duel). `Hittables.gapTo` measures a plant from its surface. It takes damage and no
+  other effect.
+- **A shot** is announced `WINDUP_SEC` ahead (`SHOT_AT`) and made, and aimed, when that
+  moment comes. It lands on the floor where the target stood. The blast is a circle:
+  cover, ceilings and plants play no part. A boss is hit when the circle touches its body.
+- **A bomb outlives** its plant and a fallen caster. It goes without a blast when
+  the caster leaves, the round ends or the arena closes.
+- **Heals** go through `onImpact`, once a tick for each rig however many plants stand near.
+- **Drawing:** clients draw plants and bombs from marker parts; the contract is at the
+  top of `client/Vfx/PootuniaVfx`. A killed plant's marker stays 0.5 s so that every
+  client sees its zero health and draws the burst.
+- **Tap to target:** `TargetAim` (letters win) and `TargetChoice` hold the tapped plant on
+  the client; `AutoTarget.find` takes it as `chosen`, and `SpellCastValidation.mayTarget`
+  judges it before mana is spent.
+- Tests: `Skills/pootunia_shoots_and_heals`, `pootunia_bombs`, `pootunia_ends`,
+  `plant_as_target`, `BotDuel/bot_and_plants`, client `Aim/tap_to_target`.
 
 ### Stone Wall — cracks and the crumble
 
@@ -457,7 +483,7 @@ Self-buffs and placement spells now relay to the server too. Before 5.2 the cast
 
 The rule now lives in the registry:
 
-- `SpellRegistry.Spec.selfTarget: boolean?` marks caster-resolved spells (Mend, Shield, Sanctuary).
+- `SpellRegistry.Spec.selfTarget: boolean?` marks caster-resolved spells (Mend, Shield, Pootunia).
 - `SpellRegistry.needsEnemyTarget(spec)` is the single predicate — false for self-buffs *and* placement spells. Nothing should branch on colour again.
 - `CastAction.resolveSpecAtCharge(color, reservoirs, heldSec)` (it replaced `resolveTapSpec`) lets the HUD see which spell releasing a charge of that length will fire *before* casting, so it knows whether to hunt for a target. Keeping the selection rule in CastAction stops the HUD drifting from what `castSpecific` is actually handed.
 

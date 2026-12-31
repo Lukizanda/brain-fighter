@@ -2573,3 +2573,11 @@ The user named the turret plant Pootunia, wants it to heal teammates too, and as
 ## [2026-12-31] ingest | Blizzard replaces Stasis
 
 Built in duels and boss fights as a new `storm` delivery; Stasis is gone. 233/233. Simulated boss fights barely change. Not played by a person yet. Updated design/pvp-spells, gameplay-loop, spell-vfx and systems/SkillPipeline, SpellRegistry, BotDuel, ChargeCast, LineOfSight, SpellCastService, AudioSFX, Tests.
+
+## [2026-12-31] decision | Pootunia is a Stink Onion that lobs bombs
+
+From the user's sketch: a fat ribbed bulb about 1.5 characters tall that lobs exploding baby onions over cover, with a landing circle. Replaces the whoopee flower and its seeds. See design/pvp-spells § Ideas.
+
+## [2026-12-31] ingest | Pootunia replaces Sanctuary, and tap to target
+
+The Stink Onion is built: lobbed bombs, a slow heal, a swell-squash-stretch shot, and a tap that aims spells at a rival's plant. Sanctuary is gone. 239/239; seen in live bot duels, not played by a person, on a phone or by two players. The practice room's sign no longer names Stasis (place version 809). Updated design/pvp-spells, gameplay-loop, ai-playtest, bot-duel, build-plan, index and systems/SkillPipeline, SpellRegistry, SpellExecutor, BotDuel, BlockShoot, Tests.

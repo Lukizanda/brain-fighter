@@ -47,7 +47,7 @@ export type Spec = {
 	tier: number,
 	cost: number,
 	targetingMode: TargetingMode,
-	-- True for spells that resolve on the caster (Mend, Shield, Sanctuary).
+	-- True for spells that resolve on the caster (Mend, Shield, Pootunia).
 	-- The cast UI used to infer this from color — "green means self" — which
 	-- broke the moment a self-buff shipped in another school (blue Shield),
 	-- since blue spells demand an enemy in range and pass that enemy as the
@@ -140,10 +140,29 @@ local FROST_NIP_DUEL_DAMAGE_FRAC = 0.25
 -- a big spell coming can stack two, but nobody can store shields up for later.
 local SHIELD_TAP_ABSORB = 25
 local SHIELD_TAP_SEC = 4
--- Sanctuary's shield has no clock: it lasts until damage or death ends it.
-local SANCTUARY_SHIELD_ABSORB = 40
 local MEND_HEAL_FRAC = 0.15
-local SANCTUARY_HEAL_FRAC = 1.0
+
+-- Pootunia (user, 2026-12-31, wiki/design/pvp-spells.md § Pootunia): a plant
+-- where the caster stands that lobs bombs at their opponent and heals those
+-- beside it, 5 health a second for each player.
+local POOTUNIA_DURATION_SEC = 10
+local POOTUNIA_HEAL_RADIUS_STUDS = 8
+local POOTUNIA_HEAL_TICK_SEC = 0.5
+local POOTUNIA_HEAL_PER_SEC_FRAC = 0.05
+-- In a duel the rival can destroy it. Hits take their duel share of a
+-- duelist's 100 from this, so one Firebolt (17.5) leaves it standing and two,
+-- or one of any 10-mana attack, do not.
+local POOTUNIA_HEALTH = 25
+-- Four bombs, at 1.5, 4, 6.5 and 9 s. Each lands where its target stood when it
+-- was fired, over cover and all, so moving is the answer to it.
+local POOTUNIA_FIRST_BOMB_SEC = 1.5
+local POOTUNIA_BOMB_EVERY_SEC = 2.5
+local POOTUNIA_BOMB_FLIGHT_SEC = 1.2
+local POOTUNIA_BOMB_RADIUS_STUDS = 5
+-- Set with the fight simulator: boss fights last as long as they did with the
+-- full heal this replaced.
+local POOTUNIA_BOMB_DAMAGE_FRAC = 0.04
+local POOTUNIA_BOMB_DUEL_DAMAGE_FRAC = 0.14
 
 local STONE_WALL_DURATION_SEC = SkillConstants.DEFAULT_BARRIER_LIFETIME_SEC
 local STONE_WALL_SIZE = Vector3.new(16, 10, 2)
@@ -337,23 +356,28 @@ local SPELLS: { [Color]: { Spec } } = {
 			},
 		},
 		{
-			name = "Sanctuary",
+			name = "Pootunia",
 			color = "green",
 			tier = 3,
 			cost = TIER_COSTS[3],
 			targetingMode = "auto",
 			selfTarget = true,
 			skill = {
-				name = "Sanctuary",
-				delivery = "instant",
-				deliveryParams = {},
-				-- Full heal plus a bubble. The shield component was stripped in
-				-- 5.1 because the failing stub refunded the mana while the heal
-				-- still landed; restored now that `shield` is real.
-				onImpact = {
-					{ kind = "heal", fractionOfMaxHP = SANCTUARY_HEAL_FRAC },
-					{ kind = "shield", amount = SANCTUARY_SHIELD_ABSORB },
+				name = "Pootunia",
+				delivery = "plant",
+				deliveryParams = {
+					durationSec = POOTUNIA_DURATION_SEC,
+					health = POOTUNIA_HEALTH,
+					healRadiusStuds = POOTUNIA_HEAL_RADIUS_STUDS,
+					healTickSec = POOTUNIA_HEAL_TICK_SEC,
+					firstBombSec = POOTUNIA_FIRST_BOMB_SEC,
+					bombEverySec = POOTUNIA_BOMB_EVERY_SEC,
+					bombFlightSec = POOTUNIA_BOMB_FLIGHT_SEC,
+					bombRadiusStuds = POOTUNIA_BOMB_RADIUS_STUDS,
+					bombImpact = { { kind = "damage", fractionOfMaxHP = POOTUNIA_BOMB_DAMAGE_FRAC } },
 				},
+				-- One heal tick.
+				onImpact = { { kind = "heal", fractionOfMaxHP = POOTUNIA_HEAL_PER_SEC_FRAC * POOTUNIA_HEAL_TICK_SEC } },
 			},
 		},
 	} :: { Spec }),
@@ -454,7 +478,8 @@ end
 
 -- The duel versions. A spell not listed here is the same in a duel.
 do
-	local stoneWall = SPELLS.green[2]
+	local green = SPELLS.green
+	local stoneWall, pootunia = green[2], green[3]
 	stoneWall.duelSkill = {
 		name = stoneWall.skill.name,
 		delivery = "charging_wall",
@@ -472,6 +497,10 @@ do
 		},
 		onImpact = { { kind = "damage", fractionOfMaxHP = CHARGING_WALL_DAMAGE_FRAC } },
 	}
+	local duelPlant = table.clone(pootunia.skill)
+	duelPlant.deliveryParams = table.clone(pootunia.skill.deliveryParams)
+	duelPlant.deliveryParams.bombImpact = { { kind = "damage", fractionOfMaxHP = POOTUNIA_BOMB_DUEL_DAMAGE_FRAC } }
+	pootunia.duelSkill = duelPlant
 	local firebolt, fireball, inferno = SPELLS.red[1], SPELLS.red[2], SPELLS.red[3]
 	local blue = SPELLS.blue
 	local frostNip, blizzard = blue[2], blue[3]

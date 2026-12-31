@@ -34,6 +34,7 @@ local CosmeticProjectile = require(ReplicatedStorage.Shared.Vfx.CosmeticProjecti
 local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
 local Hittables       = require(ReplicatedStorage.Shared.Skills.Hittables)
 local Logger          = require(ReplicatedStorage.Shared.Core.Logger)
+local Plants          = require(ReplicatedStorage.Shared.Skills.Plants)
 local SkillBuffs      = require(ReplicatedStorage.Shared.Skills.SkillBuffs)
 local SkillVisuals    = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
 local VfxConfig       = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
@@ -111,6 +112,11 @@ end
 local function rigWithinFor(source: Instance?)
 	local arenaId = Hittables.arenaOfSource(source) or Arena.DEFAULT_ID
 	return function(point: Vector3, radius: number): boolean
+		for _, plant in Plants.hostileTo(source) do
+			if Hittables.gapTo(plant, point) <= radius then
+				return true
+			end
+		end
 		for _, rig in Hittables.collect(Players:GetPlayers(), arenaId) do
 			if rig.model == source then continue end
 			if (rig.hrp.Position - point).Magnitude <= radius then

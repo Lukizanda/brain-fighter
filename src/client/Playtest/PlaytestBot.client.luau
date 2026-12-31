@@ -47,6 +47,7 @@ local LineOfSight = require(Shared.Skills.LineOfSight)
 local Lobby = require(Shared.Lobby)
 local Logger = require(Shared.Core.Logger)
 local PlaytestPersonas = require(Shared.Playtest.PlaytestPersonas)
+local PootuniaConstants = require(Shared.Vfx.PootuniaConstants)
 local SpellRegistry = require(Shared.SpellRegistry)
 
 local clientRoot = script.Parent.Parent
@@ -368,6 +369,29 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 		return true
 	end
 
+	-- The marker of this player's own Pootunia, while it stands.
+	local function ownPlant(): BasePart?
+		for _, marker in CollectionService:GetTagged(PootuniaConstants.TAG) do
+			if marker:IsA("BasePart")
+				and marker:GetAttribute(PootuniaConstants.Attribute.OWNER_ID) == player.UserId then
+				return marker
+			end
+		end
+		return nil
+	end
+
+	-- Hurt, with a plant of its own standing: stay beside it. True when it does.
+	local function staysByPlant(humanoid: Humanoid, root: BasePart, now: number): boolean
+		local plant = ownPlant()
+		if not plant or humanoid.Health >= PlaytestPersonas.STAY_BY_PLANT_BELOW_HP then
+			return false
+		end
+		if hdist(root.Position, plant.Position) > PlaytestPersonas.BESIDE_PLANT_STUDS then
+			walkTo(humanoid, plant.Position, now)
+		end
+		return true
+	end
+
 	-- Whether the persona could pay for an attack it would make in the open.
 	local function wantsShot(humanoid: Humanoid): boolean
 		local mana = readMana()
@@ -377,6 +401,7 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 			shield = 0,
 			bossAmped = os.clock() < ampUntil,
 			bossHp = 1,
+			planted = ownPlant() ~= nil,
 			can = function(color: string, tier: number): boolean
 				return mana[color] >= SpellRegistry.getSpell(color :: any, tier).cost
 			end,
@@ -396,6 +421,7 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 			shield = 0,
 			bossAmped = now < ampUntil,
 			bossHp = if bossHumanoid then bossHumanoid.Health / math.max(bossHumanoid.MaxHealth, 1) else 1,
+			planted = ownPlant() ~= nil,
 			can = function(color: string, tier: number): boolean
 				local spec: any = SpellRegistry.forCaster(SpellRegistry.getSpell(color :: any, tier), char)
 				return mana[color] >= spec.cost and spellReaches(spec, char, root)
@@ -827,7 +853,9 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 			-- stands there), then a cast, ward letters and words run as usual (as in
 			-- FightSim); a cast already being held is let go first.
 			local bombBusy = mode ~= "charge" and solvePuzzles(root, humanoid, arenaId, now)
-			if isDuel() then
+			if not bombBusy and staysByPlant(humanoid, root, now) then
+				goal = nil
+			elseif isDuel() then
 				duelSteering:step(arenaId, char, root, wantsShot(humanoid), now, function(target: Vector3)
 					walkTo(humanoid, target, now)
 				end)

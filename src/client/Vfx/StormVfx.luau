@@ -4,8 +4,8 @@
 -- StormVfx
 ----------------------------------------------------------------------
 -- Draws one storm from its marker part: the ring on the floor, filling until
--- the storm starts to act; then low ice on the edge, and snow and ice carried
--- round inside. StormVfxController is the only caller.
+-- the storm starts to act; then low ice on the edge, snow and ice carried
+-- round inside, and the wind. StormVfxController is the only caller.
 --
 -- The ring's outer edge is the storm's exact radius and is always drawn.
 -- Reduced effects thins the snow only. Everything collides with nothing, runs
@@ -16,7 +16,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local C = require(ReplicatedStorage.Shared.Skills.StormConstants)
 local CosmeticRing = require(ReplicatedStorage.Shared.Vfx.CosmeticRing)
+local LoopSound = require(ReplicatedStorage.Shared.Vfx.LoopSound)
 local Settings = require(ReplicatedStorage.Shared.Settings)
+local SkillVisuals = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
+local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 
 local FOLDER_NAME = "StormVfx"
@@ -136,6 +139,8 @@ function StormVfx.draw(marker: BasePart): Drawing?
 
 	local spikes: { Spike }? = nil
 	local flakes: { Flake }? = nil
+	local wind: Sound? = nil
+	local windOver = false
 
 	local function step(now: number)
 		ring.setFill((now - landedAt) / math.max(armsAt - landedAt, MIN_SIZE_STUDS))
@@ -146,6 +151,11 @@ function StormVfx.draw(marker: BasePart): Drawing?
 		if not spikes then
 			spikes = buildSpikes(centre, radius, folder)
 			flakes = buildFlakes(folder)
+			wind = LoopSound.start(ring.part, VfxConfig.SFX.stormLoop, C.LOOP_VOLUME)
+		end
+		if not windOver and now >= endsAt - C.LOOP_FADE_SEC then
+			windOver = true
+			LoopSound.stop(wind, C.LOOP_FADE_SEC)
 		end
 
 		local grown = math.clamp(age / C.SPIKE_POP_SEC, 0, 1)
@@ -173,6 +183,7 @@ function StormVfx.draw(marker: BasePart): Drawing?
 	return {
 		step = step,
 		destroy = function()
+			SkillVisuals.spawnEffectAtPoint(centre, C.Vfx.END)
 			ring.destroy()
 			folder:Destroy()
 		end,

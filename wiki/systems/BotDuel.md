@@ -97,6 +97,11 @@ cancelled.
   12 s of its Blizzard. It casts Blizzard only when the persona has
   nothing, the human is out of sight and it has 20 blue, and it walks out of
   the human's storm after its reaction delay (2026-12-31).
+- **Pootunia (2026-12-31):** at 60 health or less it plants its own, keeping its green for
+  it instead of a Charging Wall, and stays beside it under 85. It notices the human's
+  plant, and each bomb coming down on it, by the persona's `reactChance`: one Fireball
+  for the plant, a walk out of the circle for the bomb. In the one duel watched it took
+  about two minutes to plant.
 - **Windup:** real hold times for T2 and T3 plus 0.5 s at full charge
   (`FULL_CHARGE_SHOW_SEC`, so the right spell name is read), a 0.8 s windup for
   T1.

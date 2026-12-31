@@ -26,13 +26,13 @@ local RunService = game:GetService("RunService")
 local C = require(ReplicatedStorage.Shared.Skills.StormConstants)
 local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local Hittables = require(ReplicatedStorage.Shared.Skills.Hittables)
-local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Modes = require(ReplicatedStorage.Shared.GameMode.Modes)
 local SkillEffects = require(ReplicatedStorage.Shared.Skills.SkillEffects)
 local SkillTypes = require(ReplicatedStorage.Shared.Skills.SkillTypes)
 local SkillVisuals = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
 local TargetRules = require(ReplicatedStorage.Shared.Skills.TargetRules)
+local groundUnder = require(ReplicatedStorage.Shared.Skills.groundUnder)
 local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 
 local log = Logger.new("Storm")
@@ -89,22 +89,6 @@ local function contains(centre: Vector3, radius: number, position: Vector3): boo
 		and offset.Y <= C.ABOVE_STUDS
 end
 
--- The floor under `position`: not a body and not a letter block.
-local function floorBelow(position: Vector3, hittables: { Hittable }): Vector3
-	local ignore: { Instance } = CollectionService:GetTagged(LetterBlocks.TAG)
-	for _, h in hittables do
-		table.insert(ignore, h.model)
-	end
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = ignore
-	params.IgnoreWater = true
-	-- Trigger volumes float above the floor.
-	params.RespectCanCollide = true
-	local hit = workspace:Raycast(position, -Vector3.yAxis * C.GROUND_PROBE_STUDS, params)
-	return if hit then hit.Position else position
-end
-
 local function effectOf(skill: SkillTypes.SkillSpec, kind: string): SkillTypes.EffectSpec?
 	for _, effect in skill.onImpact do
 		if effect.kind == kind then
@@ -153,7 +137,7 @@ function Storm.launch(skill: SkillTypes.SkillSpec, ctx: SkillTypes.DeliveryCtx, 
 	local slow = effectOf(skill, "chill")
 	local freeze = effectOf(skill, "freeze")
 
-	local centre = floorBelow(target, hooks.hittables())
+	local centre = groundUnder(target, hooks.hittables(), C.GROUND_PROBE_STUDS)
 	local landedAt = os.clock()
 	local serverNow = workspace:GetServerTimeNow()
 

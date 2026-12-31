@@ -136,7 +136,7 @@ boss HP actually lost. Bands are for the Average persona unless one is named.
 | Distance to boss | 40–90, stands still to spell | 60–100 | 70–110, kites | overlook (131), else 105–145 | 10–25 | 80–120 |
 | Cover use | 20% | 50% | 80% | n/a | 0% | 70% |
 | Cast policy | T1 at once | T2 at 10, T3 if 20 banked | saves T3, Stasis then Inferno | Average | T1 at once | Stasis then Inferno, Frost Nip filler |
-| Heals | Mend at ≤40 | Mend ≤40, Sanctuary ≤25 | Shield first, Sanctuary ≤30 | never | never | never |
+| Heals | Mend at ≤40 | Mend ≤40, Pootunia ≤60 (Sanctuary ≤25 until 2026-12-31) | Shield first, Pootunia ≤70 (Sanctuary ≤30 before) | never | never | never |
 | Telegraph reaction | 30% / 1.2 s | 60% / 0.7 s | 90% / 0.4 s | n/a | 10% / 0.8 s | 90% / 0.4 s |
 | Pops letters in tow | 10% | 40% | 80% | 60% | 20% | 80% |
 | Notices a gate's key letters (added 2026-11-18) | 30% | 60% | 90% | never | 60% | 90% |

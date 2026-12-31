@@ -119,7 +119,7 @@ new and are the designer's guesses.
 | Search time | 12 s + 3 s/letter | 6 + 1.5 | 3 + 0.7 |
 | Invalid-word rate | 25% | 10% | 2% |
 | Cast policy | T1 at once | T2 at 10, T3 if 20 banked | saves T3, no Stasis combo* |
-| Heals* | none | Mend at ≤40 | Shield, Sanctuary at ≤30 |
+| Heals* | none | Mend at ≤40, Pootunia at ≤60 (2026-12-31) | Shield, Pootunia at ≤70 (was Sanctuary at ≤30) |
 | Dodge reaction | 30% / 1.2 s | 60% / 0.7 s | 90% / 0.4 s |
 | Aim error* | 6 studs | 3 | 1 |
 | Damage taken* | x6 | x1.5 | x1 |

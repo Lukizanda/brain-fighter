@@ -374,7 +374,8 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 		-- A Blizzard landing: a cold rush at the spot, for whoever cannot see the
 		-- caster. The ring is StormVfx's.
 		storm_land = {
-			sound = { soundId = SFX.flightFrostNip, volume = 0.9, pitchRange = NumberRange.new(0.72, 0.76) },
+			-- Builds up over the 0.6 s the ring takes to fill; never pitch it.
+			sound = { soundId = SFX.stormLand, volume = 0.45 },
 			totalDurationSec = 0.6,
 			anchor = "worldPosition",
 		} :: VfxTypes.EffectSpec,
@@ -398,8 +399,14 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 					shrinkSec = 0.2,
 				},
 			},
-			sound = { soundId = SFX.shieldShockwave, volume = 0.75, pitchRange = NumberRange.new(0.7, 0.74) },
+			sound = { soundId = SFX.stormArm, volume = 0.95 },
 			totalDurationSec = 0.6,
+			anchor = "worldPosition",
+		} :: VfxTypes.EffectSpec,
+		-- It is over: the wind drops. StormVfx plays the loop until then.
+		storm_end = {
+			sound = { soundId = SFX.stormEnd, volume = 0.4 },
+			totalDurationSec = 0.8,
 			anchor = "worldPosition",
 		} :: VfxTypes.EffectSpec,
 

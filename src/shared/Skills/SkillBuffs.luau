@@ -256,7 +256,7 @@ end
 
 -- Add `amount` to the target's absorb pool. Grants add up, each lasting its
 -- own `durationSec`; without one it lasts until damage drains it or the
--- holder dies (Sanctuary).
+-- holder dies.
 function SkillBuffs.grantShield(target: any, amount: number, durationSec: number?): boolean
 	local h = CharacterRefs.humanoidOf(target)
 	if not h then return false end

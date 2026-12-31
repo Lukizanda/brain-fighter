@@ -16,6 +16,9 @@
 -- The server contract is untouched: ConsumeBlock still takes exactly one
 -- argument and BlockShootValidation still runs the same three checks.
 -- This is an input-layer migration, not an authority change.
+--
+-- In a duel a tap that finds no letter may pick a target instead: see
+-- TargetAim and TargetChoice.
 ----------------------------------------------------------------------
 
 local GuiService        = game:GetService("GuiService")
@@ -36,6 +39,8 @@ local PlayerSession  = require(script.Parent.PlayerSession)
 local BlockAim       = require(script.Parent.BlockAim)
 local FizzleSound    = require(script.Parent.FizzleSound)
 local TapInput       = require(script.Parent.TapInput)
+local TargetAim      = require(script.Parent.TargetAim)
+local TargetChoice   = require(script.Parent.TargetChoice)
 local BlockHoverGlow = require(script.Parent.Vfx.BlockHoverGlow)
 
 local log = Logger.new("BlockTapController")
@@ -225,7 +230,11 @@ local function tryPop(screenPosition: Vector2)
 	-- LetterBlaster it read as a hard ~30 stud reach limit that raising
 	-- MAX_RAYCAST_DISTANCE could not budge.
 	local inset = GuiService:GetGuiInset()
-	local aim = BlockAim.pick(camera, character, screenPosition + inset, hovered)
+	local aim, target = TargetAim.pick(camera, character, screenPosition + inset, hovered)
+	if target then
+		TargetChoice.choose(target)
+		return
+	end
 	if not aim then
 		log:info("tap missed — no letter block at or near it")
 		return

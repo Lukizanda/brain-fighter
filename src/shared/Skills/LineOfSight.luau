@@ -182,14 +182,23 @@ local function isClear(origin: Vector3, point: Vector3, params: RaycastParams): 
 	return false
 end
 
--- Can `caster` see `target`?
-function LineOfSight.canSee(caster: Model, target: Model): boolean
+local function sightParams(ignore: { Instance }): RaycastParams
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = { caster, target }
+	params.FilterDescendantsInstances = ignore
 	params.RespectCanCollide = true
 	params.IgnoreWater = true
+	return params
+end
 
+-- Is the line from `eye` to `point` clear, by the same rule as `canSee`?
+function LineOfSight.canSeePoint(eye: Vector3, point: Vector3): boolean
+	return isClear(eye, point, sightParams({}))
+end
+
+-- Can `caster` see `target`?
+function LineOfSight.canSee(caster: Model, target: Model): boolean
+	local params = sightParams({ caster, target })
 	local origin = eyeOf(caster)
 	for _, point in samplePoints(origin, target) do
 		if isClear(origin, point, params) then

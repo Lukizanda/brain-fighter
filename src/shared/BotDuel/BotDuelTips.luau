@@ -16,6 +16,7 @@ local TIPS: { [string]: string } = {
 	["Frost Nip"] = "Frost Nip needs to see you. Hide when the orb appears, or tap blue to block the damage.",
 	["Stone Wall"] = "When the wall shakes, step off the orange lane. A Fireball breaks it.",
 	["Blizzard"] = "A Blizzard stays where it lands, and walls do not stop it. Walk out of the ring.",
+	["Pootunia"] = "Step out of the circles: its bombs land there, cover or not. Tap the plant to aim at it. One Fireball destroys it.",
 }
 
 local DEFAULT_TIP = "Watch for the orb, then hide. Spell your next word behind cover."

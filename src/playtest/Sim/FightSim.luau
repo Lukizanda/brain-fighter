@@ -61,6 +61,9 @@ local ENTRY_TRANSIT_SEC = 3
 local EYE_HEIGHT = 7
 -- Where a fireball is aimed and where a hit is measured: the root part.
 local ROOT_HEIGHT = 3
+-- A Pootunia bomb reaches a boss by its edge (Skills/PootuniaBomb): this much past
+-- the blast's own radius, half the 9 studs of BossBrain.
+local BOSS_EXTRA_REACH_STUDS = 4.5
 -- The boss fires from hipHeight plus the origin offset; measured 9 studs
 -- up by the 2026-11-14 level review.
 local MUZZLE_HEIGHT = 9
@@ -772,6 +775,8 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		strafeUntil = 0,
 		strafeSign = 1,
 		excursion = nil,
+		-- Their Pootunia, while it stands: see stepPlant.
+		plant = nil,
 		gateRolled = {},
 		-- Key letters: gates this player opened on purpose (so walks
 		-- through), and the trip being timed for M14.
@@ -799,6 +804,8 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		ampMult = 1,
 		-- Blizzards on the ground: see stepStorms.
 		storms = {},
+		-- Pootunia bombs in the air: { landsAt, aimedAt, reach, frac }.
+		plantBombs = {},
 		tow = nil,
 		nextEatAt = 0,
 		attacks = 0,
@@ -1192,6 +1199,52 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		end
 	end
 
+	-- Skills/Pootunia in a boss fight: nothing hits it, so it goes with its
+	-- time or its caster.
+	local function stepPlant()
+		for i = #b.plantBombs, 1, -1 do
+			local shot = b.plantBombs[i]
+			if now < shot.landsAt then
+				continue
+			end
+			table.remove(b.plantBombs, i)
+			local hit = b.spawned and b.hp > 0 and hdist(b.pos, shot.aimedAt) <= shot.reach
+			emit("plant_bomb", { hit = hit })
+			if hit then
+				hurtBoss(shot.frac, shot.spell, shot.tier)
+			end
+		end
+		local plant = p.plant
+		if not plant then
+			return
+		end
+		if now >= plant.endsAt or not p.alive then
+			p.plant = nil
+			return
+		end
+		local params = plant.params
+		if now >= plant.nextHealAt then
+			plant.nextHealAt += params.healTickSec
+			if hdist(p.pos, plant.pos) <= params.healRadiusStuds then
+				local before = p.hp
+				p.hp = math.min(HealthConstants.DEFAULT_MAX_HEALTH, p.hp + plant.healFrac * HealthConstants.DEFAULT_MAX_HEALTH)
+				if p.hp > before then
+					emit("player_heal", { amount = p.hp - before, spell = plant.spell })
+				end
+			end
+		end
+		if now >= plant.nextBombAt then
+			plant.nextBombAt += params.bombEverySec
+			if b.spawned and b.hp > 0 then
+				table.insert(b.plantBombs, {
+					landsAt = now + params.bombFlightSec, aimedAt = b.pos, spell = plant.spell, tier = plant.tier,
+					reach = params.bombRadiusStuds + BOSS_EXTRA_REACH_STUDS,
+					frac = (tune.dmgFrac and tune.dmgFrac[plant.spell]) or params.bombImpact[1].fractionOfMaxHP,
+				})
+			end
+		end
+	end
+
 	local function landSpell(spec: any)
 		emit("cast", { spell = spec.name, color = spec.color, tier = spec.tier, cost = spec.cost, hp = p.hp, bossState = b.state })
 		if spec.skill.delivery == "storm" then
@@ -1200,6 +1253,15 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 				pos = b.pos, params = params, onImpact = spec.skill.onImpact,
 				endsAt = now + params.warnSec + params.durationSec, since = now, spent = false,
 			})
+			return
+		end
+		if spec.skill.delivery == "plant" then
+			local params = spec.skill.deliveryParams
+			p.plant = {
+				pos = p.pos, params = params, spell = spec.name, tier = spec.tier,
+				healFrac = spec.skill.onImpact[1].fractionOfMaxHP,
+				endsAt = now + params.durationSec, nextHealAt = now, nextBombAt = now + params.firstBombSec,
+			}
 			return
 		end
 		for _, effect in spec.skill.onImpact do
@@ -1239,7 +1301,7 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		end
 		local choice = persona.chooseCast({
 			mana = p.mana, hp = p.hp, shield = p.shield,
-			bossAmped = now < b.ampUntil, bossHp = b.hp,
+			bossAmped = now < b.ampUntil, bossHp = b.hp, planted = p.plant ~= nil,
 			can = function(color: string, tier: number): boolean
 				local spec = SpellRegistry.getSpell(color :: any, tier)
 				return p.mana[color] >= spec.cost and spellReaches(spec)
@@ -1307,6 +1369,9 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 			goal = p.seekerGoal
 		elseif p.bombGoal then
 			goal = p.bombGoal
+		elseif p.plant and p.hp < PlaytestPersonas.STAY_BY_PLANT_BELOW_HP and persona.station ~= "overlook" then
+			goal = if hdist(p.pos, p.plant.pos) > PlaytestPersonas.BESIDE_PLANT_STUDS then p.plant.pos else p.pos
+			p.goal = nil
 		else
 			local d = bossDist()
 			local settled = p.goal and hdist(p.pos, p.goal) < 2
@@ -2621,6 +2686,7 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		stepWorld()
 		stepPlayer(TICK_SEC)
 		stepStorms()
+		stepPlant()
 		stepBoss(TICK_SEC)
 		if b.spawned and b.hp <= 0 then
 			outcome = "win"

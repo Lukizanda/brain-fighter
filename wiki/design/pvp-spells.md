@@ -81,7 +81,7 @@ Against a 100-health duelist.
 | Frost Nip | 10 (was 5) | 10%, 3 s freeze, instant | **25** (was 12.5), 3 s slow, **a shot** (stage 4) | 4 | 40 |
 | Mend | 5 | heals 15% | unchanged | | |
 | Stone Wall | 10 | 6 s barrier | **charges the rival: 25** (2026-12-26, § The Charging Wall) | 4 | 40 |
-| Sanctuary | 20 | full heal + 40 shield | **half heal** + 40 shield | | |
+| Sanctuary (replaced by Pootunia 2026-12-31, § Ideas) | 20 | full heal + 40 shield | **half heal** + 40 shield | | |
 | Shield | 5 (was 10) | absorbs 25 for 4 s, taps add up; a blocked shot costs 5 | the same, but **a shot spends its damage, and what is left gets through; shockwave** (stage 5) | | |
 | Stasis | 20 | 5 s freeze, 1.5× damage | **2.5 s**, 1.5× damage, **no refreeze for 4 s** | | |
 
@@ -213,7 +213,7 @@ this plan builds on and does not change.
 | Stage | Work | Test |
 |---|---|---|
 | 1 | `isDuel`, `duelSkill` and the one chooser; duel damage; human duels end at one defeat (`DUEL_KILL_LIMIT` and the place's `DuelKillLimit` attribute, then save the place); bot handicap 1.5 | Each spell's damage in both duel modes and in a boss arena; no spell takes a full-health duelist or bot to 0; client and server choose the same skill |
-| 2 | **Stasis's half replaced by Blizzard, Sanctuary's dropped for the turret plant (2026-12-31), see § Ideas.** Sanctuary's half heal, Stasis's length and protection (**Shield's block cost was built with the blue swap, 2026-12-26**) | A Fireball leaves 15 through one Shield tap; a boss shot still costs 5; a second Stasis neither extends nor amplifies; Sanctuary heals fully in a boss arena |
+| 2 | **Replaced and built 2026-12-31: Blizzard for Stasis, Pootunia for Sanctuary, see § Ideas.** What it was: Sanctuary's half heal, Stasis's length and protection (**Shield's block cost was built with the blue swap, 2026-12-26**) | A Fireball leaves 15 through one Shield tap; a boss shot still costs 5; a second Stasis neither extends nor amplifies; Sanctuary heals fully in a boss arena |
 | 3 | The warning for Inferno and Stasis, and the server's hold check | The receiver is warned about 1.8 s before release; not when the caster lacks 20 mana; not in a boss arena; it fades behind cover; an early release is refused and refunded, a laggy honest one is not |
 | 4 | Frost Nip as a shot: ice projectile look, sight rule no longer applied to it in duels | It misses a target that moves, slows one it hits, stops at a wall; still instant in a boss arena |
 | 5 | Shield's shockwave: `shove`, the ring, a sound | Pushes an opponent in reach and in sight; never a boss-fight teammate; nobody is pushed out of the arena |
@@ -349,7 +349,7 @@ The user wants to rethink Sanctuary and Stasis instead of only weakening them.
 | Colour | State |
 |---|---|
 | Blue | **Built 2026-12-31: Blizzard replaces Stasis** (decided by the user 2026-12-30). Not yet played by a person |
-| Green | **Decided (user, 2026-12-30/31): a turret plant that shoots seeds replaces Sanctuary**, and slowly heals its caster while they stand near it. It does not draw the boss: too much on top of already complex fights. Built after Blizzard |
+| Green | **Built 2026-12-31: Pootunia, an onion that lobs bombs, replaces Sanctuary** (decided by the user) and slowly heals its caster and teammates nearby. It does not draw the boss: too much on top of already complex fights. Not yet played by a person |
 
 ### Blizzard: starting numbers (set by the director, not the user; tune in play)
 
@@ -386,17 +386,22 @@ The name is the user's (2026-12-31).
   so 50 at most each over its life:
   what the half heal would have given, but earned by holding a spot the rival can
   attack. Sanctuary's 40 shield goes with it.
-- A bomb's boss damage is set with the simulator, which must also show what losing the full heal costs.
+- **A bomb does 4% of a boss's health.** Simulator, 500 fights a persona, Sanctuary to
+  Pootunia: win rates within 1 point. Weak evidence: the personas plant about once in 3 to 8
+  fights, and 3% to 8% a bomb gave nearly the same times. A person has to judge it.
 - **Heals do not stack:** near several plants a player is healed by one (set by
   the director), or four players could sit in 20 a second.
-- Boss attacks do not aim at it.
+- Boss attacks do not aim at it and do nothing to it.
 - **Look (user, later on 2026-12-31): the "Stink Onion".** From the user's own
   sketch: a fat, ribbed, pointed bulb on splayed roots, with a small sprout and
   flower at the tip, about 1.5 times a character's height. No face. It swells and
   burps a baby onion out of the top; it loses layers as it is hurt. This replaces the
   tall whoopee flower, which was built and shown but never committed. Turned
   down before it: a potted flower with a face (too close to Plants vs. Zombies).
-  Not chosen: a patched rubber bulb, a glowing volcano pod.
+  Not chosen: a patched rubber bulb, a glowing volcano pod. As built it is 7.5 studs
+  tall: magenta with a petunia for your side, dark violet with acid-green spikes for a rival's.
+- **The shot (user, 2026-12-31):** the bulb swells, squashes to half its height, then
+  springs up tall as the bomb leaves, 0.72 s in all. Killed before that, it fires nothing.
 - **Shots are lobbed bombs (user, 2026-12-31), not seeds.** One about every 2.5 s,
   aimed where the target stands when it is fired; a circle on the floor shows where
   it lands. It flies over cabinets and the blast ignores them, so hiding still
@@ -424,25 +429,21 @@ the plant with taps: destroying by tapping does not fit this game.
   player looks for letters), and spells going to whatever is closest.
 - **Set by the director, not asked:** a letter wins when it overlaps the plant
   under a tap; the plant gets a generous tap area.
-- **To work out:** what a targeted plant out of sight does to instant spells
-  ("Blocked", or fall back to the rival); when the bot spends a Fireball on a plant.
+- **As built:** a targeted plant out of sight shows "Blocked" and never falls back to the
+  rival by itself. The bot spends one Fireball on a plant it notices (its reaction chance).
 - **Code:** `Skills/AutoTarget.find` is the one place that picks a target;
   `SpellCastController` calls it on release and for the orb's "Blocked". The
   server must accept a plant as a target through `TargetRules`.
 
 ### Next (pick-up list, 2026-12-31)
 
-1. The Stink Onion's look and its lobbed bombs are being built (2026-12-31). Show the
-   user pictures before committing.
-2. Pootunia's gameplay, tap to target and Sanctuary's removal are being built
-   (uncommitted). Review it, above all boss fights without the full heal and
-   whether the lobbed bombs can be dodged, then commit it with the look.
-3. The practice room's wall sign still says "Frost Nip and Stasis can't hit you".
-   It exists only in the place file: change it to leave Blizzard out, then save.
-4. The user plays Blizzard and Pootunia and judges the new sounds, unheard so far.
-
-Sanctuary stays in the game until the plant is committed; its half heal in stage 2
-is dropped.
+1. The user plays Blizzard and Pootunia and judges the new sounds, unheard so far. Ask
+   whether the bombs can be dodged and are worth 20 mana, whether standing inside the
+   bulb is awkward, and whether the bot (slow to plant) should do it more often.
+2. The bomb's burst uses the seed-hit sound at 0.6 as a placeholder. A sound of its
+   own needs the user's approval to upload.
+3. Not checked: a finger on a phone, two real players, a live boss fight.
+4. Stage 3 next: the Inferno warning and the server's hold check.
 
 ## Measuring
 

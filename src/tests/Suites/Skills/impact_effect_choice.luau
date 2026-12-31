@@ -25,7 +25,6 @@ local FULL_HEALTH = 100
 local INSTANT: { [string]: string } = {
 	["Inferno"] = "impact_damage_t3",
 	["Mend"] = "impact_heal",
-	["Sanctuary"] = "impact_heal_t3,impact_shield",
 	["Shield"] = "impact_shield",
 	["Frost Nip"] = "impact_chill",
 }

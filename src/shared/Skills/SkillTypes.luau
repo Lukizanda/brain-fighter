@@ -69,7 +69,7 @@ export type DeliveryCtx = {
 	onComplete: (() -> ())?, -- called when the delivery fully resolves (async attacks)
 }
 
-export type DeliveryKind = "instant" | "projectile" | "aoe" | "world_spawn" | "charging_wall" | "storm"
+export type DeliveryKind = "instant" | "projectile" | "aoe" | "world_spawn" | "charging_wall" | "storm" | "plant"
 
 export type SkillSpec = {
 	name: string,                       -- "FireballVolley", "GroundSlam", "Firebolt", …

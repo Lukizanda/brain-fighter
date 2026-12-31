@@ -239,7 +239,7 @@ export type EffectContext = {
 	sfxJitter: NumberRange,
 	quietCastVolumeScale: number,
 	stoneDust: ColorPalette,
-	castEntry: (palette: ColorPalette, tier: number, soundId: string, volumeScale: number?) -> EffectSpec,
+	castEntry: (palette: ColorPalette, tier: number, soundId: string?, volumeScale: number?) -> EffectSpec,
 	chargeMotesEntry: (palette: ColorPalette) -> EffectSpec,
 	stoneRiseEmitters: () -> { EmitterSpec },
 }

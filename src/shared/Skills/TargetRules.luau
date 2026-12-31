@@ -28,4 +28,15 @@ function TargetRules.mayTarget(
 	return not bothPlayers or allowsPvP
 end
 
+-- A turret plant is a target only in a duel, and only the rival's: one that is
+-- not your own there. Nowhere else is a plant ever hit.
+function TargetRules.mayTargetPlant(
+	casterArenaId: string?,
+	plantArenaId: string?,
+	isOwn: boolean,
+	inDuel: boolean
+): boolean
+	return inDuel and not isOwn and casterArenaId ~= nil and casterArenaId == plantArenaId
+end
+
 return TargetRules

@@ -25,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 local Hittables = require(ReplicatedStorage.Shared.Skills.Hittables)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
+local Plants = require(ReplicatedStorage.Shared.Skills.Plants)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local TargetRules = require(ReplicatedStorage.Shared.Skills.TargetRules)
 local SpellCastConstants = require(script.Parent.SpellCastConstants)
@@ -51,11 +52,18 @@ SpellCastValidation.lookups = {
 -- May `caster` target this rig at all, by `TargetRules` (the rule the client's
 -- picker uses)? Two players are judged by the session registry; any other
 -- pairing (an NPC, a boss, a dummy, the bot's casts) by the arena each rig is
--- in, as the damage path reads it. True for oneself, and for a payload that is
+-- in, as the damage path reads it. A turret plant is a target only for the
+-- rival of whoever planted it (`Plants.mayTarget`). True for oneself, and for a payload that is
 -- not a Model, which `checkTarget` judges.
 function SpellCastValidation.mayTarget(caster: Model, target: any): (boolean, string?)
 	if typeof(target) ~= "Instance" or not target:IsA("Model") or target == caster then
 		return true, nil
+	end
+	if Plants.markerOf(target) then
+		if Plants.mayTarget(caster, Hittables.arenaOfSource(caster), target) then
+			return true, nil
+		end
+		return false, SpellCastConstants.PLANT_TARGET_REFUSAL_REASON
 	end
 	local lookups = SpellCastValidation.lookups
 	local casterPlayer = lookups.playerOf(caster)

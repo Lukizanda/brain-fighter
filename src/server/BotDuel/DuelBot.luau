@@ -28,7 +28,11 @@ local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local Combatant = require(ReplicatedStorage.Shared.GameMode.Combatant)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local Plants = require(ReplicatedStorage.Shared.Skills.Plants)
 local PlaytestPersonas = require(ReplicatedStorage.Shared.Playtest.PlaytestPersonas)
+local Pootunia = require(ReplicatedStorage.Shared.Skills.Pootunia)
+local PootuniaBomb = require(ReplicatedStorage.Shared.Skills.PootuniaBomb)
+local PootuniaConstants = require(ReplicatedStorage.Shared.Vfx.PootuniaConstants)
 local SkillBuffs = require(ReplicatedStorage.Shared.Skills.SkillBuffs)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
@@ -63,7 +67,7 @@ export type Params = {
 	cast: any?,
 }
 
-type Charge = { color: string, tier: number, startedAt: number, releaseAt: number, shown: number }
+type Charge = { color: string, tier: number, startedAt: number, releaseAt: number, shown: number, plant: Model? }
 
 local DuelBot = {}
 DuelBot.__index = DuelBot
@@ -118,6 +122,14 @@ export type DuelBot = typeof(setmetatable(
 		-- The human's storm it stands in, and when it starts to walk out.
 		_seenStorm: BasePart?,
 		_leaveStormAt: number,
+		-- The bomb coming down on it, and when it starts to walk out: nil when
+		-- it did not notice it.
+		_seenBomb: BasePart?,
+		_leaveBombAt: number?,
+		-- The human's plant, and from when it may spend a shot on it: nil when
+		-- it did not notice it, or has shot at it already.
+		_seenPlant: Model?,
+		_shootPlantAt: number?,
 	},
 	DuelBot
 ))
@@ -162,6 +174,10 @@ function DuelBot.new(params: Params): DuelBot
 		_evadeUntil = -math.huge,
 		_seenStorm = nil :: BasePart?,
 		_leaveStormAt = 0,
+		_seenBomb = nil :: BasePart?,
+		_leaveBombAt = nil :: number?,
+		_seenPlant = nil :: Model?,
+		_shootPlantAt = nil :: number?,
 	}, DuelBot)
 end
 
@@ -362,6 +378,31 @@ function DuelBot.may(self: DuelBot, spec: any, body: Body, now: number): boolean
 	return self:_reaches(spec, body)
 end
 
+-- Can this shot reach the human's plant from here, with time enough left on it
+-- to be worth the mana.
+function DuelBot._reachesPlant(self: DuelBot, spec: any, body: Body, plant: Model): boolean
+	local marker = Plants.markerOf(plant)
+	local root = plant.PrimaryPart
+	local humanoid = plant:FindFirstChildOfClass("Humanoid")
+	if not marker or not root or not humanoid or humanoid.Health <= 0 then
+		return false
+	end
+	local endsAt = marker:GetAttribute(PootuniaConstants.Attribute.ENDS_AT)
+	if type(endsAt) ~= "number" or endsAt - workspace:GetServerTimeNow() < C.PLANT_SHOT_MIN_LEFT_SEC then
+		return false
+	end
+	local params = spec.skill.deliveryParams
+	-- The human often stands inside their own bulb. They are not in its way: the
+	-- shot meets the bulb first.
+	local ignore: { Instance } = { body.model, plant }
+	local character = self:_human()
+	if character then
+		table.insert(ignore, character)
+	end
+	return (root.Position - body.root.Position).Magnitude <= params.speed * params.lifetimeSec
+		and BotSenses.hasLine(body.root.Position, root.Position, ignore)
+end
+
 -- Where a shot at `target` is loosed: off by up to the aim error, level.
 -- Nil for anything but a projectile.
 function DuelBot._aimPoint(self: DuelBot, spec: any, target: Model): Vector3?
@@ -376,14 +417,15 @@ function DuelBot._aimPoint(self: DuelBot, spec: any, target: Model): Vector3?
 	return centre + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
 end
 
--- Release a spell, without a windup. Refused when `may` says no.
-function DuelBot.cast(self: DuelBot, body: Body, color: string, tier: number, now: number): boolean
+-- Release a spell, without a windup, at the human or at `plant`. Refused when
+-- `may` says no.
+function DuelBot.cast(self: DuelBot, body: Body, color: string, tier: number, now: number, plant: Model?): boolean
 	local spec: any = spellFor(body, color, tier)
-	if not self:may(spec, body, now) then
+	if not plant and not self:may(spec, body, now) then
 		return false
 	end
-	local target: Model? = nil
-	if SpellRegistry.needsEnemyTarget(spec) then
+	local target = plant
+	if not target and SpellRegistry.needsEnemyTarget(spec) then
 		target = (self:_human())
 	end
 	local aimPoint = if target then self:_aimPoint(spec, target) else nil
@@ -405,14 +447,25 @@ function DuelBot.cast(self: DuelBot, body: Body, color: string, tier: number, no
 		self._lastWallAt = now
 	end
 	-- One shot it went looking for buys the human some peace.
-	if self._hunted and target then
+	if self._hunted and target and not plant then
 		self._hunted = false
 		self._noHuntUntil = now + C.HUNT_COOLDOWN_SEC
 	end
 	return true
 end
 
--- The persona's choice. `ignoreRules` asks what it would cast if nothing
+-- Is it time to shoot the human's plant: noticed, paid for and in reach.
+function DuelBot._wantsPlant(self: DuelBot, body: Body, mana: { [string]: number }, now: number): boolean
+	local plant, from = self._seenPlant, self._shootPlantAt
+	if not plant or not from or now < from then
+		return false
+	end
+	local spec: any = spellFor(body, C.PLANT_SHOT.color, C.PLANT_SHOT.tier)
+	return mana[spec.color] >= spec.cost and self:_reachesPlant(spec, body, plant)
+end
+
+-- The persona's choice; C.PLANT_SHOT itself means the human's plant is what to
+-- shoot. `ignoreRules` asks what it would cast if nothing
 -- but the price stood in the way, leaving out a slow or freeze whose
 -- gap outlasts DECIDE_WAIT_SEC: holding out for that is standing idle.
 function DuelBot.choose(self: DuelBot, body: Body, now: number, ignoreRules: boolean?): PlaytestPersonas.CastChoice?
@@ -435,10 +488,16 @@ function DuelBot.choose(self: DuelBot, body: Body, now: number, ignoreRules: boo
 		shield = SkillBuffs.getShield(body.humanoid),
 		bossAmped = humanHumanoid ~= nil and SkillBuffs.hasBuff(humanHumanoid, "damageAmp"),
 		bossHp = if humanHumanoid then humanHumanoid.Health / math.max(humanHumanoid.MaxHealth, 1) else 1,
+		planted = Pootunia.plantOf(body.model) ~= nil,
 		can = can,
 	})
+	-- Before a shot at the human, but not before healing itself.
+	if not ignoreRules and (not choice or choice.color == C.PLANT_SHOT.color) and self:_wantsPlant(body, mana, now) then
+		return C.PLANT_SHOT
+	end
 	-- Not something to hold out or go hunting for, so never under `ignoreRules`.
-	if not choice and not ignoreRules and mana[C.WALL_SHOT.color] >= C.WALL_MIN_GREEN
+	if not choice and not ignoreRules and body.humanoid.Health > C.SAVE_GREEN_AT_HP
+		and mana[C.WALL_SHOT.color] >= C.WALL_MIN_GREEN
 		and can(C.WALL_SHOT.color, C.WALL_SHOT.tier) then
 		return C.WALL_SHOT
 	end
@@ -593,6 +652,7 @@ function DuelBot._tickDecide(self: DuelBot, body: Body, now: number)
 			startedAt = now,
 			releaseAt = now + (if hold > 0 then hold + C.FULL_CHARGE_SHOW_SEC else C.TAP_WINDUP_SEC),
 			shown = 0,
+			plant = if choice == C.PLANT_SHOT then self._seenPlant else nil,
 		}
 		self.state = "charge"
 		ChargeState.set(body.model, choice.color, 0)
@@ -692,12 +752,18 @@ function DuelBot._tickCharge(self: DuelBot, body: Body, now: number)
 	local spec: any = spellFor(body, charge.color, charge.tier)
 	-- An instant spell is never loosed at a human out of sight: the charge
 	-- collapses instead. The same holds for every other rule.
-	if not self:may(spec, body, now) then
+	local plant = charge.plant
+	if plant then
+		-- One go at each plant, whether or not the shot gets away.
+		self._shootPlantAt = nil
+	end
+	local allowed = if plant then self:_reachesPlant(spec, body, plant) else self:may(spec, body, now)
+	if not allowed then
 		self:_cancelCharge(body)
 	else
 		self._charge = nil
 		ChargeState.finish(body.model, charge.tier)
-		self:cast(body, charge.color, charge.tier, now)
+		self:cast(body, charge.color, charge.tier, now, plant)
 		self.state = "decide"
 		self._deadline = nil
 	end
@@ -751,8 +817,7 @@ function DuelBot._watchWall(self: DuelBot, body: Body, now: number)
 	end
 end
 
--- Standing in the human's storm: after the persona's delay, walk out by the
--- shortest way that is open. It always notices this one, since it hurts.
+-- Standing in the human's storm: after the persona's delay, walk out. It always notices this one, since it hurts.
 function DuelBot._watchStorm(self: DuelBot, body: Body, now: number)
 	local position = body.root.Position
 	local threat = Storm.threatTo(body.model, position)
@@ -763,11 +828,37 @@ function DuelBot._watchStorm(self: DuelBot, body: Body, now: number)
 		self._seenStorm = threat.storm
 		self._leaveStormAt = now + self._persona.reactDelaySec
 	end
-	if now < self._leaveStormAt or now < self._evadeUntil then
+	if now >= self._leaveStormAt and now >= self._evadeUntil then
+		self:_walkOut(body, threat.centre, threat.radius, now)
+	end
+end
+
+-- The human's bomb coming down where it stands: noticed or not, once, as a wall
+-- is, and then the same way out as from a storm.
+function DuelBot._watchBomb(self: DuelBot, body: Body, now: number)
+	local threat = PootuniaBomb.threatTo(body.model, body.root)
+	if not threat then
 		return
 	end
-	local offset = Vector3.new(position.X - threat.centre.X, 0, position.Z - threat.centre.Z)
-	local clear = threat.radius + C.EVADE_MARGIN_STUDS
+	if threat.bomb ~= self._seenBomb then
+		self._seenBomb = threat.bomb
+		self._leaveBombAt = if self._rng:NextNumber() < self._persona.reactChance
+			then now + self._persona.reactDelaySec
+			else nil
+	end
+	local leaveAt = self._leaveBombAt
+	if leaveAt and now >= leaveAt and now >= self._evadeUntil then
+		-- It turns to its next goal this far short of this one. A storm lasts long
+		-- enough to try again; a bomb does not.
+		self:_walkOut(body, threat.centre, threat.radius + C.GOAL_REACHED_STUDS, now)
+	end
+end
+
+-- Leave this circle by the shortest way that is open.
+function DuelBot._walkOut(self: DuelBot, body: Body, centre: Vector3, radius: number, now: number)
+	local position = body.root.Position
+	local offset = Vector3.new(position.X - centre.X, 0, position.Z - centre.Z)
+	local clear = radius + C.EVADE_MARGIN_STUDS
 	local exits: { Vector3 } = {}
 	for index = 1, C.STORM_EXIT_HEADINGS do
 		local angle = 2 * math.pi * index / C.STORM_EXIT_HEADINGS
@@ -790,6 +881,31 @@ function DuelBot._watchStorm(self: DuelBot, body: Body, now: number)
 			return
 		end
 	end
+end
+
+-- The human's plant: decide once, when it appears, whether to do anything
+-- about it.
+function DuelBot._watchPlant(self: DuelBot, body: Body, now: number)
+	local found = Plants.hostileTo(body.model)[1]
+	local plant = found and found.model
+	if plant == self._seenPlant then
+		return
+	end
+	self._seenPlant = plant
+	self._shootPlantAt = if plant and self._rng:NextNumber() < self._persona.reactChance
+		then now + self._persona.reactDelaySec
+		else nil
+end
+
+-- Hurt, with a plant of its own standing: walk to it and stay. False when it
+-- has no reason to, or no straight way there.
+function DuelBot._staysByPlant(self: DuelBot, body: Body, ignore: { Instance }, now: number): boolean
+	if body.humanoid.Health >= PlaytestPersonas.STAY_BY_PLANT_BELOW_HP then
+		return false
+	end
+	local plant = Pootunia.plantOf(body.model)
+	return plant ~= nil
+		and self._movement:goBeside(body, plant:GetPivot().Position, PlaytestPersonas.BESIDE_PLANT_STUDS, ignore, now)
 end
 
 ----------------------------------------------------------------------
@@ -826,6 +942,8 @@ function DuelBot._advance(self: DuelBot, body: Body?, now: number)
 
 	self:_watchWall(body, now)
 	self:_watchStorm(body, now)
+	self:_watchBomb(body, now)
+	self:_watchPlant(body, now)
 	local evading = now < self._evadeUntil
 	if self.state == "think" then
 		self:_tickThink(body, now)
@@ -861,7 +979,10 @@ function DuelBot._advance(self: DuelBot, body: Body?, now: number)
 		-- in sight.
 		self._movement:stop(body)
 	elseif humanRoot then
-		self._movement:update(body, humanRoot.Position, { body.model, character :: Model }, now)
+		local ignore: { Instance } = { body.model, character :: Model }
+		if not self:_staysByPlant(body, ignore, now) then
+			self._movement:update(body, humanRoot.Position, ignore, now)
+		end
 	end
 end
 

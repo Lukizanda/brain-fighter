@@ -49,7 +49,14 @@ export type Hittable = {
 	-- and dummies. Lets a caller that only wants people (the NPC scan,
 	-- an AoE aimed at the roster) select them without a second lookup.
 	player: Player?,
+	-- True for a turret plant, which `collect` never returns; only
+	-- `Plants.hostileTo` makes one.
+	isPlant: boolean?,
 }
+
+-- How deep inside a rig's surface its root part's middle lies, about. A plant is
+-- measured from its surface, so this puts both on one scale.
+local BODY_DEPTH_STUDS = 2
 
 -- Cache key for an unfiltered collect.
 local ANY_ARENA_KEY = "*"
@@ -86,6 +93,20 @@ function Hittables.arenaOfSource(source: Instance?): string?
 		return Arena.idOf(player)
 	end
 	return Arena.idOf(source)
+end
+
+-- How far `point` is from `h`, for a shot's hit and splash radius. A rig is
+-- measured from its root part's middle. A plant is far bigger than its middle:
+-- it is the upright drum its root part fills, all of it.
+function Hittables.gapTo(h: Hittable, point: Vector3): number
+	local offset = point - h.hrp.Position
+	if not h.isPlant then
+		return offset.Magnitude
+	end
+	local half = h.hrp.Size / 2
+	local across = math.max(0, Vector3.new(offset.X, 0, offset.Z).Magnitude - half.X)
+	local above = math.max(0, math.abs(offset.Y) - half.Y)
+	return Vector2.new(across, above).Magnitude + BODY_DEPTH_STUDS
 end
 
 ----------------------------------------------------------------------

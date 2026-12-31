@@ -314,6 +314,29 @@ function BotMovement.update(self: BotMovement, mover: Mover, threat: Vector3, ig
 	end
 end
 
+-- Walk straight to `point` and stand there, to within `near` studs. False when
+-- something is in the way.
+function BotMovement.goBeside(
+	self: BotMovement,
+	mover: Mover,
+	point: Vector3,
+	near: number,
+	ignore: { Instance },
+	now: number
+): boolean
+	local from = mover.root.Position
+	local offset = flat(point - from)
+	if offset.Magnitude <= near then
+		self:stop(mover)
+		return true
+	end
+	if not BotMovement.isClear(from, from + offset, ignore) then
+		return false
+	end
+	self:_moveTo(mover, from + offset, now)
+	return true
+end
+
 -- Stand where it is. Safe to call every tick.
 function BotMovement.stop(self: BotMovement, mover: Mover)
 	self._detour = nil
