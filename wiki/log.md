@@ -2621,3 +2621,7 @@ At the user's request, the 24 spawn volumes of `Default` and `IslandGreybox` wer
 ## [2026-12-31] ingest | Checked against Roblox's performance guidance; development content out of Workspace
 
 The user asked whether the game meets Roblox's recommendations. It does on a desktop PC; the open gaps are an untested phone, small shadows and per-frame letter scripts. design/performance-plan has the table, the order of work and proposed phone targets. First item done: showcase, preview, dummy and clips moved to `ServerStorage.DevContent` (Workspace 14,330 to 8,464 instances), and `tools/levelart` looks there too. design/boss-arena still says `Workspace.LevelArtShowcase`; it has another session's pending edits.
+
+## [2026-12-31] ingest | The old arenas moved to ServerStorage
+
+At the user's request, `IslandGreybox` and the old `Default` arena joined `ServerStorage.DevContent`, with their tags kept in a `StoredTags` attribute. Workspace is 8,171 instances, from 14,330 at the start of the day. Full run 250/250, `bomb_seeker_reaches_player` included. Updated design/performance-plan. The release-plan line in design/build-plan that asks for this is not ticked yet; that page has another session's pending edits.

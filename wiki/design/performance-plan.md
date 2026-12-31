@@ -6,7 +6,7 @@ updated: 2026-12-31
 
 # Performance plan
 
-**Status:** measured 2026-12-31. Step 1 is done, tested in Studio on a desktop PC only. Step 2 is mostly done: the unused arenas' letter spawners are off and the development content is out of `Workspace`; the arenas themselves are still in the place. Steps 3 to 6 are not started.
+**Status:** measured 2026-12-31. Step 1 is done, tested in Studio on a desktop PC only. Step 2 is done: the unused arenas and the development content are out of `Workspace`. Steps 3 to 6 are not started.
 
 ## Verdict
 
@@ -105,7 +105,7 @@ Frames over 20 ms were rare in both (at most 1 in about 130), so on this PC the 
 The user chose to switch the letter spawners off before deleting anything. In the place file, 24 volumes (8 `Workspace.BlockSpawnVolume` of `Default`, 16 `Zone_*` in `IslandGreybox`) had the tag `BlockSpawnVolume` swapped for `BlockSpawnVolumeDisabled`, and were made invisible with `CanQuery` off, as the boot does for live volumes.
 
 - **Result:** 106 letters in a playtest with a boss fight running, where the audit counted 207. Pools: Lobby 24, IslandReview 76, Duel1 and Duel2 5 each. No frame time was measured.
-- **To undo:** swap the tag back. For editing, the old transparency was 0.95 (`Default`) and 0.8 (`IslandGreybox`).
+- **To undo:** the volumes are now in `ServerStorage.DevContent` (see the order of work below); after moving them back, give them the tag `BlockSpawnVolume`. For editing, the old transparency was 0.95 (`Default`) and 0.8 (`IslandGreybox`).
 
 ## Checked against Roblox's guidance (2026-12-31, after steps 1 and 2a)
 
@@ -129,7 +129,8 @@ Criteria from the Creator docs (performance-optimization: design, identify, impr
 
 ### Order of work
 
-1. ✅ **Done 2026-12-31: development content moved out of `Workspace`.** `LevelArtShowcase` (4,416 instances), `AnimationDummy` (540), `PREVIEW_BotDuel` (470) and five loose animation clips (440) are now in `ServerStorage.DevContent`, which players never receive. `Workspace` went from 14,330 to 8,464 instances; the client had 10,291 loaded in a boss fight, down from 14,054. To see an item, drag it into `Workspace` and back before saving. `tools/levelart` finds the showcase in either place. Still to do: the old `Default` and `IslandGreybox` arenas, once the user confirms.
+1. ✅ **Done 2026-12-31: development content moved out of `Workspace`.** `LevelArtShowcase` (4,416 instances), `AnimationDummy` (540), `PREVIEW_BotDuel` (470) and five loose animation clips (440) are now in `ServerStorage.DevContent`, which players never receive. `Workspace` went from 14,330 to 8,464 instances; the client had 10,291 loaded in a boss fight, down from 14,054. To see an item, drag it into `Workspace` and back before saving. `tools/levelart` finds the showcase in either place.
+   The two unused arenas followed the same day: `DevContent.IslandGreybox`, and `DevContent.DefaultArena` (its floor, spawn pad, return pad, death zone, `BossPoint` and eight spawn volumes). `Workspace` is now 8,171 instances. Their CollectionService tags are removed, because some systems read a tag wherever the part is; each part keeps them in a `StoredTags` attribute (comma-separated), and each moved item its old parent in `StoredFrom`. To restore one, move it back and re-add those tags. The `Default` session is still created at boot and waits for players who never come: no portal leads there, and its spawn fallback is the lobby's `SpawnLocation`. Full run 250/250.
 2. **Test on a phone:** a 2 to 4 GB Android, on a private published build. Hub, a boss fight and a duel for 10 to 15 minutes, recording fps, memory, join time and any crash. Take a MicroProfiler dump of the fight.
 3. **Fix what the phone shows.** Ready candidates: letters off screen or far away (step 3), hover search rate (step 4), small shadows (step 5). Roblox turns shadows off below quality level 4, so step 5 helps mid-range devices, not the weakest.
 4. **Load test** with several players, watching server heartbeat.
