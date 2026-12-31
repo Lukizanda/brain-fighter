@@ -6,7 +6,7 @@ updated: 2026-12-31
 
 # Performance plan
 
-**Status:** measured 2026-12-31. Step 1 is done, tested in Studio on a desktop PC only. Step 2 is half done: the unused arenas' letter spawners are off, the arenas themselves are still in the place. Steps 3 to 6 are not started.
+**Status:** measured 2026-12-31. Step 1 is done, tested in Studio on a desktop PC only. Step 2 is mostly done: the unused arenas' letter spawners are off and the development content is out of `Workspace`; the arenas themselves are still in the place. Steps 3 to 6 are not started.
 
 ## Verdict
 
@@ -106,6 +106,38 @@ The user chose to switch the letter spawners off before deleting anything. In th
 
 - **Result:** 106 letters in a playtest with a boss fight running, where the audit counted 207. Pools: Lobby 24, IslandReview 76, Duel1 and Duel2 5 each. No frame time was measured.
 - **To undo:** swap the tag back. For editing, the old transparency was 0.95 (`Default`) and 0.8 (`IslandGreybox`).
+
+## Checked against Roblox's guidance (2026-12-31, after steps 1 and 2a)
+
+Criteria from the Creator docs (performance-optimization: design, identify, improve, test-on-hardware; workspace/streaming) and Roblox's scene-analysis skill. One 24 s boss fight and 9 s in the hub, desktop Studio, 934x631, one player.
+
+| Guidance | Here | |
+|---|---|---|
+| 60 fps, frames within 16.67 ms | hub 59.8, boss fight 60.0 average; 4 of 1,442 frames over 20 ms in the fight | met on this PC |
+| About 800k triangles and 600 draws for 60 fps on most devices, shadows excluded | worst seen in the audit 360k and 507; this run looked at the boss little, so its lower numbers are not the worst case | met |
+| `updateInvalidatedFastClusters` under 4 ms | not re-captured; whole scene prepare is 0.95 ms in the fight | met |
+| Server heartbeat 60 per second | 59.6 with one player, one 108 ms spike | met for one player |
+| Streaming on, min radius 64, target 1024, opportunistic stream-out, pause outside the loaded area | all as recommended | met |
+| `ModelStreamingBehavior` = Improved | a script cannot read it | check in Properties |
+| Lean ReplicatedStorage and ReplicatedFirst | 409 and 0 instances | met |
+| No server-side tweens, lights without shadows, box collision on meshes | none, 0 of 41, all 30 | met |
+| Only send players what they need | about 5,900 of 14,330 Workspace instances are development content, and the client had 14,054 loaded in the fight | **gap**, closed the same day (order of work, 1) |
+| No shadows from small parts | 2,670 of 8,576 casters are under 4 studs | **gap** |
+| Event-driven code rather than per-frame | `LetterBlockAnimator` and `BlockTapController` run over the letters every frame | **gap** |
+| Test on a low-end baseline device, 10 to 15 minutes for heat | never done. Android is about 65% of a typical player base, and about 60% of those have 2 to 4 GB of RAM | **gap, the largest** |
+| Client memory, load time, crash rate under 2 to 3% | not known; Studio's memory figures include Studio itself | **not measured** |
+
+### Order of work
+
+1. ✅ **Done 2026-12-31: development content moved out of `Workspace`.** `LevelArtShowcase` (4,416 instances), `AnimationDummy` (540), `PREVIEW_BotDuel` (470) and five loose animation clips (440) are now in `ServerStorage.DevContent`, which players never receive. `Workspace` went from 14,330 to 8,464 instances; the client had 10,291 loaded in a boss fight, down from 14,054. To see an item, drag it into `Workspace` and back before saving. `tools/levelart` finds the showcase in either place. Still to do: the old `Default` and `IslandGreybox` arenas, once the user confirms.
+2. **Test on a phone:** a 2 to 4 GB Android, on a private published build. Hub, a boss fight and a duel for 10 to 15 minutes, recording fps, memory, join time and any crash. Take a MicroProfiler dump of the fight.
+3. **Fix what the phone shows.** Ready candidates: letters off screen or far away (step 3), hover search rate (step 4), small shadows (step 5). Roblox turns shadows off below quality level 4, so step 5 helps mid-range devices, not the weakest.
+4. **Load test** with several players, watching server heartbeat.
+5. **After launch:** watch frame rate, memory and crashes on the Performance Dashboard.
+
+**Proposed targets, for the user to confirm:** 30 fps or better on the baseline phone in a boss fight and 60 on a mid-range one, no crash in 15 minutes, playable within 10 seconds of joining. Roblox publishes no figures for these.
+
+SLIM level-of-detail models are recommended for large worlds. The feature is in beta and triangles are well under the guide, so it waits for the phone result.
 
 ## Not measured
 

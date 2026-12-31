@@ -5,6 +5,7 @@
 -- The :Clone() defeats the Edit-mode require cache. See README.md.
 
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local ART = {}
 
@@ -12,6 +13,9 @@ local ART = {}
 -- Stage
 ----------------------------------------------------------------------
 ART.ROOT_NAME = "LevelArtShowcase"
+-- ServerStorage folder for content players must not download: everything in the
+-- Workspace streams to them.
+ART.DEV_CONTENT_NAME = "DevContent"
 ART.FLOOR_Y = 200 -- top of the showcase floor; every asset origin sits on it
 ART.STAGE_CENTER = Vector3.new(400, ART.FLOOR_Y, 1250)
 
@@ -138,8 +142,16 @@ ART.PAL = {
 ----------------------------------------------------------------------
 -- Folders
 ----------------------------------------------------------------------
+-- The storage folder, or nil in a place that has none yet.
+function ART.devContent(): Instance?
+	return ServerStorage:FindFirstChild(ART.DEV_CONTENT_NAME)
+end
+
+-- The showcase: in the Workspace while someone is reviewing it, otherwise in
+-- storage.
 function ART.root(): Folder
-	local root = workspace:FindFirstChild(ART.ROOT_NAME)
+	local stored = ART.devContent()
+	local root = workspace:FindFirstChild(ART.ROOT_NAME) or (stored and stored:FindFirstChild(ART.ROOT_NAME))
 	if not root then
 		root = Instance.new("Folder")
 		root.Name = ART.ROOT_NAME

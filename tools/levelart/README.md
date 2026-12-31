@@ -2,13 +2,17 @@
 
 Builders for the boss island's level art. The art is made of native Roblox
 primitives and built-in materials only, and lives in the place file: the kit on a
-showcase under `Workspace.LevelArtShowcase`, and the dressed level under
+showcase under `ServerStorage.DevContent.LevelArtShowcase`, and the dressed level under
 `Workspace.IslandReviewArt` plus the changes the dress passes make to the greybox
 parts of `Workspace.Arena.IslandReview`. These files are the source: re-running a
 file rebuilds what it made, so review feedback is a file edit, not hand work in
 Studio.
 
 Nothing here is game code and nothing in the game requires it.
+
+**To see the showcase,** drag `LevelArtShowcase` from `ServerStorage.DevContent` into
+`Workspace`, and drag it back before you save. In `Workspace` every player downloads it
+(moved out 2026-12-31). The builders find it in either place.
 
 **Since 2026-12-24 the island wears the school-gym theme, not the rock one.** Its
 rulebook, kits and dress passes are in [`gym/`](gym/README.md). The rock files below

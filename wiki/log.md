@@ -2617,3 +2617,7 @@ At the user's request, the 24 spawn volumes of `Default` and `IslandGreybox` wer
 ## [2026-12-31] ingest | Bomb tests wait for the arrival heal
 
 `bomb_seeker_reaches_player` failed once: the new heal on arrival landed after the test's burst. `bombFixture.begin` now waits for it; the game was not affected. Full run 250/250. Updated systems/Health.
+
+## [2026-12-31] ingest | Checked against Roblox's performance guidance; development content out of Workspace
+
+The user asked whether the game meets Roblox's recommendations. It does on a desktop PC; the open gaps are an untested phone, small shadows and per-frame letter scripts. design/performance-plan has the table, the order of work and proposed phone targets. First item done: showcase, preview, dummy and clips moved to `ServerStorage.DevContent` (Workspace 14,330 to 8,464 instances), and `tools/levelart` looks there too. design/boss-arena still says `Workspace.LevelArtShowcase`; it has another session's pending edits.
