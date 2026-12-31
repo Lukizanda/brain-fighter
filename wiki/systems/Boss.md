@@ -30,6 +30,7 @@ Supersedes [[systems/BossAdapter]] (Phase 3 static Model). The old `src/server/B
 | File | Purpose |
 |---|---|
 | `src/server/Boss/BossService.server.luau` | Top-level lifecycle: spawn, Heartbeat tick loop, death, respawn |
+| `src/server/Boss/Scripts/BossEntrance.luau` | The sleeping boss and the tell on its BossPoint; who has seen it wake (§ Entrance) |
 | `src/server/Boss/Scripts/BossSpawner.luau` | Builds the Boss Model; resolves rig by `typeSpec.rigName` (default: Patroller); applies scale, `hipHeight` override, phase coloring |
 | `src/server/Boss/Scripts/BossController.luau` | Per-boss orchestrator: StateMachine + Perception + BossPhaseManager. Owns `BaseWalkSpeed` across phase changes |
 | `src/server/Boss/Scripts/BossStates.luau` | Five state definitions passed to `StateMachine.new()`; Attack dispatches via `SkillDelivery.deliver` |
@@ -42,6 +43,7 @@ Supersedes [[systems/BossAdapter]] (Phase 3 static Model). The old `src/server/B
 
 | File | Purpose |
 |---|---|
+| `src/client/Arena/BossIntro.client.luau` | The entrance cutscene: camera, story captions, name card (§ Entrance) |
 | `src/client/UI/BossHudGui.client.luau` | Health bar + phase label; owns its own ScreenGui (DisplayOrder 15, IgnoreGuiInset) — not a HudLayoutManager region |
 
 ## Boss Model
@@ -317,34 +319,45 @@ All boss constants are now per-type in `BossConfig.BOSS_TYPES[<name>]`. Brain's 
 
 Add a new boss type by adding another entry to `BOSS_TYPES`; switch the active boss by setting `workspace.BossPoint:SetAttribute("BossType", "<name>")`. Falls back to `BossConfig.DEFAULT_TYPE` when unset.
 
-## Entrance (Phase 8 stage 6, 2026-11-13)
+## Entrance: asleep, then awake (2027-01-01)
 
-A boss type with `entranceDelaySec` (Brain: 8) does not spawn on `RoundStarted`.
-`BossService` puts up a countdown and spawns the first boss of the cycle that many
-seconds later. A type with no delay, and every respawn, spawns at once.
+A boss round opens with the boss asleep on its dais and the players standing in front of
+it. A short cutscene says who it is, it wakes, and the fight starts. This replaced the
+2026-11-13 entrance (an 8 s "BOSS INCOMING" countdown, then the boss dropped in), which
+players spent behind cover: all four spawn pads have the boss's spot blocked from view.
 
-Since 2026-12-30 the trigger is the round start. Players land straight on the island and
-the round starts once one has, so somebody is there to see it. Until then the trigger was
-the first arrival through the ready room's pad ([[systems/ArenaEntry]], removed). The
-boss round's own 5 s countdown went with it, so there is one wait, not two.
+| Before the end | What happens | Constant (`BossEntranceConstants`) |
+|---|---|---|
+| 8 s | Round starts. Boss appears asleep; players held; captions 1 and 2 | `entranceDelaySec` |
+| 4 s | It rumbles and twitches; caption 3. **The short version starts here** | `STIR_BEFORE_END_SEC` |
+| 2.7 s | Eyes open | `AWAKE_BEFORE_END_SEC` |
+| 2 s | It leaps up and roars; name card | `ROAR_BEFORE_END_SEC` |
+| 0 | Players let go, camera returned, tip shown | |
+| +3 s | The boss's first tick | `entranceHeadStartSec` |
 
-- **The tell.** `BossService` sets `BossAppearAt` on the `BossPoint`
-  (`workspace:GetServerTimeNow()` time, since `os.clock()` is per-VM) and tags it
-  `BossEntranceTell`. `client/Arena/BossEntranceCountdown` draws "BOSS INCOMING / N"
-  from those two; the tag coming off ends it. World cues go through
-  `VfxBroadcast.playAt`: `boss_entrance_start` at the start, `boss_entrance_land` when the
-  boss lands. Each has its own sound since 2026-11-28 ([[systems/AudioSFX]]); the start
-  rumble is 4 s, so it ends 4 s before the landing.
-- **Cancel.** The timer is the cycle's one pending spawn (`schedule`, `pendingThread`), so `RoundEnded` cancels it
-  through the existing `stopArena`, exactly as it cancels a respawn.
-- Players who respawn or join mid-round get arrival protection ([[systems/Health]]).
-- **The bar.** `BossHudGui` hides itself when the player leaves an arena. A player who
-  left mid-fight is off the roster before the boss goes and never hears "defeated", so
-  the old bar used to be waiting on their next entry (seen and fixed 2026-12-30).
+- **Short version** (`entranceRepeatSec`, 4 s, no captions): only when every fighter there
+  has seen this boss type wake since joining the server.
+- **Who owns what.** `BossService` decides when. `Scripts/BossEntrance` lays the boss down
+  (anchored, protected, seated on the floor by raycast) and puts the tell on the
+  `BossPoint`: tag `BossEntranceTell`, `BossEntranceEndsAt` (server time) and
+  `BossEntranceRepeat`. `BossPoses/Ceremony` draws the body from the boss's `BossAwakeAt`.
+  `client/Arena/BossIntro` runs the camera and story; the text is in `Hud/BossIntroConfig`.
+- **Holding players** is the round's job: [[systems/GameMode]] § RoundManager, Opening.
+  `BossService` ends it; the round ends it itself after `OPENING_MAX_SEC` (15).
+- **HUD.** `HudGate.setCutscene` hides the arena HUD, and `BossIntro` also switches off the
+  shared HudGui ([[concepts/HudGate]] § Cutscenes).
+- **Respawns** (of the boss) have no entrance: it drops in and fights at once, as does a
+  boss type with no `entranceDelaySec`.
+- **Cancel.** The entrance is the cycle's one pending step, so `RoundEnded` cancels it
+  through `stopArena`, exactly as it cancels a respawn.
+- **Sound.** The two cues are reused: `boss_entrance_start` (rumble) at the stir and
+  `boss_entrance_land` (thud) at the roar. There is no snore or roar sound.
+- **The bar.** `BossHudGui` hides itself when the player leaves an arena (2026-12-30).
 
-Verified by `boss_entrance_counts_down`, `boss_instant_without_delay` and
-`boss_round_end_cancels`, and 2026-12-30 through the real portal: no boss 2 s after
-landing, boss and bar up at 10 s, twice. Not verified: the cue audio, two clients.
+Tests: `boss_sleeps_then_wakes`, `boss_opening_holds_players`,
+`boss_instant_without_delay`, `boss_round_end_cancels`. Through the real portal: held on
+arrival, released at 8.2 s, boss acting at 11.2 s. **Not verified:** two clients, a
+player joining mid-entrance, a phone screen, how the reused cues sound.
 
 ## Hunger (Phase 8 stage 9; letter pull since 2026-11-14)
 

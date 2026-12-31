@@ -1,7 +1,7 @@
 ---
 type: system
 description: Game mode framework — SessionRegistry (the session tables, as a module) over per-session RoundManager instances that each own a ScoreTracker; per-arena SpawnManager scored against the session roster; mode config carries allowsPvP / timeLimit / countdownSec instead of global flags; BroadcastAudience scopes the remaining screen-space remotes. Registered modes are PvEBoss (default), PvPDuel, PvPBotDuel (one human against a scored bot, 2026-12-24), NoOp and Lobby. Rewritten 2026-09-09 (refactor chunk 8, the Phase 6 stage-7 rewrite).
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # GameMode System
@@ -70,6 +70,7 @@ Consumers: `GameModeService` (wiring), `LobbyService` (`transferDetached` from t
 - **Broadcast is per roster.** `_broadcastState` does `FireClient` per member with `{ roundState, timeRemaining, timeLimit, winnerId, winnerName, outcome, respawnTime, returnsToHub, timeAdded }`. `timeLimit` is the new field: `RoundTimerGui` shows its chrome only when it is present, so an untimed mode never puts "0:00" on screen and two sessions can differ. `winnerTeamName` is gone from the payload and from `GameStateGui`.
 - **`RoundStarted` fires with the roster** (chunk 6) — `EconomyService` zeroes each member's energy ledger off it. `RoundEnded` fires `(winnerId, winnerName, arenaId, outcome)`.
 - **Start hold** (2026-12-31). In a mode with `holdsUntilStart` (only `PvPBotDuel`) a player placed before the round is Active is anchored on their pad by `StartHold`, the only writer of a player root's `Anchored`. `RoundManager.onPlaced` holds; going Active, leaving the roster or a halted session lets go. The character attribute `StartHoldFacing` tells the client: `StartFacing` turns the camera that way once, and a dash is refused.
+- **Opening** (2027-01-01). With `holdsThroughOpening` (only `PvEBoss`) the start hold goes on into the Active round until the session's `endOpening()` is called; `BossService` calls it when the boss is awake ([[systems/Boss]] § Entrance). After `OPENING_MAX_SEC` (15) the round ends it itself, so nobody stays held. A waiting round looks for players every `ROSTER_POLL_SEC` (0.1 s), so the boss is there about 0.15 s after the first arrival.
 - **Roster bounds** (stage 6). `minPlayers()` is the mode's `minPlayers` or `MIN_PLAYERS`; `_waitForPlayers` gates on it and the loop re-checks it after the countdown (a duellist who leaves during the 5 s sends the pad back to waiting instead of handing the other a win on the first Active tick). Since 2026-12-24 the countdown also stops as soon as the roster falls under the minimum, so the seats reopen at once. `freeSeats()` is the one rule the portal queue asks: `PostRound` → 0; no `maxPlayers` → unbounded; capped and `WaitingForPlayers` → the empty seats; capped and running → 0.
 - **A fault does not end an arena's rounds** (2026-12-30). The mode callbacks (`onRoundStart`, `checkWinCondition`, `getRoundLeader`, `onRoundEnd`) and the session's `onIntermissionEnd` run through `_guarded` (pcall), and each failing callback is logged once a round. If the loop still throws, `_superviseLoop` restarts it after `ROUND_LOOP_RESTART_DELAY_SEC` (5), firing `RoundEnded` first if a round was active. Test: `round_loop_survives_throws`. (The session-level `onRoundEnd` dependency was removed 2026-12-30: nothing passed it. The mode's `onRoundEnd` stays.)
 - **`onIntermissionEnd(roster)`** (stage 5) is an optional dependency fired once the PostRound wait runs its course while the session is still live, before the loop re-enters `WaitingForPlayers`. RoundManager still knows nothing about lobbies; `SessionRegistry` supplies the callback.
@@ -120,6 +121,8 @@ Audit F12: the tracker was one server-wide table, so any session's round start z
 
 `getBestSpawn(player, arenaId, roster)` scores each candidate by distance to the nearest living enemy **on the roster it is handed** — audit F13: it used to iterate `Players:GetPlayers()`, so a hub player near the arena boundary counted as a threat. Callers pass `session:getCombatants()` / `SessionRegistry.combatantsOf(arenaId)` (since 2026-12-24, so the bot counts as a threat). The team filter (`filterSpawnsForPlayer`, `teamFilter`) is deleted.
 
+**Except for the opening** (2027-01-01): while it lasts, players are placed on the pads tagged `openingSpawnTag` (`BossOpeningSpawn`), facing the boss, the middle one (`_01`) first and skipping any with a teammate within `OPENING_PAD_TAKEN_STUDS`. The island has nine, 60 studs from the boss with a clear view of it, in `Workspace.Arena.IslandReview.BossOpeningPads` (place file only). An arena with none uses `spawnTag`.
+
 **Boss fights hide the spawn** (`spawnsHideFromBoss`, PvEBoss only, 2026-12-30). There the roster are teammates and the boss is the threat. The pick is the best pad by, in order: out of the boss's sight; fewest teammates within `SPAWN_CROWD_RADIUS_STUDS` (a teammate sent to a pad in the last `SPAWN_PICK_HOLD_SEC` counts as on it, so a group landing together spreads out); farthest from the boss. Sight is a ray from where the boss looks and aims (root + `NPCConstants.EYE_HEIGHT`), stopped by any colliding part, invisible cover included. It is not [[systems/LineOfSight]], the rule for player spells. Before the boss appears its `BossPoint` stands in; both lookups are `shared/Boss/BossLocator`. Test: `spawn_hides_from_boss`.
 
 `Arena.SpawnTags` now has a `Default` key for the shipped arena's pad. The tag *name* is still `FFASpawn` — that is what `Workspace.Arena.SpawnZone.SpawnLocation` carries (with `ArenaId = Default`), and retagging the pad is a Studio change, not a code change. The old wiki claim that nothing carried `FFASpawn` was stale: the Default arena registers with 1 spawn point.
@@ -135,6 +138,8 @@ Audit F12: the tracker was one server-wide table, so any session's round start z
 | `countdownSec?` | pre-round countdown; **absent or 0 = skipped** | absent | absent | 0 (`PVE_COUNTDOWN_SEC`; the boss entrance is the wait, since 2026-12-30) | 5 (`DUEL_COUNTDOWN_SEC`) |
 | `respawnTime` | `GameModeConstants.RESPAWN_TIME` | 4 | 4 | 4 | 4 |
 | `spawnTag` | one of `Arena.SpawnTags` | `Lobby` | `Default` | `Default` | `PvPArena` |
+| `holdsThroughOpening?` | players stay held into the round until `endOpening()` (§ RoundManager) | absent | absent | **true** | absent |
+| `openingSpawnTag?` | pads used while that lasts | absent | absent | `BossOpeningSpawn` | absent |
 | `spawnsHideFromBoss?` | pads picked by the boss's sight (§ SpawnManager); absent = far from everyone on the roster | absent | absent | **true** | absent |
 | `runsRounds?` | whether the session's loop is started; absent = true | false | true | true | true |
 | `allowsPvP?` | player-on-player damage, resolved through the **victim's** session; absent = false | false | false | false | **true** |

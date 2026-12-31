@@ -90,6 +90,7 @@ local HudConstants = {
 		Overlay = 15,    -- BossHudGui, RoundTimerGui
 		Feedback = 20,   -- DamageFeedbackGui
 		Scoreboard = 25, -- ScoreboardGui
+		Cutscene = 28,   -- BossIntroGui
 		Modal = 30,      -- GameStateGui, DeathScreenGui, BotDuelTipGui
 	},
 }

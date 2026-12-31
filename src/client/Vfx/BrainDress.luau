@@ -37,6 +37,13 @@ export type Fold = {
 	lighten: number,
 }
 
+export type Lid = {
+	parts: { BasePart },
+	weld: Weld,
+	-- Where it sits over a shut eye, in the face's frame.
+	shut: CFrame,
+}
+
 export type Dress = {
 	shell: Model,
 	link: ObjectValue,
@@ -45,6 +52,7 @@ export type Dress = {
 	-- What the puppet scales, and each mesh's scale at rest.
 	lobeMeshes: { { mesh: SpecialMesh, base: Vector3 } },
 	folds: { Fold },
+	lids: { Lid },
 	-- A part shows only the nearest Highlight above it, so any wash of
 	-- colour over the body has to be drawn as the fill of these two: one
 	-- round the face, one round the rest of the brain.
@@ -145,6 +153,34 @@ local function buildEye(dress: Dress, eye: BasePart, side: number)
 	table.insert(dress.instances, glint)
 end
 
+-- Hangs from the face and not the eye, which turns under it.
+local function buildLid(dress: Dress, pivot: BasePart, side: number)
+	local shut = CFrame.new(mirrored(C.EYE_CENTRE, side) - C.FACE_PIVOT)
+	local lid = BrainBody.newEllipsoid("Lid", Vector3.one * C.LID_DIAMETER, C.EYE_COLOR, pivot)
+	BrainBody.weld(pivot, lid, shut)
+	local lash = BrainBody.newEllipsoid("Lash", C.LASH_SIZE, C.LASH_COLOR, pivot)
+	BrainBody.weld(lid, lash, CFrame.new(C.LASH_OFFSET))
+	lid:SetAttribute(VfxConfig.COSTUME_ATTRIBUTE, true)
+	lash:SetAttribute(VfxConfig.COSTUME_ATTRIBUTE, true)
+	table.insert(dress.instances, lid)
+	table.insert(dress.instances, lash)
+	table.insert(dress.lids, {
+		parts = { lid, lash },
+		weld = lid:FindFirstChildOfClass("Weld") :: Weld,
+		shut = shut,
+	})
+end
+
+-- 0 = out of sight, 1 = over the eyes.
+function BrainDress.setEyesShut(dress: Dress, shut: number)
+	for _, lid in dress.lids do
+		for _, part in lid.parts do
+			part.Transparency = if shut > 0 then 0 else 1
+		end
+		lid.weld.C0 = lid.shut * CFrame.new(C.LID_OPEN_OFFSET * (1 - shut))
+	end
+end
+
 -- A point on one half of the mustache: 0 = the middle, 1 = the tip.
 local function whisker(side: number, u: number): Vector3
 	local flick = math.max(0, u - C.MUSTACHE_FLICK_FROM) / (1 - C.MUSTACHE_FLICK_FROM)
@@ -228,6 +264,9 @@ function BrainDress.paint(dress: Dress, color: Color3)
 	for _, fold in dress.folds do
 		fold.part.Color = color:Lerp(Color3.new(1, 1, 1), fold.lighten)
 	end
+	for _, lid in dress.lids do
+		lid.parts[1].Color = color
+	end
 end
 
 -- Dresses `boss`, or returns nil when part of its body has not arrived yet.
@@ -258,6 +297,7 @@ function BrainDress.build(boss: Model): Dress?
 		replaced = {},
 		lobeMeshes = {},
 		folds = {},
+		lids = {},
 		bodyOutline = newOutline(shell),
 		faceOutline = faceOutline,
 		instances = { faceOutline },
@@ -276,6 +316,9 @@ function BrainDress.build(boss: Model): Dress?
 	buildFolds(dress, parts[N.RightLobe], 1)
 	buildEye(dress, parts[N.LeftEye], -1)
 	buildEye(dress, parts[N.RightEye], 1)
+	buildLid(dress, parts[N.FacePivot], -1)
+	buildLid(dress, parts[N.FacePivot], 1)
+	BrainDress.setEyesShut(dress, 0)
 	buildHair(dress, parts[N.FacePivot], -1)
 	buildHair(dress, parts[N.FacePivot], 1)
 	buildCap(dress, parts[N.CapPivot])

@@ -11,6 +11,8 @@ local GameModeConstants = {
 	-- How long a session whose round loop threw waits before starting the
 	-- loop again. Long enough that a fault on every pass cannot flood the log.
 	ROUND_LOOP_RESTART_DELAY_SEC = 5,
+	-- How often a waiting round looks for players.
+	ROSTER_POLL_SEC = 0.1,
 
 	----------------------------------------------------------------------
 	-- PvE boss round (Modes/PvEBoss, Phase 6 stage 5)
@@ -18,7 +20,7 @@ local GameModeConstants = {
 	-- The fail state: the round ends with no winner when this runs out.
 	-- Players keep respawning until then — there is no wipe rule.
 	PVE_ROUND_TIME_LIMIT_SEC = 300,
-	-- None: the boss entrance (BossTypes `entranceDelaySec`) is the wait, and
+	-- None: the boss waking up (BossTypes `entranceDelaySec`) is the wait, and
 	-- anyone can still join during it. Two countdowns in a row is dead time.
 	PVE_COUNTDOWN_SEC = 0,
 
@@ -52,6 +54,12 @@ local GameModeConstants = {
 	-- Studio's test players (-1, -2, ...).
 	BOT_OPPONENT_FIRST_USER_ID = -1000001,
 	BOT_OPPONENT_NAME = "Scribble [BOT]",
+
+	-- An opening (`holdsThroughOpening`) nobody has ended this long into the
+	-- round is ended for them: players must never be left held.
+	OPENING_MAX_SEC = 15,
+	-- An opening pad with a teammate this near is taken.
+	OPENING_PAD_TAKEN_STUDS = 4,
 
 	----------------------------------------------------------------------
 	-- Start hold (`holdsUntilStart`: StartHold, client StartFacing)

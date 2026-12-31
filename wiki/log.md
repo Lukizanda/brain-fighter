@@ -2641,3 +2641,7 @@ The user saw letters by the cave doors enlarged with nothing on them. Any letter
 ## [2027-01-01] ingest | The word ward tells the player what to do
 
 At the user's request: the boss bar reads "SHIELDED! Pop the N letters" while the ward holds, and the ward letters glow gold (new `client/Vfx/WardLetterVisuals`). New client test `ward_cues`; full run 254/254. Updated [[systems/Boss]].
+
+## [2027-01-01] ingest | The boss wakes up instead of dropping in
+
+At the user's request: a boss round now opens on the sleeping Professor Brain, with a cutscene that tells his story and names him, players held in clear view of him, then a 3 s head start. A 4 s version plays once everyone there has seen it. The "BOSS INCOMING" countdown is gone (`BossEntranceCountdown` deleted; `boss_entrance_counts_down` became `boss_sleeps_then_wakes`, and `boss_opening_holds_players` is new). Nine opening pads were added to the place file (saved, not published). Full run 255/255. Updated [[systems/Boss]], [[systems/GameMode]], [[concepts/HudGate]], [[systems/AudioSFX]]. [[systems/Tests]] still needs its count and an entry for this run; another session has uncommitted edits there.

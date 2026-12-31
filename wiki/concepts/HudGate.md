@@ -1,7 +1,7 @@
 ---
 type: concept
 description: How HUD elements are suppressed by player state (lobby vs arena). A declared policy per element, enforced by a required argument on register — because the failure mode is silent leakage, not an error.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # HudGate
@@ -166,6 +166,13 @@ of leaving a cosmetic bug for someone to notice in a playtest six weeks later.
 `src/shared/Hud/__tests.luau` pins all of this: scenario 1 reproduces the F4
 sequence and asserts the leak, scenario 2 asserts the fixed DeathScreenGui
 shape, scenario 3 asserts `ownerWants` ends false for a compliant owner.
+
+## Cutscenes
+
+`HudGate.setCutscene(true)` (2027-01-01) closes `ArenaOnly` until it is turned off; the
+cutscene's owner must do that on every way out. `Always` elements stay, because their
+owners were never promised a gate that closes, so [[systems/Boss]]'s `BossIntro` hides
+those by switching off the shared HudGui.
 
 ## Nil means visible
 

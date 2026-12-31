@@ -46,6 +46,7 @@ local BossConstants = {
 	LABEL_OFFSET_ROOT = Vector3.new(0, 14.5, 0),
 	LABEL_SIZE_OFFSET_ROOT = Vector2.new(0, 0.5),
 	LABEL_SIZE = UDim2.fromOffset(220, 55),
+	LABEL_NAME = "BossLabel",
 	LABEL_TEXT = "BOSS",
 	LABEL_TEXT_COLOR = Color3.new(1, 1, 1),
 	LABEL_BACKGROUND_COLOR = Color3.fromRGB(120, 0, 0),
@@ -73,31 +74,6 @@ local BossConstants = {
 			partName = "LeftArm",
 		},
 	} :: { RigPartSpec },
-
-	-- ============================================================
-	-- Entrance (the beat between the first arrival and the boss appearing)
-	-- ============================================================
-	-- While the entrance runs, BossService tags the BossPoint with this and
-	-- publishes the instant the boss appears on it as an attribute
-	-- (`workspace:GetServerTimeNow()` time, never os.clock: the clock has to
-	-- mean the same thing on the server and on every client). The client
-	-- draws the countdown from those two; the tag coming off ends the tell.
-	ENTRANCE_TAG = "BossEntranceTell",
-	ENTRANCE_APPEAR_AT_ATTRIBUTE = "BossAppearAt",
-
-	-- VfxConfig.EFFECTS ids played at the BossPoint through VfxBroadcast:
-	-- a stone rumble as the countdown starts, a heavy thud as the boss lands.
-	-- Each borrows a look and has its own sound.
-	ENTRANCE_START_VFX = "boss_entrance_start",
-	ENTRANCE_APPEAR_VFX = "boss_entrance_land",
-
-	-- The client countdown billboard over the BossPoint.
-	ENTRANCE_LABEL_HEIGHT_STUDS = 40,
-	ENTRANCE_LABEL_SIZE = UDim2.fromOffset(320, 90),
-	ENTRANCE_LABEL_TEXT_COLOR = Color3.fromRGB(255, 90, 60),
-	ENTRANCE_LABEL_HEADER = "BOSS INCOMING",
-	-- How often the label redraws; the number only changes once a second.
-	ENTRANCE_LABEL_REFRESH_SEC = 0.1,
 
 	-- ============================================================
 	-- Hunger (the boss eating letter blocks; numbers live in BossConfig)

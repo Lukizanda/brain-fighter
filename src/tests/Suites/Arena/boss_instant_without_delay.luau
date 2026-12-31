@@ -4,14 +4,14 @@
 -- boss_instant_without_delay — no entrance delay spawns the boss at once
 ----------------------------------------------------------------------
 -- The REAL BossService in a throwaway arena, with a boss type that has no
--- `entranceDelaySec`: the boss spawns as the round starts and no countdown
+-- `entranceDelaySec`: the boss spawns as the round starts and no entrance
 -- tell goes up.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
-local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
+local BossEntranceConstants = require(ReplicatedStorage.Shared.Boss.BossEntranceConstants)
 local bossEntranceFixture = require(ServerStorage.Tests.Helpers.bossEntranceFixture)
 
 -- The spawn is one event hop away.
@@ -38,7 +38,7 @@ return {
 		ctx.spawned = bf:waitFor(function()
 			return bf:boss() ~= nil
 		end, SPAWN_WAIT_SEC) ~= nil
-		ctx.tell = bf:tellUp(BossConstants.ENTRANCE_TAG)
+		ctx.tell = bf:tellUp(BossEntranceConstants.TAG)
 	end,
 
 	verify = function(ctx: any): (boolean, string?)
@@ -49,7 +49,7 @@ return {
 			return false, string.format("no boss within %.1f s of the round starting", SPAWN_WAIT_SEC)
 		end
 		if ctx.tell then
-			return false, "a countdown tell went up though no entrance applies"
+			return false, "an entrance tell went up though no entrance applies"
 		end
 		return true, nil
 	end,

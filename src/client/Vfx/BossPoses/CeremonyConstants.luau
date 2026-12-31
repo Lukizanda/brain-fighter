@@ -9,7 +9,52 @@
 ----------------------------------------------------------------------
 
 local CeremonyConstants = {
-	-- ── Entrance ───────────────────────────────────────────────
+	-- ── Asleep ─────────────────────────────────────────────────
+	-- Slumped on the floor, nodding forward and over to one side, breathing
+	-- deep and slow, everything about it dimmed.
+	SLEEP_SINK_STUDS = 2,
+	SLEEP_TILT = CFrame.Angles(math.rad(-9), 0, math.rad(8)),
+	SLEEP_BREATH_HZ = 0.4,
+	SLEEP_BREATH_SCALE = 0.07,
+	SLEEP_MOTION_SCALE = 0.15,
+	SLEEP_CORE_LIGHT_SCALE = 0.3,
+	SLEEP_NEURON_SPEED_SCALE = 0.2,
+	SLEEP_NEURON_DROP_STUDS = 1.5,
+	-- Before its eyes open it twitches, harder and harder.
+	STIR_SEC = 1.3,
+	STIR_HZ = 5,
+	STIR_RADIANS = math.rad(5),
+	-- Snores: letters that drift up, one every so often.
+	SNORE_COUNT = 3,
+	SNORE_TEXT = "Z",
+	SNORE_CYCLE_SEC = 2.4,
+	SNORE_FROM = Vector3.new(3.5, 4, -3),
+	SNORE_DRIFT = Vector3.new(4, 7, 0),
+	SNORE_SIZE_START = 1.8,
+	SNORE_SIZE_END = 4.5,
+	-- They stay solid for most of the drift: the higher, the later the fade.
+	SNORE_FADE_POWER = 4,
+	SNORE_STROKE_TRANSPARENCY = 0.1,
+	SNORE_COLOR = Color3.fromRGB(235, 240, 255),
+
+	-- ── Waking ─────────────────────────────────────────────────
+	-- How shut the eyes are, this long after they first open: bleary, a slow
+	-- blink, then wide.
+	WAKE_LIDS = {
+		{ at = 0, shut = 1 },
+		{ at = 0.2, shut = 0.5 },
+		{ at = 0.35, shut = 0.5 },
+		{ at = 0.45, shut = 1 },
+		{ at = 0.6, shut = 0 },
+	},
+	-- The roar: the lobes fling open on the core, which blazes, and close.
+	ROAR_SEC = 1.1,
+	ROAR_LOBE_OPEN = math.rad(26),
+	ROAR_NEURON_SPEED_SCALE = 5,
+	-- A body first seen this long after waking has nothing left to play.
+	WAKE_STALE_SEC = 3,
+
+	-- ── Landing (a boss that spawns awake is dropped in) ───────
 	-- A boss that was never seen airborne this long after it appeared is
 	-- already standing (a late joiner, a streamed-in body): no landing.
 	ENTRANCE_GROUND_GRACE_SEC = 0.6,

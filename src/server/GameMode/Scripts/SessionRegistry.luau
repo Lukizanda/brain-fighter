@@ -204,7 +204,7 @@ function SessionRegistry.create(arenaId: string, modeDefinition: any): Session
 	})
 
 	local config = modeDefinition.getConfig()
-	SpawnManager.registerArena(arenaId, config.spawnTag, config.spawnsHideFromBoss)
+	SpawnManager.registerArena(arenaId, config.spawnTag, config.spawnsHideFromBoss, config.openingSpawnTag)
 
 	sessions[arenaId] = session
 	return session
@@ -391,7 +391,8 @@ function SessionRegistry.loadIntoArena(player: Player): boolean
 			return rawequal(current, session)
 		end,
 		pickSpawn = function(): CFrame
-			return SpawnManager.getBestSpawn(player, arenaId, SessionRegistry.combatantsOf(arenaId))
+			return SpawnManager.getBestSpawn(player, arenaId, SessionRegistry.combatantsOf(arenaId),
+				if session then session:isOpening() else false)
 		end,
 	})
 	if placed then
@@ -459,7 +460,7 @@ function SessionRegistry.transferPlayer(player: Player, targetArenaId: string): 
 		-- After the roster move, so the spawn scoring sees the player as
 		-- belonging to the arena it is picking a pad in, and scores threats
 		-- from that arena's roster alone.
-		character:PivotTo(SpawnManager.getBestSpawn(player, targetArenaId, target:getCombatants()))
+		character:PivotTo(SpawnManager.getBestSpawn(player, targetArenaId, target:getCombatants(), target:isOpening()))
 		announceEntered(player)
 	elseif not SessionRegistry.loadIntoArena(player) then
 		return false

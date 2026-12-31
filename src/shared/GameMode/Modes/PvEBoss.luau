@@ -11,8 +11,9 @@
 -- Behaviour:
 --   - `minPlayers` is the global MIN_PLAYERS (1): a lone player never
 --     waits. Anyone taking the portal while the round is Active drops in.
---   - No round countdown: the boss entrance is the wait, and players land
---     on the island and can join throughout. A finite `timeLimit` is the
+--   - No round countdown: the boss waking up is the wait. Players there for
+--     it are held on marks facing the boss (BossService ends the hold);
+--     anyone later lands behind cover, and can join throughout. A finite `timeLimit` is the
 --     fail state: players keep respawning, there is no wipe rule, and on
 --     timeout the round ends with no winner.
 --   - The objective is not a player kill and is not modelled as one. The
@@ -69,6 +70,9 @@ function PvEBoss.getConfig()
 		spawnTag = Arena.SpawnTags.Default,
 		-- Teammates are not a threat here; the boss is.
 		spawnsHideFromBoss = true,
+		-- Except for the opening, where the boss is what they came to see.
+		holdsThroughOpening = true,
+		openingSpawnTag = Arena.SpawnTags.BossOpening,
 		runsRounds = true,
 		allowsPvP = false,
 	}

@@ -82,7 +82,7 @@ local function addBillboard(boss: Model)
 	local head = anchor
 
 	local billboard = Instance.new("BillboardGui")
-	billboard.Name        = "BossLabel"
+	billboard.Name        = BossConstants.LABEL_NAME
 	billboard.Size        = BossConstants.LABEL_SIZE
 	billboard.StudsOffset = offset
 	billboard.SizeOffset  = sizeOffset

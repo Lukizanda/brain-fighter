@@ -95,6 +95,15 @@ local BrainBodyConstants = {
 	GLINT_OFFSET = Vector3.new(0.3, 0.34, 0),
 	GLINT_COLOR = Color3.fromRGB(255, 255, 255),
 
+	-- ── Eyelids (only seen while the eyes are not wide open) ───
+	-- A ball a little bigger than the eye, body-coloured, with a dark curve
+	-- where the lashes meet. Opening, it slides up and back into the brain.
+	LID_DIAMETER = 3.1,
+	LID_OPEN_OFFSET = Vector3.new(0, 1.5, 1.3),
+	LASH_SIZE = Vector3.new(2.3, 0.28, 0.5),
+	LASH_OFFSET = Vector3.new(0, -0.62, -1.32),
+	LASH_COLOR = Color3.fromRGB(40, 12, 20),
+
 	-- ── Brows and mustache ─────────────────────────────────────
 	HAIR_COLOR = Color3.fromRGB(226, 228, 232),
 	BROW_SIZE = Vector3.new(2.4, 0.6, 0.9),

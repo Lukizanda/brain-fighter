@@ -37,9 +37,11 @@ local bossTypes: { [string]: BossTypeSpec } = {
 		body             = "Brain",
 		hipHeight        = 6,
 		respawnDelaySec  = 5,
-		-- Time for arriving players to read the island and reach cover before
-		-- the boss appears; counted from the round start (see BossService).
-		entranceDelaySec = 8,
+		-- Asleep, then its story and waking up; counted from the round start.
+		-- Then time to reach cover before it does anything.
+		entranceDelaySec     = 8,
+		entranceRepeatSec    = 4,
+		entranceHeadStartSec = 3,
 		detectionRange   = 160,
 		-- The boss attacks anything within attackRange but keeps walking
 		-- toward its target until within stopRange (see BossStates), so it

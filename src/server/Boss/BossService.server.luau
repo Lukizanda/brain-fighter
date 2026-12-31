@@ -16,11 +16,11 @@
 --   - Forward phase changes via BossPhaseChanged
 --   - Handle boss death: destroy controller, pause, respawn
 --   - Start the cycle on the arena's RoundStarted, stop it on RoundEnded
---   - Entrance (Phase 8): for a boss type with `entranceDelaySec`, the FIRST
---     spawn of a cycle comes that many seconds after the round starts, with
---     a countdown tell at the BossPoint. Players land straight on the island
---     and the round starts once one has, so somebody is there to see it. A
---     type with no delay, and every respawn, spawns at once.
+--   - Entrance: for a boss type with `entranceDelaySec`, the FIRST boss of a
+--     cycle is asleep when the round starts and wakes over that many seconds
+--     while its story is told (Scripts/BossEntrance). The round holds its
+--     players on marks facing it until `endOpening`. A type with no delay,
+--     and every respawn, is up and fighting at once.
 --
 -- Death handling: Boss is NOT tagged "Damageable" — BossService owns
 -- the full lifecycle so DeathHandler won't respawn or create templates.
@@ -48,21 +48,21 @@
 -- `wiki/design/lobby.md` § Broadcast audience.
 ----------------------------------------------------------------------
 
-local CollectionService   = game:GetService("CollectionService")
 local Players             = game:GetService("Players")
 local ReplicatedStorage   = game:GetService("ReplicatedStorage")
 local RunService          = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local BossConfig        = require(ReplicatedStorage.Shared.Boss.BossConfig)
-local BossConstants     = require(ReplicatedStorage.Shared.Boss.BossConstants)
 local BossLocator       = require(ReplicatedStorage.Shared.Boss.BossLocator)
+local EntranceConstants = require(ReplicatedStorage.Shared.Boss.BossEntranceConstants)
 local BossTypes         = require(ReplicatedStorage.Shared.Boss.BossTypes)
 local Arena             = require(ReplicatedStorage.Shared.GameMode.Arena)
 local BroadcastAudience = require(ReplicatedStorage.Shared.GameMode.BroadcastAudience)
 local Logger            = require(ReplicatedStorage.Shared.Core.Logger)
 local VfxBroadcast      = require(ReplicatedStorage.Shared.Vfx.VfxBroadcast)
 
+local BossEntrance   = require(script.Parent.Scripts.BossEntrance)
 local BossFights     = require(script.Parent.Scripts.BossFights)
 local BossHudSync    = require(script.Parent.Scripts.BossHudSync)
 local BossSpawner    = require(script.Parent.Scripts.BossSpawner)
@@ -171,6 +171,15 @@ end
 
 local startBossCycle: (cycle: Cycle) -> ()
 
+-- Lets the players go. On every path out of an entrance, and on every start
+-- without one: the round holds them until it is told (RoundManager).
+local function endOpening(arenaId: string)
+	local session = SessionRegistry.forArena(arenaId)
+	if session then
+		session:endOpening()
+	end
+end
+
 -- A boss that spawned broken: take it and its fight away and try once more.
 -- A second failure in a row leaves the arena without a boss.
 local function abortSpawn(cycle: Cycle, boss: Model, reason: string)
@@ -188,18 +197,36 @@ local function abortSpawn(cycle: Cycle, boss: Model, reason: string)
 	end)
 end
 
+-- Puts a boss in the arena. It does nothing until `startFight`. Nil when the
+-- spawner refused, with a retry scheduled.
+local function placeBoss(cycle: Cycle): Model?
+	local arenaId = cycle.arenaId
+	local _typeName, typeSpec = resolveBossType(cycle.bossPoint)
+	local boss = BossSpawner.spawn(cycle.bossPoint, typeSpec)
+	if not boss then
+		log:warn(string.format("BossSpawner returned nil — retrying in %d s", SPAWN_RETRY_SEC))
+		schedule(cycle, SPAWN_RETRY_SEC, function()
+			startBossCycle(cycle)
+		end)
+		return nil
+	end
+
+	-- Which arena this boss fights for: Perception's target scope and the
+	-- Hittables filter its own skills read.
+	boss:SetAttribute(Arena.ID_ATTRIBUTE, arenaId)
+	cycle.boss = boss
+	return boss
+end
+
 -- ---------------------------------------------------------------
--- startBossCycle
--- Spawns a boss and wires up its lifetime. Called again on respawn
+-- startFight
+-- Wires up the lifetime of a boss that is standing in the arena, and
+-- starts it acting `headStartSec` later. Called again for each respawn
 -- — each call is fully self-contained with its own Heartbeat
 -- connection and Died listener, all recorded on the cycle so a stop
 -- can undo them.
 -- ---------------------------------------------------------------
-function startBossCycle(cycle: Cycle)
-	if cycle.stopped then
-		return
-	end
-
+local function startFight(cycle: Cycle, boss: Model, headStartSec: number)
 	local arenaId = cycle.arenaId
 	local bossPoint = cycle.bossPoint
 	-- The roster behind the id is read at each fire — players join and
@@ -211,20 +238,6 @@ function startBossCycle(cycle: Cycle)
 	log:info(string.format("Starting boss cycle in arena %s", arenaId))
 
 	local _typeName, typeSpec = resolveBossType(bossPoint)
-
-	local boss = BossSpawner.spawn(bossPoint, typeSpec)
-	if not boss then
-		log:warn(string.format("BossSpawner returned nil — retrying in %d s", SPAWN_RETRY_SEC))
-		schedule(cycle, SPAWN_RETRY_SEC, function()
-			startBossCycle(cycle)
-		end)
-		return
-	end
-
-	-- Which arena this boss fights for: Perception's target scope and the
-	-- Hittables filter its own skills read.
-	boss:SetAttribute(Arena.ID_ATTRIBUTE, arenaId)
-	cycle.boss = boss
 
 	local humanoid = boss:FindFirstChildOfClass("Humanoid")
 	if not humanoid then
@@ -282,19 +295,33 @@ function startBossCycle(cycle: Cycle)
 			humanoid.Health, humanoid.MaxHealth, live:getPhaseIndex(), scaleOf(arenaId))
 	end)
 
-	-- Main tick loop
-	local heartbeatConn = RunService.Heartbeat:Connect(function(dt: number)
-		live:tick(dt)
-	end)
-	cycle.heartbeatConn = heartbeatConn
+	-- Main tick loop. Until it runs the boss stands and looks about: only
+	-- clients move its body, and only the tick attacks, eats or walks.
+	local function beginTicking()
+		if cycle.controller == live and not cycle.heartbeatConn then
+			BossEntrance.letGo(boss)
+			cycle.heartbeatConn = RunService.Heartbeat:Connect(function(dt: number)
+				live:tick(dt)
+			end)
+		end
+	end
+	if headStartSec > 0 then
+		schedule(cycle, headStartSec, beginTicking)
+	else
+		beginTicking()
+	end
 
 	-- Death handling
 	humanoid.Died:Connect(function()
 		if cycle.stopped then
 			return
 		end
-		heartbeatConn:Disconnect()
-		cycle.heartbeatConn = nil
+		-- Killed in its head start: the tick must not begin on a dead boss.
+		cancelPending(cycle)
+		if cycle.heartbeatConn then
+			cycle.heartbeatConn:Disconnect()
+			cycle.heartbeatConn = nil
+		end
 		live:destroy()
 		cycle.controller = nil
 
@@ -328,47 +355,81 @@ function startBossCycle(cycle: Cycle)
 	log:info(string.format("[%s] Boss cycle running", arenaId))
 end
 
+-- A boss that is up and fighting at once: a respawn, a retry, or a type
+-- without an entrance.
+function startBossCycle(cycle: Cycle)
+	if cycle.stopped then
+		return
+	end
+	local boss = placeBoss(cycle)
+	if boss then
+		startFight(cycle, boss, 0)
+	end
+end
+
 -- ---------------------------------------------------------------
 -- Entrance
--- The first spawn of a cycle, after a countdown.
+-- The first boss of a cycle: asleep in the arena, its story told, awake.
 -- ---------------------------------------------------------------
 
--- The world point the tell is drawn at: the top of the BossPoint, where the
--- boss will stand.
-local function entrancePoint(bossPoint: BasePart): Vector3
-	return bossPoint.Position + Vector3.new(0, bossPoint.Size.Y / 2, 0)
-end
+-- Runs `steps` one after another, each `after` seconds behind the last. They
+-- are the cycle's one pending wait, so a stop or a pause catches them all.
+type Step = { after: number, run: () -> () }
 
--- Take the tell off the BossPoint: the tag coming off is what tells every
--- client to drop its countdown. Safe to call when no tell is up.
-local function clearEntranceTell(bossPoint: BasePart)
-	CollectionService:RemoveTag(bossPoint, BossConstants.ENTRANCE_TAG)
-	bossPoint:SetAttribute(BossConstants.ENTRANCE_APPEAR_AT_ATTRIBUTE, nil)
-end
-
--- Publish when the boss appears, play the start cue, and schedule the
--- spawn. The timer is the cycle's pending spawn, so `stopArena` cancels it
--- exactly as it cancels a respawn.
-local function beginEntrance(cycle: Cycle, delaySec: number)
-	local bossPoint = cycle.bossPoint
-	local appearAt = workspace:GetServerTimeNow() + delaySec
-	-- Attribute before tag: the client reads the attribute the moment the
-	-- tag arrives, and a tag that landed first would find nothing to count to.
-	bossPoint:SetAttribute(BossConstants.ENTRANCE_APPEAR_AT_ATTRIBUTE, appearAt)
-	CollectionService:AddTag(bossPoint, BossConstants.ENTRANCE_TAG)
-	VfxBroadcast.playAt(BossConstants.ENTRANCE_START_VFX, entrancePoint(bossPoint))
-	log:info(string.format("[%s] Entrance — boss appears in %d s", cycle.arenaId, delaySec))
-
-	schedule(cycle, delaySec, function()
-		-- A stop cancels this thread before it can run, but a cycle stopped in
-		-- the same frame the timer fires would otherwise spawn into a dead arena.
+local function runSteps(cycle: Cycle, steps: { Step }, index: number)
+	local current = steps[index]
+	if not current then
+		return
+	end
+	schedule(cycle, math.max(0, current.after), function()
+		-- A cycle stopped in the frame the timer fires must not go on.
 		if cycle.stopped then
 			return
 		end
-		clearEntranceTell(bossPoint)
-		VfxBroadcast.playAt(BossConstants.ENTRANCE_APPEAR_VFX, entrancePoint(bossPoint))
-		startBossCycle(cycle)
+		-- Next first: a step may schedule something of its own.
+		runSteps(cycle, steps, index + 1)
+		current.run()
 	end)
+end
+
+local function beginEntrance(cycle: Cycle, typeSpec: BossTypeSpec)
+	local arenaId = cycle.arenaId
+	local bossPoint = cycle.bossPoint
+	local boss = placeBoss(cycle)
+	if not boss then
+		endOpening(arenaId)
+		return
+	end
+
+	local lengthSec, isRepeat = BossEntrance.lengthFor(typeSpec, BroadcastAudience.forArena(arenaId))
+	local endsAt = workspace:GetServerTimeNow() + lengthSec
+	BossEntrance.layDown(boss, bossPoint, endsAt)
+	BossEntrance.showTell(bossPoint, endsAt, isRepeat)
+	log:info(string.format("[%s] Entrance — the boss is asleep, the fight starts in %.1f s%s",
+		arenaId, lengthSec, if isRepeat then " (seen before)" else ""))
+
+	local stirAfter = math.max(0, lengthSec - EntranceConstants.STIR_BEFORE_END_SEC)
+	local roarAfter = math.max(stirAfter, lengthSec - EntranceConstants.ROAR_BEFORE_END_SEC)
+	runSteps(cycle, {
+		{ after = stirAfter, run = function()
+			VfxBroadcast.playAt(EntranceConstants.STIR_VFX, BossEntrance.groundPoint(bossPoint))
+		end },
+		{ after = roarAfter - stirAfter, run = function()
+			VfxBroadcast.playAt(EntranceConstants.ROAR_VFX, BossEntrance.groundPoint(bossPoint))
+		end },
+		{ after = lengthSec - roarAfter, run = function()
+			BossEntrance.clearTell(bossPoint)
+			BossEntrance.markSeen(typeSpec, BroadcastAudience.forArena(arenaId))
+			if boss.Parent then
+				BossEntrance.getUp(boss)
+				startFight(cycle, boss, typeSpec.entranceHeadStartSec or 0)
+			else
+				log:warn(string.format("[%s] The sleeping boss is gone — spawning another", arenaId))
+				startBossCycle(cycle)
+			end
+			endOpening(arenaId)
+		end },
+	}, 1)
 end
 
 -- ---------------------------------------------------------------
@@ -383,11 +444,11 @@ local function startArena(arenaId: string)
 	local bossPoint = BossLocator.pointFor(arenaId)
 	if not bossPoint then
 		log:info(string.format("[%s] No %s for this arena — no boss", arenaId, BossLocator.POINT_NAME))
+		endOpening(arenaId)
 		return
 	end
 
 	local _typeName, typeSpec = resolveBossType(bossPoint)
-	local entranceDelaySec = typeSpec.entranceDelaySec or 0
 
 	local cycle: Cycle = {
 		arenaId = arenaId,
@@ -403,10 +464,11 @@ local function startArena(arenaId: string)
 	}
 	cycles[arenaId] = cycle
 
-	if entranceDelaySec > 0 then
-		beginEntrance(cycle, entranceDelaySec)
+	if (typeSpec.entranceDelaySec or 0) > 0 then
+		beginEntrance(cycle, typeSpec)
 	else
 		startBossCycle(cycle)
+		endOpening(arenaId)
 	end
 end
 
@@ -422,8 +484,8 @@ local function stopArena(arenaId: string)
 	cycles[arenaId] = nil
 	BossFights.stop(arenaId)
 	cycle.stopped = true
-	-- A countdown tell still up (round ended mid-entrance) comes off with it.
-	clearEntranceTell(cycle.bossPoint)
+	-- A tell still up (round ended mid-entrance) comes off with it.
+	BossEntrance.clearTell(cycle.bossPoint)
 
 	cancelPending(cycle)
 	if cycle.heartbeatConn then
@@ -525,11 +587,12 @@ local BossService = {}
 
 -- Pause: every live boss stops ticking but stays standing, and no pending
 -- spawn runs. Reversible via enable(), which waits out what was left; an
--- entrance's countdown tell comes off and does not come back.
+-- entrance's tell comes off and does not come back, and its players may move.
 function BossService.disable()
 	for _, cycle in cycles do
 		pausePending(cycle)
-		clearEntranceTell(cycle.bossPoint)
+		BossEntrance.clearTell(cycle.bossPoint)
+		endOpening(cycle.arenaId)
 		if cycle.heartbeatConn then
 			cycle.heartbeatConn:Disconnect()
 			cycle.heartbeatConn = nil

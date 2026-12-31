@@ -84,6 +84,9 @@ Arena.SpawnTags = {
 	PvEArena = "PvEArenaSpawn",
 	PvPArena = "PvPArenaSpawn",
 	BotDuel = "BotDuelSpawn", -- the bot's pad; read by BotDuelService
+	-- In the open, facing the boss: where a boss round's first players stand
+	-- while it wakes. "_01" is the middle one.
+	BossOpening = "BossOpeningSpawn",
 }
 
 -- Which arena slot an authored part belongs to.

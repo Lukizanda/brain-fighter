@@ -43,10 +43,17 @@ export type BossTypeSpec = {
 	-- See wiki/design/boss-movement.md.
 	body: string?,
 	respawnDelaySec: number,
-	-- Seconds between the round starting and the boss appearing. Absent or
-	-- 0 = spawn immediately. Applies
-	-- to the first spawn of a cycle only, not to a respawn.
+	-- The boss is asleep when the round starts, and the fight begins this many
+	-- seconds later (its story and waking up; BossEntranceConstants has the
+	-- beats). Absent or 0 = it spawns awake. Applies to the first spawn of a
+	-- cycle only, not to a respawn.
 	entranceDelaySec: number?,
+	-- The same, when everyone in the arena has already seen this boss wake
+	-- since joining the server. Absent = always the full length.
+	entranceRepeatSec: number?,
+	-- Seconds from the end of the entrance, when players can move, until the
+	-- boss begins to act. Absent = at once.
+	entranceHeadStartSec: number?,
 	detectionRange: number,
 	-- The boss may attack a target within this many studs.
 	attackRange: number,

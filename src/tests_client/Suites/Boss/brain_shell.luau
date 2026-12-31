@@ -61,6 +61,15 @@ return {
 			assert(not fold.mesh:IsDescendantOf(boss), "a fold the puppet scales is under the Humanoid")
 		end
 
+		-- Asleep, a lid stands in front of each eye; awake, none is seen.
+		assert(#dress.lids == 2, "the brain has no eyelids")
+		for _, shut in { 1, 0 } do
+			ctx.BrainDress.setEyesShut(dress, shut)
+			for _, lid in dress.lids do
+				assert(lid.parts[1].Transparency == 1 - shut, "a lid is wrong at " .. shut .. " shut")
+			end
+		end
+
 		local drawn: { [BasePart]: boolean } = {}
 		for _, part in BodyShell.partsOf(boss) do
 			drawn[part] = true

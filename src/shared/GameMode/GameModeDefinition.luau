@@ -47,6 +47,15 @@ export type ModeConfig = {
 	-- Optional; absent means false.
 	holdsUntilStart: boolean?,
 
+	-- As `holdsUntilStart`, and the hold goes on into the round until
+	-- whoever runs its opening calls the session's `endOpening` (the boss
+	-- waking up). Optional; absent means false.
+	holdsThroughOpening: boolean?,
+
+	-- Pads for players placed before or during that opening, one of
+	-- `Arena.SpawnTags`. An arena with none uses `spawnTag`.
+	openingSpawnTag: string?,
+
 	-- Seconds a dead player waits before GameModeService respawns them.
 	respawnTime: number,
 

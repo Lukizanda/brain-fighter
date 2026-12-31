@@ -33,6 +33,10 @@
 -- `Default` and `BroadcastAudience` treating an unresolved roster as
 -- everyone: the degraded path lands on what already shipped, because a
 -- system that fails loud is debuggable and one that fails silent is not.
+--
+-- **A cutscene closes `ArenaOnly`.** `setCutscene(true)` hides everything on
+-- that policy until it is turned off again; `Always` elements stay, because
+-- their owners were never promised a gate that closes.
 ----------------------------------------------------------------------
 
 local Players = game:GetService("Players")
@@ -72,6 +76,7 @@ type Entry = {
 }
 
 local entries: { Entry } = {}
+local inCutscene = false
 
 ----------------------------------------------------------------------
 -- Policy evaluation
@@ -80,6 +85,9 @@ local entries: { Entry } = {}
 local function policyAllows(policy: Policy): boolean
 	if policy == HudGate.Policy.Always then
 		return true
+	end
+	if inCutscene and policy == HudGate.Policy.ArenaOnly then
+		return false
 	end
 
 	local state = player:GetAttribute(Arena.STATE_ATTRIBUTE)
@@ -194,6 +202,15 @@ end
 -- registering into a region.
 function HudGate.bindScreenGui(screenGui: ScreenGui, policy: Policy)
 	bind(screenGui, "Enabled", policy)
+end
+
+-- Hide the arena HUD while a cutscene has the screen. The cutscene's owner
+-- must turn it off again on every way out.
+function HudGate.setCutscene(active: boolean)
+	if inCutscene ~= active then
+		inCutscene = active
+		applyAll()
+	end
 end
 
 ----------------------------------------------------------------------

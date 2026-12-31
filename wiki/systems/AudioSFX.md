@@ -2,7 +2,7 @@
 type: system
 title: Audio SFX
 description: Sound effect inventory and wiring — since 2026-11-28 every played sound is a synthesized one (VfxConfig.SFX, one entry per uploaded file); loops, timed sounds, preloading, and the list of still-silent events
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Audio SFX
@@ -78,7 +78,7 @@ Roblox cannot replace an audio asset in place. Shipping a re-render means a new 
 - The flight sound is not cut when the shot lands (`CosmeticProjectile` leaves sounds playing, as for Firebolt); it was designed to be cut, so a short flight has a 1.2 s fading tail.
 - `impact_buff` is silent and the placeholder asset is gone (the user, 2026-11-28: "no sound wanted for now; keep the hook").
 
-**Not yet done:** the scramble tap was designed to climb the scale one step per letter (set `PlaybackSpeed` per tap); it plays at one pitch, because `VfxBroadcast.playAt` carries no pitch. The boss entrance rumble is 4 s and plays at the start of an 8 s countdown, so it ends 4 s before the boss lands. Volley (T4, parked) borrows Firebolt's cast and flight sounds.
+**Not yet done:** the scramble tap was designed to climb the scale one step per letter (set `PlaybackSpeed` per tap); it plays at one pitch, because `VfxBroadcast.playAt` carries no pitch. The boss waking up reuses the old entrance rumble and landing thud ([[systems/Boss]] § Entrance); it has no snore or roar of its own. Volley (T4, parked) borrows Firebolt's cast and flight sounds.
 
 How it was checked (2026-11-28, one Studio client): all 52 sound-carrying effects load; dash and roll play through the real input path; the slam sound is still playing after its ring is gone; both loops start, and are removed after their fade; the collect stream and the offset slam warning play. **Nobody has listened to them in a fight yet**, and about half were never heard by the user at all.
 

@@ -68,6 +68,8 @@ type Puppet = {
 	dress: BrainDress.Dress,
 	-- The lobe scale the folds were last drawn at.
 	foldScale: Vector3,
+	-- And the eyelids.
+	eyesShut: number,
 	coreLight: PointLight?,
 	coreLightColor: Color3,
 	synapses: { { beam: Beam, width: number } },
@@ -220,6 +222,7 @@ local function track(model: Model)
 		neurons = neurons,
 		dress = dress,
 		foldScale = Vector3.one,
+		eyesShut = 0,
 		coreLight = coreLight,
 		coreLightColor = if coreLight then coreLight.Color else Color3.new(1, 1, 1),
 		synapses = synapses,
@@ -445,6 +448,11 @@ local function step(puppet: Puppet, dt: number, now: number, serverNow: number, 
 	local target = pose.eyeTarget or nearestCharacter(root.Position)
 	aimEye(puppet, J.LeftEye, target, pose.eyeUnclamped, pose.eyeOffset, dt)
 	aimEye(puppet, J.RightEye, target, pose.eyeUnclamped, pose.eyeOffset, dt)
+
+	if pose.eyesShut ~= puppet.eyesShut then
+		puppet.eyesShut = pose.eyesShut
+		BrainDress.setEyesShut(puppet.dress, pose.eyesShut)
+	end
 
 	puppet.neuronPhase += C.NEURON_ORBIT_HZ * TAU * pose.neuronSpeedScale * dt
 	local radius = C.NEURON_ORBIT_RADIUS * pose.neuronRadiusScale

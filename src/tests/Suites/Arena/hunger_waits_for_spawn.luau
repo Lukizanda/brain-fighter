@@ -4,8 +4,8 @@
 -- hunger_waits_for_spawn — nothing is eaten during the entrance hold
 ----------------------------------------------------------------------
 -- REAL BOSS, with a 1.5 s entrance delay and a very short eat interval.
--- A block sits beside the BossPoint. During the countdown there is no boss and
--- the block stays put, untowed; after it the boss appears, pulls it in and eats it.
+-- A block sits beside the BossPoint. While the boss sleeps the block stays put,
+-- untowed; once awake it pulls it in and eats it.
 ----------------------------------------------------------------------
 
 local ServerStorage = game:GetService("ServerStorage")
@@ -21,7 +21,7 @@ local MARK_SEC = 0.1
 local SNAP_SEC = 0.1
 local REACH_STUDS = 4
 local BLOCK_OFFSET = Vector3.new(12, 4, 0)
--- Several intervals, all inside the countdown.
+-- Several intervals, all inside the entrance.
 local HOLD_OBSERVE_SEC = INTERVAL_SEC * 4
 local SPAWN_TIMEOUT_SEC = DELAY_SEC + 2
 local EAT_TIMEOUT_SEC = 3
@@ -61,10 +61,12 @@ return {
 
 		bf:startRound()
 		task.wait(HOLD_OBSERVE_SEC)
-		ctx.bossDuringHold = bf:boss() ~= nil
+		local boss = bf:boss()
+		local root = boss and boss:FindFirstChild("HumanoidRootPart")
+		ctx.asleepDuringHold = root ~= nil and root.Anchored
 		ctx.keptDuringHold = hf:blockAt(pool, blockAt) ~= nil and #hf:towed(pool) == 0
 
-		ctx.spawned = bf:waitFor(function() return bf:boss() ~= nil end, SPAWN_TIMEOUT_SEC) ~= nil
+		ctx.spawned = root ~= nil and bf:waitFor(function() return not root.Anchored end, SPAWN_TIMEOUT_SEC) ~= nil
 		ctx.ateAfterSpawn = bf:waitFor(function()
 			return hf:blockAt(pool, blockAt) == nil
 		end, EAT_TIMEOUT_SEC) ~= nil
@@ -74,17 +76,17 @@ return {
 		if not ctx.built then
 			return false, "no player on the server, or the transfer failed"
 		end
-		if ctx.bossDuringHold then
-			return false, "the boss spawned before the countdown ran out"
+		if not ctx.asleepDuringHold then
+			return false, "no boss asleep during the entrance"
 		end
 		if not ctx.keptDuringHold then
 			return false, "a block was pulled or eaten during the entrance hold"
 		end
 		if not ctx.spawned then
-			return false, "the boss never appeared after the countdown"
+			return false, "the boss never woke"
 		end
 		if not ctx.ateAfterSpawn then
-			return false, "the spawned boss never ate the block beside it"
+			return false, "the woken boss never ate the block beside it"
 		end
 		return true, nil
 	end,

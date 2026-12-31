@@ -45,6 +45,8 @@ export type Pose = {
 	eyeOffset: CFrame,
 	-- Ignore the eye clamp (for a spin or a stare).
 	eyeUnclamped: boolean,
+	-- 0 = wide open, 1 = shut.
+	eyesShut: number,
 	coreLightScale: number,
 	coreLightColor: Color3?,
 	neuronRadiusScale: number,
@@ -77,6 +79,7 @@ function PoseTypes.neutral(): Pose
 		eyeTarget = nil,
 		eyeOffset = CFrame.identity,
 		eyeUnclamped = false,
+		eyesShut = 0,
 		coreLightScale = 1,
 		coreLightColor = nil,
 		neuronRadiusScale = 1,

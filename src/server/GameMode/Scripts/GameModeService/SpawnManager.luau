@@ -9,6 +9,7 @@
 -- the safest one. In a mode with `spawnsHideFromBoss` the boss is the
 -- enemy and the roster are teammates: a pad the boss cannot see wins,
 -- then the one with the fewest teammates on it, then the farthest one.
+-- For the round's opening it is the reverse: a pad facing the boss.
 --
 -- Each session registers its arena's spawn tag; a spawn candidate is a
 -- part carrying that tag whose `ArenaId` resolves to the same arena. Two
@@ -47,6 +48,8 @@ local SpawnManager = {}
 -- registered tag, or whose tag matches nothing in the workspace, falls
 -- back to any SpawnLocation.
 local arenaSpawnTags: { [string]: string } = {}
+-- Tag of the pads for a round's opening, for the arenas that have one.
+local arenaOpeningTags: { [string]: string } = {}
 -- Arenas whose mode sets `spawnsHideFromBoss`.
 local hidesFromBoss: { [string]: true } = {}
 -- Each player's last pad in such an arena, so the next pick knows it is
@@ -89,17 +92,20 @@ local function getLivingEnemyPositions(
 	return positions
 end
 
-local function getSpawnPoints(arenaId: string): { BasePart }
-	local spawns = {}
-
-	local spawnTag = arenaSpawnTags[arenaId]
+local function taggedPads(arenaId: string, spawnTag: string?): { BasePart }
+	local pads = {}
 	if spawnTag then
 		for _, obj in CollectionService:GetTagged(spawnTag) do
 			if obj:IsA("BasePart") and obj:IsDescendantOf(workspace) and Arena.idOf(obj) == arenaId then
-				table.insert(spawns, obj)
+				table.insert(pads, obj)
 			end
 		end
 	end
+	return pads
+end
+
+local function getSpawnPoints(arenaId: string): { BasePart }
+	local spawns = taggedPads(arenaId, arenaSpawnTags[arenaId])
 
 	-- Fallback: use any SpawnLocation in workspace.
 	--
@@ -238,6 +244,28 @@ local function pickRefuge(
 	return best :: Refuge
 end
 
+-- The first free opening pad by name, so a lone player gets the middle one;
+-- with every pad taken, the one with the most room. Nil when none are authored.
+local function pickOpeningPad(arenaId: string, player: Player, roster: { Player | Combatant.Combatant }): BasePart?
+	local pads = taggedPads(arenaId, arenaOpeningTags[arenaId])
+	table.sort(pads, function(a, b)
+		return a.Name < b.Name
+	end)
+	local teammates = getTeammatePositions(player, roster)
+	local best: BasePart? = nil
+	local bestRoom = -1
+	for _, pad in pads do
+		local room = scoreSpawn(pad, teammates)
+		if room > GameModeConstants.OPENING_PAD_TAKEN_STUDS then
+			return pad
+		end
+		if room > bestRoom then
+			best, bestRoom = pad, room
+		end
+	end
+	return best
+end
+
 ----------------------------------------------------------------------
 -- Public API
 ----------------------------------------------------------------------
@@ -255,7 +283,17 @@ end
 -- Binds an arena to the spawn tag its mode authors pads with. Called by
 -- SessionRegistry as each session is created. `spawnsHideFromBoss` is the
 -- mode config field of that name.
-function SpawnManager.registerArena(arenaId: string, spawnTag: string?, spawnsHideFromBoss: boolean?)
+function SpawnManager.registerArena(
+	arenaId: string,
+	spawnTag: string?,
+	spawnsHideFromBoss: boolean?,
+	openingSpawnTag: string?
+)
+	if openingSpawnTag then
+		arenaOpeningTags[arenaId] = openingSpawnTag
+	else
+		arenaOpeningTags[arenaId] = nil
+	end
 	if spawnsHideFromBoss then
 		hidesFromBoss[arenaId] = true
 	else
@@ -275,18 +313,28 @@ end
 function SpawnManager.unregisterArena(arenaId: string)
 	hidesFromBoss[arenaId] = nil
 	arenaSpawnTags[arenaId] = nil
+	arenaOpeningTags[arenaId] = nil
 end
 
 -- Returns the best CFrame to spawn at, by the arena's rule (see header).
 -- arenaId: which arena's pads to draw from; defaults to the default arena.
 -- roster: the session's combatants — threats, or teammates to spread out
 -- from where the boss is the threat. Absent means nobody else.
+-- isOpening: the player is here for the round's opening (Session:isOpening).
 function SpawnManager.getBestSpawn(
 	player: Player,
 	arenaId: string?,
-	roster: { Player | Combatant.Combatant }?
+	roster: { Player | Combatant.Combatant }?,
+	isOpening: boolean?
 ): CFrame
 	local resolvedArenaId = arenaId or Arena.DEFAULT_ID
+	local openingPad = if isOpening then pickOpeningPad(resolvedArenaId, player, roster or {}) else nil
+	if openingPad then
+		local position = standingPosition(openingPad)
+		lastPicks[player] = { position = position, at = os.clock() }
+		log:info(string.format("[%s] Opening spot for %s: %s", resolvedArenaId, player.Name, openingPad.Name))
+		return openingPad.CFrame.Rotation + position
+	end
 	local spawns = getSpawnPoints(resolvedArenaId)
 
 	if #spawns == 0 then

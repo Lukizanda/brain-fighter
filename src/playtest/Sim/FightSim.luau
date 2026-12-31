@@ -2115,7 +2115,7 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 				if b.spawnAt == math.huge then
 					-- First arrival: the entrance countdown starts, and so
 					-- does the first look for a word.
-					b.spawnAt = now + (boss.entranceDelaySec or 0)
+					b.spawnAt = now + (boss.entranceDelaySec or 0) + (boss.entranceHeadStartSec or 0)
 					startThinking(persona.typicalLen)
 				end
 			end

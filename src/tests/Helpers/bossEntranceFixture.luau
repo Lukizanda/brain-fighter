@@ -122,7 +122,7 @@ function Fixture.boss(self: Fixture): Model?
 	return nil
 end
 
--- Is the BossPoint carrying the countdown tell (tag and attribute)?
+-- Is the BossPoint carrying the entrance tell?
 function Fixture.tellUp(self: Fixture, tag: string): boolean
 	return self.bossPoint ~= nil and CollectionService:HasTag(self.bossPoint, tag)
 end

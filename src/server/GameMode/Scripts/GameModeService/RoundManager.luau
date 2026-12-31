@@ -73,6 +73,8 @@ export type RoundManager = typeof(setmetatable(
 		_opponent: Combatant.Combatant?,
 		_currentState: string,
 		_timeRemaining: number,
+		-- The round is Active and its opening has not been ended yet.
+		_opening: boolean,
 		_running: boolean,
 		_destroyed: boolean,
 		-- Bumped on every `start()`. The round loop captures its value and
@@ -98,6 +100,7 @@ function RoundManager.new(dependencies: Dependencies): RoundManager
 		_opponent = if config.botOpponent then Combatant.new() else nil,
 		_currentState = RoundState.WaitingForPlayers,
 		_timeRemaining = 0,
+		_opening = false,
 		_running = false,
 		_destroyed = false,
 		_generation = 0,
@@ -141,15 +144,35 @@ function RoundManager.removePlayer(self: RoundManager, player: Player)
 end
 
 -- A roster member's character now stands in the arena. In a mode that
--- `holdsUntilStart` it stays on that spot until the round is Active.
+-- `holdsUntilStart` it stays on that spot until the round is Active, and in one
+-- that `holdsThroughOpening` until the opening ends.
 function RoundManager.onPlaced(self: RoundManager, player: Player)
 	local character = player.Character
 	if not character or not self._roster[player] then
 		return
 	end
-	local waiting = self._currentState == RoundState.WaitingForPlayers or self._currentState == RoundState.Countdown
-	if waiting and self._refs.modeDefinition.getConfig().holdsUntilStart then
+	if self:isOpening() or (self:_isBeforeStart() and self._refs.modeDefinition.getConfig().holdsUntilStart) then
 		StartHold.hold(character)
+	end
+end
+
+function RoundManager._isBeforeStart(self: RoundManager): boolean
+	return self._currentState == RoundState.WaitingForPlayers or self._currentState == RoundState.Countdown
+end
+
+-- Is a player placed now here for the round's opening? Always false in a mode
+-- without one (`holdsThroughOpening`).
+function RoundManager.isOpening(self: RoundManager): boolean
+	return self._refs.modeDefinition.getConfig().holdsThroughOpening == true
+		and (self._opening or self:_isBeforeStart())
+end
+
+-- The opening is over: everyone may move. Called by whoever runs it, and safe
+-- to call when there is none.
+function RoundManager.endOpening(self: RoundManager)
+	if self._opening then
+		self._opening = false
+		self:_releaseRoster()
 	end
 end
 
@@ -302,7 +325,12 @@ function RoundManager._waitForPlayers(self: RoundManager, generation: number)
 			return
 		end
 		self:_broadcastState()
-		task.wait(1)
+		-- A second, or as soon as somebody arrives: they are looking at an
+		-- arena where nothing has begun.
+		local waitedSec = 0
+		while waitedSec < 1 and self:_isLive(generation) and self:getPlayerCount() < self:minPlayers() do
+			waitedSec += task.wait(GameModeConstants.ROSTER_POLL_SEC)
+		end
 	end
 end
 
@@ -353,8 +381,12 @@ function RoundManager._activeRound(self: RoundManager, generation: number): (num
 	-- rides along too (chunk 9): the boss and NPC services build their
 	-- per-arena sets off it, and an empty roster — the Default round
 	-- starts at boot with nobody in it — cannot name the arena on its own.
+	self._opening = config.holdsThroughOpening == true
 	self._refs.roundStartedEvent:Fire(self:getPlayers(), self.arenaId)
-	self:_releaseRoster()
+	if not self._opening then
+		self:_releaseRoster()
+	end
+	local openingSec = 0
 
 	log:info(string.format("[%s] Round started! Timer: %s Score limit: %s",
 		self.arenaId,
@@ -366,6 +398,14 @@ function RoundManager._activeRound(self: RoundManager, generation: number): (num
 		task.wait(1)
 		if not self:_isLive(generation) then
 			break
+		end
+
+		if self._opening then
+			openingSec += 1
+			if openingSec >= GameModeConstants.OPENING_MAX_SEC then
+				log:warn(string.format("[%s] Nobody ended the opening in %ds — releasing the roster", self.arenaId, openingSec))
+				self:endOpening()
+			end
 		end
 
 		if timeLimit then
@@ -407,6 +447,7 @@ end
 function RoundManager._postRound(self: RoundManager, generation: number, winnerId: number?, winnerName: string?, outcome: string?)
 	self._currentState = RoundState.PostRound
 	self._timeRemaining = GameModeConstants.INTERMISSION_DURATION
+	self:endOpening()
 
 	self:_guarded("mode onRoundEnd", self._refs.modeDefinition.onRoundEnd, self.arenaId)
 	self._refs.roundEndedEvent:Fire(winnerId, winnerName, self.arenaId, outcome)
@@ -494,6 +535,7 @@ function RoundManager._superviseLoop(self: RoundManager, generation: number)
 		local wasActive = self:isActive()
 		self._currentState = RoundState.WaitingForPlayers
 		self._timeRemaining = 0
+		self:endOpening()
 		-- Whoever built something for the round has to hear it is over, or
 		-- the next RoundStarted finds it still standing.
 		if wasActive then
@@ -622,6 +664,7 @@ function RoundManager.disable(self: RoundManager)
 	if self._currentState == RoundState.Active then
 		self:_guarded("mode onRoundEnd", self._refs.modeDefinition.onRoundEnd, self.arenaId)
 	end
+	self._opening = false
 	self:_releaseRoster()
 	self._running = false
 	self._thread = nil
