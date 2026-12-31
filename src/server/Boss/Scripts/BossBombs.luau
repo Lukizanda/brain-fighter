@@ -5,7 +5,8 @@
 ----------------------------------------------------------------------
 -- The boss's scramble bomb, a two-phase PUZZLE (wiki/design/scramble-bomb.md;
 -- numbers in BossConfig `bomb*`; the contract in BombConstants).
--- Every `bombEveryNthAttack`th attack that would have been a FireballVolley lobs
+-- Every `bombEveryNthAttack`th attack that would have been a ranged attack
+-- (BossConstants.LOB_REPLACES: FireballVolley, EyeLaser) lobs
 -- one puzzle instead (never while the word ward is up, so a player never faces
 -- two letter puzzles at once).
 --
@@ -35,7 +36,7 @@
 -- tap, applies the damage and is the ONLY writer of what the puzzle Model and
 -- its parts publish (BombConstants). Like BossHunger it is one small object
 -- per boss, not a state: BossStates asks it (`replacesVolley`) when the
--- selection is a volley and hands it the throw (`beginLob`), BossController
+-- selection is one of those and hands it the throw (`beginLob`), BossController
 -- ticks it with the real dt (`tick`), and the tap service routes a client's
 -- tap to it through BombRegistry (`tap`, `reachOf`). Nothing here credits
 -- energy: BombDefused is the Economy's cue.
@@ -377,10 +378,10 @@ end
 -- Selection
 ----------------------------------------------------------------------
 
--- Called once for every attack that would have been a FireballVolley: true for
+-- Called once for every attack in BossConstants.LOB_REPLACES: true for
 -- every Nth, which is a puzzle instead, unless the word ward is up (the boss's
 -- published `WardUp` attribute; the slot is spent, not saved). The count
--- advances either way, so the cadence is the volley slots', not the puzzles'.
+-- advances either way, so the cadence is the ranged slots', not the puzzles'.
 function BossBombs.replacesVolley(self: BossBombsInstance): boolean
 	self._volleys += 1
 	if self._boss:GetAttribute(BossConstants.WARD_UP_ATTRIBUTE) == true then

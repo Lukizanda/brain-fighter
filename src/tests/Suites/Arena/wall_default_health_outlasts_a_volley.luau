@@ -7,13 +7,15 @@
 -- to be more than one full Brain volley of fireballs landing on it, or
 -- cover is paper. The volley size is read from the LIVE BossConfig, so
 -- retuning the volley fails this test instead of silently thinning every
--- wall. Also checks the mirrored VOLLEY_SHOTS constant has not drifted.
+-- wall. Also checks the mirrored VOLLEY_SHOTS constant has not drifted, and
+-- that a full EyeLaser burn (one wear per hit pass) is no more than that.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local BossConfig = require(ReplicatedStorage.Shared.Boss.BossConfig)
+local EyeLaserRules = require(ReplicatedStorage.Shared.Boss.EyeLaserRules)
 local C = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants)
 local breakableWallFixture = require(ServerStorage.Tests.Helpers.breakableWallFixture)
 
@@ -29,6 +31,12 @@ local function volleyShots(): number?
 	local skill = brain and brain.skills and brain.skills.FireballVolley
 	local count = skill and skill.deliveryParams and skill.deliveryParams.count
 	return if type(count) == "number" then count else nil
+end
+
+local function laserPasses(): number?
+	local brain: any = BossConfig.BOSS_TYPES[BossConfig.DEFAULT_TYPE]
+	local skill = brain and brain.skills and brain.skills.EyeLaser
+	return if skill then EyeLaserRules.tickCount(skill.deliveryParams) else nil
 end
 
 return {
@@ -47,6 +55,13 @@ return {
 		if shots ~= C.VOLLEY_SHOTS then
 			ctx.bwFailure = string.format(
 				"BossConfig volley is %d shots but BreakableWallConstants.VOLLEY_SHOTS says %d", shots, C.VOLLEY_SHOTS)
+			return
+		end
+		local passes = laserPasses()
+		if passes ~= C.VOLLEY_SHOTS then
+			ctx.bwFailure = string.format(
+				"a full EyeLaser burn is %s passes but BreakableWallConstants.VOLLEY_SHOTS says %d",
+				tostring(passes), C.VOLLEY_SHOTS)
 			return
 		end
 		if C.DEFAULT_MAX_HEALTH <= shots * C.FIREBALL_WALL_DAMAGE then

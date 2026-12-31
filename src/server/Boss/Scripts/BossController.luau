@@ -15,6 +15,7 @@
 --   5. BossBombs.tick(dt)            — land the lobbed puzzle, run its timer, hatch the unsolved letters, fly the seekers
 --   6. BossWard.tick(dt)             — raise the word ward at its line, carry its letters round
 --   7. BossExposure.tick()           — take down the stun / exposed instants once they close
+--   8. BossEyeLaser.tick(dt)         — move the laser's aim and land its hit passes
 --
 -- BossExposure hears an attack finishing through the blackboard's
 -- `onAttackFinished` (BossStates calls it on entering Cooldown) and the ward
@@ -45,6 +46,7 @@ local BossHunger       = require(script.Parent.BossHunger)
 local BossBombs        = require(script.Parent.BossBombs)
 local BossWard         = require(script.Parent.BossWard)
 local BossExposure     = require(script.Parent.BossExposure)
+local BossEyeLaser     = require(script.Parent.BossEyeLaser)
 
 type BB                   = BossTypes.BossBlackboard
 type BossTypeSpec         = BossTypes.BossTypeSpec
@@ -77,6 +79,7 @@ export type BossControllerInstance = {
 	_bombs: BossBombs.BossBombsInstance?,
 	_ward: BossWard.BossWardInstance?,
 	_exposure: BossExposure.BossExposureInstance?,
+	_eyeLaser: BossEyeLaser.BossEyeLaserInstance?,
 	_onPhaseChanged: ((number, any) -> ())?,
 	_alive: boolean,
 }
@@ -134,6 +137,13 @@ function BossController.new(
 		bombs                = bombs :: any,
 	}
 
+	-- The eye laser, nil for a type without the skill. It reads the target
+	-- live, so the beam moves on when its player dies.
+	local eyeLaser = BossEyeLaser.new(boss, humanoid, hrp :: BasePart, typeSpec, function()
+		return bb.targetRootPart
+	end)
+	bb.eyeLaser = eyeLaser :: any
+
 	-- Load per-skill windup animations into bb.animations["windup_<skillName>"]
 	local animator = humanoid:FindFirstChildOfClass("Animator")
 	if not animator then
@@ -181,6 +191,7 @@ function BossController.new(
 		_bombs          = bombs,
 		_ward           = ward,
 		_exposure       = exposure,
+		_eyeLaser       = eyeLaser,
 		_onPhaseChanged = onPhaseChanged,
 		_alive          = true,
 	}, BossController)
@@ -279,6 +290,12 @@ function BossController:tick(dt: number)
 	if exposure then
 		exposure:tick()
 	end
+
+	-- 8. The eye laser, after the state machine so a charge begun this frame moves too.
+	local eyeLaser = self._eyeLaser
+	if eyeLaser then
+		eyeLaser:tick(dt)
+	end
 end
 
 -- ---------------------------------------------------------------
@@ -304,6 +321,12 @@ function BossController:destroy()
 	local exposure = self._exposure
 	if exposure then
 		exposure:destroy()
+	end
+
+	-- And the beam.
+	local eyeLaser = self._eyeLaser
+	if eyeLaser then
+		eyeLaser:destroy()
 	end
 
 	-- And the bombs: silently, no burst.

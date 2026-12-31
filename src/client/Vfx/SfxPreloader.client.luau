@@ -26,8 +26,9 @@ local log = Logger.new("SfxPreloader")
 task.spawn(function()
 	local sounds: { Instance } = {}
 	for _, value in VfxConfig.SFX :: { [string]: any } do
-		-- The table also holds a few numbers (playback speed, loop volumes).
-		if typeof(value) == "string" then
+		-- The table also holds a few numbers (playback speed, loop volumes),
+		-- and an empty id for a sound that is not uploaded yet.
+		if typeof(value) == "string" and value ~= "" then
 			local sound = Instance.new("Sound")
 			sound.SoundId = value
 			table.insert(sounds, sound)

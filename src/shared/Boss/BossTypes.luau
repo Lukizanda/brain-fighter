@@ -188,6 +188,16 @@ export type BossTypeSpec = {
 	phases: { PhaseSpec },
 }
 
+export type EyeLaser = {
+	-- Starts the charge: the sight line follows the target until the lock.
+	beginCharge: (self: any, prepSec: number) -> (),
+	-- Ignites. `onDone` runs once, when the beam ends for any reason.
+	fire: (self: any, onDone: () -> ()) -> (),
+	-- Where it points while charging or firing, nil when idle: the boss faces
+	-- this, not the nearest player, so the beam never leaves its back.
+	aimPoint: (self: any) -> Vector3?,
+}
+
 export type BossBlackboard = {
 	-- ── NPCTypes.Blackboard fields ─────────────────────────────────
 	npc: Model,
@@ -219,6 +229,9 @@ export type BossBlackboard = {
 	-- lob; it is a structural type so this shared file need not require the
 	-- server module (Boss/Scripts/BossBombs).
 	bombs: BombLobber?,
+	-- The boss's eye laser, nil for a type without the skill. AttackPrep
+	-- begins its charge and Attack fires it. Structural for the same reason.
+	eyeLaser: EyeLaser?,
 	-- Until this os.clock() time the boss is stunned: it stands still and
 	-- does not leave Cooldown (wiki/design/boss-movement.md, stage 11c).
 	stunnedUntil: number?,

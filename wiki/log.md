@@ -2558,13 +2558,13 @@ The user saw the text over the lobby portals clip from the side. The signs turne
 
 The user wants a target mechanic for destroying plants in a duel: tap a plant to aim spells at it, tap the rival to switch back. Popping a plant with taps was turned down. Built together with the plant: design/pvp-spells § Ideas.
 
-## [2026-12-30] decision | Tap to target
-
-The user wants a target mechanic for destroying plants in a duel: tap a plant to aim spells at it, tap the rival to switch back. Popping a plant with taps was turned down. Built together with the plant: design/pvp-spells § Ideas.
-
 ## [2026-12-31] decision | The turret plant replaces Sanctuary
 
 The user confirmed it: the plant shoots seeds and slowly heals its caster nearby; Sanctuary's half heal is dropped. Built after Blizzard, with tap to target. Numbers: design/pvp-spells § Ideas.
+
+## [2026-12-31] decision | Background music accepted for now
+
+The user: "music seems good for now", to iterate in a later session if needed. Phase 16 has no work owed; a pick-up list is at the top of design/music. Updated systems/Music, build-plan and index.
 
 ## [2026-12-31] decision | Pootunia
 
@@ -2593,6 +2593,10 @@ The user asked for a step to choose where the plant goes, with a white or red ma
 ## [2026-12-31] ingest | Stone Wall is placed by hand too
 
 The user asked for Pootunia's marker on Stone Wall. Same step, a box the size of the wall; in a duel it still turns and charges. `PlantSpot` is now `PlaceSpot`. Closes the reticle left open since Phase 5.2. Updated design/gameplay-loop, pvp-spells and systems/ChargeCast, SkillPipeline, SpellRegistry, Tests.
+
+## [2026-12-31] ingest | The Brain fires an eye laser
+
+The user asked for a tracking eye laser in place of the fireball volley. Built as `BossEyeLaser`: 1.2 s charge, 3 s burn, 5 damage every 0.15 s, blocked by cover. Each client draws the beam relative to the player it sees, because the server lags a runner. 249/249; seen in a live fight by one client, not by two players or on a phone. Five sounds chosen by the user, uploaded and wired. Updated systems/Boss, AudioSFX, BreakableWalls, design/AudioDirection and index.
 
 ## [2026-12-31] ingest | A bigger bot arena, and a duel that opens face to face
 

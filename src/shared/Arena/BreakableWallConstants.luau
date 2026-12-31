@@ -78,14 +78,15 @@ BreakableWallConstants.SPELL_WALL_DAMAGE = {
 	["Stone Wall"] = 2,
 } :: { [string]: number }
 
--- Brain's FireballVolley is 20 shots (BossConfig, `count = 20`). A wall
+-- Brain's FireballVolley is 20 shots (BossConfig, `count = 20`), and a full
+-- burn of its EyeLaser is as many hit passes, each wearing a wall by one. A wall
 -- that cannot outlast one volley is no cover at all, so the default is a
 -- volley and a half: it survives one full volley even if every shot lands
 -- on it, and the second volley finishes it. The `breakable_wall_*` suite
 -- asserts this against the live BossConfig so a retune of the volley
 -- cannot silently turn cover into paper.
 BreakableWallConstants.DEFAULT_MAX_HEALTH_IN_VOLLEYS = 1.5
-BreakableWallConstants.VOLLEY_SHOTS = 20 -- mirrors BossConfig Brain FireballVolley.count; checked by the suite
+BreakableWallConstants.VOLLEY_SHOTS = 20 -- mirrors BossConfig Brain FireballVolley.count and EyeLaser ticks; checked by the suite
 BreakableWallConstants.DEFAULT_MAX_HEALTH =
 	BreakableWallConstants.VOLLEY_SHOTS * BreakableWallConstants.DEFAULT_MAX_HEALTH_IN_VOLLEYS
 		* BreakableWallConstants.FIREBALL_WALL_DAMAGE

@@ -7,12 +7,15 @@
 --
 -- The player (a persona, see PlaytestPersonas) and the boss are abstract
 -- agents stepped on a fixed tick. The level is not abstract: whether a
--- letter can be tapped and where each boss fireball stops are real
--- raycasts against the greybox (SimLevel). Numbers come from the game's
+-- letter can be tapped and where each boss fireball or laser stops are
+-- real raycasts against the greybox (SimLevel). Numbers come from the game's
 -- own config modules, so a tuning change in BossConfig or SpellRegistry
 -- changes the simulation without touching this file. `tuning` overrides
 -- any of them for one run, which is how a fix is judged before it is
 -- built.
+--
+-- The boss's ranged attack is the one its phase lists in availableAttacks:
+-- the FireballVolley, or the EyeLaser (Boss/EyeLaserRules).
 --
 -- What it does NOT model: pathfinding around rocks (agents walk straight
 -- lines), knock-up physics, falling off the island, co-op. Those belong
@@ -27,15 +30,18 @@ local Shared = ReplicatedStorage.Shared
 local BlockShoot = require(Shared.BlockShoot)
 local BombConstants = require(Shared.Boss.BombConstants)
 local BossConfig = require(Shared.Boss.BossConfig)
+local BossConstants = require(Shared.Boss.BossConstants)
 local BreakableWallConstants = require(Shared.Arena.BreakableWallConstants)
 local Colors = require(Shared.Core.Colors)
 local Dictionary = require(Shared.Dictionary)
 local EnergyEconomy = require(Shared.EnergyEconomy)
 local EnergyReservoirs = require(Shared.EnergyReservoirs)
+local EyeLaserRules = require(Shared.Boss.EyeLaserRules)
 local GameConfig = require(Shared.Core.GameConfig)
 local GameModeConstants = require(Shared.GameMode.GameModeConstants)
 local HealthConstants = require(Shared.Health.HealthConstants)
 local LetterTables = require(Shared.BlockSpawner.LetterTables)
+local SkillBuffs = require(Shared.Skills.SkillBuffs)
 local SpellRegistry = require(Shared.SpellRegistry)
 local Wildcard = require(Shared.Wildcard)
 local WordKits = require(Shared.BlockSpawner.WordKits)
@@ -67,6 +73,14 @@ local BOSS_EXTRA_REACH_STUDS = 4.5
 -- The boss fires from hipHeight plus the origin offset; measured 9 studs
 -- up by the 2026-11-14 level review.
 local MUZZLE_HEIGHT = 9
+-- The laser leaves from between the eyes, not from the fireballs' muzzle:
+-- about 9 studs above a player's root, and this far toward its aim (the
+-- Brain's eye joints, BrainBodyConstants).
+local LASER_MUZZLE_HEIGHT = 12
+local LASER_MUZZLE_FORWARD = 4.8
+-- Longest step of the laser's aim chase inside one tick, as BossEyeLaser.
+local LASER_STEP_SEC = 1 / 30
+local TIME_EPSILON = 1e-6
 -- A ray that stops this close to its target counts as reaching it.
 local SIGHT_TOLERANCE = 3
 -- A player standing this far above the arena floor is on a shelf the
@@ -175,7 +189,8 @@ local KEY_TAP_REACH_SHARE = 0.9
 local WILD_WORTH_ENERGY = 3
 -- Inside slam range the boss picks between its two attacks at random.
 local SLAM_PICK_CHANCE = 0.5
--- A player who reacts to a windup keeps moving for the length of a volley.
+-- A player who reacts to a windup keeps moving for the length of a volley
+-- (longer if a laser's charge and burn need it).
 local DODGE_SEC = 4
 -- SkillDelivery scales a projectile's vertical spread by this.
 local PITCH_SPREAD_SHARE = 0.4
@@ -306,6 +321,9 @@ end
 
 -- Run one fight. `tuning` keys (all optional):
 --   attackRange, stopRange, fireWithoutPath, volleyLead (0..1),
+--   rangedAttack = "FireballVolley" | "EyeLaser" (in place of the one the
+--     phase lists, to compare the two),
+--   eyeLaser = { any of EyeLaserRules.Params; overrides the skill's deliveryParams },
 --   dmgFrac = { Firebolt=, Fireball=, Inferno=, ["Frost Nip"]= },
 --   ampMult, freezeImmunitySec, minWordEnergy, eatHealFraction,
 --   popReach = { [tableName] = studs }, gateHealth, timeLimit,
@@ -372,6 +390,15 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 	local boss = BossConfig.BOSS_TYPES[BossConfig.DEFAULT_TYPE] :: any
 	local phase = boss.phases[1]
 	local volley = boss.skills.FireballVolley
+	local laserSkill = boss.skills.EyeLaser
+	local laserParams: EyeLaserRules.Params? = nil
+	if laserSkill then
+		local merged: any = table.clone(laserSkill.deliveryParams)
+		for key, value in tune.eyeLaser or {} do
+			merged[key] = value
+		end
+		laserParams = merged
+	end
 	local slam = boss.skills.GroundSlam
 	local vocab = vocabularyFor(persona)
 
@@ -798,6 +825,8 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		stateUntil = 0,
 		attack = nil,
 		shots = {},
+		-- The eye laser being charged or burning: see advanceLaser.
+		laser = nil,
 		frozenUntil = 0,
 		freezeImmuneUntil = 0,
 		ampUntil = 0,
@@ -848,10 +877,8 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		end
 	end
 
-	local function hurtPlayer(amount: number, source: string)
-		if not p.alive or now < p.protectedUntil then
-			return
-		end
+	-- Take up to `amount` from the shield pool, oldest tap first; returns what it took.
+	local function drainShield(amount: number): number
 		local absorbed = math.min(p.shield, amount)
 		p.shield -= absorbed
 		local owed = absorbed
@@ -860,6 +887,14 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 			tap.amount -= taken
 			owed -= taken
 		end
+		return absorbed
+	end
+
+	local function hurtPlayer(amount: number, source: string)
+		if not p.alive or now < p.protectedUntil then
+			return
+		end
+		local absorbed = drainShield(amount)
 		p.hp -= amount - absorbed
 		emit("player_damage", { amount = amount, absorbed = absorbed, source = source, hp = math.max(p.hp, 0), solving = p.bomb ~= nil })
 		if p.hp <= 0 then
@@ -2456,6 +2491,88 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		end
 	end
 
+	-- The ranged attack the boss's current phase lists, nil if it has none.
+	local function rangedAttack(): string?
+		if tune.rangedAttack and boss.skills[tune.rangedAttack] then
+			return tune.rangedAttack
+		end
+		local listed = phase.availableAttacks
+		for _, spec in boss.phases do
+			if b.hp <= spec.hpFraction then
+				listed = spec.availableAttacks
+			end
+		end
+		for _, attack in listed do
+			if BossConstants.LOB_REPLACES[attack] and boss.skills[attack] then
+				return attack
+			end
+		end
+		return nil
+	end
+
+	local function playerRoot(): Vector3
+		return p.pos + Vector3.new(0, ROOT_HEIGHT, 0)
+	end
+
+	-- One hit pass of the laser: a ray from between the eyes, spent at the aim.
+	-- A shield's shell in the way takes the whole pass for SHELL_BLOCK_COST,
+	-- and spares the wall behind (the volley here has no shell, only the pool).
+	local function laserPass(params: EyeLaserRules.Params, aim: Vector3, root: Vector3)
+		local eyes = b.pos + Vector3.new(0, LASER_MUZZLE_HEIGHT, 0)
+		local facing = flat(aim - b.pos)
+		if facing.Magnitude > 0 then
+			eyes += facing.Unit * LASER_MUZZLE_FORWARD
+		end
+		local offset = aim - eyes
+		if offset.Magnitude <= 0 then
+			return
+		end
+		local delta = offset.Unit * math.min(offset.Magnitude, params.maxRangeStuds)
+		local hit = workspace:Raycast(eyes, delta, rayParams)
+		local stopDistance: number? = if hit then (hit.Position - eyes).Magnitude else nil
+		stats.shots += 1
+		if p.alive and p.shield > 0 then
+			local reached = if stopDistance then delta.Unit * stopDistance else delta
+			if SkillBuffs.shellEntry(eyes, reached, root, 0) then
+				drainShield(SkillBuffs.SHELL_BLOCK_COST)
+				stats.shotsBlocked += 1
+				return
+			end
+		end
+		if p.alive and EyeLaserRules.hits(eyes, aim, stopDistance, root, params.hitRadius) then
+			stats.shotsHit += 1
+			hurtPlayer(laserSkill.onImpact[1].amount, "EyeLaser")
+		elseif hit then
+			stats.shotsBlocked += 1
+		end
+		-- The wall the beam ends on wears, whether or not it caught someone on the way.
+		if hit then
+			damageWall(hit.Instance, BreakableWallConstants.FIREBALL_WALL_DAMAGE)
+		end
+	end
+
+	-- Burn the laser up to `now`, in sub-steps: the aim chases the player and
+	-- a hit pass falls every tickSec. The player's place inside the tick is
+	-- read back from their velocity.
+	local function advanceLaser(params: EyeLaserRules.Params)
+		local laser = b.laser
+		local passes = EyeLaserRules.tickCount(params)
+		local upTo = math.min(now - laser.firedAt, params.durationSec)
+		while laser.elapsed < upTo - TIME_EPSILON do
+			local nextPassAt = if laser.passes < passes then (laser.passes + 1) * params.tickSec else math.huge
+			local step = math.min(LASER_STEP_SEC, nextPassAt - laser.elapsed, upTo - laser.elapsed)
+			local speed = EyeLaserRules.trackSpeed(params, laser.elapsed)
+			laser.elapsed += step
+			local root = playerRoot() - p.vel * math.max(0, now - laser.firedAt - laser.elapsed)
+			laser.aim, laser.vel =
+				EyeLaserRules.stepAim(laser.aim, laser.vel, EyeLaserRules.aimPointFor(root), speed, params.trackAccel, step)
+			if laser.elapsed >= nextPassAt - TIME_EPSILON then
+				laser.passes += 1
+				laserPass(params, laser.aim, root)
+			end
+		end
+	end
+
 	local function stepBoss(dt: number)
 		if not b.spawned then
 			if now >= b.spawnAt then
@@ -2468,6 +2585,10 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		end
 
 		local frozen = now < b.frozenUntil
+		-- A freeze ends the laser at once, charging or burning.
+		if frozen then
+			b.laser = nil
+		end
 		local d = bossDist()
 		local hasTarget = p.alive and d <= boss.detectionRange
 
@@ -2482,24 +2603,46 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		local canAttack = hasTarget and d <= attackRange and (reachable() or tune.fireWithoutPath or d <= boss.attackRange)
 
 		if b.state == "Patrol" then
+			local chosen: string? = nil
 			if canAttack then
+				chosen = rangedAttack()
+				if slam and d <= slam.maxSelectRange and (chosen == nil or rng:NextNumber() < SLAM_PICK_CHANCE) then
+					chosen = "GroundSlam"
+				end
+			end
+			if chosen then
 				b.state = "AttackPrep"
-				b.attack = if d <= slam.maxSelectRange and rng:NextNumber() < SLAM_PICK_CHANCE then "GroundSlam" else "FireballVolley"
+				b.attack = chosen
 				b.attacks += 1
 				local lobEvery: number? = if bomb then (bomb.everyNthAttack or boss.bombEveryNthAttack) else nil
 				-- Missiles are never fired while the ward is up.
-				if lobEvery and b.attack == "FireballVolley" and b.attacks % lobEvery == 0 and not (missiles and b.warded) then
+				if lobEvery and BossConstants.LOB_REPLACES[b.attack] and b.attacks % lobEvery == 0 and not (missiles and b.warded) then
 					b.attack = "BombLob"
 				end
 				b.stateUntil = now + prepSecFor(b.attack)
+				local burnEndsAt = now
+				if b.attack == "EyeLaser" and laserParams and not frozen then
+					b.laser = {
+						aim = EyeLaserRules.aimPointFor(playerRoot()), vel = Vector3.zero, locked = false,
+						lockAt = b.stateUntil - laserParams.lockSec, firedAt = 0, elapsed = 0, passes = 0,
+					}
+					burnEndsAt = b.stateUntil + laserParams.durationSec
+				end
 				emit("boss_windup", { attack = b.attack, dist = d })
 				-- The telegraph: does the player start dodging?
 				if not p.coverWall and rng:NextNumber() < persona.reactChance then
-					p.strafeUntil = now + persona.reactDelaySec + DODGE_SEC
+					p.strafeUntil = math.max(now + persona.reactDelaySec + DODGE_SEC, burnEndsAt)
 					p.strafeSign = if rng:NextNumber() < 0.5 then 1 else -1
 				end
 			end
 		elseif b.state == "AttackPrep" then
+			-- The sight line sits on the player until the lock.
+			local laser = if b.attack == "EyeLaser" then b.laser else nil
+			if laser and not laser.locked then
+				laser.locked = now >= laser.lockAt
+				local since = if laser.locked then math.min(now - laser.lockAt, TICK_SEC) else 0
+				laser.aim = EyeLaserRules.aimPointFor(playerRoot() - p.vel * since)
+			end
 			if now >= b.stateUntil then
 				b.state = "Attack"
 				if b.attack == "GroundSlam" then
@@ -2509,6 +2652,15 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 					if missiles then
 						-- A salvo: the attack lasts until the last missile launches.
 						b.stateUntil = now + spawnSalvo()
+					end
+				elseif b.attack == "EyeLaser" and laserParams then
+					if b.laser then
+						-- Ignites at the end of the prep, which may fall inside a tick.
+						b.laser.firedAt = b.stateUntil
+						b.stateUntil += laserParams.durationSec
+						advanceLaser(laserParams)
+					else
+						b.stateUntil = now -- a freeze took the charge
 					end
 				else
 					local params = volley.deliveryParams
@@ -2525,8 +2677,15 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 					table.remove(b.shots, 1)
 					fireShot()
 				end
+			elseif b.attack == "EyeLaser" and laserParams then
+				if b.laser then
+					advanceLaser(laserParams)
+				else
+					b.stateUntil = now
+				end
 			end
 			if now >= b.stateUntil then
+				b.laser = nil
 				if b.attack == "GroundSlam" then
 					local radius = slam.deliveryParams.radius
 					if p.alive and hdist(p.pos, b.pos) <= radius then

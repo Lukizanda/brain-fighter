@@ -1,7 +1,7 @@
 ---
 type: system
 description: Full boss system — custom non-humanoid rig (BossBrain) on an invisible R15 skeleton, AI state machine, phase scaffolding, two attack types, and client HUD. One boss cycle per arena session, started on RoundStarted and stopped on RoundEnded; HUD remotes, perception and skill targets are all scoped to the BossPoint's arena (Phase 6 stage 3 + refactor chunk 9).
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Boss
@@ -108,8 +108,8 @@ type PhaseSpec = {
 
 | Index | hpFraction | Attacks | Cooldown | WalkSpeed |
 |---|---|---|---|---|
-| 1 | 1.0 (spawn) | FireballVolley, GroundSlam | 4 s | 6 |
-| 2 | 0.5 (the word ward's line) | FireballVolley, GroundSlam | 3 s | 9 |
+| 1 | 1.0 (spawn) | EyeLaser, GroundSlam | 4 s | 6 |
+| 2 | 0.5 (the word ward's line) | EyeLaser, GroundSlam | 3 s | 9 |
 
 `bodyColor` is read at spawn (`BossSpawner`) and, for a boss with an animated body, on every phase change (`BrainBody.recolor`, 2026-11-18), so phase 2's Crimson shows on the Brain.
 
@@ -121,7 +121,7 @@ States defined in `BossStates.luau`, instantiated via `StateMachine.new()` (shar
 Idle ──(player ≤ 160 studs)─────────────→ Patrol
 Patrol ──(player ≤ attackRange, 150)────→ AttackPrep
 Patrol ──(no player in range)────────────→ Idle
-AttackPrep ──(attack prep elapsed: volley 0.8 s, lob 0.9 s, slam 1.0 s)──────→ Attack
+AttackPrep ──(attack prep elapsed: laser 1.2 s, volley 0.8 s, lob 0.9 s, slam 1.0 s)──────→ Attack
 Attack ──(attackComplete = true)─────────→ Cooldown
 Cooldown ──(timer + player in range)─────→ AttackPrep
 Cooldown ──(timer + player out of range)─→ Patrol
@@ -150,7 +150,23 @@ Since refactor chunk 11 (2026-09-14) the turning is done by an **`AlignOrientati
 
 Implementations live in [[systems/SkillPipeline|SkillDelivery]] (`handlers.projectile`, `handlers.aoe`); boss-specific tuning lives in `BossConfig.BOSS_TYPES[type].skills`. All damage flows through `applyDamage.process` with `sourcePlayer = nil` and `cause = <skill name>` — the same sink every spell uses since 2026-09-08 (`EffectSpec.useApplyDamage` no longer exists; see [[systems/Health]] § One damage path).
 
-### FireballVolley (`delivery = "projectile"`)
+### EyeLaser (`delivery = "eye_laser"`, the Brain's ranged attack since 2026-12-31)
+
+A beam from both eyes that chases its player. It replaced the Brain's FireballVolley (user: "powerful eye laser beams that tracks you ... increase the intensity"). It is boss-only and does not go through SkillDelivery: `server/Boss/Scripts/BossEyeLaser` runs it, as BossBombs runs the lob. The maths (chase, hit test) is in `shared/Boss/EyeLaserRules`, which the server, the fight simulator and the tests all use.
+
+- **Charge, 1.2 s.** The aim follows the player, then freezes for the last 0.35 s (`lockSec`): the cue to move.
+- **Burn, 3 s.** The aim chases with a top speed that rises from 8 to 30 studs/s and limited acceleration. Every 0.15 s is one hit pass of 5 damage: 20 passes, the volley's total damage and wall wear, so wall health did not change.
+- **It lands at the feet.** The aim is 2 studs under the root and the beam is spent there. Aimed at the chest, a shallow beam ran on past its aim and took 20 of 20 from anyone backing away.
+- **It holds its player** from the charge until they die or leave. Perception's nearest player changes every frame in co-op. The boss faces the aim, not the nearest player, while it runs.
+- **What stops it:** world geometry (1 wear a pass, by `WorldImpact`), a shield's shell (`SHELL_BLOCK_COST` a pass, shelters whoever is behind), a freeze, the boss dying. Each ends the attack once and clears the attributes.
+- **Computed hits of 20 on open flat ground:** standing 20; running sideways or away from the lock 3, from 0.25 s after ignition 14; doubling back every 0.8 s 4 to 7; running at the boss from 70 studs or more 20.
+- **What clients draw.** The model carries `LaserAimAt` (about 20 writes a second), `LaserFiresAt`, `LaserEndsAt` and the two below; nil means no laser. `client/Vfx/BossPoses/EyeLaser` draws everything on its own `PreRender`, not in the pose step, so a frozen or distant boss cannot leave a beam hanging. It casts its own ray from the unposed eyes, where the server's starts.
+- **The lob** replaces every second attack in `BossConstants.LOB_REPLACES` (volley or laser). It still winds up as the `FireballVolley` skill, so keep that entry in the Brain's `skills`.
+- **The burning beam is drawn from the player you see.** The server sees a runner 4-7 studs behind where their own screen does, so a beam drawn at `LaserAimAt` hit people it did not touch. The server therefore also publishes `LaserTarget` (UserId) and `LaserGap` (aim minus that player's feet, both as the server sees them), and the client draws the aim at that gap from the rendered player, blended in over 0.3 s from ignition (`GAP_BLEND_SEC`) so the locked sight line stays put. Measured on one client: late hits on a runner went from 4.1-5.4 studs away to 1.1-2.3. Hits in the first half second can still look up to about 5 studs off.
+- **Sounds**, uploaded 2026-12-31 (`SFX.bossLaser*`). The user picked take F (beam and electric) for charge, fire, hum and end, and burn H (cutting torch) where the beam lands. The hum plays at the boss, the burn at the impact point. Source: `tools/sfx/cues/lane_laser.py`.
+- **Seen in a real fight 2026-12-31** (one player, `IslandReview`): 20 hits of 5 standing still, 5 hits running sideways from the lock (caught about 2.4 s in), 10 and 12 when the run started only 0.1 s before ignition (caught about 1.9 s in), none behind a crate; Arena suite 93/93. **Not seen:** a freeze mid-beam, co-op, a phone, real network lag.
+
+### FireballVolley (`delivery = "projectile"`; the Wizard's, and unused by the Brain since 2026-12-31)
 
 Part projectiles in spread. Each is `CanCollide = false` with a `LinearVelocity` constraint — Touched doesn't fire so hit detection is a per-Heartbeat proximity check (`≤ 3 studs`). 0.15 s stagger between projectiles; `attackComplete` set via `ctx.onComplete` after all are in flight. Brain's tuning: `count=20`, `speed=90`, damage `5 HP` (`onImpact = [{kind="damage", amount=5}]`). SFX hooks added 2026-08-04, both Brain and Wizard: `deliveryParams.launchEffectId = "projectile_boss_fireball"` (fired at the muzzle on every client) and `deliveryParams.impactEffectId = "impact_damage"`. Both `VfxConfig.EFFECTS` entries have had synthesized sounds since 2026-11-28 ([[systems/AudioSFX]]). The launch cue was initially hung on `cosmeticEffectId` and was inaudible for two compounding reasons — see [[systems/AudioSFX]] § "Two traps that make a world SFX inaudible"; the short version is that a Sound is a child of its anchor (so the shot's death truncated it) and default 3D rolloff scales a 100-stud-away sound to roughly a tenth volume.
 

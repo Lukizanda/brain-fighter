@@ -28,10 +28,14 @@
 -- (BossTypeSpec.stopRange, default attackRange). Patrol and Cooldown walk;
 -- AttackPrep and Attack stand still.
 --
--- Bomb lob: a type with the `bomb*` config has every Nth would-be
--- FireballVolley replaced by "BombLob" in AttackPrep (BossBombs counts). It
--- winds up as the volley, and Attack hands the throw to BossBombs and
--- completes when the bomb lands.
+-- Bomb lob: a type with the `bomb*` config has every Nth would-be ranged
+-- attack (BossConstants.LOB_REPLACES) replaced by "BombLob" in AttackPrep
+-- (BossBombs counts). It winds up as the volley, and Attack hands the throw to
+-- BossBombs and completes when the bomb lands.
+--
+-- Eye laser: not a SkillDelivery skill. AttackPrep starts the charge on
+-- bb.eyeLaser (BossEyeLaser) and Attack fires it, completing when the beam
+-- ends.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage   = game:GetService("ReplicatedStorage")
@@ -79,8 +83,7 @@ local function bossOf(bb: Blackboard): BB
 end
 
 -- The skill whose telegraph and animation an attack winds up with: the
--- attack itself, or for a bomb lob the FireballVolley it replaced (so the
--- two look the same until the throw).
+-- attack itself, or for a bomb lob the FireballVolley.
 local function windupSkillName(attack: string): string
 	if attack == BossConstants.BOMB_LOB_ATTACK then
 		return BossConstants.VOLLEY_ATTACK
@@ -119,6 +122,18 @@ local function faceTarget(bb: Blackboard)
 	Actions.FaceTarget(bb, targetRootPart.Position)
 end
 
+
+-- While a laser is up the boss faces where it points, not the nearest player,
+-- so the beam never leaves its back. False when there is no laser up.
+local function faceLaser(bb: Blackboard): boolean
+	local eyeLaser = bossOf(bb).eyeLaser
+	local aim = if eyeLaser then eyeLaser:aimPoint() else nil
+	if not aim then
+		return false
+	end
+	Actions.FaceTarget(bb, aim)
+	return true
+end
 
 -- ---------------------------------------------------------------
 -- State definitions
@@ -183,9 +198,9 @@ local AttackPrepState: StateDefinition = {
 		end
 		if #candidates > 0 then
 			bossbb.selectedAttack = candidates[math.random(1, #candidates)]
-			-- A volley that is due to be a lob is one (BossBombs counts them).
+			-- A ranged attack that is due to be a lob is one (BossBombs counts them).
 			local bombs = bossbb.bombs
-			if bossbb.selectedAttack == BossConstants.VOLLEY_ATTACK and bombs and bombs:replacesVolley() then
+			if BossConstants.LOB_REPLACES[bossbb.selectedAttack :: string] and bombs and bombs:replacesVolley() then
 				bossbb.selectedAttack = BossConstants.BOMB_LOB_ATTACK
 			end
 		else
@@ -198,7 +213,7 @@ local AttackPrepState: StateDefinition = {
 		-- Broadcast telegraph VFX to all clients and play windup animation
 		local selectedAtk: string? = bossbb.selectedAttack
 		if selectedAtk then
-			-- A lob has no skill of its own: it winds up as the volley it replaced.
+			-- A lob has no skill of its own: it winds up as the volley.
 			local windupName = windupSkillName(selectedAtk)
 			local skill: SkillTypes.SkillSpec? = bossbb.bossTypeSpec.skills[windupName]
 			if skill then
@@ -232,6 +247,11 @@ local AttackPrepState: StateDefinition = {
 			end
 		end
 
+		local eyeLaser = bossbb.eyeLaser
+		if selectedAtk == BossConstants.EYE_LASER_ATTACK and eyeLaser then
+			eyeLaser:beginCharge(prepSecFor(bossbb, selectedAtk))
+		end
+
 		-- Intent for every client's puppet (wiki/design/boss-movement.md):
 		-- what is coming and when it lands.
 		local landsIn = prepSecFor(bossbb, selectedAtk)
@@ -249,7 +269,9 @@ local AttackPrepState: StateDefinition = {
 
 	update = function(bb)
 		-- Keep facing the player during the telegraph window
-		faceTarget(bb)
+		if not faceLaser(bb) then
+			faceTarget(bb)
+		end
 	end,
 }
 
@@ -300,6 +322,18 @@ local AttackState: StateDefinition = {
 			if wt.IsPlaying then wt:Stop(BossConstants.ANIMATION_FADE_SEC) end
 		end
 
+		if attack == BossConstants.EYE_LASER_ATTACK then
+			local eyeLaser = bossbb.eyeLaser
+			if eyeLaser then
+				eyeLaser:fire(function()
+					bossbb.attackComplete = true
+				end)
+			else
+				bossbb.attackComplete = true
+			end
+			return
+		end
+
 		local hrp    = bossbb.humanoidRootPart
 		local ctx: SkillTypes.DeliveryCtx = {
 			origin     = CFrame.new(hrp.Position + Vector3.new(0, BossConstants.ATTACK_ORIGIN_HEIGHT, 0)),
@@ -316,8 +350,8 @@ local AttackState: StateDefinition = {
 	end,
 
 	update = function(bb)
-		-- SkillDelivery handlers are async; attackComplete is set via ctx.onComplete.
-		if bossOf(bb).bossTypeSpec.continuousFacing then
+		-- Attacks are async; attackComplete is set by their completion callback.
+		if not faceLaser(bb) and bossOf(bb).bossTypeSpec.continuousFacing then
 			faceTarget(bb)
 		end
 	end,

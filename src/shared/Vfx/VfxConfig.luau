@@ -299,6 +299,12 @@ VfxConfig.SFX = {
 	bossEntranceStart = "rbxassetid://117794862594407",
 	bossEntranceLand  = "rbxassetid://74287162499968",
 	bossEat           = "rbxassetid://92068123708895",
+	-- The eye laser (beam and electric; Burn is a cutting torch).
+	bossLaserCharge   = "rbxassetid://126921729524267",
+	bossLaserFire     = "rbxassetid://131254885488634",
+	bossLaserLoop     = "rbxassetid://79219635870837",
+	bossLaserBurn     = "rbxassetid://136074496746535", -- where the beam lands
+	bossLaserEnd      = "rbxassetid://74407109911207",
 
 	-- Scramble puzzle.
 	scrambleLand   = "rbxassetid://140483683990822",
@@ -1259,6 +1265,11 @@ EFFECTS.boss_eat            = withSound(EFFECTS.plain_heal, arenaSound(SFX.bossE
 -- The warning before a Ground Slam: the boss rising, hanging and dropping.
 -- Played by the client's Telegraph pose layer, timed to end on the landing.
 EFFECTS.boss_slam_rise      = soundOnly(arenaSound(SFX.bossSlamRise, 0.9), "caster")
+
+-- The eye laser's one-shots, played by the client's EyeLaser pose layer.
+EFFECTS.boss_laser_charge   = soundOnly(arenaSound(SFX.bossLaserCharge, 0.9), "caster")
+EFFECTS.boss_laser_fire     = soundOnly(arenaSound(SFX.bossLaserFire, 1.0), "caster")
+EFFECTS.boss_laser_end      = soundOnly(arenaSound(SFX.bossLaserEnd, 0.8), "caster")
 
 -- Scramble puzzle.
 EFFECTS.scramble_land   = withSound(EFFECTS.impact_wall, scrambleSound(SFX.scrambleLand, 0.9))

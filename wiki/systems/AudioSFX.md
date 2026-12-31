@@ -225,6 +225,7 @@ The firearm, melee and loadout-drop sections were removed 2026-11-04: those syst
 | ~~High~~ | ~~FizzleSound SoundId in Studio (LetterBlaster)~~ — **resolved 5.7**: the Studio-side Sound is gone; the cue is built from `VfxConfig.SFX.fizzle` in code | done |
 | Medium | `EffectSpec.beam` is declared but still unimplemented in `spawnEffect` (`emitters`, `sound` and, since 2026-08-08, `light` are consumed) | moderate |
 | ~~Medium~~ **Done 2026-11-28** | Projectile trails (`projectile_red_t1/t2/t4`) play a purpose-made flight sound, a one-shot at launch that rides the shot | done |
+| **Done 2026-12-31** | Boss eye laser: charge, ignition, hum at the boss, cutting-torch burn where it lands, end (`SFX.bossLaser*`); the two loops are played by `BossPoses/EyeLaser` | done |
 | ~~Medium~~ **Done 2026-11-28** | Boss `FireballVolley` launch (`SFX.bossVolleyShot`) and impact (`SFX.damageHit`) | done |
 | ~~Medium~~ **Done 2026-11-28** | Boss `GroundSlam`: its own landing sound, a warning sound before it, and the cut-off fixed | done |
 | ~~Low~~ **Done 2026-11-28** | `impact_knockup` has its own sound (`SFX.knockup`) | done |

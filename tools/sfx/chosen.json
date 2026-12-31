@@ -846,6 +846,61 @@
       "game_hook": "None yet. Suggested volume 1.0; the same file slower (about 0.84) for switching back.",
       "sha256": "89e7fca56dda95aaf821e672ae954d6d8f416385e290fd249dc3e65cd9e98b26",
       "assetId": 105058289056587
+    },
+    {
+      "cue": "boss_laser_charge",
+      "lane": "laser",
+      "kit": "f",
+      "name": "BF_Boss_Laser_Charge",
+      "chosen": "2026-12-31",
+      "plays_when": "The Brain's eyes charge; 1.2 s, ends at ignition (laser lane, take F; user, 2026-12-31: 'i think the beam+electric combi works').",
+      "game_hook": "VfxConfig SFX.bossLaserCharge",
+      "sha256": "f217dc05d25c12efee9f306c2d8c1f9383dd064ad65879957702a7813df334d8",
+      "assetId": 126921729524267
+    },
+    {
+      "cue": "boss_laser_fire",
+      "lane": "laser",
+      "kit": "f",
+      "name": "BF_Boss_Laser_Fire",
+      "chosen": "2026-12-31",
+      "plays_when": "The beam ignites (laser lane, take F; user, 2026-12-31: 'i think the beam+electric combi works').",
+      "game_hook": "VfxConfig SFX.bossLaserFire",
+      "sha256": "0d02ff88a2187936a61ab89241b9f1c91ceba944d707b123bb3649d23e5f9e7d",
+      "assetId": 131254885488634
+    },
+    {
+      "cue": "boss_laser_loop",
+      "lane": "laser",
+      "kit": "f",
+      "name": "BF_Boss_Laser_Loop",
+      "chosen": "2026-12-31",
+      "plays_when": "Loops while the beam burns (laser lane, take F; user, 2026-12-31: 'i think the beam+electric combi works').",
+      "game_hook": "VfxConfig SFX.bossLaserLoop",
+      "sha256": "684679a22cd3c8cf2fe1ffd2f50531efeb35f547533b71593600795c975fb240",
+      "assetId": 79219635870837
+    },
+    {
+      "cue": "boss_laser_burn",
+      "lane": "laser",
+      "kit": "h",
+      "name": "BF_Boss_Laser_Burn",
+      "chosen": "2026-12-31",
+      "plays_when": "Loops where the beam lands (laser lane, take H, the cutting torch; picked by the user by ear, 2026-12-31).",
+      "game_hook": "VfxConfig SFX.bossLaserBurn",
+      "sha256": "8dc2c827dce8335cb3134273632c96106d53bedc0cbfe71de1de86af3e35facb",
+      "assetId": 136074496746535
+    },
+    {
+      "cue": "boss_laser_end",
+      "lane": "laser",
+      "kit": "f",
+      "name": "BF_Boss_Laser_End",
+      "chosen": "2026-12-31",
+      "plays_when": "The beam dies, early or not (laser lane, take F; user, 2026-12-31: 'i think the beam+electric combi works').",
+      "game_hook": "VfxConfig SFX.bossLaserEnd",
+      "sha256": "e4206b104493b57a8ce1935f360eb82296b14f91b813a9efd7d9381693c8e66b",
+      "assetId": 74407109911207
     }
   ]
 }

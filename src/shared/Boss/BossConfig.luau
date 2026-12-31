@@ -52,6 +52,7 @@ local bossTypes: { [string]: BossTypeSpec } = {
 		-- is this plus its delivery windupSec (0.8), so 1.8 s.
 		attackPrepSec    = {
 			FireballVolley = 0.8,
+			EyeLaser       = 1.2,
 			BombLob        = 0.9,
 			GroundSlam     = 1.0,
 		},
@@ -189,6 +190,30 @@ local bossTypes: { [string]: BossTypeSpec } = {
 					{ kind = "damage", amount = 5 },
 				},
 			},
+			-- A beam from both eyes that chases its player (EyeLaserRules).
+			-- A full burn is 20 hits, the damage and wall wear of the
+			-- 20-shot volley it replaced. At a 16 studs/s walk, on open
+			-- ground (computed 2026-12-31; in play a run begun 0.1 s before ignition took 10 to 12): standing still
+			-- takes 20, a run away or sideways from the lock 3, one started 0.25 s
+			-- after ignition 14, doubling back every 0.8 s 4 to 7. Running
+			-- at the boss from afar is running down the beam: up to 20.
+			EyeLaser = {
+				name      = "EyeLaser",
+				delivery  = "eye_laser",
+				deliveryParams = {
+					durationSec     = 3,
+					tickSec         = 0.15,
+					lockSec         = 0.35,
+					hitRadius       = 2.25,
+					maxRangeStuds   = 220,
+					trackSpeedStart = 8,
+					trackSpeedEnd   = 30,
+					trackAccel      = 90,
+				},
+				onImpact = {
+					{ kind = "damage", amount = 5 },
+				},
+			},
 			GroundSlam = {
 				name      = "GroundSlam",
 				delivery  = "aoe",
@@ -214,7 +239,7 @@ local bossTypes: { [string]: BossTypeSpec } = {
 				walkSpeed        = 6,
 				-- The red of the game page's Brain.
 				bodyColor        = Color3.fromRGB(214, 48, 40),
-				availableAttacks = { "FireballVolley", "GroundSlam" },
+				availableAttacks = { "EyeLaser", "GroundSlam" },
 			},
 			-- The second half, from the word ward on: the same attacks,
 			-- sooner and from a boss that closes faster.
@@ -224,7 +249,7 @@ local bossTypes: { [string]: BossTypeSpec } = {
 				attackCooldown   = 3.0,
 				walkSpeed        = 9,
 				bodyColor        = BrickColor.new("Crimson").Color,
-				availableAttacks = { "FireballVolley", "GroundSlam" },
+				availableAttacks = { "EyeLaser", "GroundSlam" },
 			},
 		},
 	},

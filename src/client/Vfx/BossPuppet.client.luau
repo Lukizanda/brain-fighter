@@ -27,8 +27,8 @@
 -- the nearest Highlight above it, so one put on the whole boss would not be
 -- seen. The white face takes only the hit flash, or a tint would hide it.
 --
--- Pose layers (BossPoses/): Telegraph (11b), Exposed (11c), Ceremony (11d)
--- each add to a neutral Pose every frame (see BossPoses/PoseTypes); the
+-- Pose layers (BossPoses/): Telegraph (11b), EyeLaser, Exposed (11c) and
+-- Ceremony (11d) each add to a neutral Pose every frame (see BossPoses/PoseTypes); the
 -- puppet draws the base motion plus that Pose.
 ----------------------------------------------------------------------
 
@@ -49,6 +49,7 @@ local PoseTypes = require(script.Parent.BossPoses.PoseTypes)
 -- Applied in this order; a later layer may override an earlier one.
 local LAYERS: { PoseTypes.Layer } = {
 	require(script.Parent.BossPoses.Telegraph) :: PoseTypes.Layer,
+	require(script.Parent.BossPoses.EyeLaser) :: PoseTypes.Layer,
 	require(script.Parent.BossPoses.Exposed) :: PoseTypes.Layer,
 	require(script.Parent.BossPoses.Ceremony) :: PoseTypes.Layer,
 }

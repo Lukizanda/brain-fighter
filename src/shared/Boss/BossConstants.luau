@@ -116,6 +116,10 @@ local BossConstants = {
 	-- The windup borrows the FireballVolley's animation.
 	VOLLEY_ATTACK = "FireballVolley",
 	BOMB_LOB_ATTACK = "BombLob",
+	-- The tracking beam from the eyes (Boss/Scripts/BossEyeLaser).
+	EYE_LASER_ATTACK = "EyeLaser",
+	-- The ranged attacks a due lob takes the place of.
+	LOB_REPLACES = { FireballVolley = true, EyeLaser = true } :: { [string]: boolean },
 
 	-- ============================================================
 	-- Word ward (Boss/Scripts/BossWard; numbers live in BossConfig)
@@ -161,6 +165,24 @@ local BossConstants = {
 	-- aoe this includes the delivery's own windup, so it is the moment the
 	-- circle fires.
 	WINDUP_ENDS_AT_ATTRIBUTE = "WindupEndsAt",
+	-- The eye laser. These are set as its charge begins and cleared
+	-- together when the beam ends, early or not; nil = no laser.
+	-- Where it points (Vector3; the beam runs from the eyes through here and
+	-- on to whatever it hits).
+	LASER_AIM_ATTRIBUTE = "LaserAimAt",
+	-- Who it chases (UserId, nil for nobody) and where it points measured from
+	-- where the server aims at them (Vector3, EyeLaserRules.aimPointFor). The
+	-- server sees a runner a few studs behind where they see themselves, so
+	-- clients draw the burning beam at this gap from the player they see:
+	-- drawn in world space it hits people it does not touch.
+	LASER_TARGET_ATTRIBUTE = "LaserTarget",
+	LASER_GAP_ATTRIBUTE = "LaserGap",
+	-- When the beam ignites and when it burns out, in GetServerTimeNow() time.
+	-- Before LaserFiresAt only the thin sight line shows.
+	LASER_FIRES_AT_ATTRIBUTE = "LaserFiresAt",
+	LASER_ENDS_AT_ATTRIBUTE = "LaserEndsAt",
+	-- Seconds between two writes of LaserAimAt; clients smooth between them.
+	LASER_AIM_PUBLISH_SEC = 0.05,
 	-- Until when the boss is exposed (core open, extra damage), in
 	-- GetServerTimeNow() time. Written by stage 11c.
 	EXPOSED_UNTIL_ATTRIBUTE = "ExposedUntil",

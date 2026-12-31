@@ -70,6 +70,7 @@ export type DeliveryCtx = {
 }
 
 export type DeliveryKind = "instant" | "projectile" | "aoe" | "world_spawn" | "charging_wall" | "storm" | "plant"
+	| "eye_laser" -- boss only: run by Boss/Scripts/BossEyeLaser, not by SkillDelivery
 
 export type SkillSpec = {
 	name: string,                       -- "FireballVolley", "GroundSlam", "Firebolt", …
