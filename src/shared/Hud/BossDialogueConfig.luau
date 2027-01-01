@@ -84,6 +84,11 @@ local triggers: { [string]: Trigger } = {
 		"BOOM! Four letters. Very filling.",
 		"Make room! I'm a heavy reader!",
 	}),
+	[BossConstants.LEAP_SLAM_ATTACK] = attackTrigger({
+		"Special delivery: one heavy thinker!",
+		"I jumped to a conclusion!",
+		"Look out below! Big brain coming down!",
+	}),
 
 	wardUp = {
 		priority = BIG_PRIORITY,
@@ -109,7 +114,7 @@ local triggers: { [string]: Trigger } = {
 			"Ow! You broke my spell-check!",
 		},
 	},
-	-- Dizzy after a Ground Slam: his core is open and hits do more.
+	-- Dizzy after a slam of either kind: his core is open and hits do more.
 	exposed = {
 		priority = 2,
 		chance = 0.5,

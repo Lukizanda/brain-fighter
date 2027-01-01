@@ -370,6 +370,7 @@ end
 --       The AS-BUILT default (no `tune.bomb`) is this model, every number read from
 --       the BossConfig bomb* fields. A `tune.bomb` without `hatch` or `missiles` is the static puzzle
 --       with its own defaults (fuse, land radius, count, wrong-tap penalty). }
+--   leapEveryNthLaser (the boss's own; `false` = a boss that never leaps),
 --   attackPrepSec = { [attack] = sec } (defaults to BossConfig's per-attack
 --     prep; `attackPrepSec = false` for the old single attackWindupSec),
 --   exposure = { afterAttackSec = { [attack] = sec }, wardBreakSec, damageMult }
@@ -400,6 +401,13 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		laserParams = merged
 	end
 	local slam = boss.skills.GroundSlam
+	-- The leaping slam, as BossLeap: every Nth laser jumps to where the player
+	-- stood. The landing is always taken as good.
+	local leapSkill = boss.skills.LeapSlam
+	local leapEvery: number? = nil
+	if leapSkill and tune.leapEveryNthLaser ~= false then
+		leapEvery = tune.leapEveryNthLaser or boss.leapEveryNthLaser
+	end
 	local vocab = vocabularyFor(persona)
 
 	local attackRange: number = tune.attackRange or boss.attackRange
@@ -838,6 +846,10 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		tow = nil,
 		nextEatAt = 0,
 		attacks = 0,
+		lasers = 0,
+		leapAt = nil,
+		leapOwed = false,
+		leapDodged = false,
 		warded = false,
 		wardDone = false,
 		cooldown = phase.attackCooldown,
@@ -2604,20 +2616,43 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 
 		if b.state == "Patrol" then
 			local chosen: string? = nil
-			if canAttack then
+			if canAttack and not frozen then
 				chosen = rangedAttack()
 				if slam and d <= slam.maxSelectRange and (chosen == nil or rng:NextNumber() < SLAM_PICK_CHANCE) then
 					chosen = "GroundSlam"
 				end
 			end
+			if canAttack and frozen then
+				-- As BossStates: its turn comes and it picks nothing.
+				b.state = "Cooldown"
+				b.stateUntil = now + boss.attackWindupSec + b.cooldown
+			end
 			if chosen then
 				b.state = "AttackPrep"
 				b.attack = chosen
-				b.attacks += 1
+				-- As BossBombs: a slam is not a turn toward the next bomb.
+				if BossConstants.LOB_REPLACES[b.attack] then
+					b.attacks += 1
+				end
 				local lobEvery: number? = if bomb then (bomb.everyNthAttack or boss.bombEveryNthAttack) else nil
 				-- Missiles are never fired while the ward is up.
 				if lobEvery and BossConstants.LOB_REPLACES[b.attack] and b.attacks % lobEvery == 0 and not (missiles and b.warded) then
 					b.attack = "BombLob"
+				end
+				b.leapAt = nil
+				if leapEvery and b.attack == "EyeLaser" then
+					b.lasers += 1
+					local due = b.leapOwed or b.lasers % leapEvery == 0
+					local inReach = d > (boss.leapMinRange or 0) and d <= boss.leapMaxRange
+					b.leapOwed = due and not inReach
+					if due and inReach then
+						b.attack = "LeapSlam"
+						b.leapAt = p.pos
+						-- Out of the circle on foot, if they react and there is time.
+						local walkSec = prepSecFor("LeapSlam") + leapSkill.deliveryParams.windupSec - persona.reactDelaySec
+						b.leapDodged = rng:NextNumber() < persona.reactChance
+							and walkSec * PLAYER_WALK_SPEED >= leapSkill.deliveryParams.radius
+					end
 				end
 				b.stateUntil = now + prepSecFor(b.attack)
 				local burnEndsAt = now
@@ -2643,10 +2678,16 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 				local since = if laser.locked then math.min(now - laser.lockAt, TICK_SEC) else 0
 				laser.aim = EyeLaserRules.aimPointFor(playerRoot() - p.vel * since)
 			end
-			if now >= b.stateUntil then
+			if frozen and b.attack == "LeapSlam" then
+				-- Taken back in the crouch: no jump, no hit, then the usual rest.
+				b.state = "Cooldown"
+				b.stateUntil = now + b.cooldown
+			elseif now >= b.stateUntil then
 				b.state = "Attack"
 				if b.attack == "GroundSlam" then
 					b.stateUntil = now + slam.deliveryParams.windupSec
+				elseif b.attack == "LeapSlam" then
+					b.stateUntil = now + leapSkill.deliveryParams.windupSec
 				elseif b.attack == "BombLob" then
 					b.stateUntil = now + bombFlightSec
 					if missiles then
@@ -2672,6 +2713,9 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 				end
 			end
 		elseif b.state == "Attack" then
+			if frozen and b.leapAt then
+				b.leapDodged = true -- it still comes down, harmless
+			end
 			if b.attack == "FireballVolley" then
 				while b.shots[1] and b.shots[1] <= now do
 					table.remove(b.shots, 1)
@@ -2686,10 +2730,16 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 			end
 			if now >= b.stateUntil then
 				b.laser = nil
-				if b.attack == "GroundSlam" then
-					local radius = slam.deliveryParams.radius
-					if p.alive and hdist(p.pos, b.pos) <= radius then
-						hurtPlayer(slam.onImpact[1].amount, "GroundSlam")
+				if b.attack == "GroundSlam" or b.attack == "LeapSlam" then
+					local skill = boss.skills[b.attack]
+					local radius = skill.deliveryParams.radius
+					local dodged = false
+					if b.leapAt then
+						b.pos = ground(b.leapAt)
+						dodged = b.leapDodged
+					end
+					if p.alive and not dodged and hdist(p.pos, b.pos) <= radius then
+						hurtPlayer(skill.onImpact[1].amount, b.attack)
 					end
 					for _, w in walls do
 						if not w.broken and hdist(w.def.position, b.pos) <= radius then
@@ -2716,7 +2766,13 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 					end
 				end
 				b.state = "Cooldown"
-				b.stateUntil = now + b.cooldown
+				local ownRest = nil
+				for _, spec in boss.phases do
+					if b.hp <= spec.hpFraction then
+						ownRest = spec.attackCooldownAfter
+					end
+				end
+				b.stateUntil = now + ((ownRest and ownRest[b.attack]) or b.cooldown)
 				local afterSec = exposure and exposure.afterAttackSec[b.attack]
 				if afterSec and afterSec > 0 then
 					b.stunnedUntil = math.max(b.stunnedUntil, now + afterSec)

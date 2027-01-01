@@ -92,6 +92,21 @@ local attacks: { [string]: AttackWarning } = {
 			beats = { 0 },
 		},
 	},
+	-- The same trouble as the slam, so the same look and sound; what to do is not.
+	[BossConstants.LEAP_SLAM_ATTACK] = {
+		icon = "💥",
+		title = "JUMP SLAM",
+		advice = "Get out of the circle!",
+		adviceNotTarget = "Stay out of the circle!",
+		color = Color3.fromRGB(255, 150, 40),
+		sound = {
+			soundId = SFX.bossWarnSlam,
+			volume = 1,
+			speed = 1,
+			startSec = 0,
+			beats = { 0 },
+		},
+	},
 	[BossConstants.VOLLEY_ATTACK] = {
 		icon = "🔥",
 		title = "FIREBALLS",

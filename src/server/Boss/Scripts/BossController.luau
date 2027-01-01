@@ -16,6 +16,7 @@
 --   6. BossWard.tick(dt)             — raise the word ward at its line, carry its letters round
 --   7. BossExposure.tick()           — take down the stun / exposed instants once they close
 --   8. BossEyeLaser.tick(dt)         — move the laser's aim and land its hit passes
+--   9. BossLeap.tick(dt)             — carry the boss through the air to its landing
 --
 -- BossExposure hears an attack finishing through the blackboard's
 -- `onAttackFinished` (BossStates calls it on entering Cooldown) and the ward
@@ -47,6 +48,7 @@ local BossBombs        = require(script.Parent.BossBombs)
 local BossWard         = require(script.Parent.BossWard)
 local BossExposure     = require(script.Parent.BossExposure)
 local BossEyeLaser     = require(script.Parent.BossEyeLaser)
+local BossLeap         = require(script.Parent.BossLeap)
 
 type BB                   = BossTypes.BossBlackboard
 type BossTypeSpec         = BossTypes.BossTypeSpec
@@ -80,6 +82,7 @@ export type BossControllerInstance = {
 	_ward: BossWard.BossWardInstance?,
 	_exposure: BossExposure.BossExposureInstance?,
 	_eyeLaser: BossEyeLaser.BossEyeLaserInstance?,
+	_leap: BossLeap.BossLeapInstance?,
 	_onPhaseChanged: ((number, any) -> ())?,
 	_alive: boolean,
 }
@@ -144,6 +147,9 @@ function BossController.new(
 	end)
 	bb.eyeLaser = eyeLaser :: any
 
+	local leap = BossLeap.new(boss, humanoid, hrp :: BasePart, typeSpec)
+	bb.leap = leap :: any
+
 	-- Load per-skill windup animations into bb.animations["windup_<skillName>"]
 	local animator = humanoid:FindFirstChildOfClass("Animator")
 	if not animator then
@@ -192,6 +198,7 @@ function BossController.new(
 		_ward           = ward,
 		_exposure       = exposure,
 		_eyeLaser       = eyeLaser,
+		_leap           = leap,
 		_onPhaseChanged = onPhaseChanged,
 		_alive          = true,
 	}, BossController)
@@ -296,6 +303,12 @@ function BossController:tick(dt: number)
 	if eyeLaser then
 		eyeLaser:tick(dt)
 	end
+
+	-- 9. The leap.
+	local leap = self._leap
+	if leap then
+		leap:tick(dt)
+	end
 end
 
 -- ---------------------------------------------------------------
@@ -327,6 +340,12 @@ function BossController:destroy()
 	local eyeLaser = self._eyeLaser
 	if eyeLaser then
 		eyeLaser:destroy()
+	end
+
+	-- And the leap: a boss that dies in the air is down where it was headed.
+	local leap = self._leap
+	if leap then
+		leap:destroy()
 	end
 
 	-- And the bombs: silently, no burst.

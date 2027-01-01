@@ -18,6 +18,9 @@
 --   GroundSlam      rises, hangs trembling, drops with stretch, lands in a
 --                   squash; the circle it will hit lies on the ground
 --                   meanwhile and a shadow grows in it
+--   LeapSlam        crouches, jumps to where its target stood (LeapFrom, LeapTo)
+--                   and lands like the slam; the circle and the shadow are
+--                   there, not under the boss
 --   BombLob         swells, gulps twice, then spits (violet, never the
 --                   volley's red: run TO the bomb, do not dodge)
 --   Eating          leans toward EatingAt, the stem reaches out
@@ -32,7 +35,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BossConfig = require(ReplicatedStorage.Shared.Boss.BossConfig)
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
+local LeapPath = require(ReplicatedStorage.Shared.Boss.LeapPath)
 local CosmeticRing = require(ReplicatedStorage.Shared.Vfx.CosmeticRing)
+local LeapMotion = require(script.Parent.LeapMotion)
 local PoseTypes = require(script.Parent.PoseTypes)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
@@ -47,7 +52,12 @@ type Remembered = {
 	endsAt: number,
 	-- Where the slam's shadow lies, found once when a slam is first seen.
 	groundY: number?,
+	-- A leap, nil for an attack that stays where it is.
+	leap: Leap?,
 }
+
+-- Of the boss's root, as the server published it.
+type Leap = { from: Vector3, to: Vector3 }
 
 type State = {
 	model: Model,
@@ -57,6 +67,10 @@ type State = {
 	ring: CosmeticRing.Ring?,
 	slamSoundAt: Attachment?,
 	remembered: Remembered,
+	-- A leap taken back: the shape it was in, and how long ago (the clock
+	-- stands still with the body while the boss is frozen).
+	letGo: LeapMotion.Motion?,
+	letGoSec: number,
 	-- Eating lean, smoothed 0..1, and the last letter position it leaned at.
 	eatWeight: number,
 	eatPoint: Vector3?,
@@ -79,17 +93,26 @@ end
 
 -- Total warning of a slam (the boss's prep plus the slam's own windup) and
 -- its radius.
-local function slamTiming(): (number, number)
+local function slamTiming(attack: string): (number, number)
 	local spec = brainSpec()
-	local skill: any = spec.skills.GroundSlam
+	local skill: any = spec.skills[attack]
 	local params: any = skill and skill.deliveryParams
-	local prep: any = spec.attackPrepSec and spec.attackPrepSec.GroundSlam
+	local prep: any = spec.attackPrepSec and spec.attackPrepSec[attack]
 	local total = C.FALLBACK_SLAM_TOTAL_WARNING_SEC
 	if prep and params and params.windupSec then
 		total = prep + params.windupSec
 	end
 	local radius = if params and params.radius then params.radius else C.FALLBACK_SLAM_RADIUS_STUDS
 	return total, radius
+end
+
+local function leapFlightSec(): number
+	local skill: any = brainSpec().skills[BossConstants.LEAP_SLAM_ATTACK]
+	return (skill and skill.deliveryParams.windupSec) or C.FALLBACK_LEAP_FLIGHT_SEC
+end
+
+local function isSlam(attack: any): boolean
+	return attack == BossConstants.GROUND_SLAM_ATTACK or attack == BossConstants.LEAP_SLAM_ATTACK
 end
 
 -- ── Easing ───────────────────────────────────────────────────────────
@@ -182,9 +205,14 @@ local function dropRing(state: State)
 	end
 end
 
+-- How hard it has hit the floor, `t` seconds after: 1, easing to 0.
+local function impactOf(t: number): number
+	return (1 - math.clamp(t / C.SLAM_LAND_RECOVER_SEC, 0, 1)) ^ 2
+end
+
 -- Returns how far the slam is through its warning (0..1) for the shadow.
 local function slamTell(pose: PoseTypes.Pose, r: number, clock: number): number
-	local total = slamTiming()
+	local total = slamTiming(BossConstants.GROUND_SLAM_ATTACK)
 	local t = -r
 	local riseP = easeOut((total - r) / C.SLAM_RISE_SEC)
 	local dropP = if r > 0 then easeIn(1 - r / C.SLAM_DROP_SEC) else 1
@@ -198,8 +226,7 @@ local function slamTell(pose: PoseTypes.Pose, r: number, clock: number): number
 	local neuron = 1 - (1 - C.SLAM_NEURON_RADIUS_SCALE) * riseP
 	if r <= 0 then
 		-- Landed: squash, sink, and the neurons burst out, all settling.
-		local settle = math.clamp(t / C.SLAM_LAND_RECOVER_SEC, 0, 1)
-		local impact = (1 - settle) ^ 2
+		local impact = impactOf(t)
 		scale = Vector3.one:Lerp(C.SLAM_LAND_SCALE, impact)
 		sink = C.SLAM_LAND_SINK_STUDS * impact
 		neuron = 1 + (C.SLAM_LAND_NEURON_RADIUS_SCALE - 1) * impact
@@ -216,6 +243,35 @@ local function slamTell(pose: PoseTypes.Pose, r: number, clock: number): number
 	pose.synapseGlow = math.max(pose.synapseGlow, glow)
 	pose.tint = C.SLAM_TINT
 	pose.tintAlpha = math.max(pose.tintAlpha, C.SLAM_TINT_ALPHA * glow / C.SLAM_GLOW)
+	return math.clamp((total - r) / total, 0, 1)
+end
+
+-- The body of a leap (LeapMotion), wherever it is.
+local function drawLeap(pose: PoseTypes.Pose, motion: LeapMotion.Motion, clock: number)
+	local quiver = math.sin(clock * C.SLAM_QUIVER_HZ * TAU) * C.SLAM_QUIVER_STUDS * motion.quiver
+	pose.rootOffset = pose.rootOffset * CFrame.new(quiver, -motion.sink, 0) * CFrame.Angles(motion.pitch, 0, 0)
+	pose.lobeScale = pose.lobeScale * motion.scale
+	pose.motionScale *= motion.idle
+	pose.neuronRadiusScale *= motion.neuronRadius
+	pose.synapseGlow = math.max(pose.synapseGlow, C.SLAM_GLOW * motion.glow)
+	pose.tint = C.SLAM_TINT
+	pose.tintAlpha = math.max(pose.tintAlpha, C.SLAM_TINT_ALPHA * motion.glow)
+end
+
+-- The leap. The server flies the root from `from` to `to` on the same arc; the
+-- body is drawn on the published one rather than on the root, which arrives
+-- late and in steps. Returns as slamTell.
+local function leapTell(pose: PoseTypes.Pose, r: number, ctx: PoseTypes.Context, leap: Leap): number
+	local total = slamTiming(BossConstants.LEAP_SLAM_ATTACK)
+	local flight = leapFlightSec()
+	drawLeap(pose, LeapMotion.sample(r, total, flight), ctx.clock)
+	-- From the root to the arc by the end of the crouch, and back to the root
+	-- once that has had time to land here.
+	local at = LeapPath.at(leap.from, leap.to, 1 - r / flight)
+	local weight = if r > 0
+		then smooth((total - r) / (total - flight))
+		else 1 - smooth((-r - C.LEAP_ROOT_LATE_SEC) / (C.SLAM_LAND_RECOVER_SEC - C.LEAP_ROOT_LATE_SEC))
+	pose.airOffset = ctx.root.CFrame:VectorToObjectSpace(at - ctx.root.Position) * weight
 	return math.clamp((total - r) / total, 0, 1)
 end
 
@@ -329,10 +385,16 @@ local function groundYFor(state: State, ctx: PoseTypes.Context): number
 	return groundY :: number
 end
 
-local function showRing(state: State, ctx: PoseTypes.Context)
+-- Where on the ground (X, Z) the slam in hand lands.
+local function slamSpot(state: State, ctx: PoseTypes.Context): Vector3
+	local leap = state.remembered.leap
+	return if leap then leap.to else ctx.root.Position
+end
+
+local function showRing(state: State, ctx: PoseTypes.Context, attack: string)
 	if not state.ring then
-		local _, radius = slamTiming()
-		local at = ctx.root.Position
+		local _, radius = slamTiming(attack)
+		local at = slamSpot(state, ctx)
 		local ring = CosmeticRing.new(Vector3.new(at.X, groundYFor(state, ctx), at.Z), {
 			radius = radius,
 			color = C.SLAM_RING_COLOR,
@@ -349,7 +411,12 @@ end
 -- The attack is not coming: everything that said so goes now.
 local function takeBack(state: State)
 	local memory = state.remembered
-	if memory.attack and workspace:GetServerTimeNow() < memory.endsAt then
+	local r = memory.endsAt - workspace:GetServerTimeNow()
+	if memory.attack and r > 0 then
+		if memory.leap then
+			state.letGo = LeapMotion.sample(r, slamTiming(memory.attack), leapFlightSec())
+			state.letGoSec = 0
+		end
 		memory.attack = nil
 		dropSlamSound(state)
 		dropRing(state)
@@ -357,20 +424,31 @@ local function takeBack(state: State)
 	end
 end
 
-local function showShadow(state: State, ctx: PoseTypes.Context, grow: number, fade: number)
-	local _, radius = slamTiming()
+local function showShadow(state: State, ctx: PoseTypes.Context, attack: string, grow: number, fade: number)
+	local _, radius = slamTiming(attack)
+	local at = slamSpot(state, ctx)
 	local groundY = groundYFor(state, ctx)
 	local diameter = C.SHADOW_START_DIAMETER
 		+ (radius * 2 * C.SHADOW_FULL_RADIUS_FRACTION - C.SHADOW_START_DIAMETER) * easeIn(grow)
 	local shadow = state.shadow
 	shadow.Size = Vector3.new(C.SHADOW_HEIGHT_STUDS, diameter, diameter)
-	shadow.CFrame = CFrame.new(ctx.root.Position.X, groundY + C.SHADOW_GROUND_CLEARANCE_STUDS, ctx.root.Position.Z)
+	shadow.CFrame = CFrame.new(at.X, groundY + C.SHADOW_GROUND_CLEARANCE_STUDS, at.Z)
 		* CFrame.Angles(0, 0, math.pi / 2)
 	local dark = C.SHADOW_MAX_TRANSPARENCY + (C.SHADOW_MIN_TRANSPARENCY - C.SHADOW_MAX_TRANSPARENCY) * grow
 	shadow.Transparency = dark + (1 - dark) * fade
 end
 
 -- ── The layer ────────────────────────────────────────────────────────
+
+-- The leap the server published, if it has all arrived.
+local function leapOf(model: Model): Leap?
+	local from = model:GetAttribute(BossConstants.LEAP_FROM_ATTRIBUTE)
+	local to = model:GetAttribute(BossConstants.LEAP_TO_ATTRIBUTE)
+	if typeof(from) == "Vector3" and typeof(to) == "Vector3" then
+		return { from = from, to = to }
+	end
+	return nil
+end
 
 local function numberAttr(model: Model, name: string): number?
 	local value = model:GetAttribute(name)
@@ -405,7 +483,9 @@ local layer: PoseTypes.Layer = {
 			shadow = shadow,
 			ring = nil,
 			slamSoundAt = nil,
-			remembered = { attack = nil, endsAt = 0, groundY = nil },
+			remembered = { attack = nil, endsAt = 0, groundY = nil, leap = nil },
+			letGo = nil,
+			letGoSec = 0,
 			eatWeight = 0,
 			eatPoint = nil,
 			connections = {},
@@ -442,11 +522,16 @@ local layer: PoseTypes.Layer = {
 				memory.attack = pending
 				memory.endsAt = endsAt
 				memory.groundY = nil
+				memory.leap = nil
+				if pending == BossConstants.LEAP_SLAM_ATTACK then
+					memory.leap = leapOf(model)
+					memory.groundY = numberAttr(model, BossConstants.LEAP_FLOOR_Y_ATTRIBUTE)
+				end
 				dropSlamSound(state)
 				dropRing(state)
 				-- Once per slam: this branch runs only when a new windup is
 				-- first seen.
-				if pending == BossConstants.GROUND_SLAM_ATTACK and ctx.alive then
+				if isSlam(pending) and ctx.alive then
 					playSlamRise(state, ctx.root, endsAt - ctx.serverNow)
 				end
 			end
@@ -466,17 +551,27 @@ local layer: PoseTypes.Layer = {
 				volleyTell(pose, r)
 			elseif attack == BossConstants.BOMB_LOB_ATTACK then
 				lobTell(pose, r)
-			elseif attack == BossConstants.GROUND_SLAM_ATTACK then
-				local grow = slamTell(pose, r, ctx.clock)
+			elseif isSlam(attack) then
+				local leap = memory.leap
+				local grow = if leap then leapTell(pose, r, ctx, leap) else slamTell(pose, r, ctx.clock)
 				if r > 0 then
-					showRing(state, ctx)
+					showRing(state, ctx, attack)
 					ringShown = true
 				end
 				local fade = if r > 0 then 0 else math.clamp(-r / C.SHADOW_FADE_SEC, 0, 1)
 				if fade < 1 then
-					showShadow(state, ctx, grow, fade)
+					showShadow(state, ctx, attack, grow, fade)
 					shadowShown = true
 				end
+			end
+		end
+		if state.letGo then
+			state.letGoSec += ctx.dt
+			local left = 1 - smooth(state.letGoSec / C.LEAP_TAKE_BACK_SEC)
+			if left > 0 and ctx.alive then
+				drawLeap(pose, LeapMotion.fade(state.letGo, left), ctx.clock)
+			else
+				state.letGo = nil
 			end
 		end
 		if not shadowShown then

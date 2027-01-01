@@ -37,8 +37,12 @@
 -- bb.eyeLaser (BossEyeLaser) and Attack fires it, completing when the beam
 -- ends.
 --
+-- Leaping slam: every Nth laser is one (BossLeap counts, picks the landing and
+-- moves the boss). The hit is an ordinary aoe skill, centred on the landing.
+--
 -- Freeze: a boss frozen before its attack lands takes the attack back, and the
 -- published intent with it, so no client warns of something that will not come.
+-- A leap is also taken back when its target is gone before the jump.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage   = game:GetService("ReplicatedStorage")
@@ -124,9 +128,17 @@ local function isFrozen(bb: Blackboard): boolean
 	return bb.npc:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) ~= nil
 end
 
-local function clearIntent(bb: Blackboard)
+local function clearWarning(bb: Blackboard)
 	bb.npc:SetAttribute(BossConstants.PENDING_ATTACK_ATTRIBUTE, nil)
 	bb.npc:SetAttribute(BossConstants.WINDUP_ENDS_AT_ATTRIBUTE, nil)
+end
+
+local function clearIntent(bb: Blackboard)
+	local leap = bossOf(bb).leap
+	if leap then
+		leap:clear()
+	end
+	clearWarning(bb)
 end
 
 local function faceTarget(bb: Blackboard)
@@ -136,11 +148,15 @@ local function faceTarget(bb: Blackboard)
 end
 
 
--- While a laser is up the boss faces where it points, not the nearest player,
--- so the beam never leaves its back. False when there is no laser up.
-local function faceLaser(bb: Blackboard): boolean
-	local eyeLaser = bossOf(bb).eyeLaser
+-- An aimed attack is faced where it is aimed, not at the nearest player: a
+-- beam never leaves the boss's back, and a leap goes forward. False when there
+-- is none.
+local function faceAim(bb: Blackboard): boolean
+	local eyeLaser, leap = bossOf(bb).eyeLaser, bossOf(bb).leap
 	local aim = if eyeLaser then eyeLaser:aimPoint() else nil
+	if not aim and leap then
+		aim = leap:aimPoint()
+	end
 	if not aim then
 		return false
 	end
@@ -216,6 +232,10 @@ local AttackPrepState: StateDefinition = {
 			if BossConstants.LOB_REPLACES[bossbb.selectedAttack :: string] and bombs and bombs:replacesVolley() then
 				bossbb.selectedAttack = BossConstants.BOMB_LOB_ATTACK
 			end
+			local leap = bossbb.leap
+			if bossbb.selectedAttack == BossConstants.EYE_LASER_ATTACK and leap and leap:takesLaser() then
+				bossbb.selectedAttack = BossConstants.LEAP_SLAM_ATTACK
+			end
 		else
 			-- Frozen, or no eligible attack at this range — skip
 			bossbb.selectedAttack = nil
@@ -282,8 +302,11 @@ local AttackPrepState: StateDefinition = {
 
 	update = function(bb)
 		local bossbb = bossOf(bb)
-		if isFrozen(bb) and bossbb.selectedAttack then
-			log:info(string.format("%s: frozen, takes back '%s'", bb.npc.Name, bossbb.selectedAttack))
+		local leap = bossbb.leap
+		local isLeapLost = leap ~= nil and leap:isTargetGone()
+		if bossbb.selectedAttack and (isFrozen(bb) or isLeapLost) then
+			log:info(string.format("%s: %s, takes back '%s'", bb.npc.Name,
+				if isLeapLost then "its target is gone" else "frozen", bossbb.selectedAttack))
 			if bossbb.selectedAttack == BossConstants.BOMB_LOB_ATTACK and bossbb.bombs then
 				bossbb.bombs:takeBackLob()
 			end
@@ -291,7 +314,7 @@ local AttackPrepState: StateDefinition = {
 			clearIntent(bb)
 		end
 		-- Keep facing the player during the telegraph window
-		if not faceLaser(bb) then
+		if not faceAim(bb) then
 			faceTarget(bb)
 		end
 	end,
@@ -357,10 +380,21 @@ local AttackState: StateDefinition = {
 		end
 
 		local hrp    = bossbb.humanoidRootPart
+		local center = hrp.Position
+		if attack == BossConstants.LEAP_SLAM_ATTACK then
+			local leap = bossbb.leap
+			local landing = if leap then leap:fly(skill.deliveryParams.windupSec :: number) else nil
+			if not landing then
+				bossbb.selectedAttack = nil -- or it would open its core for nothing
+				bossbb.attackComplete = true
+				return
+			end
+			center = landing
+		end
 		local ctx: SkillTypes.DeliveryCtx = {
 			origin     = CFrame.new(hrp.Position + Vector3.new(0, BossConstants.ATTACK_ORIGIN_HEIGHT, 0)),
 			target     = bossbb.targetRootPart,
-			aoeCenter  = hrp.Position,
+			aoeCenter  = center,
 			source     = bossbb.npc,
 			-- Boss fire is server-only; no client predicts it.
 			mode       = "authoritative",
@@ -372,12 +406,13 @@ local AttackState: StateDefinition = {
 	end,
 
 	update = function(bb)
-		-- SkillInterrupt has dropped a slam frozen in its delivery windup.
+		-- SkillInterrupt has dropped a slam frozen in its delivery windup. A
+		-- leap still has to come down: BossLeap is cleared on leaving Attack.
 		if isFrozen(bb) then
-			clearIntent(bb)
+			clearWarning(bb)
 		end
 		-- Attacks are async; attackComplete is set by their completion callback.
-		if not faceLaser(bb) and bossOf(bb).bossTypeSpec.continuousFacing then
+		if not faceAim(bb) and bossOf(bb).bossTypeSpec.continuousFacing then
 			faceTarget(bb)
 		end
 	end,

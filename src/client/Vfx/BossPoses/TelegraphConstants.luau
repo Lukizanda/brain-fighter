@@ -80,6 +80,27 @@ local TelegraphConstants = {
 	SLAM_RING_FILL_TRANSPARENCY = 0.35,
 	FALLBACK_SLAM_RADIUS_STUDS = 22,
 
+	-- ── Leaping slam: crouch, jump, land as the slam does ──────
+	-- The body sinks over the whole warning, trembling harder, then leaves
+	-- the ground for the skill's windupSec. The landing is the slam's.
+	LEAP_CROUCH_SCALE = Vector3.new(1.16, 0.74, 1.16),
+	LEAP_CROUCH_SINK_STUDS = 1.3,
+	LEAP_AIR_SCALE = Vector3.new(0.9, 1.18, 0.9),
+	-- How long the crouch takes to spring open into the jump, and the stretch
+	-- to give into the squash of the landing.
+	LEAP_LET_GO_SEC = 0.15,
+	LEAP_SQUASH_SEC = 0.08,
+	-- Share of the stretch left in the hang, which begins this far up.
+	LEAP_HANG_STRETCH = 0.2,
+	LEAP_HANG_FROM = 0.6,
+	-- After the landing the body waits this long for the server's own.
+	LEAP_ROOT_LATE_SEC = 0.3,
+	-- Out of the crouch again when the leap is taken back.
+	LEAP_TAKE_BACK_SEC = 0.35,
+	-- It tips into the jump and back out of it.
+	LEAP_TILT_RADIANS = math.rad(18),
+	FALLBACK_LEAP_FLIGHT_SEC = 0.8,
+
 	-- The client-only shadow on the ground under the slam.
 	SHADOW_NAME = "BossSlamShadow",
 	SHADOW_COLOR = Color3.fromRGB(0, 0, 0),

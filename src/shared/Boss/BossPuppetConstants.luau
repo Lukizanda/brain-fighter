@@ -17,6 +17,10 @@ local BossPuppetConstants = {
 	-- snappier). Used for lean, hover and eye turns.
 	SMOOTHING_RATE = 6,
 
+	-- Studs a second a boss frozen or killed in mid-leap falls to where the
+	-- server has it.
+	FALL_SPEED = 120,
+
 	-- ── Hover ──────────────────────────────────────────────────
 	HOVER_LIFT = 0.8,            -- studs above the rest pose
 	HOVER_BOB_AMPLITUDE = 0.45,  -- studs

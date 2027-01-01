@@ -72,6 +72,13 @@ export type BossTypeSpec = {
 	-- "BombLob"; an attack not listed uses attackWindupSec. Long enough for
 	-- the body's tell to read (wiki/design/boss-movement.md, stage 11b).
 	attackPrepSec: { [string]: number }?,
+	-- Leaping slam (Boss/Scripts/BossLeap): every `leapEveryNthLaser`th EyeLaser
+	-- at a target between `leapMinRange` (default 0) and `leapMaxRange` studs
+	-- away is a jump to where it stood, delivered as the "LeapSlam" skill. A
+	-- type without the numbers or the skill never leaps.
+	leapEveryNthLaser: number?,
+	leapMinRange: number?,
+	leapMaxRange: number?,
 	-- When true the boss smoothly rotates toward its target in all non-moving states.
 	-- When false (default) facing only happens during AttackPrep (windup telegraph).
 	continuousFacing: boolean?,
@@ -211,6 +218,19 @@ export type EyeLaser = {
 	aimPoint: (self: any) -> Vector3?,
 }
 
+export type Leap = {
+	-- A laser has been picked: is it a leap instead? Fixes and publishes where.
+	takesLaser: (self: any) -> boolean,
+	-- Where it is about to jump, for the boss to face; nil once it has.
+	aimPoint: (self: any) -> Vector3?,
+	-- Announced, and whoever it was aimed at has died or left.
+	isTargetGone: (self: any) -> boolean,
+	-- Leaves the ground, to land in `sec`; where the root will be then.
+	fly: (self: any, sec: number) -> Vector3?,
+	-- Over, or taken back.
+	clear: (self: any) -> (),
+}
+
 export type BossBlackboard = {
 	-- ── NPCTypes.Blackboard fields ─────────────────────────────────
 	npc: Model,
@@ -245,6 +265,8 @@ export type BossBlackboard = {
 	-- The boss's eye laser, nil for a type without the skill. AttackPrep
 	-- begins its charge and Attack fires it. Structural for the same reason.
 	eyeLaser: EyeLaser?,
+	-- Nil for a type that does not leap (BossLeap).
+	leap: Leap?,
 	-- Until this os.clock() time the boss is stunned: it stands still and
 	-- does not leave Cooldown (wiki/design/boss-movement.md, stage 11c).
 	stunnedUntil: number?,

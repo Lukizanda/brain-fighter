@@ -5,12 +5,12 @@
 ----------------------------------------------------------------------
 -- Tells this player that the boss is about to attack, which attack it is and
 -- what to do: a card under the boss bar that empties as the attack comes, an
--- opening sound of its own, and a pointer at the screen's edge when the boss
--- is out of view. The body tells (BossPoses) show the same thing at the boss,
+-- opening sound of its own, and a pointer at the screen's edge when the boss,
+-- or the circle he is about to jump to, is out of view. The body tells (BossPoses) show the same thing at the boss,
 -- where a player busy spelling may not be looking.
 --
--- Everything comes from two attributes the server writes on the boss,
--- PendingAttack and WindupEndsAt. A warning ends when its time is up, or at
+-- Everything comes from attributes the server writes on the boss, PendingAttack
+-- and WindupEndsAt, and who and where an aimed attack is for. A warning ends when its time is up, or at
 -- once when the attack will not come: the boss is frozen, dead or gone, or
 -- the server took the attack back.
 ----------------------------------------------------------------------
@@ -142,9 +142,21 @@ local function comingFrom(boss: Instance, serverNow: number): (string?, number)
 	return attack, endsAt
 end
 
-local function isTargetOf(boss: Model): boolean
-	local target = boss:GetAttribute(BossConstants.LASER_TARGET_ATTRIBUTE)
+local function isTargetOf(boss: Model, attack: string): boolean
+	local isLeap = attack == BossConstants.LEAP_SLAM_ATTACK
+	local target = boss:GetAttribute(if isLeap then BossConstants.LEAP_TARGET_ATTRIBUTE else BossConstants.LASER_TARGET_ATTRIBUTE)
 	return type(target) ~= "number" or target == player.UserId
+end
+
+-- What the pointer helps find: the boss. But a leap comes down elsewhere. Its
+-- target is standing in the circle and needs to know where the boss is coming
+-- from; anyone else needs to know where the circle is.
+local function dangerOf(warning: Warning): Vector3
+	local landing = warning.boss:GetAttribute(BossConstants.LEAP_TO_ATTRIBUTE)
+	if warning.attack == BossConstants.LEAP_SLAM_ATTACK and not warning.isTarget and typeof(landing) == "Vector3" then
+		return landing
+	end
+	return warning.boss:GetPivot().Position
 end
 
 local function finish()
@@ -183,7 +195,7 @@ local function begin(boss: Model, attack: string, endsAt: number, serverNow: num
 		attack = attack,
 		endsAt = endsAt,
 		totalSec = endsAt - serverNow,
-		isTarget = isTargetOf(boss),
+		isTarget = isTargetOf(boss, attack),
 		threads = {},
 	}
 	current = warning
@@ -216,7 +228,7 @@ local function draw(warning: Warning, serverNow: number)
 	local age = warning.totalSec - left
 	local reduced = Settings.isReducedVfx()
 	handle:setTimeLeft(left / warning.totalSec)
-	local isTarget = isTargetOf(warning.boss)
+	local isTarget = isTargetOf(warning.boss, warning.attack)
 	if isTarget ~= warning.isTarget then
 		warning.isTarget = isTarget
 		handle:show(C.ATTACKS[warning.attack] or C.UNKNOWN, isTarget)
@@ -227,7 +239,7 @@ local function draw(warning: Warning, serverNow: number)
 
 	local camera = workspace.CurrentCamera
 	if camera then
-		local position, bearing = pointerTo(camera, warning.boss:GetPivot().Position)
+		local position, bearing = pointerTo(camera, dangerOf(warning))
 		local throb = if reduced then 0 else C.POINTER_THROB * math.sin(age * C.POINTER_THROB_HZ * TAU)
 		handle:setPointer(position, bearing, 1 + throb)
 	end

@@ -34,6 +34,8 @@ Supersedes [[systems/BossAdapter]] (Phase 3 static Model). The old `src/server/B
 | `src/server/Boss/Scripts/BossSpawner.luau` | Builds the Boss Model; resolves rig by `typeSpec.rigName` (default: Patroller); applies scale, `hipHeight` override, phase coloring |
 | `src/server/Boss/Scripts/BossController.luau` | Per-boss orchestrator: StateMachine + Perception + BossPhaseManager. Owns `BaseWalkSpeed` across phase changes |
 | `src/server/Boss/Scripts/BossStates.luau` | Five state definitions passed to `StateMachine.new()`; Attack dispatches via `SkillDelivery.deliver` |
+| `src/server/Boss/Scripts/BossLeap.luau` | The leaping slam: counts lasers, picks the landing, flies the root (§ LeapSlam) |
+| `src/shared/Boss/LeapPath.luau` | The arc of a leap, shared by the server's root and the clients' body |
 | `src/server/Boss/Scripts/BossPhaseManager.luau` | Monitors HP thresholds; fires `onPhaseChanged` callback on transition |
 | `src/shared/Skills/SkillDelivery.luau` | Delivery handlers (`instant`, `projectile`, `aoe`, `world_spawn`) — boss and player spells share this |
 | `src/shared/Skills/SkillEffects.luau` | Effect handlers (`damage`, `heal`, `freeze`, stubs) — all damage application lives here |
@@ -44,6 +46,7 @@ Supersedes [[systems/BossAdapter]] (Phase 3 static Model). The old `src/server/B
 | File | Purpose |
 |---|---|
 | `src/client/UI/BossWarningGui.client.luau` | The card, sound and pointer for each coming attack (§ Attack warnings) |
+| `src/client/Vfx/BossPoses/LeapMotion.luau` | The body's crouch, spring, fall and squash during a leap |
 | `src/client/UI/BossDialogueGui.client.luau` | The speech bubble (§ Dialogue) |
 | `src/client/Arena/BossDeathScene.client.luau` | The death cutscene: camera and victory card (§ Death) |
 | `src/client/Arena/CutsceneStage.luau` | The camera and HUD while a cutscene has them, and giving both back |
@@ -129,7 +132,7 @@ States defined in `BossStates.luau`, instantiated via `StateMachine.new()` (shar
 Idle ──(player ≤ 160 studs)─────────────→ Patrol
 Patrol ──(player ≤ attackRange, 150)────→ AttackPrep
 Patrol ──(no player in range)────────────→ Idle
-AttackPrep ──(attack prep elapsed: laser 1.5 s, volley 0.8 s, lob 1.2 s, slam 1.0 s)──────→ Attack
+AttackPrep ──(attack prep elapsed: laser 1.5 s, volley 0.8 s, lob 1.2 s, slam 1.0 s, leap 1.6 s)──────→ Attack
 Attack ──(attackComplete = true)─────────→ Cooldown
 Cooldown ──(timer + player in range)─────→ AttackPrep
 Cooldown ──(timer + player out of range)─→ Patrol
@@ -186,8 +189,40 @@ Part projectiles in spread. Each is `CanCollide = false` with a `LinearVelocity`
 studs (`maxSelectRange`), while the boss stops walking at 70 (`stopRange`), letters pop from
 200 and spells reach 150, so nothing brings a player that close. In one real round: 0 of 23
 attacks with the bots at 47 to 69 studs, 3 of 6 with a character placed at 12. Simulated, 1%
-to 10% of fights have one. The attack itself works. What to do about it is the user's
-decision, still open.
+to 10% of fights have one. The attack itself works. The user chose to add the leap below;
+this close-range slam stays as it was.
+
+### LeapSlam (`delivery = "aoe"`, 2027-01-01)
+
+Every third EyeLaser (`leapEveryNthLaser = 3`) is a leap to where its target stood, 18 to
+100 studs away. It is not in `availableAttacks`: `BossStates` asks `BossLeap:takesLaser()`
+after the bomb swap, so it never takes a bomb's turn. With nowhere to land he fires the
+laser, and the leap is owed to a later one.
+
+- **Timing:** 1.6 s crouch, 0.8 s flight, then 1.5 s stunned and exposed. Radius 14,
+  damage 50, knock-up 60.
+- **Target:** the living arena player leapt at longest ago, nearest first.
+- **Landing:** under the target, or up to 8 studs away. It needs level floor, room for the
+  body, unbroken ground from the boss, and 14 studs from any respawn pad.
+- **Ownership:** `BossLeap` picks the landing and is the only mover of the root in the air,
+  along `LeapPath`. It publishes `LeapFrom`, `LeapTo`, `LeapFloorY` and `LeapTarget`.
+  `Telegraph` draws the body on the same path and `LeapMotion` shapes it. `BossPuppet` keeps
+  the health bar over the body through `StudsOffsetWorldSpace`.
+- **Cancels:** frozen, or target dead or gone, in the crouch: taken back. Frozen in the air:
+  he lands harmlessly. Target lost in the air: the slam still lands. Killed or removed in the
+  air: the root goes to the landing and the body falls to it.
+- **Balance:** simulated Novices win about 84% (3,000 fights; 80% without leaps). Each leap
+  replaces a laser that hurt them more, so at 25 damage they won 87%, above the 75-85% target.
+
+Tests: `boss_leap_slam`, `boss_leap_hits_its_circle` (Arena), `leap_is_one_motion` (client
+Boss). **Not verified:** two real players, a phone, and by ear.
+
+**Known limits (code review, 2027-01-01).** Killed in the air, the body slides to the landing
+spot rather than dropping where it was. The hit is measured in 3D from the boss's root, so the
+very edge of the circle may miss, in the player's favour. Room to land is checked only as the
+warning starts, so a Stone Wall raised in the circle meanwhile is untested. No test runs a
+leap through a real `BossController`, or checks on a client that the circle is drawn at
+`LeapTo`; both were seen in real rounds only.
 
 ## Client HUD
 
@@ -323,11 +358,12 @@ All boss constants are now per-type in `BossConfig.BOSS_TYPES[<name>]`. Brain's 
 | detectionRange | 160 studs | `BOSS_TYPES.Brain.detectionRange` |
 | attackRange | 150 studs (100 until 2026-11-17) | `BOSS_TYPES.Brain.attackRange` |
 | stopRange | 70 studs (new 2026-11-17; absent means "stop at attackRange") | `BOSS_TYPES.Brain.stopRange` |
-| attackWindupSec | 0.5 s (fallback; `attackPrepSec` sets per-attack prep: laser 1.5, volley 0.8, lob 1.2, slam 1.0) | `BOSS_TYPES.Brain.attackWindupSec` |
+| attackWindupSec | 0.5 s (fallback; `attackPrepSec` sets per-attack prep: laser 1.5, volley 0.8, lob 1.2, slam 1.0, leap 1.6) | `BOSS_TYPES.Brain.attackWindupSec` |
 | continuousFacing | true | `BOSS_TYPES.Brain.continuousFacing` — boss tracks player in all non-moving states; `false`/nil = AttackPrep only |
 | FireballVolley count / speed / damage | 20 / 90 / 5 HP | `BOSS_TYPES.Brain.skills.FireballVolley.deliveryParams` + `.onImpact[1].amount` |
 | FireballVolley spread | 4 degrees sideways, 0.4 of that vertically (tightened from 10 on 2026-11-14: at 10 a volley from the boss's stopping distance mostly missed, see [[design/boss-arena]] § Decisions after the senior review) | `...FireballVolley.deliveryParams.spreadDegrees` |
 | GroundSlam radius / damage / knockup | 22 / 25 HP / 60 | `BOSS_TYPES.Brain.skills.GroundSlam.deliveryParams` + `.onImpact[*]` |
+| LeapSlam radius / damage / knockup | 14 / 50 HP / 60 | `BOSS_TYPES.Brain.skills.LeapSlam` |
 
 Add a new boss type by adding another entry to `BOSS_TYPES`; switch the active boss by setting `workspace.BossPoint:SetAttribute("BossType", "<name>")`. Falls back to `BossConfig.DEFAULT_TYPE` when unset.
 
@@ -391,7 +427,8 @@ player who is busy spelling or looking the other way.
   Made for this and picked by the user (2027-01-01): his voice hissing for the laser, his
   voice in a swallow for the bomb, the floor cracking for the slam. The swallow plays at 0.3
   and 0.87 s, on the body's two gulps (`Telegraph`).
-- **Pointer** near the screen's edge when the boss is out of view.
+- **Pointer** near the screen's edge when the boss is out of view. In a leap it points its
+  target at the boss, since they already stand in the circle, and everyone else at the circle.
 - **The slam's danger circle** is full size from the start, drawn by `BossPoses/Telegraph`
   instead of broadcast, so it goes when the slam is taken back.
 
@@ -400,6 +437,7 @@ player who is busy spelling or looking the other way.
 | EyeLaser | 1.2 s | 1.5 s | "Run or hide!" (not its target: "Stay out of the beam!") |
 | BombLob | 0.9 s, silent | 1.2 s | "Get ready to spell it!" |
 | GroundSlam | 1.8 s | 1.8 s | "Get away from the boss!" |
+| LeapSlam | (new) | 2.4 s | "Get out of the circle!" (not its target: "Stay out of the circle!") |
 
 Everything is read from `PendingAttack` and `WindupEndsAt`. **A boss frozen before its
 attack lands takes it back**, and the server clears both, so no client warns of something
@@ -408,7 +446,7 @@ that will not come. A bomb taken back is owed: it comes at the next ranged slot.
 **Why not longer rests.** A solved bomb's energy is most of a beginner's damage and the
 round is timed. In the fight simulator this pacing takes the Novice from 79% wins to 65%;
 a 7 s rest after a bomb cost far more and was dropped. The round went from 300 s to 330
-to make up for it (the user's choice, 2027-01-01): 80%.
+to make up for it (the user's choice, 2027-01-01): 80%, then about 84% with leaps.
 
 Tests: `boss_attack_pacing` (Arena), `attack_warning` (client Boss). Measured on a client:
 rests 4.5, 5.5 and 4.0 s, warnings 1.47, 1.17 and 1.77 s. **Not verified:** a phone.

@@ -57,7 +57,15 @@ local bossTypes: { [string]: BossTypeSpec } = {
 			EyeLaser       = 1.5,
 			BombLob        = 1.2,
 			GroundSlam     = 1.0,
+			LeapSlam       = 1.6,
 		},
+		-- Every third laser is a leap to where its target stood, 2.4 s after
+		-- the circle shows there (1.6 and the 0.8 of the jump). Out of the
+		-- middle of it is 14 studs, 0.9 s at a walk. Nearer than leapMinRange
+		-- it slams where it is.
+		leapEveryNthLaser = 3,
+		leapMinRange      = 18,
+		leapMaxRange      = 100,
 		continuousFacing = true,
 		-- Hungry brain: every eatIntervalSec the boss pulls the nearest
 		-- letter within eatRadius studs (horizontal; height ignored): it marks
@@ -158,7 +166,7 @@ local bossTypes: { [string]: BossTypeSpec } = {
 		-- after a Ground Slam the boss is stuck 1.5 s with its core open, and
 		-- when the ward breaks it staggers open for 3 s; every hit in a window
 		-- does x1.5. Swept in the fight simulator (FightSim `exposure`).
-		exposedAfterAttackSec  = { GroundSlam = 1.5 },
+		exposedAfterAttackSec  = { GroundSlam = 1.5, LeapSlam = 1.5 },
 		exposedOnWardBreakSec  = 3,
 		exposedDamageMultiplier = 1.5,
 		skills = {
@@ -231,6 +239,25 @@ local bossTypes: { [string]: BossTypeSpec } = {
 				},
 				onImpact = {
 					{ kind = "damage", amount = 25 },
+					{ kind = "knockup", force = 60 },
+				},
+			},
+			-- Not in availableAttacks: BossLeap puts it in a laser's place.
+			-- It hurts twice as much as the slam on the spot because a laser it
+			-- replaces hurts more still: at 25 the fight simulator's beginners
+			-- won 87% of fights, at 50 84% (80% with no leaps at all).
+			LeapSlam = {
+				name      = "LeapSlam",
+				delivery  = "aoe",
+				deliveryParams = {
+					radius           = 14,
+					-- The jump itself.
+					windupSec        = 0.8,
+					completeSec      = 1.2,
+					cosmeticEffectId = "aoe_boss_groundslam",
+				},
+				onImpact = {
+					{ kind = "damage", amount = 50 },
 					{ kind = "knockup", force = 60 },
 				},
 			},

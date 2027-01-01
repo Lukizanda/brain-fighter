@@ -95,6 +95,8 @@ local BossConstants = {
 	-- The tracking beam from the eyes (Boss/Scripts/BossEyeLaser).
 	EYE_LASER_ATTACK = "EyeLaser",
 	GROUND_SLAM_ATTACK = "GroundSlam",
+	-- The slam it jumps to (Boss/Scripts/BossLeap).
+	LEAP_SLAM_ATTACK = "LeapSlam",
 	-- The ranged attacks a due lob takes the place of.
 	LOB_REPLACES = { FireballVolley = true, EyeLaser = true } :: { [string]: boolean },
 
@@ -121,6 +123,39 @@ local BossConstants = {
 	-- projectiles leave the body rather than the floor it stands on.
 	ATTACK_ORIGIN_HEIGHT = 2, -- studs
 
+	-- Where a leap may land (Boss/Scripts/BossLeap), in studs.
+	LEAP = {
+		-- The body: half its width, and from where to where over the floor it
+		-- needs room. Anything lower than BODY_BOTTOM it just stands over.
+		BODY_RADIUS = 5,
+		BODY_BOTTOM = 2.5,
+		BODY_TOP = 11,
+		-- Floor is looked for at this many points round its edge, this far up
+		-- and down.
+		EDGE_RAYS = 8,
+		EDGE_STEP_STUDS = 3,
+		-- When the spot under the target will not do, others are tried on
+		-- rings round it, this far apart and up to this far out, at this many
+		-- points each. Less than the circle's radius, so the target still has
+		-- to move.
+		RING_STEP_STUDS = 2,
+		MAX_OFF_STUDS = 8,
+		RING_POINTS = 8,
+		-- How far under the target and the boss to look for the floor, and how
+		-- much higher or lower than the boss's it may be.
+		FLOOR_DEPTH = 20,
+		MAX_FLOOR_CHANGE = 4,
+		-- The ground between is checked for gaps this often, and for anything
+		-- standing this much higher than the boss's floor.
+		PATH_STEP_STUDS = 4,
+		PATH_MAX_RISE = 16,
+		-- The jump (LeapPath): how high, and how much of it goes up and comes
+		-- down. What is left between is the hang.
+		ARC_STUDS = 22,
+		RISE_SHARE = 0.45,
+		FALL_SHARE = 0.35,
+	},
+
 	-- Fallback gap between attacks, used only when the active phase spec
 	-- carries no attackCooldown of its own. Every shipped phase does, so
 	-- this is the "a new phase forgot one" guard rather than a tuning dial.
@@ -135,7 +170,7 @@ local BossConstants = {
 	-- The boss Model's current phase index, set at spawn and on every
 	-- phase change.
 	PHASE_ATTRIBUTE = "Phase",
-	-- The attack being prepared (FireballVolley / GroundSlam / BombLob),
+	-- The attack being prepared (EyeLaser / GroundSlam / LeapSlam / BombLob),
 	-- set on entering AttackPrep and cleared on entering Cooldown, or before
 	-- WindupEndsAt when the attack is taken back (the boss was frozen):
 	-- whatever warns of it ends then.
@@ -144,6 +179,14 @@ local BossConstants = {
 	-- aoe this includes the delivery's own windup, so it is the moment the
 	-- circle fires.
 	WINDUP_ENDS_AT_ATTRIBUTE = "WindupEndsAt",
+	-- A leaping slam: where the boss's root leaves from and comes down
+	-- (Vector3), and the height of the floor there. Set before PendingAttack,
+	-- cleared with it.
+	LEAP_FROM_ATTRIBUTE = "LeapFrom",
+	LEAP_TO_ATTRIBUTE = "LeapTo",
+	LEAP_FLOOR_Y_ATTRIBUTE = "LeapFloorY",
+	-- The UserId of the player it is aimed at.
+	LEAP_TARGET_ATTRIBUTE = "LeapTarget",
 	-- The eye laser. These are set as its charge begins and cleared
 	-- together when the beam ends, early or not; nil = no laser.
 	-- Where it points (Vector3; the beam runs from the eyes through here and

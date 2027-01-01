@@ -7,7 +7,8 @@
 -- The server owns where the boss is and which way it faces; this script
 -- only writes the body's Motor6D.Transform values, the lobes' mesh Scale,
 -- the core light and synapse beams, and everything BrainDress builds (the
--- folds, face, cap and outline this client adds to the server's skeleton).
+-- folds, face, cap and outline this client adds to the server's skeleton), and
+-- the health bar's StudsOffsetWorldSpace, which keeps it over a leaping body.
 -- None of that replicates, so the motion costs nothing on the network and
 -- cannot fight the server.
 --
@@ -22,7 +23,7 @@
 --           flinch open
 --   frozen  every joint holds its pose
 --   dead    no motion of its own: carried from whatever pose it was in into
---           Ceremony's death
+--           Ceremony's death; one in mid-leap falls meanwhile
 --
 -- Washes of colour over the body (the hit flash, a tell's tint, a burn's
 -- glow) are drawn as the fill of the outline Highlights: a part shows only
@@ -39,6 +40,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
 local BrainBody = require(ReplicatedStorage.Shared.Boss.BrainBody)
 local BrainDress = require(script.Parent.BrainDress)
 local C = require(ReplicatedStorage.Shared.Boss.BossPuppetConstants)
@@ -88,8 +90,17 @@ type Puppet = {
 	wobbleVelocity: number,
 	lastHealthFraction: number,
 	eyeLook: { [string]: CFrame },
-	-- Where each joint was when it died, and when that was.
+	-- The root joint as last posed, in the air by airOffset.
+	rootPose: CFrame,
+	airOffset: Vector3,
+	-- Where that put the body (world): the root's place plus airOffset.
+	bodyAt: Vector3,
+	label: BillboardGui?,
+	-- Where each joint was when it died, how big the lobes were, and when that
+	-- was. The root joint without airOffset.
 	lastPose: { [string]: CFrame }?,
+	lobeScale: Vector3,
+	lastLobeScale: Vector3,
 	diedAt: number,
 	connections: { RBXScriptConnection },
 }
@@ -183,6 +194,9 @@ local function restoreBody(puppet: Puppet)
 	if puppet.coreLight then
 		puppet.coreLight.Color = puppet.coreLightColor
 	end
+	if puppet.label then
+		puppet.label.StudsOffsetWorldSpace = Vector3.zero
+	end
 end
 
 local function track(model: Model)
@@ -220,6 +234,7 @@ local function track(model: Model)
 		end
 	end
 
+	local label = root:FindFirstChild(BossConstants.LABEL_NAME)
 	local puppet: Puppet = {
 		model = model,
 		humanoid = humanoid,
@@ -244,7 +259,13 @@ local function track(model: Model)
 		wobbleVelocity = 0,
 		lastHealthFraction = healthFraction(humanoid),
 		eyeLook = {},
+		rootPose = CFrame.identity,
+		airOffset = Vector3.zero,
+		bodyAt = root.Position,
+		label = if label and label:IsA("BillboardGui") then label else nil,
 		lastPose = nil,
+		lobeScale = Vector3.one,
+		lastLobeScale = Vector3.one,
 		diedAt = 0,
 		connections = {},
 	}
@@ -369,8 +390,27 @@ local function keepLastPose(puppet: Puppet, now: number)
 	for name, motor in puppet.joints do
 		kept[name] = motor.Transform
 	end
+	kept[J.Root] = puppet.rootPose
 	puppet.lastPose = kept
+	puppet.lastLobeScale = puppet.lobeScale
 	puppet.diedAt = now
+end
+
+-- Puts the body `offset` (world) from the root, and its health bar with it.
+local function setAir(puppet: Puppet, offset: Vector3)
+	puppet.airOffset = puppet.root.CFrame:VectorToObjectSpace(offset)
+	puppet.bodyAt = puppet.root.Position + offset
+	local label = puppet.label
+	if label and label.StudsOffsetWorldSpace ~= offset then
+		label.StudsOffsetWorldSpace = offset
+	end
+end
+
+-- Nothing holds the body up any more: it falls to where the server has it.
+local function fallToRoot(puppet: Puppet, dt: number)
+	local gap = puppet.bodyAt - puppet.root.Position
+	local left = gap.Magnitude - C.FALL_SPEED * dt
+	setAir(puppet, if left > 0 then gap.Unit * left else Vector3.zero)
 end
 
 -- It can die mid-lunge: the body is carried into its death, not snapped.
@@ -380,15 +420,21 @@ local function easeFromLastPose(puppet: Puppet, lastPose: { [string]: CFrame }, 
 		return
 	end
 	for name, motor in puppet.joints do
-		motor.Transform = lastPose[name]:Lerp(motor.Transform, k)
+		if name ~= J.Root then
+			motor.Transform = lastPose[name]:Lerp(motor.Transform, k)
+		end
 	end
+	puppet.joints[J.Root].Transform = CFrame.new(puppet.airOffset) * lastPose[J.Root]:Lerp(puppet.rootPose, k)
 end
 
 local function step(puppet: Puppet, dt: number, now: number, serverNow: number, camera: Camera?)
 	local model = puppet.model
 	local alive = puppet.humanoid.Health > 0
 	if alive and model:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) then
-		return -- every joint holds its pose
+		-- Every joint holds its pose, but ice does not fly.
+		fallToRoot(puppet, dt)
+		puppet.joints[J.Root].Transform = CFrame.new(puppet.airOffset) * puppet.rootPose
+		return
 	end
 	local root = puppet.root
 	if camera and (camera.CFrame.Position - root.Position).Magnitude > C.MAX_ANIMATE_DISTANCE then
@@ -448,9 +494,15 @@ local function step(puppet: Puppet, dt: number, now: number, serverNow: number, 
 	local t = now + puppet.seed
 
 	local j = puppet.joints
-	j[J.Root].Transform = CFrame.new(0, hover, 0)
+	if alive then
+		setAir(puppet, root.CFrame:VectorToWorldSpace(pose.airOffset))
+	else
+		fallToRoot(puppet, dt)
+	end
+	puppet.rootPose = CFrame.new(0, hover, 0)
 		* CFrame.Angles(puppet.pitch + w * C.WOBBLE_TILT_RADIANS, 0, puppet.roll)
 		* pose.rootOffset
+	j[J.Root].Transform = CFrame.new(puppet.airOffset) * puppet.rootPose
 
 	-- Lobes: the layers' opening plus a flinch on a hit (outward half only).
 	local open = pose.lobeOpen + math.max(w, 0) * C.WOBBLE_LOBE_FLINCH_RADIANS
@@ -460,7 +512,12 @@ local function step(puppet: Puppet, dt: number, now: number, serverNow: number, 
 	-- Breathing plus the squash of a hit, times the layers' scale.
 	local breath = 1 + math.sin(t * C.BREATH_HZ * TAU) * C.BREATH_SCALE * motion
 	local squash = w * C.WOBBLE_SQUASH
-	local scale = Vector3.new(breath * (1 + squash / 2), breath * (1 - squash), breath * (1 + squash / 2)) * pose.lobeScale
+	local lobeScale = pose.lobeScale
+	if puppet.lastPose then
+		lobeScale = puppet.lastLobeScale:Lerp(lobeScale, math.min((now - puppet.diedAt) / DeathMotionConstants.CARRY_SEC, 1))
+	end
+	puppet.lobeScale = lobeScale
+	local scale = Vector3.new(breath * (1 + squash / 2), breath * (1 - squash), breath * (1 + squash / 2)) * lobeScale
 	for _, entry in puppet.dress.lobeMeshes do
 		entry.mesh.Scale = entry.base * scale
 	end

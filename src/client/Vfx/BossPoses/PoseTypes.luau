@@ -35,6 +35,9 @@ export type Pose = {
 	motionScale: number,
 	-- Applied to the brain after hover and lean (lift, recoil, tilt).
 	rootOffset: CFrame,
+	-- Studs from where the server has the boss, in the root's frame: a leap.
+	-- Apart from rootOffset so that one frozen or killed in the air comes down.
+	airOffset: Vector3,
 	-- Radians each lobe swings outward on its hinge; 0 = closed.
 	lobeOpen: number,
 	-- Multiplies the lobes' mesh scale (squash and stretch).
@@ -75,6 +78,7 @@ function PoseTypes.neutral(): Pose
 	return {
 		motionScale = 1,
 		rootOffset = CFrame.identity,
+		airOffset = Vector3.zero,
 		lobeOpen = 0,
 		lobeScale = Vector3.one,
 		stemOffset = CFrame.identity,

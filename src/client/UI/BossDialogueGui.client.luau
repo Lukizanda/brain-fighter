@@ -294,11 +294,18 @@ local function keepInside(view: Vector2, half: Vector2): (at: Vector2) -> Vector
 	end
 end
 
+-- Where the body is drawn: the health bar rides on it, off the root in a leap.
+local function bodyOf(root: BasePart): Vector3
+	local label = root:FindFirstChild(BossConstants.LABEL_NAME)
+	local offset = if label and label:IsA("BillboardGui") then label.StudsOffsetWorldSpace else Vector3.zero
+	return root.Position + offset
+end
+
 -- He is out of view: at the edge he is nearer to.
 local function edgePlaces(camera: Camera, root: BasePart, size: Vector2): { Place }
 	local view = camera.ViewportSize
 	local inside = keepInside(view, size * bubbleScale() / 2)
-	local isRight = camera.CFrame:PointToObjectSpace(root.Position).X >= 0
+	local isRight = camera.CFrame:PointToObjectSpace(bodyOf(root)).X >= 0
 	local places: { Place } = {}
 	for _, height in C.EDGE_HEIGHTS do
 		local at = inside(Vector2.new(if isRight then view.X else 0, view.Y * height))
@@ -316,12 +323,12 @@ local function bossPlaces(camera: Camera, root: BasePart, size: Vector2): { Plac
 	local lean = math.max(half.X - C.TAIL_INSET * scale, 0)
 	local inside = keepInside(camera.ViewportSize, half)
 
-	local head = toScreen(camera, root.Position + BossConstants.LABEL_OFFSET_ROOT)
+	local head = toScreen(camera, bodyOf(root) + BossConstants.LABEL_OFFSET_ROOT)
 	head -= Vector2.new(0, BossConstants.LABEL_SIZE.Y.Offset)
-	local under = root.Position - Vector3.yAxis * C.UNDER_STUDS
+	local under = bodyOf(root) - Vector3.yAxis * C.UNDER_STUDS
 	local underSide = camera.CFrame.RightVector * C.UNDER_SIDE_STUDS
 	local beside = camera.CFrame.RightVector * C.SIDE_STUDS
-	local middle = root.Position + Vector3.yAxis * C.SIDE_UP_STUDS
+	local middle = bodyOf(root) + Vector3.yAxis * C.SIDE_UP_STUDS
 	local right = toScreen(camera, middle + beside)
 	local left = toScreen(camera, middle - beside)
 
@@ -379,12 +386,12 @@ local function obstaclesFor(camera: Camera, root: BasePart): { BossDialogueRules
 			end
 		end
 	end
-	addBall(root.Position, C.BOSS_RADIUS, C.BOSS_WEIGHT)
+	addBall(bodyOf(root), C.BOSS_RADIUS, C.BOSS_WEIGHT)
 	local own = player.Character and player.Character:FindFirstChild(ROOT_NAME)
 	if own and own:IsA("BasePart") then
 		addBall(own.Position, C.PLAYER_RADIUS, C.PLAYER_WEIGHT)
 	end
-	local label, depth = toScreen(camera, root.Position + BossConstants.LABEL_OFFSET_ROOT)
+	local label, depth = toScreen(camera, bodyOf(root) + BossConstants.LABEL_OFFSET_ROOT)
 	if depth > 0 then
 		local half = Vector2.new(BossConstants.LABEL_SIZE.X.Offset, BossConstants.LABEL_SIZE.Y.Offset) / 2
 		table.insert(obstacles, { at = label - Vector2.new(0, half.Y), half = half, weight = C.LABEL_WEIGHT })
@@ -470,7 +477,7 @@ local function draw(current: Talk, line: BossDialogueRules.Line, now: number, dt
 	if not camera then
 		return
 	end
-	local _, inView = camera:WorldToViewportPoint(current.root.Position)
+	local _, inView = camera:WorldToViewportPoint(bodyOf(current.root))
 	local this = if shown and shown.line == line then shown else present(current, camera, line, now, inView)
 	handle:setShown(true)
 
