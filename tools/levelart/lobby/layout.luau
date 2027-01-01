@@ -14,7 +14,8 @@
 -- wiki/design/no-wait.md stage 7):
 --   * a shorter hall, 174 x 140, east wall where it was
 --   * the three doors in a row on the east wall, facing the spawn:
---     Duel (south), Bot Duel (middle, straight ahead), Boss Fight (north)
+--     Duel (south), Boss Fight (middle, straight ahead), Bot Duel (north)
+--     (user, 2027-01-01: the boss door is the middle one)
 --   * spawns in the middle of the hall, about 100 studs from the doors,
 --     facing them
 --   * two practice bays of 12 letters each side of a clear middle aisle
@@ -47,8 +48,8 @@ local PILLAR_SIZE = V3(10, 38, 10)
 local DOOR_X = -545
 local DOORS = {
 	{ model = "Portal_PvP", z = -14 },
-	{ model = "Portal_BotDuel", z = 28 },
-	{ model = "Portal_PvE", z = 70 },
+	{ model = "Portal_PvE", z = 28 },
+	{ model = "Portal_BotDuel", z = 70 },
 }
 local BOSS_PORTAL = "Portal_PvE"
 local BOSS_TARGET_ARENA = "IslandReview"

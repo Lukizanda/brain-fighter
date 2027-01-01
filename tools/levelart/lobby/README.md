@@ -27,11 +27,11 @@ only the lead edits it. Floor top is y = 203. X runs west (-) to east (+).
 | Thing | Where |
 |---|---|
 | Hall | 174 x 140. Wall centre lines at x -704 (west) and -530 (east), z -42 (south) and 98 (north); walls are 4 thick and 34 high, so the room inside is x -702..-532, z -40..96 |
-| Doors (east wall) | Pads 18 (x) by 22 (z) centred at x -545: **Duel** z -14, **Bot Duel** z 28, **Boss Fight** z 70. Each `Portal_*` model has a `Pad`, two `Pillar`s (4 x 22 x 4, at pad z -9 and +9), a `Lintel` (top at +27) and a `Glow` |
+| Doors (east wall) | Pads 18 (x) by 22 (z) centred at x -545: **Duel** z -14, **Boss Fight** z 28, **Bot Duel** z 70. Each `Portal_*` model has a `Pad`, two `Pillar`s (4 x 22 x 4, at pad z -9 and +9), a `Lintel` (top at +27) and a `Glow` |
 | Spawns | Five pads round (-655, 28), facing east. 110 studs to the middle door |
 | Practice bays | Letters float 8 to 24 studs over the floor in x -654..-590, z 44..84 (north) and z -28..12 (south). 12 letters each |
 | Dummies | (-575, 4) and (-575, 52), on 12 x 12 plinths, facing west |
-| Middle aisle | z 12..44, spawn to the Bot Duel door: nothing stands in it |
+| Middle aisle | z 12..44, spawn to the Boss Fight door: nothing stands in it |
 
 The Boss Fight door leads to the gym island (`IslandReview`) since 2026-12-25.
 

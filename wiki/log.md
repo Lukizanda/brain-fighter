@@ -2653,3 +2653,7 @@ The user found placing it too busy in a fight and its arrival unexplained. Relea
 ## [2027-01-01] ingest | Pootunia picks spots where it stays solid
 
 At the user's request: `PlaceSpot.pick` now takes the caster's velocity and avoids spots where the plant would be drawn see-through as they run on. Six real casts in the lobby (standing, running four ways and diagonally) never faded in the 1.5 s measured. Full run 274/275: the failure was a wrong expectation in a new `pootunia_placed` case, corrected, and the Skills suite then passed. Updated design/pvp-spells and [[systems/ChargeCast]].
+
+## [2027-01-01] ingest | The boss door is the middle one
+
+At the user's request: the Boss Fight and Bot Duel doors traded places on the lobby's east wall, so the boss door is straight ahead of the spawn (`Portal_PvE` z 28, `Portal_BotDuel` z 70). Moved in the place file and in `tools/levelart/lobby/layout.luau`. Updated [[systems/Lobby]].

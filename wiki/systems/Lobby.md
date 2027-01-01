@@ -1,7 +1,7 @@
 ---
 type: system
 description: The hub and the portals — LobbyService owns who may use a portal, the per-portal queue that fills sessions (one session by TargetArenaId, or every session running a TargetMode), and the Occupancy/Capacity/Waiting counts the signs read; instanced portals (an arena of your own, no queue) and their refusal messages since 2026-12-24; PortalGui draws the signs and the confirm panel client-side and decides nothing. Player state (InLobby/Queued/InArena) is published by SessionRegistry; HUD suppression is HudGate. Written 2026-09-20 as Phase 6 stage 7.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Lobby System
@@ -243,8 +243,8 @@ Reworked 2026-12-25 from the stage-4b test box into a school entrance hall
 
 - **Gameplay parts, `Workspace.Lobby`**, arranged by `lobby/layout.luau`: a
   174 x 140 hall (x -704..-530, z -42..98, floor top y = 203); three doors in
-  a row on the east wall at x -545 (`Portal_PvP` z -14, `Portal_BotDuel` z 28,
-  `Portal_PvE` z 70); five `LobbySpawn` pads round (-655, 28) facing the
+  a row on the east wall at x -545 (`Portal_PvP` z -14, `Portal_PvE` z 28,
+  `Portal_BotDuel` z 70; the boss door has been the middle one since 2027-01-01, user); five `LobbySpawn` pads round (-655, 28) facing the
   doors, sunk flush with the floor; two quota `BlockSpawnVolume`s of 12
   letters each side of a clear middle aisle; two `Damageable` dummies
   (`TargetDummy`, `TargetDummy_2`; since 2026-12-30 the names need not differ,
