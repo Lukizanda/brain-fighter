@@ -2741,3 +2741,8 @@ The user saw their character "lie flat with its animations disabled" after a bos
 ## [2027-01-02] ingest | A dash into a wall no longer throws the player up
 
 The dash kept pushing into the wall with unlimited force, which tipped the body over until the engine threw it out. New `Character/DashPath` turns the push along the wall. Measured 19 of 40 flung before, 0 of 40 after. Updated systems/Character, systems/Tests, design/boss-arena.
+
+## [2027-01-02] ingest | Spanish boss round seen on desktop and a phone
+
+Phase 18 stage 4 ([[design/localization]]): one boss round with `LocaleOverride = es-es`, joined through the boss portal from the MCP. The intro caption and Skip, the boss bar and label (PROFESOR CEREBRO), two speech bubbles (the rewritten Spanish jokes), the bomb warning, and the result card with its stats and return countdown all read in Spanish. The Device Simulator can be driven from the MCP through `StudioDeviceSimulatorService` on the Client during play; on an iPhone XR in landscape every label fit, and the only tiny text is the boss bar's 9 px labels, which are tiny in English too. The attack warnings ("EYE LASER", "Run or hide!") are still English until the copy-review session's `BossWarningConfig` lands. Left: a practice duel in Spanish, a native reader. Studio restored (no device, no override).
+
