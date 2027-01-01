@@ -646,6 +646,9 @@ local function checkGreybox(model: Instance, problem: (string) -> ())
 	local floor = model:FindFirstChild("Floor") :: BasePart
 	local seen: { [string]: number } = {}
 	for _, part in greyParts(model) do
+		if part:GetAttribute("GreyboxPass") then
+			continue -- the invisible walls of greybox/bounds.luau
+		end
 		local was = ORIGINAL[part.Name]
 		if not was then
 			problem("unknown greybox part " .. part.Name)

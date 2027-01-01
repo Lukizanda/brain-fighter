@@ -36,6 +36,8 @@ tooling, conventions and designer rulings on this page apply to both.
 | `dress/lead.luau` | The lead's pass: hides the greybox's working volumes. Run it last |
 | `dress/poi.luau` | Puts five showcase POIs on and around the island at `ART.POI_SPOTS`. Run after `dress/setpieces.luau` |
 | `greybox/hazards.luau` | **Not art: gameplay parts.** The fall pits under the three exits (shelf, kill volume, invisible walls) and the ready room's walls. See § Fall pits |
+| `greybox/bounds.luau` | **Gameplay parts.** Invisible walls to +50 over the walls of the two duel arenas, the bot duel template and the lobby, an invisible ceiling on each and on the boss island, and a plug in the rock well behind the cave. Run it after any change to those walls |
+| `greybox/reach_check.luau` | Read-only check: floods a level from its spawns with a Flame Cloak body (32 studs/s, 12-stud jump, air dash) and lists the falls, the spots with no way back, and how each high part is reached. Run after any layout change |
 | `dress/hazards.luau` | The fall pits' art (`Dress_Hazards`): fangs, jaw rim, underside. Run after `greybox/hazards.luau` |
 | `dress/lighting.luau` | Local lights on the island (dais, cave, rim crystals). Run after `dress/setpieces.luau`. The sky, sun and haze are game code, not here: `client/Arena/ArenaLighting` |
 | `botduel/arena.luau`, `botduel/preview.luau` | The bot duel arena's layout (floor, cover, pads, letter zones, lamps), and a preview copy in the Workspace |

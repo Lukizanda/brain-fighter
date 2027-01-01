@@ -12,7 +12,8 @@
 -- The first run keeps the arena it replaces as ServerStorage.<BACKUP_NAME>.
 --
 -- Run this file, then botduel/cover.luau, which dresses the cover and the pads,
--- then botduel/preview.luau. `BotDuelConstants` (home zones, goal limits,
+-- then greybox/bounds.luau (the invisible walls over these ones), then
+-- botduel/preview.luau. `BotDuelConstants` (home zones, goal limits,
 -- waypoints) and the playtest bot's DUEL_SPOTS describe this layout: change them
 -- together. Test: `bot_duel_layout_fits_the_bot`.
 --
