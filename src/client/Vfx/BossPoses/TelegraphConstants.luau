@@ -93,6 +93,8 @@ local TelegraphConstants = {
 	-- Share of the stretch left in the hang, which begins this far up.
 	LEAP_HANG_STRETCH = 0.2,
 	LEAP_HANG_FROM = 0.6,
+	-- Share of the fall over which it stretches out again.
+	LEAP_DROP_STRETCH_SHARE = 0.5,
 	-- After the landing the body waits this long for the server's own.
 	LEAP_ROOT_LATE_SEC = 0.3,
 	-- Out of the crouch again when the leap is taken back.

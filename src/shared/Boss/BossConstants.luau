@@ -47,7 +47,7 @@ local BossConstants = {
 	LABEL_SIZE_OFFSET_ROOT = Vector2.new(0, 0.5),
 	LABEL_SIZE = UDim2.fromOffset(220, 55),
 	LABEL_NAME = "BossLabel",
-	LABEL_TEXT = "BOSS",
+	LABEL_TEXT = "PROFESSOR BRAIN",
 	LABEL_TEXT_COLOR = Color3.new(1, 1, 1),
 	LABEL_BACKGROUND_COLOR = Color3.fromRGB(120, 0, 0),
 	LABEL_BACKGROUND_TRANSPARENCY = 0.25,
@@ -151,9 +151,9 @@ local BossConstants = {
 		PATH_MAX_RISE = 16,
 		-- The jump (LeapPath): how high, and how much of it goes up and comes
 		-- down. What is left between is the hang.
-		ARC_STUDS = 22,
-		RISE_SHARE = 0.45,
-		FALL_SHARE = 0.35,
+		ARC_STUDS = 30,
+		RISE_SHARE = 0.5,
+		FALL_SHARE = 0.2,
 	},
 
 	-- Fallback gap between attacks, used only when the active phase spec

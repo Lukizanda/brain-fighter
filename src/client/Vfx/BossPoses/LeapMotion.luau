@@ -10,7 +10,9 @@
 ----------------------------------------------------------------------
 
 local C = require(script.Parent.TelegraphConstants)
-local LeapPath = require(game:GetService("ReplicatedStorage").Shared.Boss.LeapPath)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local LEAP = require(ReplicatedStorage.Shared.Boss.BossConstants).LEAP
+local LeapPath = require(ReplicatedStorage.Shared.Boss.LeapPath)
 
 export type Motion = {
 	-- Studs the body sinks toward the floor.
@@ -56,6 +58,11 @@ function LeapMotion.sample(r: number, total: number, flight: number): Motion
 		local letGo = smooth((flight - r) / C.LEAP_LET_GO_SEC)
 		-- Its own shape again in the hang, where it is slowest.
 		local stretch = mix(1, C.LEAP_HANG_STRETCH, smooth((LeapPath.height(x) - C.LEAP_HANG_FROM) / (1 - C.LEAP_HANG_FROM)))
+		-- And long again as soon as it drops, not only near the floor.
+		local fallen = (x - (1 - LEAP.FALL_SHARE)) / (LEAP.FALL_SHARE * C.LEAP_DROP_STRETCH_SHARE)
+		if fallen > 0 then
+			stretch = mix(C.LEAP_HANG_STRETCH, 1, smooth(fallen))
+		end
 		return {
 			sink = C.LEAP_CROUCH_SINK_STUDS * (1 - letGo),
 			scale = C.LEAP_CROUCH_SCALE:Lerp(Vector3.one:Lerp(C.LEAP_AIR_SCALE, stretch), letGo),

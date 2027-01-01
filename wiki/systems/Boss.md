@@ -35,7 +35,7 @@ Supersedes [[systems/BossAdapter]] (Phase 3 static Model). The old `src/server/B
 | `src/server/Boss/Scripts/BossController.luau` | Per-boss orchestrator: StateMachine + Perception + BossPhaseManager. Owns `BaseWalkSpeed` across phase changes |
 | `src/server/Boss/Scripts/BossStates.luau` | Five state definitions passed to `StateMachine.new()`; Attack dispatches via `SkillDelivery.deliver` |
 | `src/server/Boss/Scripts/BossLeap.luau` | The leaping slam: counts lasers, picks the landing, flies the root (§ LeapSlam) |
-| `src/shared/Boss/LeapPath.luau` | The arc of a leap, shared by the server's root and the clients' body |
+| `src/shared/Boss/LeapPath.luau` | The path of a leap and slam, shared by the server's root and the clients' body |
 | `src/server/Boss/Scripts/BossPhaseManager.luau` | Monitors HP thresholds; fires `onPhaseChanged` callback on transition |
 | `src/shared/Skills/SkillDelivery.luau` | Delivery handlers (`instant`, `projectile`, `aoe`, `world_spawn`) — boss and player spells share this |
 | `src/shared/Skills/SkillEffects.luau` | Effect handlers (`damage`, `heal`, `freeze`, stubs) — all damage application lives here |
@@ -460,6 +460,9 @@ experience and generates a line on request, so it can come late in a fight.
 - **Lines are data.** To add one, edit its list in `BossDialogueConfig.TRIGGERS`
   (at most 50 characters). Triggers: waking, each attack, ward up, ward broken,
   exposed, eating, frozen, low health (25%), about to die (10%).
+- **His voice.** A pompous professor who treats the fight as his class and cannot stop
+  eating the lesson; he falls apart as he loses. He talks to the players, one joke a line,
+  and never mocks their spelling. A pun stays only if it is also what is happening.
 - **Client only.** `BossDialogueGui` reads the attributes the server already
   writes on the boss; `BossDialogueRules` picks the line; `BossDialogueBuilder`
   draws it. The server has no part in it.

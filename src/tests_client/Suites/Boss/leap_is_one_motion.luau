@@ -5,7 +5,7 @@
 ----------------------------------------------------------------------
 -- Walks the body's shape and its path frame by frame through a whole leaping
 -- slam, as the game times it: nothing may pop, it starts and ends at rest, and
--- it falls faster than it rises.
+-- it falls faster than it rises, straight down onto the spot.
 --
 -- NOT covered: whether it looks heavy.
 ----------------------------------------------------------------------
@@ -25,7 +25,7 @@ local MAX_STEP = {
 }
 local MAX_SCALE_STEP = 0.25
 -- Of the height: the last frame of the fall is the fastest.
-local MAX_HEIGHT_STEP = 0.14
+local MAX_HEIGHT_STEP = 0.3
 local REST_TOLERANCE = 1e-3
 
 return {
@@ -71,6 +71,11 @@ return {
 			assert(math.abs(now - height) <= MAX_HEIGHT_STEP, string.format("its height jumps %.3f at %.2f of the flight", now - height, x))
 			height = now
 		end
+		local from, to = Vector3.zero, Vector3.new(60, 0, 0)
+		local over = LeapPath.at(from, to, 1 - C.FALL_SHARE)
+		assert(math.abs(over.X - to.X) <= REST_TOLERANCE, "it is not over the spot when it starts to fall")
+		assert(LeapPath.travel(C.RISE_SHARE / 2) > C.RISE_SHARE / 2 / (1 - C.FALL_SHARE), "it does not launch fast")
+
 		assert(C.FALL_SHARE < C.RISE_SHARE and C.FALL_SHARE + C.RISE_SHARE < 1, "it does not hang, or falls slower than it rose")
 	end,
 }
