@@ -148,6 +148,10 @@ local FROST_NIP_DUEL_DAMAGE_FRAC = 0.25
 -- a big spell coming can stack two, but nobody can store shields up for later.
 local SHIELD_TAP_ABSORB = 25
 local SHIELD_TAP_SEC = 4
+-- In a duel every tap also pushes opponents near the caster away (user,
+-- wiki/design/pvp-spells.md § The blue swap).
+local SHIELD_SHOVE_REACH_STUDS = 15
+local SHIELD_SHOVE_PUSH_STUDS = 20
 local MEND_HEAL_FRAC = 0.15
 
 -- Pootunia (user, 2026-12-31, wiki/design/pvp-spells.md § Pootunia): a plant
@@ -528,7 +532,16 @@ do
 	pootunia.duelSkill = duelPlant
 	local firebolt, fireball, inferno = SPELLS.red[1], SPELLS.red[2], SPELLS.red[3]
 	local blue = SPELLS.blue
-	local frostNip, blizzard = blue[2], blue[3]
+	local shield, frostNip, blizzard = blue[1], blue[2], blue[3]
+	local duelShield = table.clone(shield.skill)
+	duelShield.onImpact = table.clone(shield.skill.onImpact)
+	table.insert(duelShield.onImpact, {
+		kind = "shove",
+		reachStuds = SHIELD_SHOVE_REACH_STUDS,
+		pushStuds = SHIELD_SHOVE_PUSH_STUDS,
+		cosmeticEffectId = "shield_shockwave",
+	} :: SkillTypes.EffectSpec)
+	shield.duelSkill = duelShield
 	firebolt.duelSkill = wearingShields(withDamage(firebolt.skill, FIREBOLT_DUEL_DAMAGE_FRAC))
 	fireball.duelSkill = wearingShields(withDamage(fireball.skill, FIREBALL_DUEL_DAMAGE_FRAC))
 	inferno.duelSkill = withDamage(inferno.skill, INFERNO_DUEL_DAMAGE_FRAC)

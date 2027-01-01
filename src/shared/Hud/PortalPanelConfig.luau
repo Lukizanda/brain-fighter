@@ -13,6 +13,7 @@ local PortalPanelConfig = {
 	-- Panel
 	----------------------------------------------------------------------
 	-- Tall enough for both text rows, both buttons, the gaps and the padding.
+	-- `setNotes` adds the notes' own height.
 	SIZE                = UDim2.fromOffset(520, 322),
 	-- Sits below centre so it does not cover the thing you walked up to.
 	POSITION            = UDim2.fromScale(0.5, 0.66),
@@ -35,6 +36,12 @@ local PortalPanelConfig = {
 	STATUS_COLOR        = Color3.fromRGB(186, 192, 206),
 	STATUS_HEIGHT       = 40,
 
+	-- The short list under the status, on portals that have one.
+	NOTES_FONT          = Enum.Font.GothamMedium,
+	NOTES_TEXT_SIZE     = 24,
+	NOTES_COLOR         = Color3.fromRGB(255, 226, 150),
+	NOTES_LINE_HEIGHT   = 30,
+
 	BUTTON_HEIGHT       = 74,
 	BUTTON_GAP          = 14,
 	BUTTON_CORNER       = UDim.new(0, 12),
@@ -52,8 +59,9 @@ local PortalPanelConfig = {
 	ORDER = {
 		TITLE   = 1,
 		STATUS  = 2,
-		PRIMARY = 3,
-		CANCEL  = 4,
+		NOTES   = 3,
+		PRIMARY = 4,
+		CANCEL  = 5,
 	},
 
 	-- Fade in/out when the player steps on and off the pad. Short enough

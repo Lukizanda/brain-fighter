@@ -224,6 +224,8 @@ local DEAD_TARGET_REFUSAL_REASON = "target is dead"
 local NO_ROOM_REFUSAL_REASON = "no room there"
 -- SpellExecutor gave no reason of its own.
 local CAST_FAILED_REFUSAL_REASON = "cast failed"
+-- A duel spell released before it was held for its time (CastPipeline).
+local HOLD_REFUSAL_REASON = "not held long enough"
 
 -- Attribute, set to true on an invisible part that must block sight all the
 -- same: the hidden collision box of cover whose visible art does not collide.
@@ -254,6 +256,7 @@ return {
 	DEAD_TARGET_REFUSAL_REASON  = DEAD_TARGET_REFUSAL_REASON,
 	NO_ROOM_REFUSAL_REASON      = NO_ROOM_REFUSAL_REASON,
 	CAST_FAILED_REFUSAL_REASON  = CAST_FAILED_REFUSAL_REASON,
+	HOLD_REFUSAL_REASON         = HOLD_REFUSAL_REASON,
 	FROZEN_ATTRIBUTE   = FROZEN_ATTRIBUTE,
 	CHILLED_ATTRIBUTE  = CHILLED_ATTRIBUTE,
 	MELTED_AT_ATTRIBUTE = MELTED_AT_ATTRIBUTE,

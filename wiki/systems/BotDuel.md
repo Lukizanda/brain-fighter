@@ -1,7 +1,7 @@
 ---
 type: system
 description: The duel bot — BotDuelService gives a session's bot opponent an R15 body and a DuelBot brain for one round; it pops, memorizes, charges and casts through the same server paths a player does (BlockConsume, EnergyLedger, CastPipeline) under a negative combatant id. Built 2026-12-24; each duel runs in an arena cloned for the player. A lost duel shows one tip and each duel is reported to analytics.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Bot Duel
@@ -94,8 +94,8 @@ cancelled.
   nothing it pops one visible letter just to have it replaced.
 - **Spare shot:** when the persona would rather save, it casts Frost Nip as soon
   as it can pay for it (`SPARE_SHOT`). Since Frost Nip became tier 2 (10 mana,
-  1 s hold, 2026-12-26) `Average` does that on its own. The bot never taps Shield
-  until [[design/pvp-spells]] stage 6.
+  1 s hold, 2026-12-26) `Average` does that on its own. It keeps 10 blue back
+  for Shield (§ Shield).
 - **Sight:** it plans only from blocks of its arena that its head can see, and
   never releases an instant spell the sight rule would refuse
   ([[systems/LineOfSight]]).
@@ -167,6 +167,18 @@ minutes with no defeat; for Average, 4 of 7 would have ended early (0:52–2:45)
 **The scripted player can duel.** With `PlaytestBot` naming a persona and
 `PlaytestArena = "PvPBotDuel"`, the client bot plays duel after duel from the
 human side (`client/Playtest/DuelSteering`).
+
+## Shield (2027-01-01)
+
+`BotShield` decides, `DuelBot` casts. It answers a human's Inferno only.
+- It notices a red charge 1.5 s old that it can see, and rolls the persona's 60% once per
+  charge. It reads the orb's tier, never the human's mana.
+- It taps twice (once if it can pay for one) 0.3 s before the Inferno could land, not on
+  noticing, because a tap lasts 4 s and the human may hold on. It renews taps that run out.
+- An orb that has not reached Inferno 0.3 s after it could have is ignored.
+- It drops its own charge for this unless that shot goes off first.
+- A Frost Nip needs 20 blue banked, so 10 stay for two taps. Blizzard does not keep them.
+- **Watch:** a human who keeps holding Inferno drains its blue about every 4 s.
 
 ## Loss tip and analytics (stage 7)
 

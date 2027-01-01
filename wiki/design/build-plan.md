@@ -603,7 +603,7 @@ Boss health and time grow as players join, a vote admits late joiners once the b
 | 6 | Four achievement badges, was five team-size ones (the user creates them; not created yet) | After 5; see § Release plan |
 | 7 | Two-player simulator, group recorder | Later |
 
-## Phase 14 — Duel spells (decided 2026-12-25; not built)
+## Phase 14 — Duel spells (decided 2026-12-25; built except tuning, 2027-01-01)
 
 One spell set, with higher damage and a few variants when the enemy is a duelist. The boss fight does not change. Rule, numbers, decisions and tests: [[design/pvp-spells]]. All numbers are from arithmetic.
 
@@ -614,11 +614,11 @@ One spell set, with higher damage and a few variants when the enemy is a duelist
 | 1b | Blue swap: Shield is the 5-mana tap (25 for 4 s, taps add up), Frost Nip the 10-mana hold, in duels and the boss fight; duel shots spend their damage on a shield | Built 2026-12-26; no person has played it |
 | 1c | Charging Wall: in a duel Stone Wall aims itself, stands 2 s, then slams at the rival for 25; the bot casts and dodges it | Built 2026-12-26; no person has played it |
 | 2 | Blizzard replaces Stasis, Pootunia replaces Sanctuary, tap to target | Built 2026-12-31; no person has played it |
-| 3 | On-screen warning for Inferno and Stasis; server checks the hold | After 2 |
-| 4 | Frost Nip as a dodgeable shot | After 3 |
-| 5 | Shield's shockwave (15 studs since the blue swap) | After 4 |
-| 6 | Bot raises Shield, loss tips, portal panel text | After 5 |
-| 7 | Tuning, then the two-client duel | After 6 |
+| 3 | On-screen warning for Inferno; server checks the hold | Built 2027-01-01; no person has played it |
+| 4 | Frost Nip as a dodgeable shot | Cancelled by the user 2027-01-01: it stays instant |
+| 5 | Shield's shockwave (15 studs since the blue swap) | Built 2027-01-01; no person has played it |
+| 6 | Bot raises Shield, loss tips, portal panel text | Built 2027-01-01; no person has played it |
+| 7 | Tuning, then the two-client duel | Next |
 
 ## Phase 15 — Spell VFX overhaul (decided 2026-12-25; stages 0 and 1 built)
 

@@ -32,6 +32,7 @@ local CharacterRefs  = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local DamageBasis    = require(ReplicatedStorage.Shared.Health.DamageBasis)
 local DamageTypes    = require(ReplicatedStorage.Shared.Health.DamageTypes)
 local Logger         = require(ReplicatedStorage.Shared.Core.Logger)
+local Shove          = require(ReplicatedStorage.Shared.Skills.Shove)
 local SkillBuffs     = require(ReplicatedStorage.Shared.Skills.SkillBuffs)
 local SkillInterrupt = require(ReplicatedStorage.Shared.Skills.SkillInterrupt)
 local SkillTypes     = require(ReplicatedStorage.Shared.Skills.SkillTypes)
@@ -446,6 +447,18 @@ SkillEffects.handlers = {
 		return { ok = true }
 	end,
 
+	-- Pushes every duel opponent within `reachStuds` of the caster that it can
+	-- see `pushStuds` away from it. The target is not used: this is about who
+	-- is near the source. Nobody near is still ok. See Skills/Shove.
+	shove = function(spec: EffectSpec, _target: any, source: any): Result
+		local model = sourceModelFrom(source)
+		if not model or not CharacterRefs.rootOf(model) then
+			return { ok = false, reason = "shove requires a caster with a root" }
+		end
+		Shove.push(model, spec.reachStuds or 0, spec.pushStuds or 0, isDuelist)
+		return { ok = true }
+	end,
+
 	-- Grants a flat absorb pool, for `durationSec` if it has one. Falls back to the source the same way
 	-- heal does, so a self-cast Shield (target=nil) lands on the caster.
 	--
@@ -563,6 +576,15 @@ SkillEffects.preconditions = {
 		local h = CharacterRefs.humanoidOf(target)
 		if not h then return { ok = false, reason = "knockup requires Humanoid target" } end
 		if not CharacterRefs.rootOf(h.Parent) then return { ok = false, reason = "no HumanoidRootPart" } end
+		return { ok = true }
+	end,
+
+	-- shove needs only a caster to push away from.
+	shove = function(_spec: EffectSpec, _target: any, source: any): Result
+		local model = sourceModelFrom(source)
+		if not model or not CharacterRefs.rootOf(model) then
+			return { ok = false, reason = "shove requires a caster with a root" }
+		end
 		return { ok = true }
 	end,
 

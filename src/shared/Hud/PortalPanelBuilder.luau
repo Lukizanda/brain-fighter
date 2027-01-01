@@ -22,6 +22,8 @@ export type PortalPanel = {
 	cancelled: RBXScriptSignal,
 	setTitle: (self: PortalPanel, text: string) -> (),
 	setStatus: (self: PortalPanel, text: string) -> (),
+	-- One line each; an empty list hides the row.
+	setNotes: (self: PortalPanel, lines: { string }) -> (),
 	setPrimaryText: (self: PortalPanel, text: string) -> (),
 	setCancelText: (self: PortalPanel, text: string) -> (),
 	setAccent: (self: PortalPanel, color: Color3) -> (),
@@ -114,6 +116,17 @@ function PortalPanelBuilder.build(): PortalPanel
 	status.LayoutOrder = PortalPanelConfig.ORDER.STATUS
 	status.Parent = container
 
+	local notes = Instance.new("TextLabel")
+	notes.Name = "Notes"
+	notes.BackgroundTransparency = 1
+	notes.Font = PortalPanelConfig.NOTES_FONT
+	notes.TextSize = PortalPanelConfig.NOTES_TEXT_SIZE
+	notes.TextColor3 = PortalPanelConfig.NOTES_COLOR
+	notes.Text = ""
+	notes.Visible = false
+	notes.LayoutOrder = PortalPanelConfig.ORDER.NOTES
+	notes.Parent = container
+
 	local primary = makeButton("Primary", PortalPanelConfig.PRIMARY_COLOR,
 		PortalPanelConfig.PRIMARY_TEXT, PortalPanelConfig.PRIMARY_LABEL, PortalPanelConfig.ORDER.PRIMARY)
 	primary.Parent = container
@@ -150,6 +163,16 @@ function PortalPanelBuilder.build(): PortalPanel
 
 	function panel:setStatus(text: string)
 		status.Text = text
+	end
+
+	function panel:setNotes(lines: { string })
+		local height = #lines * PortalPanelConfig.NOTES_LINE_HEIGHT
+		local shown = height > 0
+		notes.Text = table.concat(lines, "\n")
+		notes.Size = UDim2.new(1, 0, 0, height)
+		notes.Visible = shown
+		local added = if shown then height + PortalPanelConfig.BUTTON_GAP else 0
+		container.Size = PortalPanelConfig.SIZE + UDim2.fromOffset(0, added)
 	end
 
 	function panel:setPrimaryText(text: string)

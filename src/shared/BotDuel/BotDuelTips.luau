@@ -10,16 +10,16 @@
 local BotDuelTips = {}
 
 local TIPS: { [string]: string } = {
-	["Firebolt"] = "Firebolts stop at walls. Keep moving, and duck behind cover.",
-	["Fireball"] = "A Fireball splashes. Get fully behind a wall when the orb appears.",
-	["Inferno"] = "When the orb grows, hide behind cover, or tap blue twice to Shield.",
-	["Frost Nip"] = "Frost Nip needs to see you. Hide when the orb appears, or tap blue to block the damage.",
-	["Stone Wall"] = "When the wall shakes, step off the orange lane. A Fireball breaks it.",
-	["Blizzard"] = "A Blizzard stays where it lands, and walls do not stop it. Walk out of the ring.",
-	["Pootunia"] = "Step out of the circles: its bombs fly over cover and leave a stink cloud. Tap the plant to aim at it. One Fireball destroys it.",
+	["Firebolt"] = "Walls stop Firebolts. Keep moving and use cover!",
+	["Fireball"] = "Fireballs splash! See the orb? Get all the way behind a wall.",
+	["Inferno"] = "Red glow? Inferno is coming! Hide, or tap blue twice to Shield.",
+	["Frost Nip"] = "Frost Nip can't hit what it can't see. Hide, or tap blue to Shield.",
+	["Stone Wall"] = "Wall shaking? Get off the orange lane! A Fireball breaks it.",
+	["Blizzard"] = "Walls don't stop a Blizzard. Walk out of the ring!",
+	["Pootunia"] = "Pootunia's stink bombs fly over walls. Tap it, then Fireball it!",
 }
 
-local DEFAULT_TIP = "Watch for the orb, then hide. Spell your next word behind cover."
+local DEFAULT_TIP = "See the orb? Hide! Then spell your next word behind cover."
 
 function BotDuelTips.forCause(cause: string): string
 	return TIPS[cause] or DEFAULT_TIP

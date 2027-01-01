@@ -5,7 +5,8 @@
 ----------------------------------------------------------------------
 -- Two Frost Nips are FROST_NIP_INTERVAL_SEC apart, any two slows or freezes
 -- FREEZE_INTERVAL_SEC, and it does not stand waiting for a Frost Nip that
--- is further off than DECIDE_WAIT_SEC. Reach is stubbed; the clock is ours.
+-- is further off than DECIDE_WAIT_SEC. A Frost Nip it chooses leaves the
+-- blue for its Shield taps banked. Reach is stubbed; the clock is ours.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -62,7 +63,8 @@ return {
 		check(not brain:may(blizzard, body, START + iceGap - MARGIN_SEC), "Blizzard on the heels of a Frost Nip")
 		check(brain:may(blizzard, body, START + iceGap + MARGIN_SEC), "Blizzard held to the Frost Nip gap")
 
-		brainFixture.energy().devSetCeiling(opened.duel.combatant.UserId, "blue", nip.cost)
+		local kept = C.SHIELD_TAPS * SpellRegistry.getSpell(C.SHIELD_SPELL.color, C.SHIELD_SPELL.tier).cost
+		brainFixture.energy().devSetCeiling(opened.duel.combatant.UserId, "blue", nip.cost + kept)
 		check(brain:choose(body, START + 1, true) == nil, "holds out for a Frost Nip that is far off")
 		check(brain:choose(body, START + nipGap - C.DECIDE_WAIT_SEC + MARGIN_SEC, true) ~= nil,
 			"will not wait for a Frost Nip that is nearly due")

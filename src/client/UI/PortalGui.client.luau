@@ -27,6 +27,7 @@ local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
 local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local Lobby = require(ReplicatedStorage.Shared.Lobby)
+local Modes = require(ReplicatedStorage.Shared.GameMode.Modes)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local PortalPanelBuilder = require(ReplicatedStorage.Shared.Hud.PortalPanelBuilder)
 local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
@@ -87,7 +88,7 @@ local function labelOf(portal: BasePart): string
 	return type(label) == "string" and label or portal.Name
 end
 
--- "2/2 duelling - 1 waiting" for a capped portal, "3 inside" for an
+-- "2/2 playing - 1 waiting" for a capped portal, "3 playing" for an
 -- uncapped one. A portal with no numbers on it reads as broken when
 -- nobody else is on, which is why the zero case still prints.
 local function countsTextFor(portal: BasePart): string
@@ -97,9 +98,9 @@ local function countsTextFor(portal: BasePart): string
 
 	local head: string
 	if capacity > 0 then
-		head = string.format("%d/%d in", occupancy, capacity)
+		head = string.format("%d/%d playing", occupancy, capacity)
 	else
-		head = string.format("%d inside", occupancy)
+		head = string.format("%d playing", occupancy)
 	end
 
 	if waiting > 0 then
@@ -170,6 +171,14 @@ local function statusFor(portal: BasePart): string
 	return countsTextFor(portal)
 end
 
+local NO_NOTES: { string } = {}
+
+local function notesFor(portal: BasePart): { string }
+	local modeKey = portal:GetAttribute(ATTR.TargetMode)
+	local mode = if type(modeKey) == "string" then Modes.find(modeKey) else nil
+	return if mode and mode.getConfig().isDuel then Lobby.DuelNotes else NO_NOTES
+end
+
 local function isInstanced(portal: BasePart): boolean
 	return portal:GetAttribute(ATTR.Instanced) == true
 end
@@ -192,6 +201,7 @@ local function refreshPanel()
 
 	panel:setTitle(labelOf(portal))
 	panel:setStatus(statusFor(portal))
+	panel:setNotes(notesFor(portal))
 
 	if isInstanced(portal) then
 		local preparing = startedPortal == portal and isQueuedHere()
@@ -199,7 +209,7 @@ local function refreshPanel()
 	elseif targetArenaId == "" then
 		panel:setPrimaryText(isQueuedHere() and "Leave queue" or "Join queue")
 	elseif targetArenaId == Arena.LOBBY_ID then
-		panel:setPrimaryText("Return to lobby")
+		panel:setPrimaryText("Back to Lobby")
 	else
 		panel:setPrimaryText("Enter")
 	end

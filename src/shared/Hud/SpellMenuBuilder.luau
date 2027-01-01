@@ -84,6 +84,8 @@ export type Handle = {
 	chargeArmedChanged: RBXScriptSignal,
 	chargeCancelled: RBXScriptSignal,
 	setReservoirs: (self: Handle, snapshot: Snapshot) -> (),
+	-- Drops the press in progress, as letting go outside the panel does.
+	cancelPress: (self: Handle) -> (),
 	setChargeAffordability: (self: Handle, color: string, maxTier: number) -> (),
 	repaint: (self: Handle) -> (),
 	playAffordBounce: (self: Handle, color: string) -> (),
@@ -858,9 +860,12 @@ function SpellMenuBuilder.build(): Handle
 
 		-- A charge can begin late: memorizing a word mid-press can lift a
 		-- dead panel over T1, and the natural reading of that is that the
-		-- charge starts then rather than that the press was wasted.
+		-- charge starts then rather than that the press was wasted. Its clock
+		-- starts then too: the server times a duel charge from this event.
 		if not p.started and tier >= 1 then
 			p.started = true
+			p.startClock = os.clock()
+			tier, alpha = tierAtHold(p.color, 0)
 			chargeStartedEvent:Fire(p.color)
 			if not p.armed then
 				chargeArmedEvent:Fire(p.color, false)
@@ -1010,7 +1015,22 @@ function SpellMenuBuilder.build(): Handle
 	end
 
 	function handle:setChargeAffordability(color: string, maxTier: number)
-		chargeCeiling[color] = math.clamp(maxTier, 0, SpellRegistry.tierCount(color :: SpellRegistry.Color))
+		local before = chargeCeiling[color]
+		local ceiling = math.clamp(maxTier, 0, SpellRegistry.tierCount(color :: SpellRegistry.Color))
+		chargeCeiling[color] = ceiling
+		-- Mana gained mid-hold opens a tier, and the charge climbs to it from
+		-- where it stood. Time spent topped out does not count: the rival has
+		-- to see the big spell coming (server SpellCastConstants.WARNED_PAID_SEC).
+		local p = press
+		if p and p.color == color and p.started and before >= 1 and ceiling > before then
+			p.startClock = math.max(p.startClock, os.clock() - SpellRegistry.chargeTimeFor(before))
+		end
+	end
+
+	function handle:cancelPress()
+		if press then
+			endPress(press, false)
+		end
 	end
 
 	function handle:setReservoirs(snapshot: Snapshot)

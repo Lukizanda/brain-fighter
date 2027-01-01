@@ -77,7 +77,13 @@ return {
 
 		local function cast(spec: any): boolean
 			EnergyLedger.devSetCeiling(player.UserId, spec.color, ENERGY)
+			-- A duel cast is paid for with a hold.
+			local ChargeState = require(ServerScriptService.Server.SpellCast.ChargeState) :: any
+			local caster = player.Character :: Model
+			ChargeState.set(caster, spec.color, spec.tier)
+			ChargeState.devBackdate(caster, SpellRegistry.chargeTimeFor(spec.tier))
 			local ok, reason = CastPipeline.cast(player.UserId, player.Character, spec.color, spec.tier, rig, player)
+			ChargeState.finish(caster)
 			if not ok then
 				table.insert(ctx.problems, string.format("%s refused: %s", spec.name, tostring(reason)))
 			end

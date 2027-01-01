@@ -191,7 +191,16 @@ client (charging) ──ChargeState remote──► ChargeStateService ──Set
 
 `ChargeOrbController` watches other players **and tagged rigs** since 2026-12-24, because the duel bot charges through the same attributes ([[systems/BotDuel]]). From refactor chunk 10 until then it watched players only, when nothing wrote them on a rig. The boss windup still uses its own lane (`SkillVisuals.spawnTelegraph`, a `telegraph` payload on `WorldVfxEvent`).
 
-**Out of sight (2026-12-24).** While an instant spell charges with no visible target, the orb dims and its label reads "Blocked"; a refused release breaks the orb ([[systems/LineOfSight]]).
+**Out of sight (2026-12-24).** While an instant spell charges with no visible target, the orb dims and its label reads "Can't see them!"; a refused release breaks the orb ([[systems/LineOfSight]]).
+
+## The duel warning (2027-01-01)
+
+In a duel, a player whose rival is charging Inferno sees a red glow at their screen
+edge, on the rival's side. `ChargeWarning` (run every 0.1 s by `ChargeStateService`)
+decides: red held for 1.7 s, 20 red in the ledger, both alive, and the caster can see
+the receiver. It writes the receiver's UserId to `_chargeWarning` on the caster's
+character and is that attribute's only writer. `ChargeWarningController` only draws.
+The bot's charges go through the same path. Numbers: `ChargeWarningConstants`.
 
 ## The name label
 
@@ -215,6 +224,20 @@ Four decisions worth keeping:
 What the server **cannot** verify is *hold duration*. There is no server-side clock on the gesture, so a client could claim to have charged instantly. That costs nothing: the tier it claims is priced by the ledger regardless, so charging instantly buys speed, not mana. Recorded explicitly in [[systems/SpellCastService]] § Trust model rather than left implied.
 
 `ChargeStateService` is its own file rather than a branch in `SpellCastService`: different remote, different lifecycle, different trust posture. A cast changes health and mana; a charge state moves pixels. What it *does* enforce is that the payload is well-formed — a real colour, a real tier for that colour, inside a rate budget derived from the cast budget (`CHARGE_EVENTS_PER_CAST = 6`) — so a malformed fire cannot write junk onto a replicated character. The tier is checked in every phase (`SpellCastValidation.chargeTier`, since 2026-12-30): a whole number from 0 to the top tier; NaN, infinity and out-of-range are rejected. A bad tier on `end` still ends the charge, as a cancel (test `chargestate_tier_validation`). As a second guard `ChargeOrbVfx` caps the motes launched per frame and the backlog carried over (`MAX_MOTES_PER_STEP`, `MAX_MOTE_BACKLOG`), since the tier it draws from is a replicated attribute. Both attributes are cleared on death and on `CharacterRemoving`, so a corpse never keeps an orb.
+
+**In a duel the hold is authoritative (2027-01-01).** `ChargeState` times each charge
+from when `start` arrived, and `CastPipeline` refuses a player's tier 2 or 3 spell
+that was not held for `chargeTimeFor(tier)` less 0.4 s: not debited, reason
+`HOLD_REFUSAL_REASON`.
+- `end` and the cast travel on different remotes, so a finished hold still pays for 1 s.
+  A placed spell's hold lasts until it is used or another charge starts.
+- One hold pays for one cast. Death or a new character drops it, and the menu drops the
+  press too.
+- Inferno also needs 1.6 s of the hold spent with the mana for it, or a player could
+  hold with too little, memorize a word and fire unannounced. The menu follows suit:
+  mana gained mid-hold restarts the climb from the tier already reached, and a press on
+  an empty panel starts its clock when the charge does. Both apply in every mode.
+- Boss fights and the hub have no hold check.
 
 ## Verification
 

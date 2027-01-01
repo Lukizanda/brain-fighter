@@ -49,6 +49,7 @@ local EnergyLedger = require(server.Economy.EnergyLedger)
 
 local C = require(script.Parent.BotDuelConstants)
 local BotMovement = require(script.Parent.BotMovement)
+local BotShield = require(script.Parent.BotShield)
 local BotSenses = require(script.Parent.BotSenses)
 
 local log = Logger.new("DuelBot")
@@ -119,6 +120,8 @@ export type DuelBot = typeof(setmetatable(
 		-- The dodge: when to flip, once the human has been seen charging.
 		_humanCharging: boolean,
 		_dodgeAt: number?,
+		-- Its answer to the human's Inferno.
+		_shield: BotShield.BotShield,
 		-- Its last Charging Wall; the human's wall it has noticed, when it
 		-- will step aside, and until when that outranks standing still.
 		_lastWallAt: number,
@@ -176,6 +179,7 @@ function DuelBot.new(params: Params): DuelBot
 		_lastOpenerAt = -math.huge,
 		_humanCharging = false,
 		_dodgeAt = nil :: number?,
+		_shield = BotShield.new(rng),
 		_lastWallAt = -math.huge,
 		_seenWall = nil :: BasePart?,
 		_evadeAt = nil :: number?,
@@ -318,6 +322,17 @@ end
 -- walked out of.
 local function isFrostNip(spec: any): boolean
 	return hasEffect(spec, "chill") and not isStorm(spec)
+end
+
+-- One Shield tap as this rig casts it: its price, absorb and life.
+local function shieldTap(body: Body): (number, number, number)
+	local spec: any = spellFor(body, C.SHIELD_SPELL.color, C.SHIELD_SPELL.tier)
+	for _, effect in spec.skill.onImpact do
+		if effect.kind == "shield" then
+			return spec.cost, effect.amount, effect.durationSec
+		end
+	end
+	error("the bot's shield spell grants no shield")
 end
 
 -- Seconds until the fairness gaps let it cast this again; 0 or less is now.
@@ -481,7 +496,12 @@ function DuelBot.choose(self: DuelBot, body: Body, now: number, ignoreRules: boo
 	local _, humanHumanoid = self:_human()
 	local function can(color: string, tier: number): boolean
 		local spec: any = spellFor(body, color, tier)
-		if mana[color] < spec.cost then
+		local needed = spec.cost
+		-- A Frost Nip leaves the blue for its Shield taps banked.
+		if isFrostNip(spec) then
+			needed += C.SHIELD_TAPS * (shieldTap(body))
+		end
+		if mana[color] < needed then
 			return false
 		end
 		if ignoreRules then
@@ -833,6 +853,35 @@ function DuelBot._tickDodge(self: DuelBot, now: number)
 	end
 end
 
+-- The human's Inferno: tap Shield when BotShield says so, dropping its own
+-- charge if that would be too late to wait for.
+function DuelBot._watchShield(self: DuelBot, body: Body, now: number)
+	local cost, absorb, durationSec = shieldTap(body)
+	local color, tier = C.SHIELD_SPELL.color, C.SHIELD_SPELL.tier
+	local taps = self._shield:taps({
+		now = now,
+		persona = self._persona,
+		human = (self:_human()),
+		seesHuman = function()
+			return self:_seesHuman(body)
+		end,
+		pool = SkillBuffs.getShield(body.humanoid),
+		blue = self:mana()[color],
+		tapAbsorb = absorb,
+		tapCost = cost,
+		releaseAt = if self._charge then self._charge.releaseAt else nil,
+	})
+	if taps == 0 then
+		return
+	end
+	self:_cancelCharge(body)
+	for _ = 1, taps do
+		if self:cast(body, color, tier, now) then
+			self._shield:raised(now, durationSec)
+		end
+	end
+end
+
 -- The same reaction to a wall about to run it over: notice it or not, and
 -- after the persona's delay step off the lane by the nearer side.
 function DuelBot._watchWall(self: DuelBot, body: Body, now: number)
@@ -1003,6 +1052,7 @@ function DuelBot._advance(self: DuelBot, body: Body?, now: number)
 		return
 	end
 
+	self:_watchShield(body, now)
 	self:_watchWall(body, now)
 	self:_watchStorm(body, now)
 	self:_watchBomb(body, now)

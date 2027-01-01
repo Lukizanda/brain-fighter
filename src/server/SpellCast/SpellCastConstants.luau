@@ -10,6 +10,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BlockTapConfig = require(ReplicatedStorage.Shared.BlockShoot.BlockTapConfig)
+local ChargeWarningConstants = require(ReplicatedStorage.Shared.SpellCast.ChargeWarningConstants)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 
 local SpellCastConstants = {}
@@ -31,6 +32,20 @@ SpellCastConstants.MAX_TARGET_DISTANCE_STUDS =
 -- The same drift for a placed spell's spot, which is far nearer: half a second
 -- at a run.
 SpellCastConstants.SPOT_REACH_SLACK_STUDS = 8
+
+-- The duel hold check (CastPipeline). The server times a charge from when its
+-- `start` arrived to when the cast did, so jitter between the two makes an
+-- honest hold look short: this much short is still accepted.
+SpellCastConstants.HOLD_LAG_ALLOWANCE_SEC = 0.4
+-- The spell a rival is warned of must also be held this long with the mana for
+-- it. The spell menu climbs to a tier mana has just opened from the one below.
+SpellCastConstants.WARNED_PAID_SEC = SpellRegistry.chargeTimeFor(ChargeWarningConstants.TIER)
+	- SpellRegistry.chargeTimeFor(ChargeWarningConstants.TIER - 1)
+	- SpellCastConstants.HOLD_LAG_ALLOWANCE_SEC
+-- The charge's `end` and the cast travel on different remotes, so a finished
+-- hold still pays for a cast that arrives this soon after it. A spell its
+-- player puts down is cast by a later tap, and its hold has no time limit.
+SpellCastConstants.HOLD_CARRY_SEC = 1
 
 -- Refusal reason for a cast at a player the caster may not fight (see
 -- `SpellCastValidation.mayTarget`). The caster's own picker never offers such

@@ -176,13 +176,14 @@ menu.castRequested:Connect(function(color: string, tier: number)
 end)
 
 -- A charge in flight when the caster dies has no rig left to sit on. The
--- builder's release will still arrive (the mouse button is still down),
--- but by then the orb has to be gone already.
+-- press goes with it: the next character has not charged anything, and a duel
+-- refuses a spell its caster was not seen holding.
 player.CharacterRemoving:Connect(function(character: Model)
 	if chargingCharacter == character then
 		chargingCharacter = nil
 	end
 	ChargeOrbVfx.stop(character)
+	menu:cancelPress()
 end)
 
 log:info("Initialized")

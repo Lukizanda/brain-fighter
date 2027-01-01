@@ -331,6 +331,13 @@ SkillDelivery.handlers = {
 			elseif root then
 				SkillVisuals.spawnImpactCues(skill.onImpact, root, ctx.tier, ctx.color)
 			end
+			-- A shove is drawn round the caster, whether or not it met anyone.
+			local casterRoot = resolveTargetRoot(ctx.source)
+			for _, effectSpec in skill.onImpact do
+				if effectSpec.kind == "shove" and effectSpec.cosmeticEffectId and casterRoot then
+					SkillVisuals.spawnEffectOn(effectSpec.cosmeticEffectId, casterRoot)
+				end
+			end
 		end
 
 		if ctx.onComplete then ctx.onComplete() end

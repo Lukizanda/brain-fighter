@@ -87,10 +87,21 @@ Lobby.Refusal = {
 }
 Lobby.RefusalText = {
 	[Lobby.Refusal.Preparing] = "Preparing your arena...",
-	[Lobby.Refusal.StillClosing] = "Last arena still closing. Try again.",
-	[Lobby.Refusal.Unavailable] = "No arena available. Try again.",
+	[Lobby.Refusal.StillClosing] = "Your last arena is still closing. Try again.",
+	[Lobby.Refusal.Unavailable] = "Couldn't open an arena. Try again.",
 }
 Lobby.REFUSAL_SHOW_SEC = 3
+
+-- What is different in a duel, on the panel of every portal whose TargetMode is
+-- one (approved by the user, 2027-01-01). Each line has to stay true of the
+-- spells: wiki/design/pvp-spells.md § Panel text.
+Lobby.DuelNotes = {
+	"In duels:",
+	"Spells hit harder.",
+	"Shield pushes rivals back.",
+	"Stone Wall charges at your rival.",
+	"Red glow? Inferno is coming!",
+}
 
 export type Action = "join" | "cancel"
 

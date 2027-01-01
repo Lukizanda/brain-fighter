@@ -172,11 +172,11 @@ the server is a bug or a forgery, not a UX moment.
 
 - `Occupancy` = roster count across them.
 - `Capacity` = sum of `maxPlayers` when **every** candidate is capped, else 0
-  meaning "uncapped". Two duel pads read `0/4 in`; the boss portal reads
-  `3 inside`.
+  meaning "uncapped". Two duel pads read `0/4 playing`; the boss portal reads
+  `3 playing`.
 - `Waiting` = queue length.
 
-`PortalGui.countsTextFor` renders `"%d/%d in"` or `"%d inside"`, appending
+`PortalGui.countsTextFor` renders `"%d/%d playing"` or `"%d playing"`, appending
 `" - %d waiting"` when the queue is non-empty. The zero case still prints —
 a portal with no numbers reads as broken when nobody else is on.
 
@@ -205,7 +205,7 @@ a portal with no numbers reads as broken when nobody else is on.
   check decides which portals are near you. A 0.1 s poll picks the nearest
   portal in the player's own arena within `Lobby.PANEL_RANGE_STUDS` (22).
 - **Button copy** from the portal's shape: `TargetArenaId == Lobby` →
-  "Return to lobby"; another arena → "Enter"; no `TargetArenaId` (a pool) →
+  "Back to Lobby"; another arena → "Enter"; no `TargetArenaId` (a pool) →
   "Join queue" / "Leave queue", chosen by the player's own `PlayerState`
   (the client cannot see the queue table, only its state, which is enough to
   label the button; the server re-derives the truth).
@@ -218,6 +218,10 @@ a portal with no numbers reads as broken when nobody else is on.
 Two Roblox deferral bugs were found here and are recorded in [[design/lobby]]
 § Stage 4 detail (4c): `GetPropertyChangedSignal` firing after the flag that
 guarded it was cleared, and `Tween:Cancel()` re-firing `Completed`.
+
+**Notes (2027-01-01).** A portal whose `TargetMode` is a duel lists `Lobby.DuelNotes`
+under the status, and the panel grows to fit. Each line must stay true of the spells
+([[design/pvp-spells]]).
 
 ## Player state
 
@@ -340,4 +344,4 @@ queue that grows rules (priorities, party grouping) should move them out too.
 - Scaling the pad pool, and why it stays fixed for now → [[design/arena-instancing]]
 - Sessions, `freeSeats`, `minPlayers`, transfer, player state → [[systems/GameMode]]
 - HUD suppression policy table → [[concepts/HudGate]]
-- Round-over copy on return (`OPPONENT LEFT`, `BOSS DEFEATED`) → [[systems/HUD]] § RoundOutcomeCopy
+- Round-over copy on return (`RIVAL LEFT`, `BOSS DEFEATED`) → [[systems/HUD]] § RoundOutcomeCopy

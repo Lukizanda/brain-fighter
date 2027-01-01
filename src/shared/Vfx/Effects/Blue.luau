@@ -157,37 +157,37 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 		},
 
 		-- Shield's duel shockwave, played at the caster: a floor ring that
-		-- reaches 40 studs in 0.3 s, and glass thrown out low with it.
+		-- reaches 15 studs, as far as the push does, in 0.3 s, and glass thrown out low with it.
 		shield_shockwave = {
 			solids = {
 				{
 					motion = "ring",
-					radius = 40,
+					radius = 15,
 					colors = { MID, PALE },
 					lifetime = NumberRange.new(0.6, 0.6),
 					startFraction = 0.12,
 					growSec = 0.3,
 					fadeSec = 0.3,
-					strokeStuds = 3.2,
+					strokeStuds = 1.8,
 					fillTransparency = 0.86,
 					-- Clear of the gym's painted floor.
 					offset = Vector3.new(0, 0.2, 0),
 				},
 				{
 					motion = "ring",
-					radius = 37,
+					radius = 13.9,
 					colors = { DEEP },
 					lifetime = NumberRange.new(0.5, 0.5),
 					startFraction = 0.12,
 					growSec = 0.3,
 					fadeSec = 0.3,
-					strokeStuds = 0.8,
+					strokeStuds = 0.5,
 					offset = Vector3.new(0, 0.25, 0),
 				},
 				-- A short flash at the caster, where the push starts.
 				{
 					motion = "ring",
-					radius = 9,
+					radius = 5,
 					colors = { FROST, PALE },
 					lifetime = NumberRange.new(0.3, 0.3),
 					startFraction = 0.5,
@@ -197,8 +197,8 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 					fillTransparency = 0.4,
 					offset = Vector3.new(0, 0.3, 0),
 				},
-				paneWave(10, 7, 0, NumberRange.new(3, 3.6)),
-				paneWave(8, 14, 0.07, NumberRange.new(2.4, 3)),
+				paneWave(10, 5, 0, NumberRange.new(2, 2.4)),
+				paneWave(8, 11, 0.07, NumberRange.new(1.6, 2)),
 			},
 			emitters = { sparks(16) },
 			sound = { soundId = SFX.shieldShockwave, volume = 0.9 },

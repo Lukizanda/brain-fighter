@@ -205,6 +205,48 @@ Approved by the user, for the Duel and Bot Duel portal panels:
 
 It goes live only when every line is true (stage 6).
 
+## Stages 3, 5 and 6 as built (2027-01-01)
+
+**Stage 4 is cancelled (user, 2027-01-01): Frost Nip stays instant in duels.** Since
+the blue swap its orb shows for 1 s, so cover and one Shield tap answer it. This
+replaces decision 8 and every line below that calls it a shot.
+
+**The warning** ([[systems/ChargeCast]] § The duel warning)
+- A red glow on the receiver's screen edge, on the caster's side. Inferno only.
+- It starts **1.7 s** into the hold, not 1.2: the bot holds a Fireball for 1.5 s, which
+  would raise a false alarm, and Shield is now a tap, so 1.3 s is enough to notice and
+  tap twice (set by the director).
+- A player with 20 red who holds a Fireball past 1.7 s still shows it.
+- The sound is a placeholder (`bossLaserCharge`).
+
+**The hold check.** In a duel the server refuses a tier 2 or 3 spell that was not
+held for its time, with 0.4 s for lag, and refunds it. Inferno must also have been
+held with 20 red for 1.6 s. So **mana gained mid-hold no longer jumps to the top
+tier**: the charge climbs to it from the tier it had reached, in every mode.
+
+**The shockwave.** Every Shield tap in a duel pushes each rival within 15 studs that
+the caster can see about 20 studs away ([[systems/SkillPipeline]] § Shove).
+
+**The bot** ([[systems/BotDuel]] § Shield). Its 1.5x handicap applies before the shield
+absorbs, so an Inferno does it 75: two taps let 25 through, one 50.
+
+**Panel text** (approved by the user, 2027-01-01, replacing § Panel text). It lives in
+`Lobby.DuelNotes`, on portals whose mode is a duel:
+
+> In duels:
+> Spells hit harder.
+> Shield pushes rivals back.
+> Stone Wall charges at your rival.
+> Red glow? Inferno is coming!
+
+**Checked (2027-01-01).** Full run 260 of 261; the one failure was the new hold test asking
+for more mana than the 60 cap, and it passed after the fix (Skills 29/29). In a live bot duel
+the real player was pushed 19.6 to 20.0 studs, upright, and stopped at the wall; the push was
+sent by hand. The door panel was seen on the Bot Duel door. The glow was redrawn as many
+faint bands after a look at it, passes its test, and was seen only as a preview.
+**Not checked:** a person playing it, two players, a phone, the placeholder sound, the ring's
+look, the bot shielding in a live duel (tests only).
+
 ## Stages
 
 Each stage is one commit. Stage 0 is the chill-and-melt work (`5d2e43e`), which
@@ -472,7 +514,8 @@ the plant with taps: destroying by tapping does not fit this game.
 2. The bomb's burst uses the seed-hit sound at 0.6 as a placeholder. A sound of its
    own needs the user's approval to upload.
 3. Not checked: a finger on a phone, two real players, a live boss fight.
-4. Stage 3 next: the Inferno warning and the server's hold check.
+4. ~~Stage 3 next: the Inferno warning and the server's hold check.~~ Built 2027-01-01 with
+   stages 5 and 6; stage 4 is cancelled. Stage 7 (tuning, two clients) is what is left.
 
 ## Measuring
 

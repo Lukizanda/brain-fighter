@@ -10,7 +10,7 @@
 ----------------------------------------------------------------------
 
 export type EffectSpec = {
-	kind: string,       -- "damage" | "heal" | "freeze" | "chill" | "burn" | "knockup" | "shield" | "buff"
+	kind: string,       -- "damage" | "heal" | "freeze" | "chill" | "burn" | "knockup" | "shield" | "buff" | "shove"
 	-- True: this effect does not land on a target whose shield took all of the
 	-- same skill's damage. Any damage that gets through lets it land in full,
 	-- and a skill that deals no damage is never stopped by it. Holds for every

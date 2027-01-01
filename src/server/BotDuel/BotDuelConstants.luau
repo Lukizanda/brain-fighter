@@ -133,6 +133,25 @@ BotDuelConstants.TAP_WINDUP_SEC = 0.8
 BotDuelConstants.FULL_CHARGE_SHOW_SEC = 0.5
 
 ----------------------------------------------------------------------
+-- Shield (BotShield): its answer to the human's Inferno
+----------------------------------------------------------------------
+BotDuelConstants.SHIELD_SPELL = { color = "blue", tier = 1 }
+BotDuelConstants.SHIELD_AGAINST = { color = "red", tier = 3 }
+-- Two taps absorb 50 of the 75 an Inferno does to the handicapped bot. Their
+-- price is also the blue its Frost Nips leave banked.
+BotDuelConstants.SHIELD_TAPS = 2
+-- A red charge this old is more than a Fireball, which is held for 1 s.
+BotDuelConstants.SHIELD_NOTICE_SEC = 1.5
+-- How long before an Inferno could land it taps, at the earliest. Covers a
+-- release that reaches the server early.
+BotDuelConstants.SHIELD_LEAD_SEC = 0.3
+-- After an Inferno could first land, how long it allows the human's orb to
+-- show that tier before it takes the charge for a smaller spell.
+BotDuelConstants.SHIELD_TIER_GRACE_SEC = 0.3
+-- Taps this close to running out are replaced.
+BotDuelConstants.SHIELD_RENEW_LEAD_SEC = 0.2
+
+----------------------------------------------------------------------
 -- Fairness
 ----------------------------------------------------------------------
 BotDuelConstants.RESPAWN_MERCY_SEC = 3

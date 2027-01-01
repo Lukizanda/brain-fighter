@@ -2646,13 +2646,41 @@ At the user's request: the boss bar reads "SHIELDED! Pop the N letters" while th
 
 At the user's request: a boss round now opens on the sleeping Professor Brain, with a cutscene that tells his story and names him, players held in clear view of him, then a 3 s head start. A 4 s version plays once everyone there has seen it. The "BOSS INCOMING" countdown is gone (`BossEntranceCountdown` deleted; `boss_entrance_counts_down` became `boss_sleeps_then_wakes`, and `boss_opening_holds_players` is new). Nine opening pads were added to the place file (saved, not published). Full run 255/255. Updated [[systems/Boss]], [[systems/GameMode]], [[concepts/HudGate]], [[systems/AudioSFX]]. [[systems/Tests]] still needs its count and an entry for this run; another session has uncommitted edits there.
 
+## [2027-01-01] ingest | Duel spells: Inferno warns, Shield pushes, the bot shields
+
+Phase 14 stages 3, 5 and 6. A red glow at the screen edge warns of a rival's Inferno from 1.7 s into the hold, and the server refuses duel spells that were not held. Every Shield tap in a duel pushes rivals within 15 studs about 20 away. The bot taps Shield against Inferno. The duel doors list what is different. Stage 4 is cancelled: the user kept Frost Nip instant. In every mode, mana gained mid-hold now climbs from the tier already reached. Full run 260/261, the failure a mistake in a new test, since fixed. Updated design/pvp-spells and systems/ChargeCast, SkillPipeline, BotDuel, Lobby. Still to add once their pending edits are committed: design/build-plan (the Phase 14 table) and systems/Tests.
+
+## [2027-01-01] ingest | The boss gets up like something heavy
+
+The user found the wake-up mechanical. The sleeping pose was dropped in a single frame and the stir was a steady wobble; both are replaced by one continuous motion (`BossPoses/WakeMotion`): snort, push up, sag, crouch, leap, slam. New client test `wake_is_one_motion`. Updated [[systems/Boss]].
+
+## [2027-01-01] ingest | Boss feedback: pacing, warnings, a death worth watching, gate letters from anywhere
+
+The user's playtest: attacks too frequent and unannounced, the boss's death an anticlimax, a range limit on the gate puzzles. The boss rests 0.5 to 1.5 s longer and every attack has a card, a sound and a pointer. Its death is a 5.4 s cutscene that ends in a burst of letters. Key letters can be popped from any distance (place saved as version 862, not published). Full run 268/268. Updated [[systems/Boss]], [[systems/GameMode]], [[systems/BlockShoot]], [[systems/BlockSpawner]], [[reference/studio-mcp]], design/ai-playtest and boss-arena. Open: round length 300 or 330 s, sounds of their own, two clients, a phone. Still to add once their pending edits are committed: design/build-plan and [[systems/Tests]].
+
+## [2027-01-01] ingest | Swapping two letters leaves the others where they are
+
+At the user's request: dragging a tile onto another, or tapping both, now trades their places. `WordBuffer:reorder` used to remove and re-insert, which shifted every tile in between. Unit suite 21/21. Updated [[systems/WordBuffer]] and design/gameplay-loop.
+
 ## [2027-01-01] ingest | Pootunia finds its own place and grows from a thrown seed
 
 The user found placing it too busy in a fight and its arrival unexplained. Releasing the charge now casts at once on a clear spot (`PlaceSpot.pick`, `placeNearStuds`), and each client draws the caster tossing a seed that the plant grows from (`client/Vfx/PootuniaSeedVfx`). New client test `pootunia_grows_from_a_seed`; `pootunia_placed` gained the picked spots. A full run was 271/271; after re-timing the throw, 271/272: `bot_casts_and_dodges_walls` failed (the bot was hit by a wall it noticed), cause not traced. Seen in the lobby only: no duel, no second client. Updated design/pvp-spells, [[systems/ChargeCast]], [[systems/SpellRegistry]] and [[systems/SpellCastService]].
 
+## [2027-01-01] ingest | The boss leaps at players and slams
+
+The user had never seen Ground Slam: it needs a player within 18 studs of a boss that stops at 70. Every third laser is now a leap to where a player stood, with a floor circle 2.4 s ahead, 50 damage and an exposed window after. New `BossLeap`, `LeapPath`, `LeapMotion`; the fight simulator uses the same rule (Novice about 84% wins). Updated [[systems/Boss]] and design/boss-arena.
+
+## [2027-01-01] ingest | Tech-debt review since the audit: a ledger, no clean-up
+
+The spring-clean session re-measured the tree ten days after batch 5: 491 type errors against 490, 51 selene warnings against 53, the same 17 test files without `--!strict`, 263 test files. Walked the 31 commits since `6859458` (boss voice, intro and death, eye laser, Pootunia, Blizzard, placing, the bigger bot arena) for rule breaks. Found: four new client scripts with no `script.Destroying` teardown, one server call to `spawnEffectAtPoint`, in-file tunables in PlaceSpot and Pootunia, the 13 `__tests.luau` still shipped in ReplicatedStorage, `DuelBot` up 38 % to 1,118 lines, `Workspace.Test Area` and a stray top-level `Decal` in the saved place. Nothing changed; everything went into the new [[design/tech-debt-ledger]] with a trigger rule. Studio was read in Edit only; another session held the playtest lock.
+
 ## [2027-01-01] ingest | Pootunia picks spots where it stays solid
 
 At the user's request: `PlaceSpot.pick` now takes the caster's velocity and avoids spots where the plant would be drawn see-through as they run on. Six real casts in the lobby (standing, running four ways and diagonally) never faded in the 1.5 s measured. Full run 274/275: the failure was a wrong expectation in a new `pootunia_placed` case, corrected, and the Skills suite then passed. Updated design/pvp-spells and [[systems/ChargeCast]].
+
+## [2027-01-01] ingest | Instruction files: contradictions resolved, dated history out
+
+The user asked for a progressive-disclosure pass over CLAUDE.md. It already was one (47 lines plus eight topic docs), so the work was drift and three contradictions, each settled by the user: every subagent runs on sonnet; unit tests for pure modules go under `src/tests/Suites/Unit`, never `<Name>/__tests.luau` beside the module in ReplicatedStorage; module-private named constants are allowed beside the `*Constants.luau` rule. CLAUDE.md gained the lint and typecheck commands and a "nothing dev-only ships to clients" rule and lost the dated wally note. `project-structure.md` swapped its stale file tree for a folder-to-Studio table. `audio-sfx.md` kept procedure (92 to 57 lines); its feedback-to-metric table, traps and Roblox constraints moved to [[design/audio-sfx-synthesis]] § Working knowledge. The [[design/tech-debt-ledger]] lost R-2 (the eye-laser call goes through the allowed `SkillVisuals` wrapper) and R-5 (resolved by the constants decision).
 
 ## [2027-01-01] ingest | The boss door is the middle one
 
@@ -2661,3 +2689,11 @@ At the user's request: the Boss Fight and Bot Duel doors traded places on the lo
 ## [2027-01-01] ingest | Pootunia blocks boss attacks
 
 At the user's request, reversing "boss attacks do nothing to it": a plant now stops a boss's eye laser, aimed shots and bomb seekers and shelters whoever is behind, losing 1 of its 25 health a hit (`Plants.inTheWay`, `Plants.BOSS_HIT`, `TargetRules.plantBlocks`). Slams still ignore it, as they ignore walls. The drawn beam ends where the server's does. New tests `bomb_seeker_hits_plant` and client `laser_stops_at_a_plant`; `eye_laser_burn` and `pootunia_ends` gained a plant. Full run 277/277. The fight simulator models it: win rates unchanged. Not seen in a real boss fight. Updated design/pvp-spells, design/scramble-bomb, [[systems/SkillPipeline]] and [[systems/Boss]].
+
+## [2027-01-01] ingest | Cover shows that it is breaking
+
+The user did not know cover was destructible. Every hit now shakes and flashes the whole piece and throws chunks, it turns gradually red and smokes, and it throbs and shudders when about to break. A first version with crack lines was rejected by the user. Client test `cover_shows_its_damage`; seen on one client with hits fired by hand, not in a real fight. Updated [[systems/BreakableWalls]].
+
+## [2027-01-01] ingest | Every player-facing line reviewed, 54 reworded
+
+The user reviewed all 129 lines. Professor Brain is now a pompous teacher who cannot stop eating the lesson ([[systems/Boss]] § Dialogue, "His voice"). His health bar and label say PROFESSOR BRAIN; the bar's side texts moved right to make room. "Hub", "opponent" and "can't shoot" are gone from the screen, the bot duel's door reads "Practice Duel", and its tips are shorter. Kept by the user: ABSORB, Mend, VICTORY!, Kills and Deaths. Door, exit pad and room sign text is in the place file. Unit suite 22/22; seen on one client: door panel, boss bar, a bubble, victory card. Updated [[systems/Lobby]], [[systems/HUD]], [[systems/GameMode]], [[systems/Health]], [[systems/LineOfSight]], [[systems/ChargeCast]], [[systems/ArenaInstancer]].

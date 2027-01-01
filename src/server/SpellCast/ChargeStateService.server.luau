@@ -21,11 +21,13 @@
 -- handler that debits the energy ledger would put the two on one rate
 -- limit and one rejection path for no reason.
 --
--- **Trust.** Nothing here is authoritative and nothing here needs to be.
--- A client that lies about its charge draws a wrong-sized ball over its
--- own head; the spell it eventually casts is priced by SpellCastService
--- against EnergyLedger exactly as before. What IS enforced is that the
--- payload is well-formed — a real colour, a real tier for that colour —
+-- **Trust.** A client that lies about its charge draws a wrong-sized ball
+-- over its own head; the spell it eventually casts is priced by
+-- SpellCastService against EnergyLedger as before. In a duel the time a
+-- charge was open also counts: CastPipeline refuses a held spell that was
+-- not charged, and ChargeWarning (run from here) warns the caster's rival.
+-- Both are timed on this server, from when `start` arrived. What is enforced
+-- here is that the payload is well-formed — a real colour, a real tier for that colour —
 -- so a malformed fire can't write junk onto a replicated character.
 --
 -- Every rejection drops the request and logs; nothing throws, so one bad
@@ -34,7 +36,9 @@
 
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService        = game:GetService("RunService")
 
+local ChargeWarningConstants = require(ReplicatedStorage.Shared.SpellCast.ChargeWarningConstants)
 local Logger           = require(ReplicatedStorage.Shared.Core.Logger)
 local Colors           = require(ReplicatedStorage.Shared.Core.Colors)
 local SkillConstants   = require(ReplicatedStorage.Shared.Skills.SkillConstants)
@@ -44,6 +48,7 @@ local SpellCastValidation = require(script.Parent.SpellCastValidation)
 local RateLimiter        = require(script.Parent.Parent.Utility.RateLimiter)
 local RejectionLog       = require(script.Parent.Parent.Utility.RejectionLog)
 local ChargeState        = require(script.Parent.ChargeState)
+local ChargeWarning      = require(script.Parent.ChargeWarning)
 
 local log = Logger.new("ChargeStateService")
 
@@ -108,6 +113,8 @@ chargeRemote.OnServerEvent:Connect(function(player: Player, phase: any, color: a
 	end
 
 	if phase == "start" then
+		-- A new press is a new hold, even if the last one's `end` was lost.
+		ChargeState.forget(character)
 		ChargeState.set(character, validatedColor, validatedTier)
 		return
 	end
@@ -154,6 +161,15 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	rejectionLog:forget(player.UserId)
 	if player.Character then
 		ChargeState.finish(player.Character)
+	end
+end)
+
+local sinceWarningCheck = 0
+RunService.Heartbeat:Connect(function(dt: number)
+	sinceWarningCheck += dt
+	if sinceWarningCheck >= ChargeWarningConstants.CHECK_INTERVAL_SEC then
+		sinceWarningCheck = 0
+		ChargeWarning.update()
 	end
 end)
 

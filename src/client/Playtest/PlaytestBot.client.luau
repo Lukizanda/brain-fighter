@@ -35,6 +35,7 @@ if not RunService:IsStudio() then
 end
 
 local Shared = ReplicatedStorage.Shared
+local chargeRemote = Shared.SpellCast.Remotes.ChargeState :: RemoteEvent
 local Arena = require(Shared.GameMode.Arena)
 local BlockShoot = require(Shared.BlockShoot)
 local BombConstants = require(Shared.Boss.BombConstants)
@@ -431,6 +432,8 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 			return false
 		end
 		casting = { color = choice.color, tier = choice.tier }
+		-- As SpellMenuGui does: a duel refuses a spell the server did not see held.
+		chargeRemote:FireServer("start", choice.color, 0)
 		resumeMode, resumeUntil = mode, modeUntil
 		setMode("charge", now + SpellRegistry.chargeTimeFor(choice.tier))
 		log:info(string.format("charging %s T%d", choice.color, choice.tier))
@@ -446,12 +449,15 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 		end
 		local spec: any = SpellRegistry.forCaster(SpellRegistry.getSpell(cast.color :: any, cast.tier), char)
 		if readMana()[cast.color] < spec.cost or not spellReaches(spec, char, root) then
+			chargeRemote:FireServer("end", nil, 0)
 			nextCastAt = now + C.CAST_RETRY_SEC
 			return
 		end
 		local ok, result = pcall(function(): any
 			return (requestCast :: BindableFunction):Invoke(cast.color, cast.tier, true)
 		end)
+		-- After the cast, as a player's release is.
+		chargeRemote:FireServer("end", nil, if ok and type(result) == "table" and result.ok then cast.tier else 0)
 		if ok and type(result) == "table" and result.ok then
 			for _, effect in spec.skill.onImpact do
 				if effect.kind == "buff" then

@@ -3,8 +3,8 @@
 ----------------------------------------------------------------------
 -- bot_spends_spare_energy — it shoots when the persona would save up
 ----------------------------------------------------------------------
--- The spare shot is cast as soon as it is paid for, never before, and never
--- in place of the shot the persona wants.
+-- The spare shot is cast as soon as it is paid for with the Shield taps' blue
+-- to spare, never before, and never in place of the shot the persona wants.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -43,6 +43,8 @@ return {
 		local ledger = brainFixture.energy()
 		local spare = C.SPARE_SHOT
 		local spareCost = (SpellRegistry.getSpell(spare.color, spare.tier) :: any).cost
+		local shield = C.SHIELD_SPELL
+		local kept = C.SHIELD_TAPS * (SpellRegistry.getSpell(shield.color, shield.tier) :: any).cost
 		local wantedCost = (SpellRegistry.getSpell(WANTED.color :: any, WANTED.tier) :: any).cost
 
 		local function expect(color: string?, tier: number?, message: string)
@@ -55,9 +57,9 @@ return {
 			end
 		end
 
-		ledger.devSetCeiling(id, spare.color, spareCost - 1)
-		expect(nil, nil, "one short of the spare shot")
-		ledger.devSetCeiling(id, spare.color, spareCost)
+		ledger.devSetCeiling(id, spare.color, spareCost + kept - 1)
+		expect(nil, nil, "one short of the spare shot and the Shield taps")
+		ledger.devSetCeiling(id, spare.color, spareCost + kept)
 		expect(spare.color, spare.tier, "the spare shot is paid for")
 		ledger.devSetCeiling(id, WANTED.color, wantedCost)
 		expect(WANTED.color, WANTED.tier, "the persona's own shot is paid for too")

@@ -1,7 +1,7 @@
 ---
 type: system
 description: Unified data + dispatch pipeline shared by player spells and boss attacks. SkillSpec (data) + SkillEffects (effects) + SkillDelivery (deliveries), with caller-resolved origin so any caster (player, boss, future NPC) plugs in the same way.
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # Skill Pipeline
@@ -546,6 +546,20 @@ tier only, so after the blue swap a Frost Nip hit also drew Fireball's explosion
 The `damage` impacts are fire: `SkillVisuals.impactEffectIds` draws them for red
 (`DAMAGE_IMPACT_COLOR`) and for boss and NPC skills, which have no colour; other
 spells show only their own effect. Test: `Suites/Skills/impact_effect_choice`.
+
+## Shove (2027-01-01)
+
+`shove` pushes every duel opponent within `reachStuds` of the caster, in sight,
+`pushStuds` away. Used by Shield's `duelSkill` (15 and 20). It ignores the skill's
+target, and nobody near is still a success.
+- `Skills/Shove` decides on the server. A player's own client moves their character,
+  told over `Skills/Remotes/ShoveCharacter` (server to client only, so no client can
+  push another); the server moves the duel bot.
+- The mover is a `LinearVelocity` on X and Z at 80 studs/s that ends on distance
+  covered. It raycasts first and stops 1.5 studs short of anything solid and at the
+  last spot with a floor. It ends a dash. Anchored bodies are not pushed; plants and
+  dummies never are.
+- A victim who cheats can ignore it: their client owns their body.
 
 ## Sight for instant spells (2026-12-24)
 

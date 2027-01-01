@@ -16,7 +16,13 @@ local Logger        = require(ReplicatedStorage.Shared.Core.Logger)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 local SpellExecutor = require(ReplicatedStorage.Shared.SpellExecutor)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
+local Hittables     = require(ReplicatedStorage.Shared.Skills.Hittables)
+local Modes         = require(ReplicatedStorage.Shared.GameMode.Modes)
 
+local ChargeWarningConstants = require(ReplicatedStorage.Shared.SpellCast.ChargeWarningConstants)
+
+local ChargeState         = require(script.Parent.ChargeState)
+local SpellCastConstants  = require(script.Parent.SpellCastConstants)
 local SpellCastValidation = require(script.Parent.SpellCastValidation)
 local EconomyConstants    = require(script.Parent.Parent.Economy.EconomyConstants)
 local EnergyLedger        = require(script.Parent.Parent.Economy.EnergyLedger)
@@ -41,6 +47,29 @@ local function noteUnaffordable(actorId: number, casterName: string, reason: str
 	end
 	local verb = if EconomyConstants.ENFORCE then "rejected" else "would reject"
 	log:warn(string.format("%s SpellCast from %s — %s", verb, casterName, reason))
+end
+
+-- Does this player's cast have to be paid for with a hold? In a duel, for
+-- every spell that takes one: the rival is warned by it. A server-owned caster
+-- waits its own hold.
+local function needsHold(spec: SpellRegistry.Spec, caster: Model, predictedBy: Player?): boolean
+	if not predictedBy or SpellRegistry.chargeTimeFor(spec.tier) <= 0 then
+		return false
+	end
+	local arenaId = Hittables.arenaOfSource(caster)
+	return arenaId ~= nil and Modes.isDuelArena(arenaId)
+end
+
+local function wasHeld(spec: SpellRegistry.Spec, caster: Model): boolean
+	local held, endedAgo = ChargeState.heldFor(caster, spec.color)
+	if not held or held < SpellRegistry.chargeTimeFor(spec.tier) - SpellCastConstants.HOLD_LAG_ALLOWANCE_SEC then
+		return false
+	end
+	local warned = spec.color == ChargeWarningConstants.COLOR and spec.tier == ChargeWarningConstants.TIER
+	if warned and ChargeState.paidFor(caster) < SpellCastConstants.WARNED_PAID_SEC then
+		return false
+	end
+	return spec.placeAheadStuds ~= nil or endedAgo <= SpellCastConstants.HOLD_CARRY_SEC
 end
 
 -- Cast (color, tier) at `target` as the ledger account `actorId`, from
@@ -143,6 +172,14 @@ function CastPipeline.cast(
 		if not floor then
 			return false, spotReason or SkillConstants.NO_ROOM_REFUSAL_REASON, true, false
 		end
+	end
+	-- Last before the debit, so a hold is used up only by a cast that is paid.
+	local held = needsHold(spec, caster, predictedBy)
+	if held then
+		if not wasHeld(spec, caster) then
+			return false, SkillConstants.HOLD_REFUSAL_REASON, false, false
+		end
+		ChargeState.spend(caster)
 	end
 	EnergyLedger.debitCast(actorId, spec.color, spec.cost)
 
