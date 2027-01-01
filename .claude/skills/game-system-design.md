@@ -40,7 +40,7 @@ src/shared/{System}/                -- Contracts shared by client and server
 
 src/shared/{Module}/                -- Pure-Luau gameplay module (no Instances, no services)
   init.luau
-  __tests.luau
+src/tests/Suites/Unit/{module}_tests.luau   -- its unit test (ServerStorage; nothing dev-only in shared)
 
 src/client/                         -- Client scripts (thin; delegate to shared modules)
   {Feature}.client.luau
@@ -52,7 +52,7 @@ Older systems (Health, GameMode, NPC, Boss) keep their server code in `Scripts/`
 - Shared constants, types, and remotes go in `src/shared/{System}/`.
 - Client scripts in `src/client/` should be thin loaders that delegate to shared modules.
 - Never put server logic in shared. Never put client-only UI code in shared (HUD builders in `shared/Hud/` are the exception: they are pure construction code).
-- Spelling-chain logic (WordBuffer, Dictionary, SpellRegistry, CastAction, …) stays pure Luau so `__tests.luau` can run it without a playtest.
+- Spelling-chain logic (WordBuffer, Dictionary, SpellRegistry, CastAction, …) stays pure Luau so a Unit suite can run it with no character or arena.
 
 ### 3. Communication Boundaries
 

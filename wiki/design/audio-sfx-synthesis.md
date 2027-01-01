@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 10 plan and history (2026-11-23 to 12-17; 49 sounds wired 2026-11-28, twelve colour-coded casts and hits swapped in 2026-12-17) — replace every sound effect with ones synthesized from a script-defined kit of voices, rendered offline in Python and uploaded through Open Cloud; cue scope, pipeline, team and stages
-updated: 2026-12-24
+updated: 2027-01-01
 ---
 
 # Synthesized audio FX (Phase 10)
@@ -268,3 +268,46 @@ Checked: 20 files render and lint with no failures; the page loads with all 20 w
 - Decided against: a Sanctuary landing sound (the cast, heal hit and shield form already play together); a separate buff sound (the user, 2026-11-28: "no sound wanted for now; keep the hook", so the placeholder should go silent). Proposed, code only: the duel slow (`impact_chill`) plays the freeze hit quieter and pitched up.
 - Uploaded by the agent through the Studio MCP; each loads in Studio at its local length, in moderation review. Timings were built to the director's defaults; the art director then matched the pictures to them (the Stasis casing closes at 0.30 s), so nothing was re-rendered.
 - **Wired by the spell VFX session (commit `dc5d8f1`)**, which owns `src/shared/Vfx/` during Phase 15; see [[systems/AudioSFX]]. All five reported loaded on a client. Still unheard.
+
+## Working knowledge (moved from docs/agents/audio-sfx.md, 2027-01-01)
+
+These three sections were procedure-page content until the 2027-01-01 instruction refactor. They are history and reference, so they live here; [docs/agents/audio-sfx.md](../../docs/agents/audio-sfx.md) keeps only how to work and points here.
+
+### Turning feedback into a measurement
+These come from real feedback (the takes and numbers are earlier on this page). All are in `tools/sfx/metrics.py`.
+
+| The user said | What it meant | Measure |
+|---|---|---|
+| "no distinct boom", "just starts and tapers off" | no moment of impact | `punch_db`: the loudest moment vs 100–200 ms later. 1–2 dB meant no boom; 9 dB or more is a hit. |
+| "sounds like a drum tom" | a tuned note under a hit | `pitch_clarity`: tuned sounds score about 0.7, noise about 0.15. The liked explosions were about 0.3. |
+| "more round and boomy" | too bright | `centroid_hz` (the "not round" take was 449 Hz) and `above_4k` |
+| "not as big" | ends too soon, no second wave | `structure()` → `late_level_db`, `boom_vs_hit_db`, and `ring_sec` |
+| "tch-ba-boom" (sounding it out) | three events: spark, hit, boom | `structure()` → `spark_hz`, and `two_events_db` (keep it between 4 and 10 dB: more is near-silence, which sounds like two separate sounds) |
+| "like a lawn mower" | a steady pitch plus an even pulse reads as an engine | the largest spectral peak vs the median: plain noise is about 10 dB |
+| "a reward chime, not an ice attack" | it used reward ingredients | no metric; AudioDirection rule 5 |
+| "worried the style might clash" with the spells | a layer is tonal where the world is physical | `pitch_clarity` per layer; the world layer is at most about 0.45 |
+| "heroic, travelling in the open world rather than a boss fight" (music) | wide leaps, long notes, major chords | share of half-step moves and note length in the tune ([music.md](../../wiki/design/music.md)); a proxy until the user confirms a take |
+| "too busy, especially when fast spelling" | too many layers for how often it plays | judge in the fast-speller demo; remove a layer |
+
+When the user describes a sound phonetically, split it into events and give each one a measurement.
+
+### Traps you will hit
+- **Saturation flattens punch.** `hot()` / `drive` normalises and raises the tail toward the peak. On an impact, keep the final drive near 1.0.
+- **Punchy sounds play quieter.** The peak sets the normalisation, so a sharp hit can sit about 6 dB under the other cues on average. Say so on the page, or the user hears it as weak.
+- **The chip envelope is slow at gentle values.** A percussive carrier needs D1R around 18–28. Below about 14 a pop barely decays. Release is `4 * RR + 2` internally, not `2 * RR + 1`; that bug once made pops fall only 4 dB in 200 ms.
+- **Formants need two harmonics.** With one carrier per formant on the nearest harmonic, vowels collapse together at a sung pitch: 'a' = 'e' and 'o' = 'u' at D4. Weight each formant across the two harmonics either side of it (`letter_lab.voice_patches`), and measure that the vowels differ before showing them.
+- **Approved sounds can drift.** Chosen cues are code that later edits can change, often through a shared patch. `package.py` stores each chosen file's sha256 and refuses a render that differs. Never clear a fingerprint to silence the check; clear `sha256` and `assetId` only when the change is meant to ship.
+- **Check sequences as a timeline.** A layer that sounds right alone can bury the next one. Lab 1's bell pop rang at full level for about 350 ms and hid the collect draw-in entirely, which measured fine on its own. Measure loudness and brightness in 50 ms steps across the whole sequence. When one layer hands over to another, fade the first by stepping its TL down every frame, as old drivers did.
+- **Build from the picture.** For a visual effect, read its code for the real timings (flight time, stagger, when it starts) and look at it in a playtest. The effect code is client-side drawing, so `execute_luau` on the Client can call it directly beside the character, with no need to reach the game state that normally triggers it. Never take a positioned capture during Play.
+- **Changes happen in 60 Hz steps.** Pitch and level move once per frame (16.7 ms). Anything faster, such as a 50 ms kick dive or a 15 ms spark, is a DAC sample built at 48 kHz.
+- **Loops.** Mark the cue `"loop": true`. `render.py` then keeps its exact edges and `lint.py` checks the wrap instead. Build the seam with an equal-power crossfade, and saturate before building it, not after. Add a `"demo": true` row that plays the loop three times so the user can hear the seam. Demo rows are exempt from the 6 s upload cap.
+- **Screening degenerates.** It finds the loophole in every target. Give each target a ceiling as well as a floor where one makes sense (the near-silence gap), and give each family its own tie-break. The default tie-break favours punch, which picked the smallest booms when "big" was the goal.
+- **The shell breaks on long inline Python.** Heredocs containing quotes have failed several times. Write the patch script to a file with the Write tool, run it, then delete it.
+
+### Roblox constraints
+These are verified 2026-11-23; details earlier on this page.
+- **No in-place updates.** An uploaded audio asset can't be replaced, so every re-render is a new upload and a new asset id. Iterate locally and upload only the chosen sound.
+- **The upload quota is unresolved.** The docs say 100 per month in one place and 2,000 per 30 days in another, for ID-verified accounts.
+- **Short or quiet files may be rejected,** and a sound-effect rejection can't be appealed. `lint.py` guards duration, peak, loudness, DC offset and edge clicks for that reason.
+- **Uploading publishes outside the repo.** Ask the user before every upload.
+

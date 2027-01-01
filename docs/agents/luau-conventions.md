@@ -4,7 +4,10 @@
 - Annotate every function signature (parameters and return type). Use `export type` for types shared across modules.
 - Never use `--!nocheck`. Fix the type error instead.
 - selene runs on staged files at commit (and on save in VS Code). `-- selene: allow(<rule>)` is the escape hatch; use it sparingly.
-- Type-check with `bash tools/typecheck.sh [paths]` (luau-lsp from rokit, Roblox definitions, Rojo sourcemap; the same checker as Studio's Script Analysis). Run it on every file you make strict or edit heavily and leave your files at zero errors. The whole tree carried 554 pre-existing errors on 2026-12-30 (318 in production files, 236 in tests), so it is not in the pre-commit hook yet; the burn-down is tracked.
+- Type-check with `bash tools/typecheck.sh [paths]` (luau-lsp from rokit, Roblox definitions, Rojo sourcemap; the same checker as Studio's Script Analysis). Run it on every file you make strict or edit heavily and leave your files at zero errors. The tree carries a baseline of pre-existing errors, counted in [wiki/design/tech-debt-ledger.md](../../wiki/design/tech-debt-ledger.md); the hook does not block on them yet.
+
+## Constants
+- A tunable read by more than one module lives in the owning `*Constants.luau`. One read by a single module may be a named `UPPER_CASE` local at the top of that module (user decision 2027-01-01). Either way it has a name; a bare number in an expression is a defect.
 
 ## Lifecycle
 - Every controller or system that allocates resources has both `:disable()` and `:destroy()`.
@@ -19,7 +22,7 @@
 ## Naming
 - Classes, controllers and systems use PascalCase (`HealthService.luau`). Utilities and effects use camelCase (`lerp.luau`).
 - Top-level distribution folders are lowercase (`client/`, `server/`, `shared/`). Domain folders are PascalCase (`Health/`, `Skills/`).
-- Pure-Luau gameplay modules follow `<Name>/init.luau` plus `<Name>/__tests.luau`.
+- Pure-Luau gameplay modules are `<Name>/init.luau`. Their unit tests go in `src/tests/Suites/Unit/<name>_tests.luau` (`ServerStorage.Tests`), never beside the module: everything under `src/shared` replicates to every client. (User decision 2027-01-01; the 13 legacy `<Name>/__tests.luau` files are a ledger row until they move.)
 - Use `init.meta.json` for folder container properties, and `<Name>.meta.json` next to scripts that need child instances.
 
 ## Cross-VM timing

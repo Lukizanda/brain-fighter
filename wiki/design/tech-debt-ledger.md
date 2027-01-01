@@ -19,7 +19,7 @@ Baseline reference: [[design/system-audit-2026-12]] (batches 1–5 built 2026-12
 | selene warnings | `selene src tools/levelart` | 53 | 51 |
 | `src/*.luau` files without `--!strict` | head-3 scan | 17 (all tests) | 17 (same files) |
 | Raw `print`/`warn` in `src/shared` outside `__tests.luau` | grep | 2 | 2 (`InputCategorizer:94`, `EnergyReservoirs/init:18`) |
-| Server files calling `spawnEffect*` | grep `src/server` | 0 | 1 (`BossEyeLaser:408` via `SkillVisuals.spawnEffectAtPoint`, see row C-1) |
+| Server files calling `spawnEffect` directly | grep `src/server` | 0 | 0 (`BossEyeLaser:408` goes through `SkillVisuals.spawnEffectAtPoint`, which broadcasts; allowed) |
 | Test files (server + client suites) | `git ls-files` | 228 | 263 |
 | Last full suite run | [[systems/Tests]] | 229/229 | 268/268 (2027-01-01, other session, with uncommitted work) |
 | Workspace descendants in the saved place | Studio, Edit | — | 8,181 (IslandReviewArt 4,575; LobbyArt 1,713) |
@@ -33,12 +33,12 @@ Rows a clean-up session can take as they stand. Effort: S under an hour, M a few
 | # | Where | What | Effort |
 |---|---|---|---|
 | R-1 | `src/client/Vfx/PootuniaVfxController.client.luau`, `StormVfxController.client.luau`, `HealSignVfxController.client.luau`, `src/client/Arena/StartFacing.client.luau` | New client scripts connect `RenderStepped` / `CollectionService` / `CharacterAdded` with no `script.Destroying` teardown. Batch 5 gave every older controller one (`enable`/`disable`/`destroy`); these four arrived after it. | S |
-| R-2 | `src/server/Boss/Scripts/BossEyeLaser.luau:408` | Server calls `SkillVisuals.spawnEffectAtPoint` for the shield-block effect. `SkillVisuals` broadcasts, so players do see it, but the repo rule is "server never calls spawnEffect"; rename the call or route it through `VfxBroadcast` so the grep stays clean. | S |
+| R-2 | — | Withdrawn the same day: the BossEyeLaser call goes through the `SkillVisuals` wrapper, which vfx-sfx.md allows. Not debt. | — |
 | R-3 | selene, 19 warnings in files touched since the clean | `if_same_then_else` in `LetterBlockAnimator:237,575` and `Ceremony:493`; unused `LetterBlocks` in `BlockTapController:32`; unused `self` in `DashController:118` and `BossBombs:424`; shadowed `connections` in `PortalGui:128`, `held` twice in `FightSim`; three unused locals in `bot_never_takes_home_or_nearest_block`; one-line multi-statements in six files. | S |
 | R-4 | `src/shared/Skills/SkillDelivery.luau:684-685` | `Instance.new(class, parent)` two-argument form, flagged deprecated by selene. Set `.Parent` last. | S |
-| R-5 | `src/shared/Skills/PlaceSpot.luau` (10), `Pootunia.luau` (5) | Tunables kept as in-file `local UPPER_CASE` numbers instead of the owning `*Constants.luau`. Same pattern as the 27 in `SkillVisuals` noted at the audit. Decide once whether in-file constants are allowed for module-private tuning; if not, move all three. | S–M |
+| R-5 | `src/shared/Skills/PlaceSpot.luau`, `Pootunia.luau`, `SkillVisuals.luau` | Resolved by decision 2027-01-01: module-private named constants are allowed (CLAUDE.md, luau-conventions). Nothing to move. | — |
 | R-6 | `.claude/settings.json:11` | `Bash(wally:*)` permission outlives wally (removed 2026-12-30). | S |
-| R-7 | `src/shared/*/__tests.luau` (13 files) | Still under `ReplicatedStorage.Shared`, so every client downloads them, and 11 still `print` (only `Hud` uses Logger). Batch 4 moved `src/tests` out of ReplicatedStorage but left these beside their modules. Options: move under `src/tests/Suites/Unit` (the wrappers already require them) or keep and switch to Logger. | M |
+| R-7 | `src/shared/*/__tests.luau` (13 files) | Still under `ReplicatedStorage.Shared`, so every client downloads them, and 11 still `print` (only `Hud` uses Logger). Batch 4 moved `src/tests` out of ReplicatedStorage but left these beside their modules. Decided 2027-01-01: move them under `src/tests/Suites/Unit` (the wrappers already require them) and delete the beside-module files; luau-conventions now states the rule. | M |
 | R-8 | 17 test files without `--!strict` (`Phase3/blockspawner_*`, `NPC/*`, `Helpers/restoreToSafeSpawn`, `multiplayer_invariants`, `phase3_invariants`) | Left out of the batch 5 strict pass. | S–M |
 
 ## Growing
@@ -78,10 +78,10 @@ Coverage of the new systems is good: Pootunia, Blizzard, eye laser, boss intro a
 
 ## Trigger rule
 
-Run a clean when **Ready to clean** holds roughly a session's worth (about six S rows plus one M, or any L), or when a **Growing** file passes 1,500 lines, or when production type errors rise above the baseline by more than about 30. As of 2027-01-01 the ready column is one short session (R-1 to R-6 are each S, R-7 and R-8 together an M); the big splits in BRA.38 remain the larger pre-launch session.
+Run a clean when **Ready to clean** holds roughly a session's worth (about six S rows plus one M, or any L), or when a **Growing** file passes 1,500 lines, or when production type errors rise above the baseline by more than about 30. As of 2027-01-01 the ready column is one short session (R-1, R-3, R-4, R-6 are each S, R-7 and R-8 together an M); the big splits in BRA.38 remain the larger pre-launch session.
 
 ## Review history
 
 | Date | Range reviewed | Added | Cleaned |
 |---|---|---|---|
-| 2027-01-01 | `6859458..8991493` (31 commits) | R-1 to R-8, P-1 to P-2, growth table | — |
+| 2027-01-01 | `6859458..8991493` (31 commits) | R-1 to R-8, P-1 to P-2, growth table | R-2 withdrawn, R-5 resolved by decision during the CLAUDE.md refactor |

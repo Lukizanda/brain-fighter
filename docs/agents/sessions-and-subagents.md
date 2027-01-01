@@ -3,7 +3,7 @@
 "Session" means a Nimbalyst kanban session. "Subagent" means a subagent started with the Agent/Task tool.
 
 ## Model choice
-- Hand simple, well-scoped work to subagents on cheaper models: `haiku` for lookups, file sweeps and mechanical edits, and `sonnet` for small module builds.
+- Every subagent runs on `sonnet` (user decision, reaffirmed 2027-01-01). Hand them well-scoped lookups, file sweeps, mechanical edits and small module builds.
 - Keep reasoning-heavy debugging and design in the main session.
 
 ## Fan-out limits

@@ -1,54 +1,27 @@
 # Project structure
 
-The spelling-combat chain:
+The spelling-combat chain, each link a pure-Luau module under `src/shared/` with a Unit suite:
 
 LetterBlock → BlockShoot → WordBuffer → Dictionary / EnergyEconomy → EnergyReservoirs → MemorizeAction → SpellRegistry → CastAction → SpellExecutor → Skills → Vfx
 
-It sits alongside the surviving template systems: Health, NPC, GameMode, Boss and Dash. The TPS weapon/loadout/locomotion stack, the LetterBlaster Tool and BossAdapter have all been deleted. Their wiki pages are historical records only.
+Around it sit Health, GameMode, Boss, BotDuel, Lobby, NPC (dark) and Dash. Which systems exist, what each owns and what has shipped is the job of [wiki/index.md](../../wiki/index.md) and the `wiki/systems/` pages; this page only says which folder lands where. `src/` is the authority; do not list its files here.
 
-This tree is representative, not complete. `src/` is the authority.
+## Where each folder lands
 
-Outside `src/`: the level-art build scripts live in `tools/levelart/` (moved 2026-12-30
-from `src/server/Dev/LevelArt/`). They are not in the shipped place and have their own
-Rojo project, `levelart.project.json`; see
-[tools/levelart/README.md](../../tools/levelart/README.md). Wally was removed entirely
-on 2026-12-30: there is no `wally.toml`, lock file or package folder.
+| Disk | Studio | Replicates to clients? |
+|---|---|---|
+| `src/client/` | `StarterPlayerScripts.Client` (`UI/` one LocalScript per HUD element, `Vfx/` the drawing controllers, `Camera/`, `Arena/`, `Playtest/`, `Tests/`) | yes |
+| `src/StarterCharacterScripts/` | `StarterCharacterScripts` | yes |
+| `src/shared/` | `ReplicatedStorage.Shared` (contracts, constants, remotes, pure modules, HUD builders, `Vfx/`) | **yes, every file** |
+| `src/utility/` | `ReplicatedStorage.Utility` | yes |
+| `src/testharness/` | `ReplicatedStorage.TestHarness` (runner, loader, client report remote) | yes, Studio-only behaviour |
+| `src/tests_client/` | `ReplicatedStorage.ClientTests` (client suites) | yes, Studio-only behaviour |
+| `src/server/` | `ServerScriptService.Server` (one folder per system; older systems keep a `Scripts/` subfolder) | no |
+| `src/tests/` | `ServerStorage.Tests` (`Helpers/`, `Suites/<Suite>/`, `ClientSuites`) | no |
+| `src/playtest/Sim/` | `ServerStorage.Playtest` (FightSim, SimRunner, SimLevel) | no |
+| `tools/levelart/` | `ServerStorage.LevelArt` through its own project, `levelart.project.json` (port 34873); never in the shipped place | no |
 
-```
-src/
-  client/          → StarterPlayerScripts.Client. LocalScripts: BlockTapController, DashManager, DevDebug, SettingsController,
-                   SpellCastController/, PlayerSession and TapInput (modules)
-    Arena/         arena lighting, entrance countdown, breakable wall visuals
-    Playtest/      PlaytestBot, DuelSteering
-    Tests/         TestClientRunner (Studio only): runs the client suites, reports to the server
-    UI/            one coordinator LocalScript per HUD element
-    Vfx/           VfxController (caster prediction), WorldVfxController (the one broadcast lane),
-                   status controllers (Shield/Freeze/Inferno/ChargeOrb/BarrierCrumble)
-      BossPoses/   boss poses (telegraph, exposed, ceremony)
-  server/          Health, GameMode (GameModeService/RoundManager/SessionRegistry/CharacterPlacement), Boss, NPC + AI,
-                   BlockShoot, BlockSpawner, SpellCast (CastRequest, +Service), Economy (EnergyLedger), Lobby,
-                   Analytics, Arena, BotDuel, Playtest (recorder), Utility (RateLimiter,
-                   TypeValidation), Dev, Tests (TestAutoRunner)
-  shared/
-    Core/          Logger, Colors, InputCategorizer, GameConfig
-    Character/     DashController
-    Health/        damage types, constants, modifiers, getHitZone, Remotes/
-    Hud/           Builder + Config pair per element, HudConstants, HudLayoutManager, HudGate
-    GameMode/      Modes/ (PvEBoss, PvPDuel, PvPBotDuel, Lobby, NoOp), Arena, Remotes/
-    NPC/ Boss/ Lobby/ Settings/ Economy/ SpellCast/
-    Arena/ BotDuel/ Playtest/ (personas, bot vocabulary, metrics, contract) LocomotionAnimations/
-    Dictionary/ WordBuffer/ EnergyEconomy/ EnergyReservoirs/ Wildcard/
-    SpellRegistry/ SpellExecutor/ CastAction/ MemorizeAction/ MindFullManager/
-    Skills/        SkillTypes/Effects/Delivery/Interrupt/Visuals/Buffs, TargetRules
-    Vfx/           VfxConfig, spawnEffect, VfxBroadcast, CosmeticProjectile, makeInert, StatusVisuals/
-    BlockShoot/ (incl. TapRules) BlockSpawner/ LetterBlocks/
-    Weapon/        no code; ignoreUnknownInstances shell for Studio-side Objects (LaserBeam)
-  StarterCharacterScripts/   Health.client.luau
-  utility/         lerp
-  testharness/     TestRunner, SuiteLoader, TestConstants, ClientReport, Remotes/ (ClientTestResults)
-                   → ReplicatedStorage.TestHarness
-  tests_client/    Suites/<Suite>/ client suites → ReplicatedStorage.ClientTests
-  tests/           Helpers/ + Suites/ + ClientSuites (collects client results)
-                   → ServerStorage.Tests (never replicates)
-  playtest/Sim/    FightSim, SimRunner, SimLevel → ServerStorage.Playtest (never replicates)
-```
+Dev content that is not code (showcases, previews, dummies, greyboxes) lives in `ServerStorage.DevContent` in the place file, never in `Workspace`.
+
+## Layout of a system
+Server: `src/server/<System>/<System>Service.server.luau` plus `<System>Constants.luau`, `<System>Validation.luau` and `Events/` (one `.model.json` each). Shared: `src/shared/<System>/` with `init.meta.json`, constants, `<Domain>Types.luau` and `Remotes/`. Client: thin LocalScripts that delegate to shared modules. The full checklist is the `game-system-design` skill.
