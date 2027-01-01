@@ -275,6 +275,9 @@ true of the portal attributes, so a portal that "stopped working" after a
 place-file revert is the first thing to check; re-running `lobby/layout.luau`
 puts them back.
 
+Since 2027-01-01 four invisible walls to 50 studs and a ceiling keep players in.
+See [[design/boss-arena]] § Containment for Flame Cloak.
+
 ## Constants (`src/shared/Lobby/init.luau`)
 
 | Name | Value | Meaning |

@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 8 plan (2026-11-13) for the PvE boss arena layout. Three concentric value rings (premium letters inside Ground Slam range, exposed standard letters mid, common letters behind outer cover), a permanent rim, breakable cover the boss destroys when its attacks miss, regenerating gates in front of wildcard balconies, and two single-colour vaults opened by baiting the boss. Fixes the tag and attribute contract between the new BreakableWalls system, the BlockSpawner zone extension and the Studio greybox. Revised the same day into an irregular floating island with three different ways out past the ridge, two caves, and a one-way teleporter in place of the bridge. Stages 1, 2 and 5 (code) built; the Studio greybox is next.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Boss Arena Layout
@@ -1040,6 +1040,33 @@ the arch's view once a fight breaks the spire.
 Designer's suggestions, still unbuilt: a framed window in the ready room looking at the
 island and the beacon, a hanging-rock cluster under the island for its silhouette from
 the ready room, and no POI for the premium ring (the dais already marks it).
+
+## Containment for Flame Cloak (2027-01-01)
+
+[[design/flame-cloak]] doubles speed and jumps 12 studs, so a level designer session
+checked every level again (place version 921, `4df4c21`). Everything added is an
+invisible, solid `Fall_Collider` without `BlocksSight`.
+
+| Where | Gap | Added |
+|---|---|---|
+| Bot duel template | Jump and dash from the 8-stud cover clears the 16-stud walls | 8 walls to 50 studs, a ceiling |
+| Duel1, Duel2 | Climb the sills and ledges, then over the windows | 4 walls to 50 studs and a ceiling in each |
+| Lobby | A dash fling reached 44 studs; walls are 33 | 4 walls to 50 studs, a ceiling |
+| Boss island | A rock well behind the cave with no way out | A 6 x 18 x 16 plug |
+| Boss island | A fling could pass the 70-stud walls | A ceiling at 70 |
+
+- Builder: `tools/levelart/greybox/bounds.luau`. After any layout change run
+  `reach_check.luau` beside it: it lists falls and dead ends from every spawn.
+- **Tested** with a scripted character at 32 studs/s and a 12-stud jump: no escape in
+  any arena, and the jump-off falls still end in the kill pits. **Not tested:** the
+  real spell, a live boss or its knock-up, two players, letter taps and casts, or the
+  test suites with the new parts in.
+- **Open: gates can be skipped.** Stones, Spit and Overhang can all be passed with the
+  boost, over the 12-stud ridge beside each. The simulation passes Stones with a normal
+  jump too (not tried in play). Suggested: a 22-stud ridge with steps on the outer side.
+- **Open: a dash into a wall can fling the player up**, at normal speed too: 24 studs
+  with the real key. Likely cause, unproven: the dash's unlimited `MaxForce` in
+  `DashController`. The ceilings keep players in; the fling remains.
 
 ## Fall containment (2026-11-21)
 

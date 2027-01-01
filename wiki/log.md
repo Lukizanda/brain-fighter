@@ -2709,3 +2709,7 @@ The user found the word bomb floaty. It now flies the leap's path (fast launch, 
 ## [2027-01-01] ingest | Flame Cloak stage 1 built, Fireball gone
 
 Red tier 2 is now Flame Cloak: double speed, a 12-stud jump, 10% for each run through the boss (two at most), pushed out if it ends inside, one 40-damage ram in duels. New `cloak` delivery owned by `Skills/FlameCloak`. Suite 282/282 and one live boss check. The bot does not cast it, it does not wear cover, and its flames are a placeholder. Updated design/flame-cloak, build-plan, pvp-spells, gameplay-loop, systems/SpellRegistry, SkillPipeline, BotDuel, BreakableWalls, ChargeCast, Health.
+
+## [2027-01-01] ingest | Every level closed for Flame Cloak's speed and jump
+
+A level designer session added invisible walls and ceilings to the bot duel template, Duel1, Duel2, the lobby and the boss island, and plugged a rock well. Two things left for the user: all three boss gates can be skipped with the boost, and a dash into a wall can fling a player upward. Updated design/boss-arena, flame-cloak, bot-duel, systems/Lobby.

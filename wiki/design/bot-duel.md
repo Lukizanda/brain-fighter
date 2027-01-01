@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 11 plan (2026-12-24; decided, and stages 1-7 and I4 built the same day; place saved as version 654; two-client check and stage 8 tuning open): a bot duel mode so one player can try versus mode without waiting for a second human. A new PvPBotDuel mode with one human seat and a scored bot opponent, a server-owned R15 bot that pops, memorizes and casts through the real pipeline, one bot of moderate difficulty from a playtest persona (three tiers were proposed and not chosen), a dedicated arena with its own portal. Holds the team's findings, the architecture, eight stages and the user's decisions.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Bot Duel
@@ -593,6 +593,9 @@ its own team, as a big item. That plan lives on [[design/arena-instancing]],
 which this decision reopens for the bot duel. Until it lands, stages 1 to 4
 and 6 do not depend on it: they can be built and tested against one
 scene-authored arena, which then becomes the template the factory clones.
+
+Since 2027-01-01 the template has eight invisible walls to 50 studs and a ceiling.
+See [[design/boss-arena]] § Containment for Flame Cloak.
 
 ## Arena cloning (plan in, 2026-12-24)
 

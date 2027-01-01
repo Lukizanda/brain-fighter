@@ -128,8 +128,7 @@ second passed them, and the cause was not looked into.
 - **Duels are already too long**, and Fireball landed the last hit in 4 of 5 decided
   scripted duels. If rams miss more often, duels get longer.
 - **Co-op:** several players inside the boss at once is unmeasured.
-- **Leaving the level.** Arena edges, gates and stranding spots were checked against a
-  7.2-stud jump. Stage 1 re-checks them at 12 studs and double speed, with a roll or an
-  air dash, in the boss arena, both duel arenas and the lobby. Some breakable walls in
-  the boss arena are only 6.5 to 8 studs tall: see whether any is a gate it would skip.
+- ~~**Leaving the level.**~~ Closed 2027-01-01 with taller walls and ceilings.
+- **Skipping gates (open).** All three sealed gates in the boss arena can be passed with
+  the boost: [[design/boss-arena]] § Containment for Flame Cloak.
 - Roll and air dash (60 studs/s) stack with it.
