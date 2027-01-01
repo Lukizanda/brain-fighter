@@ -15,6 +15,9 @@
 -- Snapping only ever picks a block the player could have clicked: in
 -- reach and in plain sight. It stands aside for a scramble-puzzle letter,
 -- which BombTapController owns.
+--
+-- The camera can sit behind a wall and look through it (Camera/SeeThrough).
+-- What it looks through, on its own side of the player, does not stop a tap.
 ----------------------------------------------------------------------
 
 local CollectionService = game:GetService("CollectionService")
@@ -23,10 +26,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BlockShoot = require(ReplicatedStorage.Shared.BlockShoot)
 local BlockTapConfig = require(ReplicatedStorage.Shared.BlockShoot.BlockTapConfig)
 local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
+local SeeThrough = require(script.Parent.Camera.SeeThrough)
 local BombClientConstants = require(script.Parent.Vfx.BombClientConstants)
 
 local BODY_NAME = "Cube"
 local HALF = 0.5
+-- At least this transparent counts as looked through.
+local SEE_THROUGH_TRANSPARENCY = 0.25
+local MAX_PIERCED = 16
 local DIRECT_PROBE_STUDS = BlockShoot.MAX_RAYCAST_DISTANCE * BlockTapConfig.HOVER_PROBE_MULTIPLIER
 
 local BlockAim = {}
@@ -46,6 +53,40 @@ local function paramsFor(character: Model): RaycastParams
 	return params
 end
 
+local function isSeeThrough(part: BasePart): boolean
+	return part.Transparency >= SEE_THROUGH_TRANSPARENCY or SeeThrough.get():isFaded(part)
+end
+
+-- A raycast that goes on through see-through parts nearer to the camera than
+-- the player is. Finds nothing when solid-looking art covers that stretch: a
+-- letter the player cannot see is not one they can tap.
+local function castPastNearWalls(camera: Camera, character: Model, origin: Vector3, reach: Vector3): RaycastResult?
+	local params = paramsFor(character)
+	local look = camera.CFrame.LookVector
+	local eye = camera.CFrame.Position
+	local playerDepth = (camera.Focus.Position - eye):Dot(look)
+	local pierced = false
+	for _ = 1, MAX_PIERCED do
+		local result = workspace:Raycast(origin, reach, params)
+		if not result then
+			return nil
+		end
+		local part = result.Instance :: BasePart
+		local depth = (result.Position - eye):Dot(look)
+		if depth >= playerDepth or BlockShoot.findLetterBlock(part) or not isSeeThrough(part) then
+			if not pierced then
+				return result
+			end
+			local toResult = result.Position - origin
+			local nearShare = math.clamp(playerDepth / math.max(depth, playerDepth), 0, 1)
+			return if SeeThrough.get():isHidden(origin, origin + toResult * nearShare) then nil else result
+		end
+		params:AddToFilter(part)
+		pierced = true
+	end
+	return nil
+end
+
 -- Puzzle letters can be tapped through walls, so this looks for them alone.
 local function pointsAtPuzzleLetter(ray: Ray): boolean
 	local folder = workspace:FindFirstChild(BombClientConstants.CLIENT_FOLDER_NAME)
@@ -58,13 +99,13 @@ local function pointsAtPuzzleLetter(ray: Ray): boolean
 	return workspace:Raycast(ray.Origin, ray.Direction * BlockShoot.MAX_RAYCAST_DISTANCE, params) ~= nil
 end
 
-local function inPlainSight(origin: Vector3, candidate: Candidate, params: RaycastParams): boolean
+local function inPlainSight(camera: Camera, character: Model, origin: Vector3, candidate: Candidate): boolean
 	local toBody = candidate.body.Position - origin
-	local result = workspace:Raycast(origin, toBody, params)
+	local result = castPastNearWalls(camera, character, origin, toBody)
 	return result ~= nil and result.Instance:IsDescendantOf(candidate.block)
 end
 
-local function snap(camera: Camera, point: Vector2, params: RaycastParams, held: Model?): Aim?
+local function snap(camera: Camera, character: Model, point: Vector2, held: Model?): Aim?
 	local origin = camera.CFrame.Position
 	local viewportHeight = camera.ViewportSize.Y
 	local margin = viewportHeight * BlockTapConfig.SNAP_SCREEN_FRACTION
@@ -98,7 +139,7 @@ local function snap(camera: Camera, point: Vector2, params: RaycastParams, held:
 		return a.gap < b.gap
 	end)
 	for _, candidate in candidates do
-		if inPlainSight(origin, candidate, params) then
+		if inPlainSight(camera, character, origin, candidate) then
 			return { block = candidate.block, distance = candidate.distance }
 		end
 	end
@@ -112,9 +153,8 @@ end
 -- reach, so the caller can say "too far" instead of nothing; check
 -- `distance`. A snap never goes past reach.
 function BlockAim.pick(camera: Camera, character: Model, point: Vector2, held: Model?): Aim?
-	local params = paramsFor(character)
 	local ray = camera:ViewportPointToRay(point.X, point.Y)
-	local result = workspace:Raycast(ray.Origin, ray.Direction * DIRECT_PROBE_STUDS, params)
+	local result = castPastNearWalls(camera, character, ray.Origin, ray.Direction * DIRECT_PROBE_STUDS)
 	local direct = result and BlockShoot.findLetterBlock(result.Instance)
 	if direct and result then
 		return { block = direct, distance = result.Distance }
@@ -122,7 +162,7 @@ function BlockAim.pick(camera: Camera, character: Model, point: Vector2, held: M
 	if pointsAtPuzzleLetter(ray) then
 		return nil
 	end
-	return snap(camera, point, params, held)
+	return snap(camera, character, point, held)
 end
 
 return BlockAim

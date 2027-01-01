@@ -94,7 +94,7 @@ soft-launch order further down still gives the overall sequence.
 
 1. Teach the loop.
    - Short failure messages (not a word, need more mana, no one in range, too far).
-   - Rename "ABSORB" and fix stale copy ("MIND FULL — can't shoot").
+   - Rename "ABSORB" (the stale "MIND FULL" copy was fixed 2027-01-01; the user kept ABSORB in that line review).
    - An icon for each colour, so hue is not the only cue.
    - Contextual prompts at the hub dummy, then a pointer to the Boss Fight door.
    - A mode description on each portal panel, and a line for a lone duel queuer.
@@ -636,7 +636,7 @@ Spells get solid low-poly shapes that read in the bright gym, one material per s
 
 Five new sounds (melt, ice flight, shockwave, Stasis hit, ice shatter) were built and uploaded by the audio session on 2026-12-25 and wired the same day; unheard.
 
-## Phase 16 — Background music (decided 2026-12-29; in the game since 2026-12-30, in-game listening left)
+## Phase 16 — Background music (decided 2026-12-29; in the game since 2026-12-30, accepted for now 2026-12-31)
 
 One looping track each for the lobby, the boss fight and versus, synthesized with the effects' chip model. Songs, tools and limits: [[design/music]]. In the game: [[systems/Music]].
 
@@ -646,7 +646,7 @@ One looping track each for the lobby, the boss fight and versus, synthesized wit
 | 2 | The user picks a sketch per mode | Done 2026-12-29 |
 | 3 | Full-length tracks, approved by ear | Done 2026-12-30; eight unchosen songs kept in reserve |
 | 4 | Test upload, then the three tracks (ask before each) | Done 2026-12-30 |
-| 5 | `MusicController`, Music slider, playtest | Built and measured 2026-12-30; the user has not listened in the game |
+| 5 | `MusicController`, Music slider, playtest | Built and measured 2026-12-30; accepted for now by the user 2026-12-31 |
 
 ## Phase 17 — Tech-debt audit batches (decided 2026-12-30; batches 1–5 built, 229/229; the big splits wait for a dedicated session)
 
@@ -663,6 +663,7 @@ Five batches from [[design/system-audit-2026-12]], each one session ending in a 
 ## Plan changelog
 
 - **2026-12-31** (bot duel): **the arena is twice as big and a duel opens face to face** — the user's playtest: too small, and "spawning into an empty room by myself". Layout "Face-Off", both held for the countdown, the bot runs for cover at GO. Saved, not published. Open: the user's playtest, duel length in the bigger room. [[design/bot-duel]] § The bigger arena
+- **2026-12-30** (camera): **the camera no longer clips** — the user's playtest found it inside walls and under the floor. The stock occlusion step is replaced, level art in the way goes see-through, zoom is capped at 40. 231/231. Open: the user's feel check, a phone. [[systems/Camera]]
 - **2026-12-30** (audit, batch 5): **Phase 17 batch 5 built** — strict everywhere with a real type checker, a teardown for every controller and service, the first client test run, the VFX audience measured and left alone. 229/229 with no skip. The big splits stay for a dedicated session before launch ([[design/system-audit-2026-12]] § Status batch 5).
 - **2026-12-30** (audit, batch 4): **Phase 17 batch 4 built** — tests and the fight simulator no longer replicate to clients, LevelArt archived under `tools/`, selene lints every commit, one colour list and five shared helpers replace the copies, two test-fixture races fixed on the way. 226/227 with one honest skip ([[design/system-audit-2026-12]] § Status batch 4).
 - **2026-12-30** (audit, later): **Phase 17 batches 1–3 built** — Studio gates on every dev hook, an honest test runner, a transfer that survives a leaver, a supervised round loop, a reply for every refused cast, arena-scoped targeting, phone tap and drag rules, inert ice, the fireball that ends where it detonated; then spores, the ForceField and the dead code gone and the wiki brought back in line with the code. Batches 4 and 5 (shipped-tree hygiene, the big splits) remain before launch ([[design/system-audit-2026-12]]).

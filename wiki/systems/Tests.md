@@ -1,6 +1,6 @@
 ---
 type: system
-description: In-Studio test harness — TestRunner module + server Suites/{NPC,Multiplayer,Phase3,Skills,Hardening,Economy,Unit,Analytics,Arena,BotDuel} + client suite Hud (TestClientRunner), one Suites/Unit wrapper per pure-Luau __tests module. MCP-driven via test-runner subagent.
+description: In-Studio test harness — TestRunner module + server Suites/{NPC,Multiplayer,Phase3,Skills,Hardening,Economy,Unit,Analytics,Arena,BotDuel} + client suites Hud and Camera (TestClientRunner), one Suites/Unit wrapper per pure-Luau __tests module. MCP-driven via test-runner subagent.
 updated: 2026-12-30
 ---
 
@@ -83,9 +83,10 @@ src/testharness/           — syncs to ReplicatedStorage.TestHarness; used by s
   ClientReport.luau      — the shape of a client's report, and the server's check of it
   Remotes/ClientTestResults — server → client: start; client → server: one report per test, then "suite done"
 
-src/tests_client/Suites/   — syncs to ReplicatedStorage.ClientTests.Suites; 1 test file
+src/tests_client/Suites/   — syncs to ReplicatedStorage.ClientTests.Suites; 3 test files
     Hud 1
     Aim 1
+    Camera 2
 
 src/tests/                 — syncs to ServerStorage.Tests
   ClientSuites.luau      — starts the client run, collects the reports, fails a client that does not report
@@ -188,7 +189,8 @@ Requiring any `__tests.luau` must be side-effect-free — the assertions only ru
 | Hardening | LIVE (13 tests) | [[systems/BlockShoot]] § Trust model (payload, range/rate, arena match), [[systems/SpellCastService]] § Trust model; since 2026-12-24 `blockconsume_server_actor`, `castpipeline_server_actor`, `chargestate_clear_order`, `spellcast_player_target_arena`, `stored_template_is_not_hittable`; since 2026-12-30 `cast_refusals_reach_client`, `chargestate_tier_validation`, `spellcast_target_arena` |
 | Economy | LIVE (5 tests) | [[systems/EnergyEconomy]] ledger: prices a cast, refuses over-cap memorize, resets on round start (ENFORCE=true since chunk 6), bomb-word grant, `ledger_refuses_keyed_tiles` (2026-12-30) |
 | Unit | LIVE (21 tests; `runner_checks_client_reports` 2026-12-30 (batch 5) replaced the `hud_tests` skip wrapper; `rejection_log`, `character_refs`, `spell_colors_agree` 2026-12-30 (batch 4); `spell_press_rules` added 2026-12-29; `music_tests`, `tap_rules`, `buffer_drag_rules`, `dash_refused_while_frozen` and four `runner_*` tests 2026-12-30; `hud_tests` moved to the client suite Hud the same day) | WordBuffer, EnergyEconomy, EnergyReservoirs, Dictionary, SpellRegistry, MemorizeAction, MindFullManager, Settings, Music (all real runs), `dictionary_blocklist`, the runner's own behaviour, tap and buffer-drag rules, no dash while frozen |
-| Hud (client) | LIVE (1 test; first run 2026-12-30, 229/229) | `hud_tests`: the `HudGate` ownership rule and visibility policies — [[concepts/HudGate]]. The only suite that runs on a client |
+| Hud (client) | LIVE (1 test; first run 2026-12-30, 229/229) | `hud_tests`: the `HudGate` ownership rule and visibility policies — [[concepts/HudGate]]. Runs on a client |
+| Camera (client) | LIVE (2 tests, 2026-12-30) | `camera_boom_limits`: floor, wall, cover, characters, debris and first person against invisible colliders; `see_through_box`: which parts are in the way — [[systems/Camera]] |
 | Analytics | LIVE (2 tests) | `analytics_wires_domain_events` (the domain BindableEvents reach `AnalyticsReporter`), `onboarding_funnel_rules` (steps log once, strictly in order) — [[systems/Analytics]] |
 | Arena | LIVE (88 tests; `instancer_stop_closes_everything` 2026-12-30 (batch 5); `death_handler_keeps_namesakes_apart` 2026-12-30 (batch 4); spore tests removed 2026-12-30; before that 90 test files, with `lobby_request_cooldown`; 93 from 2026-12-25, seven cover tests added ([[systems/BreakableWalls]] § Spell damage); earlier 86/86 on 2026-12-24 after the gap below was closed; added 2026-11-13; `bot_duel_template_is_valid` checks the authored template and reports SKIP without it, as `bot_duel_cover_blocks_sight` and `bot_duel_cover_is_authored` do without a `Cover` folder; 16 for [[systems/ArenaInstancer]], runtime block pools and the portal rules added 2026-12-24; 7 `gate_*` tests for gate hold zones and 13 `hunger_*` tests for [[systems/Boss]] § Hunger on `Helpers/hungerFixture`) | `wall_*` ×7 — [[systems/BreakableWalls]]: break count, default health outlasts a volley, non-boss sources ignored, slam radius, regen only with `RegenSec`, regen waits for a character, round-start reset. `entry_*` ×5 (deleted 2026-12-30) — [[systems/ArenaEntry]]: matching by arena id, no-arrival warning, touch moves the character, `entry_fires_event`, `entry_link_routes` (the `EntryLink` attribute, added 2026-11-14). Stage 6: `protect_blocks_in_window`, `protect_on_entry` — [[systems/Health]] § Protection; `boss_holds_for_arrival`, `boss_instant_without_pad`, `boss_round_end_cancels` — [[systems/Boss]] § Entrance |
 | BotDuel | LIVE (25 tests; `bot_sidesteps_around_clouds`, `bot_waits_and_both_are_held`, `bot_opens_by_running_for_cover` and, in Arena, `bot_duel_layout_fits_the_bot` 2026-12-31; `bot_and_plants` and `bot_and_blizzards` 2026-12-31; added 2026-12-24, `bot_casts_and_dodges_walls` 2026-12-26) | [[systems/BotDuel]]: rig lifecycle, hittable and freezable, removal leaves nothing, build retry, pop, memorize, cast, fairness with the human's blocks, cover, freeze and round end; aim error, hunting for sight, standing still while popping, analytics and the loss tip. `BindToClose` is not covered |
@@ -321,5 +323,7 @@ Terms used on this page and in the diagram, for readers who don't live in Roblox
 - NPC suites cover [[systems/NPC]]
 - [[systems/MemorizeAction]] — the invalid-word-clears-the-buffer behavior the Unit suite's `memorizeaction_tests` now asserts correctly
 - `wiki/design/refactor-plan-2026-09.md` Chunk 1 — the 2026-09-08 harness rewrite this page describes
+
+**2026-12-30, camera:** full run **231/231**, 0 failed, 0 skipped, with the new client suite Camera.
 
 **2026-12-30, audit batch 5:** one full run after the strict, lifecycle and client-runner work: **229/229**, 0 failed, 0 skipped (Analytics 2, Arena 88, BotDuel 20, Economy 5, Hardening 13, Multiplayer 25, NPC 3, Phase3 31, Skills 20, Unit 21, Hud 1 on the client). The first run with no skip: `hud_tests` ran on the client through `TestClientRunner` and reported over `ClientTestResults`. Then a plain playtest: join, a bot duel through the portal, death and respawn in 4.7 s, Leave, and server close with every service tearing down; no errors.

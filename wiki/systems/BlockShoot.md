@@ -51,6 +51,12 @@ Verified by A/B with the GUI as the only variable: an input-consuming button pla
 
 `BlockTapController` requires a character with a `Humanoid` above 0 HP. Holding the staff was an implicit gate — a corpse has no equipped Tool, so `Tool.Activated` could not fire. A global handler has no such gate, and without the check a dead player clicking would spend rate-limit budget on consumes the server can only reject.
 
+## Aiming past what the camera looks through
+
+The camera can sit behind a wall that has gone see-through ([[systems/Camera]]). `BlockAim`
+skips see-through parts nearer to the camera than the player, for hover and tap alike, and
+picks nothing when solid-looking art covers the letter.
+
 ## A tap that finds no letter (2026-12-31)
 
 `BlockTapController` asks `TargetAim`, which asks `BlockAim` first, so a letter always wins.
@@ -233,13 +239,19 @@ The rate limit is a token bucket, not a flat interval: network jitter routinely 
 
 ### A block's own reach (2026-11-18)
 
-A block may carry a shorter reach of its own (`Block.PopReach`, stamped by the pool;
-key letters, 40 studs). `BlockShoot.reachOf(block)` and `withinOwnReach(block, from)`
+**A gate's key letters have no limit (2027-01-01).** The user did not want a range limit on
+the gate puzzles. `BlockShoot.maxTapDistanceFor(block)` is the one rule the tap, the hover
+glow and the server share: unlimited for a `Block.KeyLetter` without a `PopReach`, 200 for
+anything else. The arena, payload and rate checks still apply. Popped on a client from 262
+to 266 studs. A letter that far is about 5 px wide and the aim help stops at 200, so it
+takes an exact click; a phone is not verified.
+
+A block may carry a shorter reach of its own (`Block.PopReach`, stamped by the pool; no
+block has one since 2027-01-01, key letters had 40 studs). `BlockShoot.reachOf(block)` and `withinOwnReach(block, from)`
 measure it from the **character's root**, not along the camera ray, so "walk up to it"
 means the same at any zoom. The client refuses the tap first (`sendPop`, with the
 fizzle sound) and greys the hover; the server's `checkRange` refuses beyond the reach
-plus `OWN_REACH_TOLERANCE_STUDS` (6). Test: `keyreach_range_check`. No real client has
-tapped a key letter yet.
+plus `OWN_REACH_TOLERANCE_STUDS` (6). Test: `keyreach_range_check`.
 
 ### What this does not cover
 

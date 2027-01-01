@@ -57,3 +57,7 @@ Before building on a new texture id:
 - When nothing you own fits, author the texture and upload it to the universe.
 
 Details: [[systems/VisualEffects]] § "VfxTemplates and the third-party texture trap".
+
+## The stock camera only stops at visible, colliding parts
+
+`Poppercam` (occlusion mode `Zoom`) ignores a part with total transparency of 0.25 or more, and one with `CanCollide` off (read in its source and measured 2026-12-30). A level of invisible colliders plus non-colliding art is no obstacle to it. Its `Update` can be replaced from a LocalScript: `require` of the ModuleScript under `PlayerScripts.PlayerModule.CameraModule` returns the table the running camera uses. See [[systems/Camera]].

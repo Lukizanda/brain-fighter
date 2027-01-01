@@ -27,7 +27,7 @@ The fact that shaped everything: pop reach is 200 studs and the plaza is 300 acr
 | Question | Decision |
 |---|---|
 | Risk/reward ideas | Value rings, cover versus open lanes, jackpot ledges. Raised platforms and a phase-driven arena were not picked |
-| How position gains risk | Keep the 200-stud reach; rely on **line of sight**. The tap raycast already stops at walls |
+| How position gains risk | Keep the 200-stud reach (a gate's key letters have none since 2027-01-01); rely on **line of sight**. The tap raycast already stops at walls |
 | Boundary | Permanent rim. The boss can destroy walls when its attack misses the player and hits the environment |
 | What breaks | Inner cover and the gates in front of ledges, plus **hidden areas revealed only by getting the boss to attack their wall** |
 | Regeneration | Most walls are gone for the round; some regenerate |
@@ -1119,7 +1119,8 @@ and `BlockTapController` excludes only the character. A camera zoomed out past a
 (the far walls stand 24 studs beyond the furthest ledge; `CameraMaxZoomDistance` is
 128) cannot pop a letter on the near side of it. The ridge's own colliders have
 always done the same from outside the ring. The fix belongs in the tap ray (skip
-invisible colliders), not in the level; **not decided**.
+invisible colliders), not in the level. **Fixed 2026-12-30** in the tap ray, and zoom is
+capped at 40 studs: [[systems/Camera]].
 
 **Left for the user:** `IslandGreybox` (the baseline) and the old `Default` arena were
 not touched. The return stairs still stand.
@@ -1359,3 +1360,12 @@ when the session ended**; check both models still exist before assuming they do.
   more than one volley but not a whole round.
 - **Tutorial.** Baiting is not discoverable without a tell on gates and vault doors
   (cracks, light leaking through). The tell is part of stage 3.
+
+## Leaping slam (2027-01-01)
+
+Ground Slam was almost never used: it needs a player within 18 studs, and the boss stops at
+70. Every third laser is now a leap to where a player stood ([[systems/Boss]] § LeapSlam).
+Simulated beginners win about 84% (80% without leaps) and see 4.5 leaps a fight. Damage is 50
+because each leap replaces a laser that hurt more; at 25 they won 87%. The circle never covers
+the middle of a respawn pad, and the cave, Spit, Overhang and Stones are out of reach. New
+cover or pads change where he can land.
