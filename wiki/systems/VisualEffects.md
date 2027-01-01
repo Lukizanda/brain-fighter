@@ -2,7 +2,7 @@
 type: system
 description: Visual effects — particle effects for spell casts/impacts (the caster's client predicts the cast cue off SpellResolved; the authoritative run broadcasts cast + impact cues over the one VfxBroadcast → WorldVfxEvent lane), projectile bodies and trails, persistent status visuals (shield / freeze / burn / charge orb) bound by one shared CharacterAttributeWatcher, boss windup telegraphs, UI feedback animations, and per-color theming. Core and the block-pop collect stream are shipped; most of the planned PERF guardrails are not (unenforced budget keys removed 2026-12-30, work open).
 status: implemented
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Visual Effects
@@ -669,7 +669,7 @@ Every new method that creates Instances or Tweens must:
 | `shockwave` | `VfxBroadcast.shockwave` | `SkillVisuals.spawnShockwave` ground ring + optional burst |
 | `projectile` | `VfxBroadcast.projectile` | `CosmeticProjectile.launch` — the seen copy of the invisible server shot |
 | `projectile_ended` | `VfxBroadcast.projectileEnded` | `CosmeticProjectile.finish` — takes the drawn shot off screen at the given position; the blast is its own cue (2026-12-30) |
-| `lob` | `VfxBroadcast.lob` | `CosmeticLob`: pods arcing to their landing points with a filling ground marker (`CosmeticRing`) |
+| `lob` | `VfxBroadcast.lob` | `CosmeticLob`: pods thrown over their landing points and dropped on them ([[concepts/HeavyArcs]]), with a filling ground marker (`CosmeticRing`) |
 | `telegraph` | `VfxBroadcast.telegraph` | `SkillVisuals.spawnTelegraph` — a rig's windup warning: `aoe_indicator` (a ground disc covering the danger zone, pulsing faster as the window closes) or `charge_glow` (a ball over the rig that swells). Carries the rig as an Instance, which is safe because a boss is long-lived; no `drawnLocallyBy`, because nothing predicts a warning about someone else's attack. |
 
 - **Trust model**: only the server fires it, so the payload is a wire boundary rather than a trust boundary — each handler type-checks its fields and drops one cosmetic on a malformed entry rather than throwing.

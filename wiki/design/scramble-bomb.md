@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 8 stage 12 plan (2026-11-21) for the scramble bomb, which replaces the boss's spore lob. The boss lobs one bomb carrying a scrambled 3- or 4-letter word; tapping the tiles in a spelling order defuses it and sends it back at the boss, a wrong tap costs fuse time, and a bomb left alone bursts. Chosen by the user after a design pass found that spores carry no risk and that every way of making the pop harder cost the novice its win. Holds the rule, the starting numbers, the simulator results, the contract and the stage plan. Built and committed 2026-11-25 (045a575) after three redesigns (§ As committed); retiring spores is not done.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Scramble bomb
@@ -21,6 +21,10 @@ tap is refused and costs 1 s, a hint marks the next letter after 2 s. Solved, th
 word's energy is credited without touching the word buffer. If the timer ends, locked
 letters vanish and each unlocked one hatches into a **fireball** that chases the
 nearest living player.
+
+**The throw** (user, 2027-01-01: the bomb was floaty): still 1.5 s in the air, but it
+launches fast, hangs over its spot and drops straight down, as the leap does
+([[concepts/HeavyArcs]]).
 
 **The fireballs** (the user's tuning, by feel, 2026-11-25):
 
