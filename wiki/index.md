@@ -44,7 +44,7 @@ Start here. See [[WIKI]] for conventions and operations.
 
 - [[systems/Weapon]] — **REMOVED (commit 6610291)**; historical record of the deleted TPS firearm/melee stack. No Luau left under src/shared/Weapon as of chunk 11 (melee deleted, laserBeamEffect moved to shared/Vfx)
 - [[systems/Health]] — damage types, hit zones, modifiers, HealthService, DeathHandler
-- [[systems/Character]] — **mostly REMOVED (commit 6610291)**; Camera/Locomotion controllers deleted, only DashController + CharacterSystemsLoader survive
+- [[systems/Character]] — **mostly REMOVED (commit 6610291)**; Camera/Locomotion controllers deleted, only DashController + HumanoidStates (no tripping) + CharacterSystemsLoader survive
 - [[systems/NPC]] — Perception → StateMachine → Actions, Patroller archetype, WorldDataManager; **Patrollers kept dark since 2026-12-30** (the `Test Area` marker is gone; `server/AI` stays live for the boss)
 - [[systems/HUD]] — Builder + Config + LayoutManager pattern, attribute bars, gameplay widgets and the own-ScreenGui elements; round-over copy via `RoundOutcomeCopy`
 - [[systems/Camera]] — the stock camera with its occlusion step replaced (2026-12-30): never through a floor, 10 studs at the closest for a wall, see-through level art, taps through what is faded

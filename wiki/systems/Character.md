@@ -1,12 +1,12 @@
 ---
 type: system
 description: Per-character systems (mostly REMOVED 2026-06-22, commit 6610291) — CameraController + LocomotionController deleted; only DashController + CharacterSystemsLoader (CoreGui config) survive. Retained as historical record of the TPS stack.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Character System
 
-> **CameraController + LocomotionController REMOVED 2026-06-22 (commit `6610291`).** The TPS body-lock + Motor6D upper-body tracking + weapon-aim camera stack described below was deleted, not gated — Brain Fighter uses the default Roblox third-person camera + `Humanoid.AutoRotate = true` platformer character, and the template stack was never coming back. **Surviving character-level code:** `DashController` (dash/roll) and `CharacterSystemsLoader` (now simplified to CoreGui config only). The `GameConfig.TPS_CHARACTER_ENABLED` flag referenced below no longer gates anything — the code it guarded is gone. This page is retained for historical context.
+> **CameraController + LocomotionController REMOVED 2026-06-22 (commit `6610291`).** The TPS body-lock + Motor6D upper-body tracking + weapon-aim camera stack described below was deleted, not gated — Brain Fighter uses the default Roblox third-person camera + `Humanoid.AutoRotate = true` platformer character, and the template stack was never coming back. **Surviving character-level code:** `DashController` (dash/roll), `HumanoidStates` (no tripping, since 2027-01-01) and `CharacterSystemsLoader` (now simplified to CoreGui config only). The `GameConfig.TPS_CHARACTER_ENABLED` flag referenced below no longer gates anything — the code it guarded is gone. This page is retained for historical context.
 
 Locomotion, camera, and weapon-pose are intentionally separated but coordinated through the [[concepts/SingleOwnership]] rule — exactly one controller owns each Motor6D / property.
 
@@ -66,6 +66,14 @@ Works regardless of `TPS_CHARACTER_ENABLED` — runs on top of the default Roblo
 
 - `src/shared/Character/DashController.luau` — core module; `new(character)` / `enable()` / `disable()` / `destroy()`
 - `src/client/DashManager.client.luau` — LocalScript; boots DashController per character, handles respawn
+
+## No tripping (HumanoidStates)
+
+A Humanoid ships with its `FallingDown` and `Ragdoll` states enabled. When the root is tilted past a threshold or shoved hard, the engine drops the balancing force, the default `Animate` script calls `stopAllAnimations`, and the rig lies flat as one stiff body for one to three seconds until `GettingUp`. The boss's GroundSlam and LeapSlam knockup (an upward velocity of 60 on the root, [[systems/SkillPipeline]]) landing on the arena's ridges, and a dash or roll into a wall under an unlimited-force `LinearVelocity`, both did this to players. The user reported it 2027-01-01 as "the character lies flat with its animations disabled".
+
+`src/client/HumanoidStates.client.luau` disables both states on every new character with `SetStateEnabled`. It runs on the client because that is where the character's state machine is simulated. Verified in a playtest: the same 80-degree tilt plus a sideways throw left the state chain empty (the rig righted itself), and with the flags re-enabled on the same rig it went `FallingDown > GettingUp > Running`.
+
+Server-simulated rigs (the duel bot, NPCs) keep the default states; nothing pushes them hard enough yet.
 
 ## Cross-references
 
