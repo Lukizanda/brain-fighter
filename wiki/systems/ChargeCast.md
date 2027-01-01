@@ -82,7 +82,8 @@ script skips it with `RequestCast(color, tier, true)`.
 
 **A spell with `placeNearStuds` (Pootunia, 7; since 2027-01-01) finds its own place.** It is
 cast on release: `PlaceSpot.pick` tries spots round the caster, best first by the camera's
-heading, and the first that is clear goes along as the target. None clear: no target, and the
+heading, and the first that is clear and keeps the plant out of the camera's line for the
+next 1.2 s of their run goes along as the target. None clear: no target, and the
 server plants it where the caster stands. The server checks the spot as in step 4, and its
 hold runs out like any other spell's.
 

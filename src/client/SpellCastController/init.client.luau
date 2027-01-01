@@ -39,6 +39,7 @@ local CastAction    = require(ReplicatedStorage.Shared.CastAction)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local AutoTarget = require(ReplicatedStorage.Shared.Skills.AutoTarget)
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
 local PlaceSpot = require(ReplicatedStorage.Shared.Skills.PlaceSpot)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
@@ -117,7 +118,8 @@ local function castSpell(color: string, tier: number, spot: Vector3?, atOnce: bo
 	if spec.placeNearStuds and not spot then
 		local camera = workspace.CurrentCamera
 		local heading = if camera then camera.CFrame.LookVector else character:GetPivot().LookVector
-		spot = PlaceSpot.pick(character, heading, spec.placeNearStuds)
+		local root = CharacterRefs.rootOf(character)
+		spot = PlaceSpot.pick(character, heading, spec.placeNearStuds, root and root.AssemblyLinearVelocity)
 		if not spot then
 			log:info(string.format("%s: no clear spot, so it goes where the caster stands", spec.name))
 		end

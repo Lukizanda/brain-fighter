@@ -2649,3 +2649,7 @@ At the user's request: a boss round now opens on the sleeping Professor Brain, w
 ## [2027-01-01] ingest | Pootunia finds its own place and grows from a thrown seed
 
 The user found placing it too busy in a fight and its arrival unexplained. Releasing the charge now casts at once on a clear spot (`PlaceSpot.pick`, `placeNearStuds`), and each client draws the caster tossing a seed that the plant grows from (`client/Vfx/PootuniaSeedVfx`). New client test `pootunia_grows_from_a_seed`; `pootunia_placed` gained the picked spots. A full run was 271/271; after re-timing the throw, 271/272: `bot_casts_and_dodges_walls` failed (the bot was hit by a wall it noticed), cause not traced. Seen in the lobby only: no duel, no second client. Updated design/pvp-spells, [[systems/ChargeCast]], [[systems/SpellRegistry]] and [[systems/SpellCastService]].
+
+## [2027-01-01] ingest | Pootunia picks spots where it stays solid
+
+At the user's request: `PlaceSpot.pick` now takes the caster's velocity and avoids spots where the plant would be drawn see-through as they run on. Six real casts in the lobby (standing, running four ways and diagonally) never faded in the 1.5 s measured. Full run 274/275: the failure was a wrong expectation in a new `pootunia_placed` case, corrected, and the Skills suite then passed. Updated design/pvp-spells and [[systems/ChargeCast]].

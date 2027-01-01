@@ -61,6 +61,8 @@ type Pick = {
 	blocks: { { size: Vector3, at: Vector3 } },
 	-- Somebody standing here, from the caster's root.
 	rigAt: Vector3?,
+	-- How the caster is running.
+	velocity: Vector3?,
 	good: (offset: Vector3) -> boolean,
 	what: string,
 }
@@ -69,7 +71,38 @@ local function isAhead(offset: Vector3): boolean
 	return offset:Dot(HEADING) > 0
 end
 
+-- As the client draws it: see-through this near the line from the camera.
+local SEE_THROUGH_STUDS = 3
+local RUN_SPEED = 16
+
 local PICKS: { Pick } = {
+	{
+		name = "pick running at the right one",
+		blocks = {},
+		velocity = (HEADING + RIGHT).Unit * RUN_SPEED,
+		good = function(offset: Vector3): boolean
+			return isAhead(offset) and offset:Dot(RIGHT) < -SEE_THROUGH_STUDS
+		end,
+		what = "on the left, out of their way",
+	},
+	{
+		name = "pick running to the left",
+		blocks = {},
+		velocity = (HEADING - RIGHT).Unit * RUN_SPEED,
+		good = function(offset: Vector3): boolean
+			return isAhead(offset) and offset:Dot(RIGHT) > SEE_THROUGH_STUDS
+		end,
+		what = "on the right, out of their way",
+	},
+	{
+		name = "pick running ahead",
+		blocks = {},
+		velocity = HEADING * RUN_SPEED,
+		good = function(offset: Vector3): boolean
+			return math.abs(offset:Dot(RIGHT)) > SEE_THROUGH_STUDS
+		end,
+		what = "to one side of their way",
+	},
 	{
 		name = "pick in the open",
 		blocks = {},
@@ -99,9 +132,9 @@ local PICKS: { Pick } = {
 		name = "pick with a wall ahead",
 		blocks = { { size = Vector3.new(60, 30, 1), at = HEADING * 2 + Vector3.new(0, 15, 0) + FOOT } },
 		good = function(offset: Vector3): boolean
-			return not isAhead(offset)
+			return not isAhead(offset) and math.abs(offset:Dot(RIGHT)) > SEE_THROUGH_STUDS
 		end,
-		what = "behind",
+		what = "behind, and out of the camera's line",
 	},
 }
 
@@ -168,7 +201,7 @@ return {
 
 		for _, pick in PICKS do
 			local lane = stage.lanes[pick.name]
-			local spot = PlaceSpot.pick(lane.caster.model, HEADING, NEAR_STUDS)
+			local spot = PlaceSpot.pick(lane.caster.model, HEADING, NEAR_STUDS, pick.velocity)
 			if not spot then
 				check(false, pick.name .. ": found none")
 				continue

@@ -420,7 +420,10 @@ The name is the user's (2026-12-31).
   fight, so the marker and the tap of 2026-12-31 are gone for this spell (Stone Wall keeps
   them). Letting go casts at once, on a clear spot the client picks. The director's numbers:
   7 studs out, 40 degrees to the right of the camera's heading, so it hides neither the
-  caster nor the rival; then the left, wider, farther (10.5 and 14), and behind last. With
+  caster nor the rival; then the left, wider, farther (10.5 and 14) or closer (4), and
+  behind last. **It should look solid (user, 2027-01-01):** it is drawn see-through between
+  the camera and its caster or round the caster, so a spot where that would happen within
+  1.2 s, if they run on as they are, is taken only when no other is clear. With
   nothing clear it grows where the caster stands. 7 studs is inside the 8 stud heal, so it
   heals its caster from the start; at 16 they had to walk to it.
 - **It grows from a thrown seed (user, 2027-01-01).** It used to appear with nothing to say

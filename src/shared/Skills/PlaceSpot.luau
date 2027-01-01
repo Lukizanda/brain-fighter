@@ -46,13 +46,21 @@ local CLEAR_HEIGHT_STUDS = 3
 local CLEAR_RAYS = 8
 
 -- What `pick` tries, best first, in degrees off the way the player looks: a
--- little to one side, where it hides neither its caster nor whom they fight,
--- and behind them only when nothing else will do, as it is then in the
--- camera's way.
-local FRONT_DEG = { 40, -40, 70, -70, 0 }
-local BACK_DEG = { 110, -110, 150, -150, 180 }
--- How far out, in shares of the distance asked for.
-local PICK_SHARES = { 1, 1.5, 2 }
+-- little to one side, where it hides neither its caster nor whom they fight.
+-- Straight ahead comes late, as they would walk into it.
+local FRONT_DEG = { 40, -40, 70, -70 }
+local REST_DEG = { 110, -110, 0, 150, -150, 180 }
+-- How far out, in shares of the distance asked for. Close by is for a tight
+-- corner.
+local PICK_SHARES = { 1, 1.5, 2, 0.6 }
+-- A plant is drawn see-through between the camera and its caster, or round the
+-- caster (client/Vfx/PootuniaVfx). That is its middle within 3 studs of the
+-- line between them; this keeps a little more.
+local SOLID_GAP_STUDS = 3.4
+-- How long it has to stay solid if the caster runs on as they are, and how
+-- finely that is looked at.
+local SOLID_FOR_SEC = 1.2
+local SOLID_STEP_SEC = 0.1
 -- Room between a plant's middle and the side of somebody's root.
 local RIG_GAP_STUDS = 4
 
@@ -117,12 +125,27 @@ end
 
 -- The farthest `pick` goes for this distance.
 function PlaceSpot.pickReach(nearStuds: number): number
-	return nearStuds * PICK_SHARES[#PICK_SHARES]
+	return nearStuds * math.max(table.unpack(PICK_SHARES))
+end
+
+-- Would a plant at `offset` from its caster stay out of the camera's line to
+-- them while they run on at `velocity`? Both as the camera sees them: X to the
+-- right, -Z ahead. The camera is straight behind, however far.
+local function staysSolid(offset: Vector3, velocity: Vector3): boolean
+	for since = 0, SOLID_FOR_SEC, SOLID_STEP_SEC do
+		local seen = offset - velocity * since
+		local past = math.max(-seen.Z, 0)
+		if Vector2.new(seen.X, past).Magnitude < SOLID_GAP_STUDS then
+			return false
+		end
+	end
+	return true
 end
 
 -- The best clear spot round `source`, about `nearStuds` out, for someone
--- looking along `heading`; nil when there is none.
-function PlaceSpot.pick(source: Model, heading: Vector3, nearStuds: number): Vector3?
+-- looking along `heading` and moving at `velocity`; nil when there is none. One
+-- where the plant would be drawn see-through only when no other is clear.
+function PlaceSpot.pick(source: Model, heading: Vector3, nearStuds: number, velocity: Vector3?): Vector3?
 	local root = CharacterRefs.rootOf(source)
 	local flat = Vector3.new(heading.X, 0, heading.Z)
 	if not root or flat.Magnitude == 0 then
@@ -141,20 +164,30 @@ function PlaceSpot.pick(source: Model, heading: Vector3, nearStuds: number): Vec
 	end
 
 	local facing = CFrame.lookAlong(root.Position, flat.Unit)
+	local run = facing:VectorToObjectSpace(velocity or Vector3.zero) * Vector3.new(1, 0, 1)
 	local reach = PlaceSpot.pickReach(nearStuds) + 1
-	for _, side in { FRONT_DEG, BACK_DEG } do
+	local seeThrough: Vector3? = nil
+	for _, side in { FRONT_DEG, REST_DEG } do
 		for _, share in PICK_SHARES do
 			for _, degrees in side do
 				-- Negative turns go to the right.
-				local out = CFrame.Angles(0, -math.rad(degrees), 0) * CFrame.new(0, 0, -nearStuds * share)
-				local spot = PlaceSpot.find(source, (facing * out).Position, reach)
-				if spot and not isTaken(spot) then
+				local out = (CFrame.Angles(0, -math.rad(degrees), 0) * CFrame.new(0, 0, -nearStuds * share)).Position
+				local isSolid = staysSolid(out, run)
+				if seeThrough and not isSolid then
+					continue
+				end
+				local spot = PlaceSpot.find(source, facing:PointToWorldSpace(out), reach)
+				if not spot or isTaken(spot) then
+					continue
+				end
+				if isSolid then
 					return spot
 				end
+				seeThrough = spot
 			end
 		end
 	end
-	return nil
+	return seeThrough
 end
 
 return PlaceSpot
