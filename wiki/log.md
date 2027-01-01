@@ -2657,3 +2657,7 @@ At the user's request: `PlaceSpot.pick` now takes the caster's velocity and avoi
 ## [2027-01-01] ingest | The boss door is the middle one
 
 At the user's request: the Boss Fight and Bot Duel doors traded places on the lobby's east wall, so the boss door is straight ahead of the spawn (`Portal_PvE` z 28, `Portal_BotDuel` z 70). Moved in the place file and in `tools/levelart/lobby/layout.luau`. Updated [[systems/Lobby]].
+
+## [2027-01-01] ingest | Pootunia blocks boss attacks
+
+At the user's request, reversing "boss attacks do nothing to it": a plant now stops a boss's eye laser, aimed shots and bomb seekers and shelters whoever is behind, losing 1 of its 25 health a hit (`Plants.inTheWay`, `Plants.BOSS_HIT`, `TargetRules.plantBlocks`). Slams still ignore it, as they ignore walls. The drawn beam ends where the server's does. New tests `bomb_seeker_hits_plant` and client `laser_stops_at_a_plant`; `eye_laser_burn` and `pootunia_ends` gained a plant. Full run 277/277. The fight simulator models it: win rates unchanged. Not seen in a real boss fight. Updated design/pvp-spells, design/scramble-bomb, [[systems/SkillPipeline]] and [[systems/Boss]].

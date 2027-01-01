@@ -173,6 +173,8 @@ return {
 	PEEL_SEC = 0.2,
 	HURT_SAG = 0.2,
 	HURT_SHAKE_SEC = 0.5,
+	-- A boss's laser hits faster than this; the shake and the cue do not repeat on each.
+	HURT_GAP_SEC = 0.3,
 	HURT_SHAKE_STUDS = 0.7,
 	HURT_SHAKE_HZ = 6,
 	LEAK_EVERY_SEC = 0.55,

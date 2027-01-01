@@ -24,6 +24,7 @@ local BrainBody = require(ReplicatedStorage.Shared.Boss.BrainBody)
 local EyeLaserRules = require(ReplicatedStorage.Shared.Boss.EyeLaserRules)
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local Hittables = require(ReplicatedStorage.Shared.Skills.Hittables)
+local Plants = require(ReplicatedStorage.Shared.Skills.Plants)
 local SkillBuffs = require(ReplicatedStorage.Shared.Skills.SkillBuffs)
 local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
@@ -248,7 +249,7 @@ end
 -- aim. It is cast from there, not from the drawn eyes, which the pose moves a
 -- few studs: cover that stops the damage must stop the picture. The damage is
 -- spent at the aim, so the picture ends at the first solid thing, at a shield
--- shell before the aim, or on the floor just past or under it. `joint` is where the two
+-- shell or a plant (`shielded`) before the aim, or on the floor just past or under it. `joint` is where the two
 -- eye beams meet (the aim, or the stop if that comes first). `normal` is nil
 -- when the beam ends in the air.
 local function cast(state: State, aim: Vector3): (Vector3, Vector3, Vector3, Vector3?, boolean)
@@ -296,6 +297,15 @@ local function cast(state: State, aim: Vector3): (Vector3, Vector3, Vector3, Vec
 				normal = if out.Magnitude > 0 then out.Unit else -direction
 			end
 		end
+	end
+
+	local plant, plantEntry = Plants.inTheWay(state.model, origin, direction * math.min(length, reach))
+	if plant and plantEntry then
+		length = plantEntry
+		shielded = true
+		local out = origin + direction * plantEntry - plant.hrp.Position
+		local level = Vector3.new(out.X, 0, out.Z)
+		normal = if level.Magnitude > 0 then level.Unit else -direction
 	end
 
 	local finish = origin + direction * length

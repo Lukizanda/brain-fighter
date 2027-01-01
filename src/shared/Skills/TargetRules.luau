@@ -29,7 +29,7 @@ function TargetRules.mayTarget(
 end
 
 -- A turret plant is a target only in a duel, and only the rival's: one that is
--- not your own there. Nowhere else is a plant ever hit.
+-- not your own there. Outside a duel only a boss's attacks meet one: `plantBlocks`.
 function TargetRules.mayTargetPlant(
 	casterArenaId: string?,
 	plantArenaId: string?,
@@ -37,6 +37,12 @@ function TargetRules.mayTargetPlant(
 	inDuel: boolean
 ): boolean
 	return inDuel and not isOwn and casterArenaId ~= nil and casterArenaId == plantArenaId
+end
+
+-- Does a plant stand in the way of this attacker's attacks, as a wall would?
+-- Every plant does for the boss of its arena, and for nobody else.
+function TargetRules.plantBlocks(attackerArenaId: string?, plantArenaId: string?, attackerIsBoss: boolean): boolean
+	return attackerIsBoss and attackerArenaId ~= nil and attackerArenaId == plantArenaId
 end
 
 return TargetRules

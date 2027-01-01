@@ -16,7 +16,8 @@
 -- leaves the world or leaves the boss's arena.
 --   BURN    the aim chases; every `tickSec` is one hit pass over the living
 --           players of the boss's arena. A shield's shell stops the beam and
---           shelters whoever is behind; world geometry stops it and is told
+--           shelters whoever is behind; so does a Pootunia, which it wears
+--           (Skills/Plants); world geometry stops it and is told
 --           of it as a volley shot would be (WorldImpact, so walls wear).
 --           The beam is spent at the aim point: nothing past it is worn.
 --
@@ -37,6 +38,7 @@ local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local BroadcastAudience = require(ReplicatedStorage.Shared.GameMode.BroadcastAudience)
 local Hittables = require(ReplicatedStorage.Shared.Skills.Hittables)
+local Plants = require(ReplicatedStorage.Shared.Skills.Plants)
 local SkillBuffs = require(ReplicatedStorage.Shared.Skills.SkillBuffs)
 local SkillEffects = require(ReplicatedStorage.Shared.Skills.SkillEffects)
 local SkillInterrupt = require(ReplicatedStorage.Shared.Skills.SkillInterrupt)
@@ -391,6 +393,13 @@ function BossEyeLaser._pass(self: BossEyeLaserInstance)
 		end
 	end
 
+	-- A plant nearer than all of those takes it instead.
+	local plant, plantEntry = Plants.inTheWay(self._boss, from, direction * shellReach)
+	if plant then
+		holder = nil
+		stopDistance = plantEntry
+	end
+
 	for _, h in rigs do
 		if not h.player or h == holder or h.hum.Health <= 0 then
 			continue
@@ -403,7 +412,9 @@ function BossEyeLaser._pass(self: BossEyeLaserInstance)
 		end
 	end
 
-	if holder then
+	if plant then
+		SkillEffects.apply(Plants.BOSS_HIT, plant.hum, self._boss, self._skill.name)
+	elseif holder then
 		SkillBuffs.consumeShield(holder.hum, SkillBuffs.SHELL_BLOCK_COST)
 		SkillVisuals.spawnEffectAtPoint(from + direction * shellReach, SHIELD_BLOCK_EFFECT_ID)
 	elseif worldHit and worldHit.Distance <= reach + BEAM_SPENT_SLACK_STUDS then

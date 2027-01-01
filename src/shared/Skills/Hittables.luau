@@ -109,6 +109,50 @@ function Hittables.gapTo(h: Hittable, point: Vector3): number
 	return Vector2.new(across, above).Magnitude + BODY_DEPTH_STUDS
 end
 
+-- Where a straight line from `from` along `delta` first meets the upright drum
+-- a plant fills (see `gapTo`), in studs from `from`; nil when it does not. From
+-- inside one it is nil too: what starts in a plant is past its cover.
+function Hittables.drumEntry(center: Vector3, size: Vector3, from: Vector3, delta: Vector3): number?
+	local length = delta.Magnitude
+	if length <= 0 then
+		return nil
+	end
+	local half = size / 2
+	local offset = from - center
+
+	-- The share of the line inside the drum's height, then inside its round side.
+	local enter, leave = -math.huge, 1
+	if delta.Y == 0 then
+		if math.abs(offset.Y) > half.Y then
+			return nil
+		end
+	else
+		local a, b = (-half.Y - offset.Y) / delta.Y, (half.Y - offset.Y) / delta.Y
+		enter, leave = math.max(enter, math.min(a, b)), math.min(leave, math.max(a, b))
+	end
+	local across = Vector2.new(delta.X, delta.Z)
+	local start = Vector2.new(offset.X, offset.Z)
+	local speed = across:Dot(across)
+	local gap = start:Dot(start) - half.X * half.X
+	if speed == 0 then
+		if gap > 0 then
+			return nil
+		end
+	else
+		local toward = start:Dot(across)
+		local discriminant = toward * toward - speed * gap
+		if discriminant < 0 then
+			return nil
+		end
+		local root = math.sqrt(discriminant)
+		enter, leave = math.max(enter, (-toward - root) / speed), math.min(leave, (-toward + root) / speed)
+	end
+	if enter < 0 or enter > leave then
+		return nil
+	end
+	return enter * length
+end
+
 ----------------------------------------------------------------------
 -- Collection
 ----------------------------------------------------------------------

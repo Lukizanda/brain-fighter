@@ -336,7 +336,6 @@ function PootuniaVfx.draw(marker: BasePart, isRival: boolean): Drawing?
 	local function readHealth(now: number)
 		local current = numberOn(marker, C.Attribute.HEALTH) or health
 		if current < health then
-			hurtAt = now
 			if current <= 0 then
 				health = current
 				finish("burst", now)
@@ -345,8 +344,11 @@ function PootuniaVfx.draw(marker: BasePart, isRival: boolean): Drawing?
 			while bared < Body.LAYER_COUNT - skinsAt(current) do
 				shed(now, C.LOOSE_SKIN_LIFE_SEC)
 			end
-			playVfxAt(C.Vfx.HURT, tipAt)
 			nextLeakAt = now + C.LEAK_EVERY_SEC
+			if now - hurtAt >= C.HURT_GAP_SEC then
+				hurtAt = now
+				playVfxAt(C.Vfx.HURT, tipAt)
+			end
 		end
 		health = current
 	end

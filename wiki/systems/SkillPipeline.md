@@ -416,8 +416,12 @@ the tip to landing. Numbers are in `SpellRegistry`, names, size and shot timing 
 - **A plant** is a Model with a Humanoid, an invisible root the size of the bulb and a
   tagged marker. It has no damageable tag, so nothing meets it by accident: whoever may
   hit one asks `Skills/Plants`, by `TargetRules.mayTargetPlant` (only a rival's, only in a
-  duel). `Hittables.gapTo` measures a plant from its surface. It takes damage and no
+  duel) or, for a boss, `plantBlocks`. `Hittables.gapTo` measures a plant from its surface. It takes damage and no
   other effect.
+- **Cover from a boss:** every plant in a boss's arena stops its shots, eye laser and bomb
+  seekers, and loses `Plants.BOSS_HIT` (1 health) for each. Straight attacks ask
+  `Plants.inTheWay`, on the server for the hit and on clients for the drawn beam, so both
+  end at the same place. Slams ignore plants, as they ignore walls.
 - **A shot** is announced `WINDUP_SEC` ahead (`SHOT_AT`) and made, and aimed, when that
   moment comes. It lands on the floor where the target stood. The blast is a circle:
   cover, ceilings and plants play no part. A boss is hit when the circle touches its body.
@@ -434,6 +438,7 @@ the tip to landing. Numbers are in `SpellRegistry`, names, size and shot timing 
   the client; `AutoTarget.find` takes it as `chosen`, and `SpellCastValidation.mayTarget`
   judges it before mana is spent.
 - Tests: `Skills/pootunia_shoots_and_heals`, `pootunia_bombs`, `pootunia_ends`,
+  `Arena/eye_laser_burn`, `Arena/bomb_seeker_hits_plant`, client `Boss/laser_stops_at_a_plant`,
   `plant_as_target`, `BotDuel/bot_and_plants`, client `Aim/tap_to_target`.
 
 ### Stone Wall — cracks and the crumble

@@ -392,7 +392,13 @@ The name is the user's (2026-12-31).
   fights, and 3% to 8% a bomb gave nearly the same times. A person has to judge it.
 - **Heals do not stack:** near several plants a player is healed by one (set by
   the director), or four players could sit in 20 a second.
-- Boss attacks do not aim at it and do nothing to it.
+- **It blocks boss attacks (user, 2027-01-01);** until then they passed through it. It stops
+  what a wall stops: the eye laser, aimed shots and bomb seekers. Slams still reach behind
+  it, as they do behind walls. The boss never aims at it. Director's number: each hit it
+  stops costs it 1 of its 25 health, so it outlasts one full laser (20 hits) and falls
+  during a second. It comes up 40 degrees to one side, so its caster has to step behind it.
+  Simulator, 300 fights a persona, with and without: the same win rates. Weak evidence: the
+  personas do not hide behind it.
 - **Look (user, later on 2026-12-31): the "Stink Onion".** From the user's own
   sketch: a fat, ribbed, pointed bulb on splayed roots, with a small sprout and
   flower at the tip, about 1.5 times a character's height. No face. It swells and

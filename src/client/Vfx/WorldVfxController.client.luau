@@ -102,7 +102,7 @@ local function shellContactFor(source: Instance?)
 	end
 end
 
--- Is a rig within `radius` of this point — the server's proximity rule,
+-- Is a rig, or a plant this shooter's shots meet, within `radius` of this point — the server's proximity rule,
 -- measured against exactly the set the server measures against.
 --
 -- This runs on a client, so the candidate players are everyone on the

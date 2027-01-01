@@ -7,7 +7,9 @@
 --
 --   destroyed   one Fireball, two Firebolts, or any other attack spell; its
 --               last health is on the marker before the plant goes
---   untouched   its own caster's shots; in a boss fight, everything
+--   untouched   its own caster's shots
+--   cover       a boss's shot stops on it, costs it one health whatever it
+--               carries, and spares who stands behind
 --   ended       a new one, its caster dead, gone or in another arena, the
 --               round over, the arena closed
 --   blizzard    aimed at a plant, lands at the plant
@@ -20,6 +22,7 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local C = require(ReplicatedStorage.Shared.Vfx.PootuniaConstants)
+local Plants = require(ReplicatedStorage.Shared.Skills.Plants)
 local Pootunia = require(ReplicatedStorage.Shared.Skills.Pootunia)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SkillDelivery = require(ReplicatedStorage.Shared.Skills.SkillDelivery)
@@ -35,6 +38,8 @@ local DUEL, BOSS = "PvPDuel", "PvEBoss"
 -- Out of a Fireball's splash.
 local ASIDE = Vector3.new(20, 0, 0)
 local PLANT_HEALTH = 25
+-- Behind its plant, as the boss sees it.
+local BEHIND = Vector3.new(0, 0, -10)
 local ONE_FIREBOLT = 17.5
 local SHOT_SEC = 1.5
 -- A Charging Wall stands, shakes and crosses 30 studs.
@@ -84,7 +89,7 @@ return {
 			end)
 			-- A wall goes for the caster, so that one stays behind its plant.
 			if name ~= "own" and name ~= "replaced" and name ~= "wall" then
-				lane.caster.model:PivotTo(CFrame.new(lane.at + ASIDE))
+				lane.caster.model:PivotTo(CFrame.new(lane.at + (if name == "boss" then BEHIND else ASIDE)))
 			end
 		end
 		local function healthOf(name: string): number
@@ -115,10 +120,10 @@ return {
 		-- Not by its own caster, whose shot goes over it at the rival.
 		check(stage:cast(lanes.own.caster, "red", 2, lanes.own.rival.model), "the caster's own Fireball was refused")
 
-		-- Not in a boss fight, whatever lands on it.
+		-- Cover from a boss, whose shot is at the caster behind it.
 		local bossShot = SpellRegistry.getSpell("red", 2).skill
 		SkillDelivery.deliver(bossShot, {
-			origin = lanes.boss.rival.root.CFrame, source = lanes.boss.rival.model, target = plants.boss, mode = "authoritative",
+			origin = lanes.boss.rival.root.CFrame, source = lanes.boss.rival.model, target = lanes.boss.caster.model, mode = "authoritative",
 		} :: any)
 
 		-- Blizzard is on the plant's spot, not the caster's.
@@ -137,7 +142,8 @@ return {
 		check(healthOf("frost") <= 0, "Frost Nip left it at " .. healthOf("frost"))
 		check(healthOf("own") == PLANT_HEALTH, "its own caster's shot hurt it")
 		check(lanes.own.rival.humanoid.Health < 100, "the shot over the plant hit nobody")
-		check(healthOf("boss") == PLANT_HEALTH, "a boss's shot hurt it")
+		check(healthOf("boss") == PLANT_HEALTH - Plants.BOSS_HIT.amount, "a boss's shot left it at " .. healthOf("boss"))
+		check(lanes.boss.caster.humanoid.Health == lanes.boss.caster.humanoid.MaxHealth, "a boss's shot went through the plant")
 		check(plants.fireball.Parent == nil and plants.inferno.Parent == nil, "a destroyed plant is still in the world")
 		rivalCasts("firebolts", "red", 1)
 
@@ -171,6 +177,6 @@ return {
 		if #ctx.problems > 0 then
 			return false, table.concat(ctx.problems, "; ")
 		end
-		return true, "destroyed by a rival's spells only; gone with its caster, round or arena"
+		return true, "destroyed by a rival's spells; stops a boss's shot; gone with its caster, round or arena"
 	end,
 }

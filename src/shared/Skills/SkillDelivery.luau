@@ -129,9 +129,14 @@ local function applyImpactEffects(
 	if mode ~= "authoritative" then return { ok = true } end
 
 	-- A plant takes damage and nothing else: it has no legs to slow and no
-	-- body to set alight.
+	-- body to set alight. A boss's hit wears it by a fixed amount.
 	local target = CharacterRefs.humanoidOf(hitTarget)
 	local isPlant = target ~= nil and Plants.markerOf(target.Parent) ~= nil
+
+	if isPlant and Plants.isBoss(source) then
+		local result = SkillEffects.apply(Plants.BOSS_HIT, hitTarget, source, skill.name)
+		return { ok = result.ok, reason = result.reason }
+	end
 
 	local firstFailure: ImpactResult? = nil
 	local dealtDamage = false
@@ -215,8 +220,8 @@ local DEFAULT_DESTROY_EFFECT_ID = "projectile_destroy"
 -- sourceless delivery is the Default arena's, as every unattributed thing
 -- in the place is.
 --
--- A rival's turret plants are added here: they are targets for this caster
--- and nobody else (see Skills/Plants).
+-- The turret plants this caster's attacks meet are added here: a duel rival's,
+-- or for a boss every one in its arena (see Skills/Plants).
 --
 -- Hittables frame-caches per arena, so Boss Volley's 30 concurrent
 -- projectiles still share one query per Heartbeat.

@@ -77,6 +77,7 @@ local DamageTypes = require(ReplicatedStorage.Shared.Health.DamageTypes)
 local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Hittables = require(ReplicatedStorage.Shared.Skills.Hittables)
+local Plants = require(ReplicatedStorage.Shared.Skills.Plants)
 local VfxBroadcast = require(ReplicatedStorage.Shared.Vfx.VfxBroadcast)
 
 local applyDamage = require(ServerScriptService.Server.Health.Scripts.HealthService.applyDamage)
@@ -961,7 +962,11 @@ function BossBombs._burst(self: BossBombsInstance, puzzle: Puzzle, seeker: Seeke
 		if math.abs(hittable.hrp.Position.Y - position.Y) > BombConstants.BURST_HEIGHT_TOLERANCE_STUDS then
 			continue
 		end
-		if workspace:Raycast(position, hittable.hrp.Position - position, self:_rayParams(puzzle.arenaId)) ~= nil then
+		local toPlayer = hittable.hrp.Position - position
+		if workspace:Raycast(position, toPlayer, self:_rayParams(puzzle.arenaId)) ~= nil then
+			continue
+		end
+		if Plants.inTheWay(self._boss, position, toPlayer) then
 			continue
 		end
 		applyDamage.process({
@@ -1105,13 +1110,24 @@ function BossBombs._step(
 	end
 	local nextPosition = Vector3.new(horizontal.X, y, horizontal.Z)
 
-	-- A short cast ahead: geometry in the way bursts it where it is.
+	-- A short cast ahead: geometry or a plant in the way bursts it where it is.
 	local travel = nextPosition - seeker.position
-	local wall = workspace:Raycast(
-		seeker.position,
-		travel + moveDirection * BombConstants.WALL_CAST_MARGIN_STUDS,
-		params
-	)
+	local ahead = travel + moveDirection * BombConstants.WALL_CAST_MARGIN_STUDS
+	local wall = workspace:Raycast(seeker.position, ahead, params)
+	local plant, plantEntry = Plants.inTheWay(self._boss, seeker.position, ahead)
+	if plant and plantEntry and (wall == nil or plantEntry < wall.Distance) then
+		self:_burst(puzzle, seeker, "it hit a plant")
+		applyDamage.process({
+			sourcePlayer = nil,
+			targetHumanoid = plant.hum,
+			baseDamage = Plants.BOSS_HIT.amount,
+			damageType = DamageTypes.DamageType.Explosion,
+			hitZone = DamageTypes.HitZone.Torso,
+			timestamp = os.clock(),
+			cause = BombConstants.BURST_CAUSE,
+		})
+		return true
+	end
 	if wall ~= nil then
 		self:_burst(puzzle, seeker, "it hit " .. wall.Instance.Name)
 		return true

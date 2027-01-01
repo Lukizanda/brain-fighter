@@ -30,7 +30,7 @@ nearest living player.
 | Launch arc | 5 studs up over the first second |
 | Chase | 30 studs a second, turning at most 70 degrees a second |
 | Final approach | 30 studs out it locks onto where the player stands, stops tracking and flies straight at 100 studs a second for at most 50 studs |
-| Burst | 15 within 6 studs, set off within 3 studs of its player, on a wall, when the dash is spent, or after 9 s; not through walls or more than 8 studs of height |
+| Burst | 15 within 6 studs, set off within 3 studs of its player, on a wall or a Pootunia, when the dash is spent, or after 9 s; not through walls, a Pootunia or more than 8 studs of height |
 | Pop | from 45 studs: removed, no reward |
 
 **Two switches, both off for the user's trial:** `bombTapReachEnabled = false` (a

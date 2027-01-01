@@ -12,6 +12,8 @@
 --   Wall      a breakable wall between: no hits, one wear per pass.
 --   Shield    a shield: no hits, SHELL_BLOCK_COST per pass, and a wall behind
 --             the player is not reached.
+--   Plant     the player's Pootunia between: a full burn costs them nothing and
+--             it one health per pass; the next burn finishes it, then hits them.
 --   Misses    aimed at a bare part: a player well to the side, one backing
 --             away along the beam line (with a wall or a shield out there,
 --             past the aim) and one of another arena take nothing.
@@ -28,8 +30,12 @@ local BossConfig = require(ReplicatedStorage.Shared.Boss.BossConfig)
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
 local EyeLaserRules = require(ReplicatedStorage.Shared.Boss.EyeLaserRules)
 local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
+local Plants = require(ReplicatedStorage.Shared.Skills.Plants)
+local Pootunia = require(ReplicatedStorage.Shared.Skills.Pootunia)
 local SkillBuffs = require(ReplicatedStorage.Shared.Skills.SkillBuffs)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
+local SkillDelivery = require(ReplicatedStorage.Shared.Skills.SkillDelivery)
+local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 local BossEyeLaser = require(ServerScriptService.Server.Boss.Scripts.BossEyeLaser)
 local bombFixture = require(ServerStorage.Tests.Helpers.bombFixture)
 local bossEntranceFixture = require(ServerStorage.Tests.Helpers.bossEntranceFixture)
@@ -44,6 +50,8 @@ local SLOW_DT = 0.7
 local MAX_TICKS = 600
 local PLAYER_OFFSET = Vector3.new(0, 0, 30)
 local WALL_OFFSET = Vector3.new(0, 0, 15)
+-- Its foot: the bulb is 6.8 tall, so the beam crosses its middle.
+local PLANT_OFFSET = Vector3.new(0, -3.4, 15)
 local WALL_BEHIND_OFFSET = Vector3.new(0, 0, 45)
 local WALL_SIZE = Vector3.new(40, 40, 2)
 local WALL_HEALTH = 100
@@ -93,7 +101,8 @@ local function burn(ctx: any, dt: number): (number, number)
 	task.wait(bombFixture.SETTLE_SEC)
 	local hits = 0
 	for _, entry in ctx.damage do
-		if entry.cause == BossConstants.EYE_LASER_ATTACK then
+		-- A plant in the way takes damage too.
+		if entry.cause == BossConstants.EYE_LASER_ATTACK and Plants.markerOf(entry.humanoid.Parent) == nil then
 			hits += 1
 		end
 	end
@@ -163,6 +172,24 @@ return {
 		ctx.behindHealth = walls:healthOf(behind)
 		character:SetAttribute(HealthConstants.SHIELD_ATTRIBUTE, nil)
 		behind:Destroy()
+
+		local pootunia = SpellRegistry.getSpell("green", 3).skill
+		SkillDelivery.deliver(pootunia, {
+			origin = (playerRoot :: BasePart).CFrame,
+			source = character,
+			target = root.Position + PLANT_OFFSET,
+			mode = "authoritative",
+		} :: any)
+		local plant = Pootunia.plantOf(character)
+		local plantHumanoid = plant and plant:FindFirstChildOfClass("Humanoid")
+		if plantHumanoid then
+			ctx.plantHits = burn(ctx, SMOOTH_DT)
+			ctx.plantHealth = plantHumanoid.Health
+			ctx.plantWants = plantHumanoid.MaxHealth - ctx.count * Plants.BOSS_HIT.amount
+			ctx.plantLastHits = burn(ctx, SMOOTH_DT)
+			ctx.plantLastWants = ctx.count - math.ceil(ctx.plantWants / Plants.BOSS_HIT.amount)
+		end
+		Pootunia.endArena(bf.arenaId)
 
 		-- Misses: the beam aimed at a bare part, the player elsewhere.
 		local decoy = part(hf.container, root.Position + PLAYER_OFFSET)
@@ -234,6 +261,14 @@ return {
 		if ctx.behindHealth ~= WALL_HEALTH then
 			return false, "the beam went through the shield to the wall behind: health " .. tostring(ctx.behindHealth)
 		end
+		if ctx.plantHits ~= 0 or ctx.plantHealth ~= ctx.plantWants or ctx.plantWants <= 0 then
+			return false, string.format("behind a plant: %s hits, plant health %s, expected %s",
+				tostring(ctx.plantHits), tostring(ctx.plantHealth), tostring(ctx.plantWants))
+		end
+		if ctx.plantLastHits ~= ctx.plantLastWants then
+			return false, string.format("the burn that kills the plant hit %s times, expected %s",
+				tostring(ctx.plantLastHits), tostring(ctx.plantLastWants))
+		end
 		if ctx.asideHits ~= 0 then
 			return false, "a player well to the side took " .. tostring(ctx.asideHits) .. " hits"
 		end
@@ -263,6 +298,9 @@ return {
 		end
 		if ctx.player and ctx.player.Character then
 			ctx.player.Character:SetAttribute(HealthConstants.SHIELD_ATTRIBUTE, nil)
+		end
+		if ctx.bf and ctx.bf.arenaId then
+			Pootunia.endArena(ctx.bf.arenaId)
 		end
 		bombFixture.releasePlayer(ctx.player)
 		if ctx.walls then

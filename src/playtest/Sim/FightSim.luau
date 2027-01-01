@@ -41,9 +41,12 @@ local GameConfig = require(Shared.Core.GameConfig)
 local GameModeConstants = require(Shared.GameMode.GameModeConstants)
 local HealthConstants = require(Shared.Health.HealthConstants)
 local LetterTables = require(Shared.BlockSpawner.LetterTables)
+local Hittables = require(Shared.Skills.Hittables)
+local Plants = require(Shared.Skills.Plants)
 local SkillBuffs = require(Shared.Skills.SkillBuffs)
 local SpellRegistry = require(Shared.SpellRegistry)
 local Wildcard = require(Shared.Wildcard)
+local PootuniaConstants = require(Shared.Vfx.PootuniaConstants)
 local WordKits = require(Shared.BlockSpawner.WordKits)
 
 local PlaytestPersonas = require(Shared.Playtest.PlaytestPersonas)
@@ -80,6 +83,8 @@ local LASER_MUZZLE_HEIGHT = 12
 local LASER_MUZZLE_FORWARD = 4.8
 -- Longest step of the laser's aim chase inside one tick, as BossEyeLaser.
 local LASER_STEP_SEC = 1 / 30
+-- Where a Pootunia comes up, off the line to the boss: PlaceSpot's first choice.
+local PLANT_OFF_LINE_DEG = 40
 local TIME_EPSILON = 1e-6
 -- A ray that stops this close to its target counts as reaching it.
 local SIGHT_TOLERANCE = 3
@@ -1246,8 +1251,8 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		end
 	end
 
-	-- Skills/Pootunia in a boss fight: nothing hits it, so it goes with its
-	-- time or its caster.
+	-- Skills/Pootunia in a boss fight: it goes with its time, its caster, or
+	-- the boss hits it has stopped (plantTakes).
 	local function stepPlant()
 		for i = #b.plantBombs, 1, -1 do
 			local shot = b.plantBombs[i]
@@ -1274,7 +1279,7 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		if not plant then
 			return
 		end
-		if now >= plant.endsAt or not p.alive then
+		if now >= plant.endsAt or not p.alive or plant.hp <= 0 then
 			p.plant = nil
 			return
 		end
@@ -1304,6 +1309,22 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		end
 	end
 
+	-- Does a standing plant take a boss attack going from `from` along `delta`?
+	-- It wears by one hit if so.
+	local function plantTakes(from: Vector3, delta: Vector3): boolean
+		local plant = p.plant
+		if not plant or plant.hp <= 0 then
+			return false
+		end
+		local size = PootuniaConstants.BODY_SIZE
+		if not Hittables.drumEntry(plant.pos + Vector3.new(0, size.Y / 2, 0), size, from, delta) then
+			return false
+		end
+		plant.hp -= Plants.BOSS_HIT.amount
+		stats.shotsBlocked += 1
+		return true
+	end
+
 	local function landSpell(spec: any)
 		emit("cast", { spell = spec.name, color = spec.color, tier = spec.tier, cost = spec.cost, hp = p.hp, bossState = b.state })
 		if spec.skill.delivery == "storm" then
@@ -1316,8 +1337,11 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		end
 		if spec.skill.delivery == "plant" then
 			local params = spec.skill.deliveryParams
+			local toBoss = flat(b.pos - p.pos)
+			local out = if toBoss.Magnitude > 0 then toBoss.Unit else -Vector3.zAxis
 			p.plant = {
-				pos = p.pos, params = params, spell = spec.name, tier = spec.tier,
+				pos = p.pos + CFrame.Angles(0, -math.rad(PLANT_OFF_LINE_DEG), 0) * out * spec.placeNearStuds,
+				hp = params.health, params = params, spell = spec.name, tier = spec.tier,
 				healFrac = spec.skill.onImpact[1].fractionOfMaxHP,
 				endsAt = now + params.durationSec, nextHealAt = now, nextBombAt = now + params.firstBombSec,
 			}
@@ -2026,7 +2050,12 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 			local climb = BombConstants.VERTICAL_SPEED_STUDS * dt
 			local y = s.pos.Y + math.clamp(groundY + hatchKnobs.hover - s.pos.Y, -climb, climb)
 			local nextPos = Vector3.new(horizontal.X, y, horizontal.Z)
-			local wall = workspace:Raycast(s.pos, (nextPos - s.pos) + dir * BombConstants.WALL_CAST_MARGIN_STUDS, rayParams)
+			local ahead = (nextPos - s.pos) + dir * BombConstants.WALL_CAST_MARGIN_STUDS
+			if plantTakes(s.pos, ahead) then
+				endSeeker(s, "wall", s.pos)
+				continue
+			end
+			local wall = workspace:Raycast(s.pos, ahead, rayParams)
 			if wall then
 				endSeeker(s, "wall", wall.Position)
 			else
@@ -2494,6 +2523,9 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		local along = math.clamp((future - origin):Dot(dir), 0, stopAt)
 		local miss = (origin + dir * along - future).Magnitude
 		stats.shots += 1
+		if plantTakes(origin, dir * along) then
+			return
+		end
 		if p.alive and miss <= params.proximityRadius then
 			stats.shotsHit += 1
 			hurtPlayer(volley.onImpact[1].amount, "FireballVolley")
@@ -2543,8 +2575,11 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		local hit = workspace:Raycast(eyes, delta, rayParams)
 		local stopDistance: number? = if hit then (hit.Position - eyes).Magnitude else nil
 		stats.shots += 1
+		local reached = if stopDistance then delta.Unit * stopDistance else delta
+		if plantTakes(eyes, reached) then
+			return
+		end
 		if p.alive and p.shield > 0 then
-			local reached = if stopDistance then delta.Unit * stopDistance else delta
 			if SkillBuffs.shellEntry(eyes, reached, root, 0) then
 				drainShield(SkillBuffs.SHELL_BLOCK_COST)
 				stats.shotsBlocked += 1
