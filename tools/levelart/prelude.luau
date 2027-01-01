@@ -4,6 +4,7 @@
 --   local ART = require(game.ServerStorage.LevelArtPrelude:Clone())
 -- The :Clone() defeats the Edit-mode require cache. See README.md.
 
+local AssetService = game:GetService("AssetService")
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
 local ServerStorage = game:GetService("ServerStorage")
 
@@ -284,53 +285,55 @@ function ART.tri(parent: Instance, role: string, corner: Vector3, legA: Vector3,
 end
 
 ----------------------------------------------------------------------
--- Training cone
+-- Mesh props
 ----------------------------------------------------------------------
--- The one cone of the game, 1.7 wide and 2.4 tall at scale 1: a thin square
--- base, a narrower second lip, a taper of cylinder slices too fine to read as
--- stairs, one white band and a rounded tip. Sizes are in studs at scale 1.
-local CONE_BASE_W, CONE_BASE_H = 1.68, 0.16
-local CONE_LIP_W, CONE_LIP_H = 1.38, 0.14
-local CONE_BODY_TOP = 2.24
-local CONE_FOOT_DIA, CONE_TIP_DIA = 1.16, 0.32
-local CONE_SLICES = 17
-local CONE_BAND_FIRST, CONE_BAND_LAST = 7, 11 -- slices that are white, from 0
-local CONE_LIP_SHADE = -0.04
+-- Small props modelled in Blender (tools/meshart). One mesh per palette role:
+-- `size` and `center` are in studs at scale 1, from the prop's manifest, with the
+-- origin at the middle of the prop's underside.
+type MeshPiece = { role: string, mesh: string, size: Vector3, center: Vector3 }
+ART.MESHES = {
+	-- 1.68 wide, 2.24 tall. Model asset 92612544883251.
+	training_cone = {
+		{ role = "GymCone", mesh = "rbxassetid://87382787663724", size = Vector3.new(1.68, 2.24, 1.68), center = Vector3.new(0, 1.12, 0) },
+		{ role = "GymLine", mesh = "rbxassetid://136787076634347", size = Vector3.new(0.816, 0.54, 0.816), center = Vector3.new(0, 1.27, 0) },
+	},
+} :: { [string]: { MeshPiece } }
 
--- `origin` is the middle of the base's underside. Part names start with "Cone".
+local meshTemplates: { [string]: MeshPart } = {}
+
+-- Yields the first time a mesh is used. Parts are named `<prefix>_<role>`.
+function ART.meshProp(parent: Instance, prop: string, prefix: string, origin: CFrame, scale: number)
+	local pieces = ART.MESHES[prop]
+	assert(pieces, "unknown mesh prop: " .. prop)
+	for _, piece in pieces do
+		local template = meshTemplates[piece.mesh]
+		if not template then
+			template = AssetService:CreateMeshPartAsync(Content.fromUri(piece.mesh), {
+				CollisionFidelity = Enum.CollisionFidelity.Box,
+				RenderFidelity = Enum.RenderFidelity.Automatic,
+			})
+			meshTemplates[piece.mesh] = template
+		end
+		local pal = ART.PAL[piece.role]
+		local part = template:Clone()
+		part.Name = prefix .. "_" .. piece.role
+		part.Anchored = true
+		part.Massless = true
+		part.Material = pal[1]
+		part.Color = pal[2]
+		part.Size = piece.size * scale
+		part.CFrame = origin * CFrame.new(piece.center * scale)
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.Parent = parent
+	end
+end
+
+-- The one cone of the game. `origin` is the middle of the base's underside. Part
+-- names start with "Cone": the scatter pass finds them by it.
 function ART.cone(parent: Instance, origin: CFrame, scale: number)
-	local s = scale
-	local function plate(name: string, width: number, y0: number, height: number, color: Color3?)
-		ART.prim(parent, {
-			role = "GymCone",
-			name = name,
-			size = Vector3.new(width * s, height * s, width * s),
-			cf = origin * CFrame.new(0, (y0 + height / 2) * s, 0),
-			color = color,
-		})
-	end
-	plate("ConeBase", CONE_BASE_W, 0, CONE_BASE_H)
-	plate("ConeLip", CONE_LIP_W, CONE_BASE_H, CONE_LIP_H, ART.shade("GymCone", CONE_LIP_SHADE))
-	local foot = CONE_BASE_H + CONE_LIP_H
-	local height = (CONE_BODY_TOP - foot) / CONE_SLICES
-	for i = 0, CONE_SLICES - 1 do
-		local dia = CONE_FOOT_DIA + (CONE_TIP_DIA - CONE_FOOT_DIA) * i / (CONE_SLICES - 1)
-		local band = i >= CONE_BAND_FIRST and i <= CONE_BAND_LAST
-		ART.prim(parent, {
-			role = if band then "GymLine" else "GymCone",
-			name = if band then "ConeBand" else "ConeSlice",
-			shape = "Cylinder",
-			size = Vector3.new(height * s, dia * s, dia * s),
-			cf = origin * CFrame.new(0, (foot + (i + 0.5) * height) * s, 0) * CFrame.Angles(0, 0, math.pi / 2),
-		})
-	end
-	ART.prim(parent, {
-		role = "GymCone",
-		name = "ConeTip",
-		shape = "Ball",
-		size = Vector3.one * CONE_TIP_DIA * s,
-		cf = origin * CFrame.new(0, CONE_BODY_TOP * s, 0),
-	})
+	ART.meshProp(parent, "training_cone", "Cone", origin, scale)
 end
 
 ----------------------------------------------------------------------

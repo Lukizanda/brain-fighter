@@ -689,9 +689,21 @@ The HUD is programmer art: ten dark greys, eight corner radii, two type voices, 
 | 5 | Phone pass in the Device Simulator, captures on the gym wall and the duel floor, Spanish widths, the user's look | Phone (736 x 414) fits with the door clear of the mana circles; suites 286/286. Left: a human duel, the Spanish widths in the new font, a tablet, the user's look |
 | 6 | Letter orbs restyled to match: ink rim, Fredoka One, the glow kept; bomb, wall and charge letters on the same face ([[systems/LetterBlock]] § The Toy Box restyle) | Built 2027-01-02 from the user's pick of three; suites 287/287, seen in the lobby, a boss fight and the phone simulator. Left: a duel, a real phone, O against Q at range |
 
+## Phase 20 — Blender meshes for props and the boss (decided 2027-01-02; stage 1 built)
+
+The user saw that the training cones were visibly stacked from primitives. Small props and the boss's brain move to meshes modelled by script in headless Blender ([`tools/meshart`](../../tools/meshart/README.md)); architecture stays primitives ([[design/ArtDirection]] § Level art). The main gain is looks; frame rate was not the bottleneck on desktop and a phone is unmeasured ([[design/performance-plan]]).
+
+| # | Stage | Status |
+|---|---|---|
+| 1 | Pipeline, and every training cone: 2 meshes (458 triangles) in place of 20 parts. Lobby and boss island 5,950 to 5,286 parts | ✅ built 2027-01-02, lobby seen in play, island in Edit only |
+| 2 | Giant pencils' sharpened ends, dumbbells, potted plants, rope pile | being modelled, nothing uploaded |
+| 3 | Professor Brain's two halves and folds: about 6 meshes in place of 162 parts. Joints, eyes and hitboxes unchanged | being modelled; the user sees renders first, then a full boss fight (freeze, burn, death burst) |
+
 ## Plan changelog
 
 - **2027-01-02** (monetization): **launch sells nothing; one optional supporter pass may follow** — never sell power, randomness or pressure, and mastery cosmetics stay earned-only ([[design/monetization]]). Relaxes the "no Robux" line of Phase 5.5.
+- **2027-01-02** (meshes): **Phase 20 added, stage 1 built** — small props may be Blender meshes, replacing the primitives-only rule of 2026-11-18; all training cones swapped.
+
 - **2027-01-02** (letter orbs): **Phase 19 stage 6 added and built** — the user asked whether the letter orbs should change with the UI and picked the glow ball from three variants: an ink rim in place of the halo and the HUD's font, same size and tap area ([[systems/LetterBlock]] § The Toy Box restyle).
 
 - **2027-01-02** (UI): **Phase 19 added and started** — the user asked for the programmer-art UI to reach the standard of the top Roblox games and picked, from three mockups, Toy Box with the gym-scoreboard accent for the timer and duel score; Fredoka One is an engine font so nothing is baked; the centre of the screen stays clear for the letter blocks ([[design/ui-visual-direction]]).

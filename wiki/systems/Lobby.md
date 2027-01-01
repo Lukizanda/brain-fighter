@@ -267,7 +267,7 @@ Reworked 2026-12-25 from the stage-4b test box into a school entrance hall
   basketball centre circle (thin lines on bare boards; the old nested discs and
   rim dots read as a flying saucer) and the training cones are traffic orange,
   palette role `GymCone` (both user). Since 2026-12-30 the arena shares the
-  same cone (`ART.cone`), and the rope pile and plants were rebuilt.
+  same cone (`ART.cone`, a mesh since 2027-01-02: 2 parts in place of 20), and the rope pile and plants were rebuilt.
 
 **`Portal_PvE` leads to the gym island (`TargetArenaId = IslandReview`) since
 2026-12-25** (user). The old flat arena (`Default`) is still in the place and

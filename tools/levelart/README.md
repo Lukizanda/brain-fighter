@@ -1,7 +1,7 @@
 # Level art kit (boss island)
 
 Builders for the boss island's level art. The art is made of native Roblox
-primitives and built-in materials only, and lives in the place file: the kit on a
+primitives, a few mesh props and built-in materials, and lives in the place file: the kit on a
 showcase under `ServerStorage.DevContent.LevelArtShowcase`, and the dressed level under
 `Workspace.IslandReviewArt` plus the changes the dress passes make to the greybox
 parts of `Workspace.Arena.IslandReview`. These files are the source: re-running a
@@ -97,8 +97,10 @@ The `:Clone()` is required: Edit mode caches `require` results across calls
   `ART.shade(role, delta)` may move a role's brightness by up to 0.06 for variation.
   A kit never writes a `Color3.fromRGB`. A new role is added to the prelude by the
   lead, not in a kit.
-- **Primitives only.** `Block`, `Ball`, `Cylinder`, `Wedge`, `CornerWedge` through
-  `ART.prim`. No MeshPart, no unions, no uploaded textures or decals.
+- **Primitives, or a mesh prop.** `Block`, `Ball`, `Cylinder`, `Wedge`, `CornerWedge`
+  through `ART.prim`. A small prop may be a Blender mesh listed in `ART.MESHES` and
+  placed with `ART.meshProp` ([`tools/meshart`](../meshart/README.md)); the training cone
+  (`ART.cone`) is one. No unions, no uploaded textures or decals.
 - **One asset = one Model** made with `ART.asset`, authored in the local space of the
   greybox box it stands for. The origin is the centre of that box's footprint at floor
   level. `GreyboxRef` is an invisible part of the box's exact size and the model's

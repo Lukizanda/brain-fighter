@@ -465,24 +465,15 @@ local function ropePile(model, o: CFrame)
 	rod(model, o, "GymTimberDark", tip - dir * 0.15, tip + dir * 0.35, PILE_DIA + 0.04, "Whipping")
 end
 
--- Stacked cones show as their bases piled under the top one (whole cones nested
--- in each other would share surfaces and flicker). The cone is ART.cone.
+-- Stacked cones are whole cones nested in each other, each turned a little.
 local STACK_SCALE = 1.2
-local STACK_BASE_HALF, STACK_BASE_H = 1.0, 0.24
-local STACK_CORE_DIA = 1.3
 local STACK_STEP = 0.45
-local STACK_SHADE = 0.04 -- every other base a little darker, so the pile reads as separate cones
+local STACK_TURN_DEGREES = 9
 
 local function coneStack(model, o: CFrame, x, z, count: number)
-	for i = 0, count - 2 do
-		local plate = o * CFrame.new(x, i * STACK_STEP, z) * CFrame.Angles(0, rad(i * 9 - 9), 0)
-		local color = ART.shade("GymCone", if i % 2 == 0 then -STACK_SHADE else 0)
-		box(model, plate, "GymCone", -STACK_BASE_HALF, STACK_BASE_HALF, 0, STACK_BASE_H,
-			-STACK_BASE_HALF, STACK_BASE_HALF, "StackBase", color)
+	for i = 0, count - 1 do
+		ART.cone(model, o * CFrame.new(x, i * STACK_STEP, z) * CFrame.Angles(0, rad((i - 1) * STACK_TURN_DEGREES), 0), STACK_SCALE)
 	end
-	local top = (count - 1) * STACK_STEP
-	drum(model, o, "GymCone", x, z, STACK_CORE_DIA, 0.1, top + 0.1, "StackCore")
-	ART.cone(model, o * CFrame.new(x, top, z), STACK_SCALE)
 end
 
 local function coneStacks(model, o: CFrame)

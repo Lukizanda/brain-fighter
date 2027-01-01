@@ -12,7 +12,7 @@ Start here. See [[WIKI]] for conventions and operations.
 
 - [[design/gameplay-loop]] — canonical core loop: aim → shoot letter blocks → buffer/arrange → cast color-typed spells; tuning, spell roster, worked examples
 - [[design/build-plan]] — phased build plan with parallel/sequential dependencies, current focus and plan changelog; one tracker per system
-- [[design/ArtDirection]] — lowpoly / chunky / oversized sci-fi proportions; greybox-first level building; **the school gym is the level theme since 2026-12-24**; level art from native Roblox primitives on a fixed palette, including the POI kit ([[design/boss-arena]] § Points of interest)
+- [[design/ArtDirection]] — lowpoly / chunky / oversized sci-fi proportions; greybox-first level building; **the school gym is the level theme since 2026-12-24**; level art from Roblox primitives plus Blender-made meshes for small props, on a fixed palette, including the POI kit ([[design/boss-arena]] § Points of interest)
 - [[design/AudioDirection]] — the sound theme: a 16-bit console RPG heard as a physical world. World sounds are noise-led, only the player's own progress is musical, sparse beats clever; each rule cites the user's words; holds the chosen elements and open questions
 - [[design/ui-visual-direction]] — the UI style guide (**decided and built 2027-01-02**): Toy Box with the scoreboard accent for the timer and duel score, the audit that led to it, what the top Roblox games do, the two directions not taken
 - [[design/ui-architecture-review]] — Phase 4.8 audit of `src/client/UI/` + `src/shared/Hud/` (re-audited 2026-06-05); R-1..R-4 cleanup landed + verified, no High open; 2 Medium / 3 Low deferred; Phase 5 gate = GO

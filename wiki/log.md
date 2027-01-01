@@ -2766,3 +2766,7 @@ New page [[design/monetization]]: never sell power, randomness or pressure; laun
 ## [2027-01-02] ingest | Orb rim no longer comes loose at the sides of the screen
 
 The user saw the new ink rim sit off the ball, and the ball jitter in it, toward the edges of the view. The rim was a BillboardGui, which the engine does not draw exactly where the math puts it. It is now a thin disc part turned to the camera each frame: even at every screen position, and no measurable draw calls. Phase3 33/33, seen at the screen edges. See systems/LetterBlock § The Toy Box restyle.
+
+## [2027-01-02] ingest | Training cones are Blender meshes, and small props may be
+
+Phase 20 stage 1 ([[design/build-plan]]): the primitives-only rule now covers architecture, and small props may be meshes ([[design/ArtDirection]]). `tools/meshart` builds a prop in headless Blender, checks it and renders a preview; `ART.meshProp` places it. All 37 cones went from 20 parts to 2, and the lobby's stacks are whole nested cones. Lobby and island: 5,950 to 5,286 parts. Seen in the lobby in play and on the island in Edit; frame time not measured. Place version 954. Updated systems/Lobby.

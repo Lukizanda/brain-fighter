@@ -42,8 +42,12 @@ rule above; repainting them pale is recommended, not decided.
 
 ### Level art (boss island, 2026-11-18)
 
-- **Native Roblox primitives and built-in materials only** (user, 2026-11-18): Block,
-  Ball, Cylinder, Wedge, CornerWedge. No meshes, unions or uploaded textures.
+- **Primitives for architecture, meshes for small props** (user, 2027-01-02; replaces
+  "primitives only" of 2026-11-18). Walls, floors, mats, crates and anything that breaks
+  stay Block, Ball, Cylinder, Wedge and CornerWedge. A small prop whose shape primitives
+  can only fake (a taper, a rolled rim, a bevel) may be a mesh modelled by script in
+  Blender ([`tools/meshart`](../../tools/meshart/README.md)): one mesh per palette role,
+  built-in material, no textures. Still no unions and no uploaded textures.
 - Colour is a fixed set of palette roles in
   [`tools/levelart/prelude.luau`](../../tools/levelart/prelude.luau);
   an asset never picks a hue. The letter colours, wildcard gold and the boss's colours

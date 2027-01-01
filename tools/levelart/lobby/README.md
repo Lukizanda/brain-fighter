@@ -61,7 +61,7 @@ What a pass may do:
 
 ## Rules
 
-- **Palette roles only**, primitives only, deterministic, no tags, no attributes: as
+- **Palette roles only**, primitives or mesh props, deterministic, no tags, no attributes: as
   in `../README.md`. Use the `Gym*` roles plus `GateSeam` and `Crystal` (glass).
   `GymBrick` is for the Boss Fight door's surround only.
 - **No readable letters, digits or letter-like marks.** The lobby has real letters

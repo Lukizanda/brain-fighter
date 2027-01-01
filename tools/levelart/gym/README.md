@@ -135,7 +135,7 @@ tall cover and spires), nothing over the glyph square.
 - **Air space:** nothing in the letter bands, the boss lanes or the 40 studs in front
   of a gate. No ropes, rings, banners or nets hanging into the court.
 - **Art does not collide**, carries no tags and no game attributes, and uses
-  primitives through `ART.prim` only. Palette roles only: a kit never writes a
+  `ART.prim` or `ART.meshProp` only. Palette roles only: a kit never writes a
   colour.
 - **Deterministic:** `Random.new(<fixed seed>)`.
 
