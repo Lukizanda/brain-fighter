@@ -235,6 +235,8 @@ The arena art pass ran 182/182 in one run with the dressing in place.
 
 **2026-12-30, ready room removed:** **208/208**, 208 files. The five `entry_*` tests went with [[systems/ArenaEntry]]; `boss_holds_for_arrival` became `boss_entrance_counts_down`, `boss_instant_without_pad` became `boss_instant_without_delay`, and `protect_on_entry` now drives a real transfer into a running round.
 
+**2027-01-02, gate ridges:** **285/286**. Both failures of the run below passed. `hud_kit_tests` failed on fonts in HUD files another session was editing. `dash_into_a_wall_stays_low` was extended afterwards (slow frames, 32 studs/s, a 2-stud step) and passes; only the Character suite was re-run.
+
 **2027-01-02, dash into walls:** **283/285**. `bot_duel_reports_analytics_and_tip` (the end event did not say loss) and the NPC "enters Combat" test failed; cause not found. The NPC one also failed once on 2027-01-01 and passed on the next run.
 
 **2026-12-30, audit batches 1–2:** **224/225**, 0 failed, 1 skipped (`hud_tests`, client-only), 225 files.

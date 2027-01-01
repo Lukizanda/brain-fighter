@@ -129,6 +129,6 @@ second passed them, and the cause was not looked into.
   scripted duels. If rams miss more often, duels get longer.
 - **Co-op:** several players inside the boss at once is unmeasured.
 - ~~**Leaving the level.**~~ Closed 2027-01-01 with taller walls and ceilings.
-- **Skipping gates (open).** All three sealed gates in the boss arena can be passed with
-  the boost: [[design/boss-arena]] § Containment for Flame Cloak.
+- ~~**Skipping gates.**~~ Closed 2027-01-02 with 22-stud ridges:
+  [[design/boss-arena]] § Containment for Flame Cloak.
 - Roll and air dash (60 studs/s) stack with it.

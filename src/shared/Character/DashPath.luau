@@ -11,14 +11,18 @@
 
 local DashPath = {}
 
--- The colliding part of a standing body, and how far above the root part its
--- middle is. Its bottom is 2 studs off the floor, so steps and curbs pass under.
-local BODY_SIZE = Vector3.new(2, 3, 1)
-local BODY_RISE_STUDS = 0.5
+-- What the cast sweeps, and how far above the root part its middle is. Its
+-- bottom is 1.25 studs off the floor: a lower step passes under and is rolled
+-- up, a higher one trips the roll, whose chest comes down that far.
+local BODY_SIZE = Vector3.new(2, 3.75, 1)
+local BODY_RISE_STUDS = 0.125
 -- The cast starts this far behind: it cannot see what it already touches.
 local BACK_STUDS = 1
--- The push turns this far short of the wall.
-local WALL_GAP_STUDS = 0.5
+-- The push turns with the swept body this far short of the wall, so the root
+-- 2.25 short. The chest leans ahead of the root, and the engine throws the body
+-- out if it enters a wall: 1.5 studs in the dash animation, 2.03 in the roll.
+-- Measure again if either animation changes.
+local WALL_GAP_STUDS = 1.75
 -- A surface whose normal points up more than this is a ramp, not a wall.
 local RAMP_NORMAL_Y = 0.5
 -- Slower than this is stopped.

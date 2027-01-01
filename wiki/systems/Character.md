@@ -61,8 +61,15 @@ Works regardless of `TPS_CHARACTER_ENABLED` — runs on top of the default Roblo
   along any wall, or stops it in a corner. Pushing into one with unlimited force tipped
   the body up to 157 degrees and the engine threw it out: 19 of 40 test dashes and rolls
   went up, as high as 37 studs, and a roll up stairs went 64. With `DashPath`: 0 of 40,
-  and open distances unchanged (21 studs in the air, 16 for a roll). Ramps and low steps
-  are not walls. A body the character may pass through (a `NoCollisionConstraint`, as
+  and open distances unchanged (21 studs in the air, 16 for a roll). Ramps and steps
+  under 1.25 studs are not walls.
+- **The pose matters.** The first version turned 1 stud short of a wall, and one dash in
+  38 at the boss gates still threw a player 66 studs up. A trace showed why: the chest
+  leans 1.5 studs ahead of the root in the dash and 2.03 in the roll, so after a slow
+  frame it was in the wall. The push now turns 2.25 studs short. Then: 0 throws in 210
+  dashes at the three gates, half with slow frames (and 0 in 300 with a 2-stud trial gap). **Measure the
+  pose again if either animation changes.**
+- **Let through:** a body the character may pass through (a `NoCollisionConstraint`, as
   Flame Cloak makes with the boss) is ignored. Test: client `dash_into_a_wall_stays_low`.
 - Direction is `hrp.CFrame.LookVector` flattened to XZ (world −Z if the flat part is under `GameConfig.DASH.MIN_LOOK_STUDS`). The constraint is `RelativeTo = World` with tangent axes X and Z: an attachment's own axes sent the character upward.
 - `trigger()` is refused while the character is frozen, since a freeze stops `WalkSpeed`, which a dash does not use (test `dash_refused_while_frozen`), and while the player is held for a round's start ([[systems/GameMode]] § Start hold).

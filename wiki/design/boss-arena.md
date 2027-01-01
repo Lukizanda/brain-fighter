@@ -1061,9 +1061,14 @@ invisible, solid `Fall_Collider` without `BlocksSight`.
   any arena, and the jump-off falls still end in the kill pits. **Not tested:** the
   real spell, a live boss or its knock-up, two players, letter taps and casts, or the
   test suites with the new parts in.
-- **Open: gates can be skipped.** Stones, Spit and Overhang can all be passed with the
-  boost, over the 12-stud ridge beside each. The simulation passes Stones with a normal
-  jump too (not tried in play). Suggested: a 22-stud ridge with steps on the outer side.
+- ~~Gates can be skipped.~~ Closed 2027-01-02 (`c147212`, place version 938). The ridge
+  beside Stones, Spit and Overhang is 22 studs, up from 12, with return steps outside at
+  4.8, 10.5 and 16.2. Invisible walls stop anyone standing on the gates or on the wall
+  tops within 50 studs of them. 50 jumps at each gate failed, and a normal player climbs
+  back in at all three. The cave gate cannot be skipped (simulation and 50 jumps).
+  Builders: `greybox/gate_ridges.luau`, then `gym/dress/gate_ridges.luau`; run the second
+  again after `gym/dress/hall.luau`. Sealed gates now also hide players on the old outer
+  steps from the boss. **Not tested:** a live boss fight, or a gate broken in play.
 - ~~A dash into a wall can fling the player up.~~ Fixed 2027-01-02:
   [[systems/Character]] § Dash / Roll.
 
