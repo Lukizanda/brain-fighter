@@ -23,6 +23,8 @@ local DamageFeedbackBuilder = {}
 
 function DamageFeedbackBuilder.build(): DamageFeedback
 	local screenGui = Instance.new("ScreenGui")
+	-- The kit's edge/face/content ZIndexes compare within a parent.
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screenGui.Name = "DamageFeedbackGui"
 	screenGui.ResetOnSpawn = false
 	screenGui.IgnoreGuiInset = true

@@ -1,7 +1,7 @@
 ---
 type: system
 description: The hub and the portals — LobbyService owns who may use a portal, the per-portal queue that fills sessions (one session by TargetArenaId, or every session running a TargetMode), and the Occupancy/Capacity/Waiting counts the signs read; instanced portals (an arena of your own, no queue) and their refusal messages since 2026-12-24; PortalGui draws the signs and the confirm panel client-side and decides nothing. Player state (InLobby/Queued/InArena) is published by SessionRegistry; HUD suppression is HudGate. Written 2026-09-20 as Phase 6 stage 7.
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # Lobby System
@@ -124,7 +124,7 @@ during a human duel ends it as a forfeit.
 
 ## Leaving an arena (2026-12-30)
 
-A small "Leave" button sits top right in every arena (`LeaveGui`, `ArenaOnly`, the
+A small Leave button, a door with an arrow out of it, sits top right in every arena (`LeaveGui`, `ArenaOnly`, the
 settings gear's slot in the hub). It opens a "Leave the fight?" panel; confirming fires
 `LeaveRequest`, and `LobbyService` transfers the player home, alive or dead, sharing the
 portals' request cooldown. In a human duel this is a forfeit, like the return pad.

@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local BossIntroConfig = require(script.Parent.BossIntroConfig)
+local HudTheme = require(script.Parent.HudTheme)
 local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 
 local L = Locale.line
@@ -221,13 +222,13 @@ local BossDialogueConfig = {
 	MUMBLE_ROLLOFF_MAX = 400,
 
 	-- ── The bubble ─────────────────────────────────────────────
-	FONT = BossIntroConfig.TEXT_FONT,
+	FONT = HudTheme.FONT.DISPLAY,
 	TEXT_SIZE = 34,
-	TEXT_COLOR = Color3.fromRGB(44, 18, 34),
-	BUBBLE_COLOR = Color3.fromRGB(255, 250, 236),
-	STROKE_COLOR = BossIntroConfig.STROKE_COLOR,
-	STROKE = 5,
-	CORNER = UDim.new(0, 26),
+	TEXT_COLOR = HudTheme.COLOR.TEXT_ON_CARD,
+	BUBBLE_COLOR = HudTheme.COLOR.CARD_TOP,
+	STROKE_COLOR = HudTheme.COLOR.INK,
+	STROKE = HudTheme.STROKE.THICK,
+	CORNER = UDim.new(0, HudTheme.RADIUS.LARGE),
 	-- A longer line wraps.
 	TEXT_MAX_WIDTH = 340,
 	-- Room for a line to come out a little wider on screen than measured.

@@ -80,7 +80,6 @@ killfeed.cause,[{1}],,,[{1}]
 killfeed.environment,Environment,,,Entorno
 killfeed.oops,[Oops!],,,[¡Ups!]
 killfeed.unknown,Unknown,,,Desconocido
-leave.button,Leave,,,Salir
 leave.confirm_leave,Leave,,,Salir
 leave.confirm_status,You will go back to the lobby.,,,Volverás al vestíbulo.
 leave.confirm_title,Leave the fight?,,,¿Dejar la pelea?

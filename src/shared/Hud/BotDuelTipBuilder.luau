@@ -9,6 +9,7 @@
 
 local Locale = require(script.Parent.Parent.Localization.Locale)
 local BotDuelTipConfig = require(script.Parent.BotDuelTipConfig)
+local HudKit = require(script.Parent.HudKit)
 
 export type Handle = {
 	screenGui: ScreenGui,
@@ -26,49 +27,54 @@ function BotDuelTipBuilder.build(): Handle
 	screenGui.ResetOnSpawn = false
 	screenGui.IgnoreGuiInset = true
 
-	local panel = Instance.new("Frame")
-	panel.Name = "Panel"
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+	local card = HudKit.panel({
+		name = "Panel",
+		variant = "card",
+		radius = BotDuelTipConfig.CORNER_RADIUS,
+		size = BotDuelTipConfig.PANEL_SIZE,
+		highlight = false,
+	})
+	local panel = card.gui
 	panel.AnchorPoint = BotDuelTipConfig.PANEL_ANCHOR
 	panel.Position = BotDuelTipConfig.PANEL_POSITION
-	panel.Size = BotDuelTipConfig.PANEL_SIZE
-	panel.BackgroundColor3 = BotDuelTipConfig.PANEL_COLOR
-	panel.BackgroundTransparency = BotDuelTipConfig.PANEL_TRANSPARENCY
-	panel.BorderSizePixel = 0
 	panel.Visible = false
 	panel.Parent = screenGui
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = BotDuelTipConfig.CORNER_RADIUS
-	corner.Parent = panel
+	local content = Instance.new("Frame")
+	content.Name = "Content"
+	content.Size = UDim2.fromScale(1, 1)
+	content.BackgroundTransparency = 1
+	content.Parent = card.face
 
 	local padding = Instance.new("UIPadding")
 	padding.PaddingTop = BotDuelTipConfig.PADDING
 	padding.PaddingBottom = BotDuelTipConfig.PADDING
 	padding.PaddingLeft = BotDuelTipConfig.PADDING
 	padding.PaddingRight = BotDuelTipConfig.PADDING
-	padding.Parent = panel
+	padding.Parent = content
 
-	local title = Instance.new("TextLabel")
-	title.Name = "Title"
+	local title = HudKit.label({
+		name = "Title",
+		text = Locale.text(BotDuelTipConfig.TITLE_TEXT),
+		size = BotDuelTipConfig.TITLE_TEXT_SIZE,
+		color = BotDuelTipConfig.TITLE_COLOR,
+	})
 	title.Size = UDim2.new(1, 0, 0, BotDuelTipConfig.TITLE_HEIGHT)
-	title.BackgroundTransparency = 1
-	title.Font = BotDuelTipConfig.TITLE_FONT
-	title.Text = Locale.text(BotDuelTipConfig.TITLE_TEXT)
-	title.TextColor3 = BotDuelTipConfig.TITLE_COLOR
-	title.TextSize = BotDuelTipConfig.TITLE_TEXT_SIZE
-	title.Parent = panel
+	title.Parent = content
 
-	local tip = Instance.new("TextLabel")
-	tip.Name = "Tip"
-	tip.Text = ""
+	local tip = HudKit.label({
+		name = "Tip",
+		font = BotDuelTipConfig.TIP_FONT,
+		size = BotDuelTipConfig.TIP_TEXT_SIZE,
+		color = BotDuelTipConfig.TIP_COLOR,
+		stroke = 0,
+		wrap = true,
+	})
 	tip.Position = UDim2.fromOffset(0, BotDuelTipConfig.TITLE_HEIGHT)
 	tip.Size = UDim2.new(1, 0, 1, -BotDuelTipConfig.TITLE_HEIGHT)
-	tip.BackgroundTransparency = 1
-	tip.Font = BotDuelTipConfig.TIP_FONT
-	tip.TextColor3 = BotDuelTipConfig.TIP_COLOR
-	tip.TextSize = BotDuelTipConfig.TIP_TEXT_SIZE
-	tip.TextWrapped = true
-	tip.Parent = panel
+	tip.Parent = content
 
 	local handle = {} :: Handle
 	handle.screenGui = screenGui
@@ -79,6 +85,9 @@ function BotDuelTipBuilder.build(): Handle
 
 	function handle:setShown(shown: boolean)
 		panel.Visible = shown
+		if shown then
+			HudKit.popIn(panel)
+		end
 	end
 
 	function handle:destroy()

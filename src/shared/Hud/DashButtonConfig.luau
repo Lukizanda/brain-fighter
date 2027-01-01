@@ -12,21 +12,15 @@ local Locale = require(script.Parent.Parent.Localization.Locale)
 
 local L = Locale.line
 
+local HudTheme = require(script.Parent.HudTheme)
+local SpellMenuConfig = require(script.Parent.SpellMenuConfig)
+
 local DashButtonConfig = {
-	SIZE                = UDim2.fromOffset(180, 180),
-	CORNER_RADIUS       = UDim.new(0.5, 0),
-	FILL_COLOR          = Color3.fromRGB(30, 30, 35),
-	FILL_TRANSPARENCY   = 0.3,
-	BORDER_COLOR        = Color3.fromRGB(255, 255, 255),
-	BORDER_THICKNESS    = 7,
-	BORDER_TRANSPARENCY = 0.7,
-	-- How far the ring sits inside the button edge (px). The fill covers the
-	-- gap between the ring and the button edge, giving the inset overlap look.
-	BORDER_INSET        = 12,
+	SIZE                = UDim2.fromOffset(SpellMenuConfig.PANEL_DIAMETER, SpellMenuConfig.PANEL_DIAMETER),
+	CORNER_RADIUS       = HudTheme.RADIUS_PILL,
+	VARIANT             = "neutral" :: HudTheme.Variant,
 	LABEL_TEXT          = L("hud.dash", "DASH"),
-	LABEL_COLOR         = Color3.fromRGB(255, 255, 255),
-	LABEL_FONT          = Enum.Font.GothamBold,
-	LABEL_TEXT_SIZE     = 24,
+	LABEL_TEXT_SIZE     = HudTheme.TYPE.HEADLINE,
 	-- BottomRight column slot. SpellMenu = 1 (top), DASH = 2 (below it, above native jump).
 	-- The column's screen margin and SpellMenu↔DASH gap live in
 	-- HudConstants.REGIONS.BottomRight (region geometry is the manager's domain).

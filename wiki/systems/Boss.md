@@ -1,7 +1,7 @@
 ---
 type: system
 description: Full boss system — custom non-humanoid rig (BossBrain) on an invisible R15 skeleton, AI state machine, phase scaffolding, two attack types, and client HUD. One boss cycle per arena session, started on RoundStarted and stopped on RoundEnded; HUD remotes, perception and skill targets are all scoped to the BossPoint's arena (Phase 6 stage 3 + refactor chunk 9).
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # Boss
@@ -68,7 +68,7 @@ Model "Boss"  [tag: "Boss"]
 ├── BrainStem    (2×3×2 Ball, colored to phase bodyColor, WeldConstraint to HRP)
 ├── LeftEye      (2×2×2 Ball, Neon yellow, KeepColor=true, WeldConstraint to HRP)
 ├── RightEye     (2×2×2 Ball, Neon yellow, KeepColor=true, WeldConstraint to HRP)
-└── BillboardGui (on HRP, "BOSS" label; on the Brain 14.5 studs up, standing on its anchor)
+└── BillboardGui (on HRP, his name, small and with no box: the boss bar shows it too; on the Brain 14.5 studs up, standing on its anchor)
 ```
 
 **The animated body (2026-11-18, [[design/boss-movement]] stage 11a).** The tree above is the Studio template. A type with `body = "Brain"` (the Brain has it) has those four welded parts replaced at spawn by `Shared/Boss/BrainBody.build`, on disk: an invisible `BrainRoot` on a Motor6D from the root part, and on Motor6Ds from it two ellipsoid lobes (a `Sphere` SpecialMesh, hinged at the bottom of the fissure so they can swing open, three darker ridges welded to each), a neon `Core` with a `PointLight` that the closed lobes hide but for a glowing seam, a cerebellum, a stem hinged at its top, two neon eyes with welded pupils and four `Neuron` balls tied to the core by `Beam`s. Every part is massless, non-colliding and non-queryable, so the Humanoid physics and every hit check are unchanged. The Model carries `BossBody = "Brain"` and `Phase`.

@@ -8,6 +8,7 @@
 -- and scaled by the HUD's UIScale at runtime.
 ----------------------------------------------------------------------
 
+local HudTheme = require(script.Parent.HudTheme)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 local L = Locale.line
 
@@ -21,41 +22,36 @@ local PortalPanelConfig = {
 	-- Sits below centre so it does not cover the thing you walked up to.
 	POSITION            = UDim2.fromScale(0.5, 0.66),
 	ANCHOR              = Vector2.new(0.5, 0.5),
-	CORNER_RADIUS       = UDim.new(0, 18),
-	FILL_COLOR          = Color3.fromRGB(22, 24, 30),
-	FILL_TRANSPARENCY   = 0.12,
-	BORDER_COLOR        = Color3.fromRGB(255, 255, 255),
-	BORDER_THICKNESS    = 3,
-	BORDER_TRANSPARENCY = 0.62,
-	PADDING             = UDim.new(0, 22),
+	CORNER_RADIUS       = HudTheme.RADIUS.LARGE,
+	PADDING_X           = UDim.new(0, 22),
+	PADDING_Y           = UDim.new(0, 16),
 
-	TITLE_FONT          = Enum.Font.GothamBold,
-	TITLE_TEXT_SIZE     = 40,
-	TITLE_COLOR         = Color3.fromRGB(255, 255, 255),
+	TITLE_TEXT_SIZE     = HudTheme.TYPE.HEADLINE,
+	TITLE_COLOR         = HudTheme.COLOR.GOLD,
 	TITLE_HEIGHT        = 48,
 
-	STATUS_FONT         = Enum.Font.Gotham,
-	STATUS_TEXT_SIZE    = 26,
-	STATUS_COLOR        = Color3.fromRGB(186, 192, 206),
+	STATUS_FONT         = HudTheme.FONT.BODY,
+	STATUS_TEXT_SIZE    = HudTheme.TYPE.LABEL,
+	STATUS_COLOR        = HudTheme.COLOR.TEXT_ON_CARD_MUTED,
 	STATUS_HEIGHT       = 40,
 
 	-- The short list under the status, on portals that have one.
-	NOTES_FONT          = Enum.Font.GothamMedium,
-	NOTES_TEXT_SIZE     = 24,
-	NOTES_COLOR         = Color3.fromRGB(255, 226, 150),
+	NOTES_FONT          = HudTheme.FONT.BODY_REGULAR,
+	NOTES_TEXT_SIZE     = HudTheme.TYPE.LABEL,
+	NOTES_COLOR         = HudTheme.COLOR.TEXT_ON_CARD,
 	NOTES_LINE_HEIGHT   = 30,
 
 	BUTTON_HEIGHT       = 74,
-	BUTTON_GAP          = 14,
-	BUTTON_CORNER       = UDim.new(0, 12),
-	BUTTON_FONT         = Enum.Font.GothamBold,
-	BUTTON_TEXT_SIZE    = 30,
+	BUTTON_GAP          = 12,
+	BUTTON_TEXT_SIZE    = HudTheme.TYPE.NUMERAL,
 
-	PRIMARY_COLOR       = Color3.fromRGB(216, 128, 52),
-	PRIMARY_TEXT        = Color3.fromRGB(255, 255, 255),
+	-- The stripe along the card's top, in the portal's own colour once
+	-- `setAccent` has said it.
+	ACCENT_COLOR        = HudTheme.COLOR.GOLD,
+	ACCENT_HEIGHT       = HudTheme.HIGHLIGHT_STRIP.HEIGHT,
+	ACCENT_INSET        = UDim2.fromOffset(HudTheme.HIGHLIGHT_STRIP.INSET_X * 2, HudTheme.HIGHLIGHT_STRIP.INSET_Y),
+
 	PRIMARY_LABEL       = L("portal.enter", "Enter"), -- replaced per-portal via setPrimaryText
-	CANCEL_COLOR        = Color3.fromRGB(52, 56, 66),
-	CANCEL_TEXT         = Color3.fromRGB(214, 218, 228),
 	CANCEL_LABEL        = L("portal.not_now", "Not now"),
 
 	-- The primary button, by what pressing it does. `PRIMARY_LABEL` above is
@@ -96,23 +92,21 @@ local PortalPanelConfig = {
 	MOUNTED_SIGN_SIZE_STUDS = Vector3.new(26, 10, 0.05),
 	-- Text sharpness of a mounted sign.
 	MOUNTED_SIGN_PIXELS_PER_STUD = 20,
-	-- In the sign's own pixels, so 0.3 stud. A mounted sign's outline shrinks with
-	-- distance; the default one vanished against the white doors from the spawn.
-	MOUNTED_SIGN_OUTLINE_THICKNESS = 6,
-	MOUNTED_SIGN_OUTLINE_COLOR = Color3.fromRGB(0, 0, 0),
+	-- In the sign's own pixels, so a quarter of a stud. A mounted sign's outline
+	-- shrinks with distance; a thin one vanished against the white doors from
+	-- the spawn.
+	MOUNTED_SIGN_OUTLINE_THICKNESS = HudTheme.STROKE.THICK,
+	-- A turning sign's outline, as a share of its text size, so it does not
+	-- swallow the letters from far away.
+	SIGN_OUTLINE_RATIO = HudTheme.TEXT_STROKE_RATIO,
 	-- Studs the sign floats toward the camera from its anchor point, so a
 	-- sign hung in front of a door is not buried in the door's frame.
 	SIGN_TOWARD_CAMERA_STUDS = 5,
-	SIGN_LABEL_SIZE     = 44,
-	SIGN_COUNT_SIZE     = 28,
-	SIGN_LABEL_COLOR    = Color3.fromRGB(255, 255, 255),
-	SIGN_COUNT_COLOR    = Color3.fromRGB(198, 204, 218),
+	SIGN_LABEL_COLOR    = HudTheme.COLOR.TEXT,
+	SIGN_COUNT_COLOR    = HudTheme.COLOR.TEXT_MUTED,
 	-- The two rows split the sign's height; the name gets the larger share.
 	SIGN_LABEL_HEIGHT_FRACTION      = 0.6,
 	SIGN_COUNT_HEIGHT_FRACTION      = 0.4,
-	-- Solid outlines: the signs hang against a pale sky and cream walls.
-	SIGN_LABEL_STROKE_TRANSPARENCY  = 0,
-	SIGN_COUNT_STROKE_TRANSPARENCY  = 0.2,
 	SIGN_ORDER = {
 		LABEL  = 1,
 		COUNTS = 2,

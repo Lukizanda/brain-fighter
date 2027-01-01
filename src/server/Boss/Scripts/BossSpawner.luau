@@ -21,6 +21,7 @@ local ServerStorage     = game:GetService("ServerStorage")
 local BossTypes = require(ReplicatedStorage.Shared.Boss.BossTypes)
 local Logger    = require(ReplicatedStorage.Shared.Core.Logger)
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
+local HudKit = require(ReplicatedStorage.Shared.Hud.HudKit)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local BrainBody = require(ReplicatedStorage.Shared.Boss.BrainBody)
 local DamageBasis = require(ReplicatedStorage.Shared.Health.DamageBasis)
@@ -88,21 +89,10 @@ local function addBillboard(boss: Model)
 	billboard.SizeOffset  = sizeOffset
 	billboard.AlwaysOnTop = false
 
-	local bg = Instance.new("Frame")
-	bg.Size                   = UDim2.fromScale(1, 1)
-	bg.BackgroundColor3       = BossConstants.LABEL_BACKGROUND_COLOR
-	bg.BackgroundTransparency = BossConstants.LABEL_BACKGROUND_TRANSPARENCY
-	bg.BorderSizePixel        = 0
-	bg.Parent = billboard
-
-	local label = Instance.new("TextLabel")
-	label.Size                  = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.TextColor3            = BossConstants.LABEL_TEXT_COLOR
-	label.TextScaled            = true
-	label.Font                  = Enum.Font.GothamBold
-	label.Text                  = "" -- each client writes the name, in its language (BossPuppet)
-	label.Parent                = bg
+	-- No text yet: each client writes the name, in its language (BossPuppet).
+	local label = HudKit.label({ color = BossConstants.LABEL_TEXT_COLOR })
+	label.TextScaled = true
+	label.Parent = billboard
 
 	billboard.Parent = head
 end

@@ -24,6 +24,8 @@
 -- only a couple of dozen units across at range, and would swallow it.
 ----------------------------------------------------------------------
 
+local HudTheme = require(script.Parent.HudTheme)
+
 local NameplateConfig = {
 	----------------------------------------------------------------------
 	-- The plate
@@ -52,26 +54,24 @@ local NameplateConfig = {
 	----------------------------------------------------------------------
 	-- Name row
 	----------------------------------------------------------------------
-	NAME_FONT           = Enum.Font.GothamBold,
-	NAME_COLOR          = Color3.fromRGB(230, 232, 238),
-	NAME_STROKE_COLOR   = Color3.fromRGB(0, 0, 0),
-	NAME_STROKE_TRANSPARENCY = 0.2,
+	NAME_FONT           = HudTheme.FONT.DISPLAY,
+	NAME_COLOR          = HudTheme.COLOR.TEXT,
+
+	-- The ink outline on the text and round the bar, as a share of the text
+	-- size and of the bar's height: pixels would swallow the plate at range.
+	OUTLINE_RATIO       = HudTheme.TEXT_STROKE_RATIO,
 
 	----------------------------------------------------------------------
 	-- Health bar
 	----------------------------------------------------------------------
-	CORNER_RADIUS       = UDim.new(0.25, 0),
-	TRACK_COLOR         = Color3.fromRGB(22, 22, 26),
-	TRACK_TRANSPARENCY  = 0.15,
-	BORDER_COLOR        = Color3.fromRGB(255, 255, 255),
-	BORDER_THICKNESS    = 0.12,
-	BORDER_TRANSPARENCY = 0.65,
+	CORNER_RADIUS       = HudTheme.RADIUS_PILL,
+	TRACK_COLOR         = HudTheme.COLOR.HEALTH_TRACK,
 
 	-- The same three colours the player's own health bar uses, so a
 	-- fraction reads the same on an opponent as it does on your HUD.
-	FILL_COLOR          = Color3.fromRGB(80, 200, 80),
-	FILL_WARNING_COLOR  = Color3.fromRGB(220, 180, 40),
-	FILL_CRITICAL_COLOR = Color3.fromRGB(210, 60, 60),
+	FILL_COLOR          = HudTheme.COLOR.HEALTH,
+	FILL_WARNING_COLOR  = HudTheme.COLOR.WARNING,
+	FILL_CRITICAL_COLOR = HudTheme.COLOR.CRITICAL,
 	MID_THRESHOLD       = 0.5,
 	LOW_THRESHOLD       = 0.25,
 	FILL_TWEEN          = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
@@ -88,9 +88,8 @@ local NameplateConfig = {
 	-- the same part as the plate and started just above it, so a number
 	-- never launches from inside the bar.
 	DAMAGE_SIZE         = UDim2.new(4.2, 0, 1.5, 0),
-	DAMAGE_FONT         = Enum.Font.GothamBold,
-	DAMAGE_COLOR        = Color3.fromRGB(255, 96, 78),
-	DAMAGE_STROKE_TRANSPARENCY = 0.25,
+	DAMAGE_FONT         = HudTheme.FONT.DISPLAY,
+	DAMAGE_COLOR        = HudTheme.COLOR.BOSS_TOP,
 	DAMAGE_FORMAT       = "-%d",
 	DAMAGE_START_OFFSET = 1.2,
 	DAMAGE_RISE_STUDS   = 3.4,
@@ -108,7 +107,7 @@ local NameplateConfig = {
 	----------------------------------------------------------------------
 	-- Rare on an opponent and rare on the dummy, but it exists so a heal
 	-- is not silent when every other change to the bar is annotated.
-	HEAL_COLOR          = Color3.fromRGB(96, 226, 118),
+	HEAL_COLOR          = HudTheme.COLOR.HEALTH_TOP,
 	HEAL_FORMAT         = "+%d",
 }
 

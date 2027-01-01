@@ -7,6 +7,7 @@
 -- values are authored at HudConstants.REFERENCE_HEIGHT.
 ----------------------------------------------------------------------
 
+local HudTheme = require(script.Parent.HudTheme)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 
 local L = Locale.line
@@ -20,16 +21,13 @@ local PlacePromptConfig = {
 	PANEL_POSITION = UDim2.fromScale(0.5, 0.72),
 	PANEL_ANCHOR = Vector2.new(0.5, 0.5),
 	PANEL_SIZE = UDim2.fromOffset(400, 80),
-	PANEL_COLOR = Color3.fromRGB(20, 24, 34),
-	PANEL_TRANSPARENCY = 0.2,
+	PANEL_RADIUS = HudTheme.RADIUS_PILL,
 
-	FONT = Enum.Font.GothamBold,
-	TEXT_SIZE = 34,
-	READY_COLOR = Color3.fromRGB(255, 255, 255),
-	BLOCKED_COLOR = Color3.fromRGB(255, 120, 120),
+	TEXT_SIZE = HudTheme.TYPE.HEADLINE,
+	READY_COLOR = HudTheme.COLOR.TEXT_ON_CARD,
+	BLOCKED_COLOR = HudTheme.COLOR.DANGER,
 
 	CANCEL_SIZE_PX = 80,
-	CANCEL_COLOR = Color3.fromRGB(70, 78, 98),
 }
 
 return PlacePromptConfig

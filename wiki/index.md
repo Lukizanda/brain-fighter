@@ -1,7 +1,7 @@
 ---
 type: index
 description: Catalog of every Brain Fighter wiki page, grouped by category. Updated on every ingest.
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # Wiki Index
@@ -14,6 +14,7 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[design/build-plan]] — phased build plan with parallel/sequential dependencies, current focus and plan changelog; one tracker per system
 - [[design/ArtDirection]] — lowpoly / chunky / oversized sci-fi proportions; greybox-first level building; **the school gym is the level theme since 2026-12-24**; level art from native Roblox primitives on a fixed palette, including the POI kit ([[design/boss-arena]] § Points of interest)
 - [[design/AudioDirection]] — the sound theme: a 16-bit console RPG heard as a physical world. World sounds are noise-led, only the player's own progress is musical, sparse beats clever; each rule cites the user's words; holds the chosen elements and open questions
+- [[design/ui-visual-direction]] — the UI style guide (**decided and built 2027-01-02**): Toy Box with the scoreboard accent for the timer and duel score, the audit that led to it, what the top Roblox games do, the two directions not taken
 - [[design/ui-architecture-review]] — Phase 4.8 audit of `src/client/UI/` + `src/shared/Hud/` (re-audited 2026-06-05); R-1..R-4 cleanup landed + verified, no High open; 2 Medium / 3 Low deferred; Phase 5 gate = GO
 - [[design/system-audit-2026-06]] — whole-repo architecture/tech-debt audit (2026-06-05); **superseded by [[design/system-audit-2026-09]]**, kept as the baseline it was audited against
 - [[design/system-audit-2026-12]] — whole-repo tech-debt audit (2026-12-30, pre-launch): September debt mostly paid; live risk is the safety net (ungated dev tooling, a test runner that can drop tests, unsupervised yields in transfer and round loops, refusals the client never hears). Five-batch plan with the user's decisions recorded; **batches 1–5 built 2026-12-30** (spores, ForceField, dead code and the wiki drift gone; tests and the simulator out of ReplicatedStorage, LevelArt under `tools/`, selene and luau-lsp in the toolchain, shared helpers, strict everywhere, a teardown for every controller, a client test runner; 229/229 with no skip); the big splits wait for a dedicated pre-launch session

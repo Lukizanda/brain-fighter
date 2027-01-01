@@ -9,6 +9,7 @@
 
 local C = require(script.Parent.CutsceneSkipConfig)
 local HudConstants = require(script.Parent.HudConstants)
+local HudKit = require(script.Parent.HudKit)
 
 export type Handle = {
 	screenGui: ScreenGui,
@@ -23,45 +24,38 @@ local CutsceneSkipBuilder = {}
 
 function CutsceneSkipBuilder.build(): Handle
 	local screenGui = Instance.new("ScreenGui")
+	-- The kit's edge/face/content ZIndexes compare within a parent.
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screenGui.Name = "CutsceneSkipGui"
 	screenGui.ResetOnSpawn = false
 	screenGui.IgnoreGuiInset = true
 	screenGui.DisplayOrder = HudConstants.LAYERS.CutsceneSkip
 	screenGui.Enabled = false
 
-	local button = Instance.new("TextButton")
-	button.Name = "SkipButton"
-	button.AnchorPoint = C.ANCHOR
-	button.Position = C.POSITION
-	button.Size = C.SIZE
-	button.BackgroundColor3 = C.FILL_COLOR
-	button.BackgroundTransparency = C.FILL_TRANSPARENCY
-	button.BorderSizePixel = 0
-	button.Text = ""
-	button.Parent = screenGui
+	local button = HudKit.button({
+		name = "SkipButton",
+		size = C.SIZE,
+		variant = C.VARIANT,
+		textSize = C.TEXT_SIZE,
+		autoLocalize = false, -- set through Locale, with a key name and counts
+	})
+	button.gui.AnchorPoint = C.ANCHOR
+	button.gui.Position = C.POSITION
+	button.gui.Parent = screenGui
 
 	local minimum = Instance.new("UISizeConstraint")
 	minimum.MinSize = C.MIN_SIZE_PX
-	minimum.Parent = button
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = C.CORNER
-	corner.Parent = button
+	minimum.Parent = button.gui
 
-	local label = Instance.new("TextLabel")
-	label.Name = "Label"
-	label.Text = ""
+	local label = button.label
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.Position = UDim2.fromScale(0.5, 0.5)
 	label.Size = UDim2.fromScale(0.9, C.TEXT_HEIGHT)
-	label.BackgroundTransparency = 1
-	label.Font = C.FONT
-	label.TextColor3 = C.TEXT_COLOR
 	label.TextScaled = true
-	label.Parent = button
 
 	local handle = {} :: Handle
 	handle.screenGui = screenGui
-	handle.activated = button.Activated
+	handle.activated = button.activated
 
 	function handle:setShown(shown: boolean)
 		screenGui.Enabled = shown
@@ -72,9 +66,8 @@ function CutsceneSkipBuilder.build(): Handle
 	end
 
 	function handle:setWaiting(waiting: boolean)
-		button.Active = not waiting
-		button.AutoButtonColor = not waiting
-		button.BackgroundTransparency = if waiting then C.WAITING_TRANSPARENCY else C.FILL_TRANSPARENCY
+		button.button.Active = not waiting
+		button:setEnabled(not waiting)
 	end
 
 	return handle

@@ -1,7 +1,7 @@
 ---
 type: design
 description: Visual direction — chunky lowpoly sci-fi proportions, greybox-first levels, no surface decoration on weapons
-updated: 2026-12-30
+updated: 2027-01-02
 ---
 
 # Art Direction
@@ -67,4 +67,4 @@ R15 rigs only. No bespoke skeleton work. Animation priorities go Core < Idle < M
 ## UI
 
 - **Code-driven**. Every HUD element is a Builder + Config + LayoutManager triple — see [[concepts/BuilderConfigLayout]]. No `.rbxmx` GUI templates checked into the repo.
-- Visual direction iterating; current pass favors gradient backdrops, corner-anchored pills, dark-on-bright contrast for readability.
+- **Toy Box with the scoreboard accent** (decided 2027-01-02): one rounded display face with an ink stroke, navy bevelled panels, cream cards, gold for the one thing to press, an LED board for the timer and the duel score only. The style guide is [[design/ui-visual-direction]]; the code is `HudTheme` and `HudKit` ([[systems/HUD]]).

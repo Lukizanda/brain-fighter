@@ -51,12 +51,11 @@ local BossConstants = {
 	LABEL_OFFSET_HEAD = Vector3.new(0, 5, 0),
 	LABEL_OFFSET_ROOT = Vector3.new(0, 14.5, 0),
 	LABEL_SIZE_OFFSET_ROOT = Vector2.new(0, 0.5),
-	LABEL_SIZE = UDim2.fromOffset(220, 55),
+	-- Small, with no box: the boss bar names him too, and letters fly behind it.
+	LABEL_SIZE = UDim2.fromOffset(150, 20),
 	LABEL_NAME = "BossLabel",
 	LABEL_TEXT = L("boss.name", "PROFESSOR BRAIN"),
 	LABEL_TEXT_COLOR = Color3.new(1, 1, 1),
-	LABEL_BACKGROUND_COLOR = Color3.fromRGB(120, 0, 0),
-	LABEL_BACKGROUND_TRANSPARENCY = 0.25,
 
 	-- Only on a boss with no rig of its own (BossTypeSpec.rigName).
 	RIG_PARTS = {

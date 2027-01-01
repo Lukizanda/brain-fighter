@@ -1,7 +1,7 @@
 ---
 type: system
 description: Code-driven HUD — Builder + Config + LayoutManager pattern. Attribute bars, the Phase 4 gameplay widgets (BufferDisplay, SpellMenu as circular hold-to-charge panels with concentric tier rings, MemorizeButton, MindFullIndicator), the mobile DashButton, and the seven ported-in-chunk-12 elements (six own-ScreenGui: DeathScreen, DamageFeedback, GameState, Scoreboard, BossHud, RoundTimer — the last ported 2026-09-19 — plus KillFeed, which registers into TopRight), the lobby-only SettingsGui (2026-09-20). Round-over copy comes from the payload's outcome id via RoundOutcomeCopy. (WeaponRolodex + LoadoutDropClient removed 2026-06-22, commit 6610291. SettingsMenu cut 2026-09-15, refactor chunk 12.)
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # HUD System
@@ -110,6 +110,24 @@ flowchart LR
 ```
 
 Legend: blue = Coordinator LocalScript, orange = pure-module Builder, green = game-state source, purple = modal/own-ScreenGui (bypasses HudLayoutManager), gray = layout region. Solid arrows = mount/register. Dashed arrows = own ScreenGui parented directly to `PlayerGui`.
+
+## The look: `HudTheme` and `HudKit` (2027-01-02, Phase 19)
+
+`HudTheme` owns the faces, type sizes, colours, radii, strokes and bevels. `HudKit`
+builds the shared pieces from them: `label`, `panel`, `button`, `slot`, `scoreboard`,
+`dimmer`, `popIn`. A `*Config.luau` reads the theme and does not declare its own font or
+grey; `Unit/hud_kit_tests` refuses a font outside the theme. What the look is and why:
+[[design/ui-visual-direction]].
+
+- A ScreenGui that holds kit pieces needs `ZIndexBehavior.Sibling`; `Instance.new` gives `Global`.
+- Text that must shrink to its box uses `HudKit.fitText`, never a bare
+  `UITextSizeConstraint`, which ignores `UIScale` ([[reference/roblox-engine]]).
+- Icons (the Leave door, the settings gear) are drawn from Frames with `HudKit.iconPiece`. Nothing is uploaded.
+- With touch input the spell column stands at the right edge. The `TopRight` stack moves left of
+  it (`touchPosition`) and its icons grow (`growOnTouch`). A unit check holds the column to the
+  height of a 390 px phone.
+- The word bomb's letter strip (`BombVisuals`) takes the attack card's place under the boss bar,
+  and the card goes below it.
 
 ## World-space builders (not HUD)
 

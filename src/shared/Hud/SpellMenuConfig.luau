@@ -6,65 +6,82 @@
 -- Default styling for the three-color spell cast panel.
 --
 -- The panels are **circles**: mana fills outward from the centre and the
--- tier thresholds are concentric rings. See wiki/systems/ChargeCast.md
+-- tier thresholds are concentric rings. Each one is drawn as a chunky toy
+-- sphere (ink rim, ink bottom edge, glossy highlight) in the HudTheme
+-- vocabulary. See wiki/systems/ChargeCast.md
 -- § Circular panels for what that shape encodes honestly and what it
 -- does not, and for the arc-gauge alternative held in reserve.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local EnergyReservoirs = require(ReplicatedStorage.Shared.EnergyReservoirs)
-local Colors = require(ReplicatedStorage.Shared.Core.Colors)
+local HudTheme = require(ReplicatedStorage.Shared.Hud.HudTheme)
 local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 
 local L = Locale.line
 
+local PANEL_DIAMETER = 150
+
+-- The sphere inside a panel's square: the footprint less the ink rim on
+-- both sides and the bottom edge below.
+local BODY_DIAMETER = PANEL_DIAMETER - HudTheme.STROKE.THICK * 2 - HudTheme.EDGE.BUTTON
+
 local SpellMenuConfig = {
-	-- Matches DashButtonConfig.SIZE, which is the circle sitting directly
-	-- below these in the BottomRight column — three panels of a different
-	-- diameter to the button under them reads as a mistake.
+	-- DashButtonConfig.SIZE reads this: the DASH circle sits under these in
+	-- the BottomRight column and a different diameter reads as a mistake.
 	--
-	-- This is also the lever if the column gets too tall: at 180 with the
-	-- touch-only DASH button visible the stack is ~776px at the 1080
-	-- reference height, which is most of a phone screen.
-	PANEL_DIAMETER = 180,
+	-- The column has to fit a short phone, where HudConstants.MIN_SCALE
+	-- leaves about 950 reference px: three of these, DASH, the gaps and the
+	-- 260 px lift over the native jump button. At 180 the top circle ran off
+	-- the screen and over the Leave button (the user, on a phone, 2027-01-02).
+	PANEL_DIAMETER = PANEL_DIAMETER,
+	BODY_DIAMETER  = BODY_DIAMETER,
 	BUTTON_GAP     = 10,
 	-- Every layer in a panel is a circle: a square Frame carrying this
 	-- corner radius. One constant, so the whole stack reverts to a rounded
 	-- rectangle with a single edit if the circles do not work out.
-	PANEL_CORNER_RADIUS = UDim.new(0.5, 0),
+	PANEL_CORNER_RADIUS = HudTheme.RADIUS_PILL,
 
-	-- Per-color panel labels. The disc *colour* is no longer authored here:
-	-- it is `Colors.tint(color)` darkened by DISC_TINT_DARKEN, so the menu
-	-- follows the same palette as the blocks and the buffer tiles and a
-	-- palette switch repaints it live (2026-09-20).
-	COLORS = {
-		red   = { label = ""   },
-		green = { label = "" },
-		blue  = { label = ""  },
-	} :: { [Colors.SpellColor]: { label: string } },
+	-- The toy-box shell: an ink rim round the disc, and a second ink circle
+	-- dropped below it for the bottom edge.
+	RIM_COLOR      = HudTheme.COLOR.INK,
+	RIM_THICKNESS  = HudTheme.STROKE.THICK,
+	EDGE_HEIGHT    = HudTheme.EDGE.BUTTON,
+
+	-- The glossy spot near the top-left, over the fill. Position, size and
+	-- rotation are relative to the disc.
+	SHINE_COLOR        = HudTheme.COLOR.HIGHLIGHT,
+	SHINE_TRANSPARENCY = HudTheme.TRANSPARENCY.HIGHLIGHT,
+	SHINE_POSITION     = UDim2.fromScale(0.28, 0.22),
+	SHINE_SIZE         = UDim2.fromScale(0.28, 0.14),
+	SHINE_ROTATION     = -35,
+
+	-- The disc *colour* is not authored here: it is `Colors.tint(color)`
+	-- darkened by DISC_TINT_DARKEN, so the menu follows the same palette as
+	-- the blocks and the buffer tiles and a palette switch repaints it live.
 	-- How far the palette tint is pulled toward black for the disc base.
 	-- The old literals (180,55,55 etc.) sat about this far below the block
 	-- tints; keeping the ratio keeps the menu reading as the darker cousin.
 	DISC_TINT_DARKEN = 0.18,
+	DISC_DARKEN_TOWARD = HudTheme.COLOR.DIM,
 	-- Lightening applied to the base to get the "lit" (castable) colour.
 	LIT_LIGHTEN = 55,
 
 	-- Fill: dim base layer (always-visible "empty" disc) and the animated
 	-- disc that grows out of the centre.
 	--
-	-- The base carries a second value for the below-T1 state, so a panel
-	-- that cannot cast *recedes* as well as draining to grey. Alpha and
-	-- saturation are separate channels and the eye reads them separately —
-	-- grey alone still holds its ground in the layout, where grey plus
-	-- transparent falls back behind the panels that matter.
+	-- The base sits over the solid ink of the sphere, so its transparency is
+	-- how dark the empty part reads. It carries a second value for the
+	-- below-T1 state, so a panel that cannot cast *recedes* into the ink as
+	-- well as draining to grey.
 	--
 	-- Deliberately the dead value that moves rather than the live one.
 	-- Making castable panels more opaque would brighten all three at once
 	-- on a full reservoir, which is exactly when the HUD is already at its
 	-- loudest; pushing the dead ones back costs nothing at that moment and
 	-- pays out when only one colour is live.
-	FILL_BASE_TRANSPARENCY      = 0.50,
-	FILL_BASE_TRANSPARENCY_DEAD = 0.72,
+	FILL_BASE_TRANSPARENCY      = 0.35,
+	FILL_BASE_TRANSPARENCY_DEAD = 0.55,
 	FILL_TWEEN = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 	FILL_MAX   = EnergyReservoirs.CAP_PER_COLOR,
 
@@ -97,43 +114,34 @@ local SpellMenuConfig = {
 	-- BackgroundColor3 carries all the hue and one tween drains it. On a
 	-- disc the top-lit ramp also does the work of making it read as a
 	-- sphere rather than a flat coin.
-	FILL_GRADIENT_BOTTOM_TINT = Color3.fromRGB(150, 150, 150),
-	FILL_GRADIENT_TOP_TINT    = Color3.fromRGB(255, 255, 255),
+	FILL_GRADIENT_BOTTOM_TINT = HudTheme.COLOR.HIGHLIGHT:Lerp(HudTheme.COLOR.INK, 0.4),
+	FILL_GRADIENT_TOP_TINT    = HudTheme.COLOR.HIGHLIGHT,
 	-- 270 puts keypoint 0 at the bottom (darkened) and keypoint 1 at the
 	-- top (untouched), which is the direction the tints above assume.
 	FILL_GRADIENT_ROTATION    = 270,
 
-	-- Text
-	LABEL_FONT   = Enum.Font.GothamBold,
-	LABEL_SIZE   = 26,
-	LABEL_HEIGHT = 18,
-	LABEL_TOP_OFFSET = 6, -- gap between the panel's top edge and the label
-	TEXT_COLOR  = Color3.fromRGB(255, 255, 255),
-	TEXT_STROKE = 0.5,
+	-- ── Text ──────────────────────────────────────────────────────────
+	-- Display face with the ink stroke (HudKit.styleText).
+	TEXT_COLOR = HudTheme.COLOR.TEXT,
 
-	-- Persistent mana numeral ("35/60"), in the middle of the circle.
-	--
-	-- Replaces the transient popup that used to appear on tap: a number you
-	-- only see *after* committing to a cast is the wrong side of the
-	-- decision, and hold-to-charge needs it readable the whole time,
-	-- because it counts down live against the reserve band as the charge
-	-- climbs.
-	--
-	-- It sat inset from the top-right corner while the panels were
-	-- rectangles. On a circle the corners of the bounding box are empty
-	-- space *outside* the disc, so the numeral floated in the void — and
-	-- retiring the spell name freed up the centre. It now sits over the
-	-- fill, so it carries a heavier stroke than a label on a flat
-	-- background would need.
-	NUMERAL_FONT   = Enum.Font.GothamBold,
-	NUMERAL_SIZE   = 28,
+	-- The spell's name, in the top half of the disc: two lines for a long one,
+	-- and it shrinks to fit.
+	LABEL_SIZE     = 26, -- over TYPE.LABEL: on a phone that left a name 8 px tall
+	LABEL_HEIGHT   = 46,
+	LABEL_WIDTH    = 0.84, -- share of the disc, about the chord at that height
+	LABEL_Y        = 0.32, -- centre, as a share of the disc
+
+	-- Persistent mana numeral ("35/60"), under the name. A hold
+	-- has to show what it is about to spend while the player decides, and it
+	-- counts down live against the reserve band as the charge climbs.
+	NUMERAL_SIZE   = HudTheme.TYPE.NUMERAL,
 	NUMERAL_HEIGHT = 30,
-	NUMERAL_COLOR  = Color3.fromRGB(255, 255, 255),
-	NUMERAL_DIM_COLOR = Color3.fromRGB(170, 170, 185),
+	NUMERAL_Y      = 0.65, -- centre, as a share of the disc
+	NUMERAL_COLOR  = HudTheme.COLOR.TEXT,
+	NUMERAL_DIM_COLOR = HudTheme.COLOR.DISABLED_TEXT,
 	-- The reserved portion, shown while a charge is held. Matches
 	-- CHARGE_RESERVE_COLOR so the number and the band read as one thing.
-	NUMERAL_RESERVED_COLOR = Color3.fromRGB(255, 236, 150),
-	NUMERAL_STROKE = 0.15,
+	NUMERAL_RESERVED_COLOR = HudTheme.COLOR.GOLD_TOP,
 	NUMERAL_FORMAT = "%d/%d", -- spendable over FILL_MAX
 
 	-- ── Tier rings ────────────────────────────────────────────────────
@@ -153,15 +161,15 @@ local SpellMenuConfig = {
 	-- almost nothing. A dark ring reads as a groove against both the fill
 	-- and the empty base, and it is what makes the panel look turned rather
 	-- than drawn.
-	NOTCH_COLOR         = Color3.fromRGB(18, 16, 24),
-	NOTCH_THICKNESS     = 3,
+	NOTCH_COLOR         = HudTheme.COLOR.INK,
+	NOTCH_THICKNESS     = HudTheme.STROKE.THIN,
 	NOTCH_TRANSPARENCY  = 0.45,
 	-- The ring for the tier a held charge has currently reached, which
 	-- inverts to white — the one moment it should be the brightest thing on
 	-- the panel rather than the darkest.
-	NOTCH_ACTIVE_COLOR        = Color3.fromRGB(255, 255, 255),
+	NOTCH_ACTIVE_COLOR        = HudTheme.COLOR.TEXT,
 	NOTCH_ACTIVE_TRANSPARENCY = 0,
-	NOTCH_THICKNESS_ACTIVE    = 6,
+	NOTCH_THICKNESS_ACTIVE    = HudTheme.STROKE.THICK,
 	NOTCH_TWEEN         = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 
 	-- ── Below-T1 treatment ────────────────────────────────────────────
@@ -169,7 +177,7 @@ local SpellMenuConfig = {
 	-- "castable" is a state you can see across the whole HUD at a glance
 	-- rather than a spell name you have to read. Snaps to full colour on
 	-- the frame T1 becomes affordable, alongside the afford bounce.
-	DESATURATED_GREY  = Color3.fromRGB(96, 96, 104),
+	DESATURATED_GREY  = HudTheme.COLOR.DISABLED,
 	-- 0 = untouched, 1 = fully grey.
 	DESATURATED_BLEND = 0.72,
 	DESATURATED_TWEEN = TweenInfo.new(0.20, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
@@ -184,7 +192,7 @@ local SpellMenuConfig = {
 	-- enough to reach the pre-spend radius — so the band always hugs the
 	-- fill edge and eats inward, the radial reading of the band that used
 	-- to sit at the top of the bar.
-	CHARGE_RESERVE_COLOR        = Color3.fromRGB(255, 236, 150),
+	CHARGE_RESERVE_COLOR        = HudTheme.COLOR.GOLD_TOP,
 	CHARGE_RESERVE_TRANSPARENCY = 0.25,
 	-- A UIStroke on a zero-size Frame does not render, and a T4 release
 	-- spends the entire reservoir — so the inner edge is floored just off
@@ -205,8 +213,8 @@ local SpellMenuConfig = {
 	-- playAffordBounce already owns the panel's UIScale and two systems
 	-- tweening one property is the fight concepts/SingleOwnership exists to
 	-- stop.
-	CHARGE_CEILING_PULSE_COLOR = Color3.fromRGB(255, 255, 255),
-	CHARGE_CEILING_RING_THICKNESS = 8,
+	CHARGE_CEILING_PULSE_COLOR = HudTheme.COLOR.HIGHLIGHT,
+	CHARGE_CEILING_RING_THICKNESS = HudTheme.STROKE.THICK + HudTheme.STROKE.THIN,
 	CHARGE_CEILING_PULSE_MIN   = 0.75,
 	CHARGE_CEILING_PULSE_MAX   = 0.15,
 	CHARGE_CEILING_PULSE_TWEEN = TweenInfo.new(
@@ -225,7 +233,7 @@ local SpellMenuConfig = {
 	-- Leaving is the wider of the two: an accidental cancel costs the player
 	-- a whole charge. It stops short of the next button's centre (2.11 radii
 	-- away), so sliding onto a neighbour always cancels.
-	CANCEL_RADIUS_SCALE = 1.55,
+	CANCEL_RADIUS_SCALE = 1.6,
 	-- Coming back needs a clear return, so a thumb on the edge cannot flicker.
 	REARM_RADIUS_SCALE = 1.35,
 	-- Shown over the drained disc, in place of the numeral, while letting go
@@ -235,40 +243,32 @@ local SpellMenuConfig = {
 	CANCEL_MARK_HEIGHT = 72,
 	CANCEL_MARK_Y      = 0.32, -- centre, as a share of the disc
 	CANCEL_LABEL        = L("spell_menu.cancel", "LET GO\nTO CANCEL"),
-	CANCEL_LABEL_SIZE   = 26,
+	CANCEL_LABEL_SIZE   = HudTheme.TYPE.LABEL,
 	CANCEL_LABEL_HEIGHT = 56,
 	CANCEL_LABEL_Y      = 0.68,
-	CANCEL_TEXT_COLOR   = Color3.fromRGB(255, 255, 255),
 	-- Quick both ways: the player is deciding on it.
 	CANCEL_TWEEN = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 
-	-- ── Ready glow ────────────────────────────────────────────────────
-	-- A panel that can afford at least T1 breathes a coloured halo at its
-	-- rim. The desaturation above already says "this one is dead"; nothing
-	-- said "this one is loaded, press it", and a *negative* cue is the
-	-- weaker half of the pair — grey only reads as grey once you have a lit
-	-- panel next to it to compare against, which is exactly the case that
-	-- does not hold when all three are drained or all three are full.
+	-- ── Ready ring ────────────────────────────────────────────────────
+	-- A panel that can afford at least T1 wears a gold ring just outside
+	-- its ink rim, over a soft bloom in the panel's own hue inside it. The
+	-- desaturation above says "this one is dead"; this says "this one is
+	-- loaded, press it". Both breathe on one tween each, in phase.
 	--
-	-- Two strokes rather than one, because a single UIStroke is a hard line
-	-- and reads as a border — a thing the panel *has* — where a crisp edge
-	-- over a soft inner bloom reads as light coming off it. Both breathe on
-	-- one tween each, in phase.
+	-- The ring's thickness is what it adds outside the rim: thin, so a lit
+	-- panel stays inside BUTTON_GAP.
 	--
 	-- Deliberately slow. The ceiling pulse below is 0.42s and means "act
 	-- now, this is as big as it gets"; at ~1.2s this one is an idle
 	-- heartbeat that should never compete with it for attention. The two
-	-- never share the rim anyway — the glow is suppressed for whichever
-	-- colour is being pressed.
-	READY_GLOW_LIGHTEN         = 70,
-	READY_GLOW_THICKNESS       = 4,
-	READY_GLOW_DIM             = 0.62,
-	READY_GLOW_BRIGHT          = 0.05,
-	-- The inner bloom: thicker, fainter, and inset so it stays inside the
-	-- rim. Keeping it inward-facing is what stops the halo eating BUTTON_GAP
-	-- — only the 4px crisp stroke bleeds outward, so two adjacent lit panels
-	-- still have 2px of air between them.
-	READY_BLOOM_THICKNESS      = 10,
+	-- never show together — the ring is suppressed for whichever colour is
+	-- being pressed.
+	READY_RING_COLOR           = HudTheme.COLOR.GOLD,
+	READY_RING_THICKNESS       = HudTheme.STROKE.THIN,
+	READY_RING_DIM             = 0.35,
+	READY_RING_BRIGHT          = 0,
+	READY_BLOOM_LIGHTEN        = 70,
+	READY_BLOOM_THICKNESS      = HudTheme.STROKE.THICK * 2,
 	READY_BLOOM_DIM            = 1,
 	READY_BLOOM_BRIGHT         = 0.72,
 	READY_GLOW_TWEEN = TweenInfo.new(
@@ -297,8 +297,7 @@ local SpellMenuConfig = {
 	-- six sparks rather than one rotating cog. Without it, three panels
 	-- lit by the same Memorize twinkle in lockstep, which looks mechanical.
 	READY_MOTE_SIZE_JITTER = 2,
-	-- Fraction of the panel *radius*. At 0.46 of a 180px panel a 6px mote
-	-- sits just inside the 4px glow stroke, so nothing crosses BUTTON_GAP.
+	-- Share of the disc's diameter, from its centre: just inside the rim.
 	READY_MOTE_RADIUS  = 0.46,
 	-- Lit well past the halo: a spark reads as a spark by being near-white
 	-- at its core, and only keeps the panel's hue at the edges.
@@ -316,7 +315,7 @@ local SpellMenuConfig = {
 	AFFORD_BOUNCE_TWEEN = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 	AFFORD_BOUNCE_SCALE = 1.08,
 	FIRED_FLASH_TWEEN   = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-	FIRED_FLASH_COLOR   = Color3.fromRGB(255, 255, 255),
+	FIRED_FLASH_COLOR   = HudTheme.COLOR.HIGHLIGHT,
 	FIRED_DIM_TWEEN     = TweenInfo.new(0.40, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 	-- How far the fill dips on release before recovering to the state's
 	-- own transparency. A dip, not a fade — the panel must stay readable.

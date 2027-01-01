@@ -3,19 +3,21 @@
 ----------------------------------------------------------------------
 -- DashButtonBuilder
 ----------------------------------------------------------------------
--- View-only builder for the mobile dash button. Returns a circular
--- ImageButton wrapped in a container Frame sized per DashButtonConfig
--- so the HUD's BottomRight UIListLayout allocates the correct slot.
+-- View-only builder for the mobile dash button. Returns a circular kit
+-- button centred in a container Frame sized per DashButtonConfig so the
+-- HUD's BottomRight UIListLayout allocates the correct slot.
 -- Contains no game logic — DashButtonGui wires `activated` to the
 -- shared dash dispatcher.
 ----------------------------------------------------------------------
 
 local Locale = require(script.Parent.Parent.Localization.Locale)
 local DashButtonConfig = require(script.Parent.DashButtonConfig)
+local HudKit = require(script.Parent.HudKit)
+local HudTheme = require(script.Parent.HudTheme)
 
 export type DashButton = {
 	gui: Frame,
-	button: ImageButton,
+	button: GuiButton,
 	activated: RBXScriptSignal,
 	destroy: (self: DashButton) -> (),
 }
@@ -29,61 +31,27 @@ function DashButtonBuilder.build(): DashButton
 	container.BackgroundTransparency = 1
 	container.BorderSizePixel = 0
 
-	local button = Instance.new("ImageButton")
-	button.Name = "Button"
-	button.Size = UDim2.fromScale(1, 1)
-	button.BackgroundColor3 = DashButtonConfig.FILL_COLOR
-	button.BackgroundTransparency = DashButtonConfig.FILL_TRANSPARENCY
-	button.BorderSizePixel = 0
-	button.Image = ""
-	button.AutoButtonColor = true
-	button.Parent = container
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = DashButtonConfig.CORNER_RADIUS
-	corner.Parent = button
-
-	-- Inset ring: a transparent child Frame smaller than the button by BORDER_INSET
-	-- on each side. UIStroke on this inner frame appears inside the button fill,
-	-- so the fill overlaps the outer portion of the ring.
-	local inset = DashButtonConfig.BORDER_INSET * 2
-	local ring = Instance.new("Frame")
-	ring.Name = "BorderRing"
-	ring.AnchorPoint = Vector2.new(0.5, 0.5)
-	ring.Position = UDim2.fromScale(0.5, 0.5)
-	ring.Size = UDim2.new(1, -inset, 1, -inset)
-	ring.BackgroundTransparency = 1
-	ring.BorderSizePixel = 0
-	ring.Parent = button
-
-	local ringCorner = Instance.new("UICorner")
-	ringCorner.CornerRadius = DashButtonConfig.CORNER_RADIUS
-	ringCorner.Parent = ring
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = DashButtonConfig.BORDER_COLOR
-	stroke.Thickness = DashButtonConfig.BORDER_THICKNESS
-	stroke.Transparency = DashButtonConfig.BORDER_TRANSPARENCY
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Parent = ring
-
-	local label = Instance.new("TextLabel")
-	label.Name = "Label"
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Font = DashButtonConfig.LABEL_FONT
-	label.TextSize = DashButtonConfig.LABEL_TEXT_SIZE
-	label.TextColor3 = DashButtonConfig.LABEL_COLOR
-	label.Text = Locale.text(DashButtonConfig.LABEL_TEXT)
-	label.TextXAlignment = Enum.TextXAlignment.Center
-	label.TextYAlignment = Enum.TextYAlignment.Center
-	label.Parent = button
+	-- The kit button's bevel is part of its height, so it is that much
+	-- narrower than tall to keep the face a circle.
+	local size = DashButtonConfig.SIZE
+	local kit = HudKit.button({
+		name = "Button",
+		size = size - UDim2.fromOffset(HudTheme.EDGE.BUTTON, 0),
+		variant = DashButtonConfig.VARIANT,
+		text = Locale.text(DashButtonConfig.LABEL_TEXT),
+		textSize = DashButtonConfig.LABEL_TEXT_SIZE,
+		radius = DashButtonConfig.CORNER_RADIUS,
+	})
+	kit.gui.Parent = container
+	kit.gui.AnchorPoint = Vector2.new(0.5, 0.5)
+	kit.gui.Position = UDim2.fromScale(0.5, 0.5)
 
 	local handle: DashButton = {
 		gui = container,
-		button = button,
-		activated = button.Activated,
+		button = kit.button,
+		activated = kit.activated,
 		destroy = function(self: DashButton)
+			kit:destroy()
 			self.gui:Destroy()
 		end,
 	}

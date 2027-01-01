@@ -8,12 +8,18 @@
 ----------------------------------------------------------------------
 
 local BossHudConfig = require(script.Parent.BossHudConfig)
+local SpellMenuConfig = require(script.Parent.SpellMenuConfig)
 
 -- Gap between the boss bar's lower edge and what the TopCenter region holds.
 local TOP_CENTER_GAP = 8
 local BELOW_BOSS_BAR = BossHudConfig.CONTAINER_POSITION.Y.Offset
 	+ BossHudConfig.CONTAINER_SIZE.Y.Offset
 	+ TOP_CENTER_GAP
+
+-- Every region keeps this far off the screen's sides.
+local SCREEN_MARGIN = 20
+-- Between the TopRight stack and the touch column beside it.
+local COLUMN_GAP = 24
 
 local HudConstants = {
 	REGIONS = {
@@ -60,7 +66,10 @@ local HudConstants = {
 			-- default LayoutOrder 0) under the settings gear in the hub or the
 			-- Leave button in an arena. Without it they would draw on top of
 			-- each other at the region's top-right corner.
-			Position = UDim2.new(1, -20, 0, 20),
+			Position = UDim2.new(1, -SCREEN_MARGIN, 0, 20),
+			-- On touch the BottomRight column (spell circles and DASH) reaches
+			-- nearly to the top of a short phone, so the stack moves to its left.
+			touchPosition = UDim2.new(1, -(SCREEN_MARGIN + SpellMenuConfig.PANEL_DIAMETER + COLUMN_GAP), 0, 20),
 			AnchorPoint = Vector2.new(1, 0),
 			Size = UDim2.new(0, 400, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
@@ -80,6 +89,9 @@ local HudConstants = {
 	-- _updateScale() in HudLayoutManager derives Scale = viewportY / REFERENCE_HEIGHT.
 	REFERENCE_HEIGHT = 1080,
 	MIN_SCALE = 0.35,
+	-- Corner icon buttons (the gear, Leave) grow by this on touch: at
+	-- MIN_SCALE they would be under 20 real pixels, too small for a thumb.
+	TOUCH_ICON_SCALE = 1.7,
 	-- DisplayOrder tiers for every ScreenGui in the HUD, named for what sits
 	-- there rather than the number itself. The shared HudGui (regions) sits
 	-- at Hud; own-ScreenGui elements pick the tier that matches their place

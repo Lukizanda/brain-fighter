@@ -12,9 +12,15 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local BossWarningConfig = require(ReplicatedStorage.Shared.Hud.BossWarningConfig)
+local HudTheme = require(ReplicatedStorage.Shared.Hud.HudTheme)
 local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 
 local L = Locale.line
+
+-- The whole progress strip: the letters, the note under them, the bevel.
+local HUD_SLOTS_HEIGHT = 50
+local HUD_NOTE_HEIGHT = 30
 
 local BombClientConstants = {
 	-- ============================================================
@@ -188,26 +194,30 @@ local BombClientConstants = {
 	-- Progress strip (a small ScreenGui at the top centre of the screen)
 	-- ============================================================
 	HUD_GUI_NAME = "BombProgressHud",
-	HUD_TOP_PX = 76,
-	HUD_WIDTH_PX = 260,
-	HUD_SLOTS_HEIGHT_PX = 40,
-	HUD_NOTE_HEIGHT_PX = 20,
-	HUD_BG_COLOR = Color3.fromRGB(15, 15, 20),
-	HUD_BG_TRANSPARENCY = 0.35,
-	HUD_CORNER_PX = 10,
+	-- In HUD reference pixels, scaled with the rest of the HUD. It takes the
+	-- attack card's place under the boss bar; the card goes below it.
+	HUD_TOP = BossWarningConfig.CARD_TOP,
+	HUD_WIDTH = 340,
+	HUD_SLOTS_HEIGHT = HUD_SLOTS_HEIGHT,
+	HUD_NOTE_HEIGHT = HUD_NOTE_HEIGHT, -- only once the word is lost
+	HUD_HEIGHT = HUD_SLOTS_HEIGHT + HUD_NOTE_HEIGHT + HudTheme.EDGE.PANEL,
+	HUD_SLOTS_TEXT_SIZE = 38,
+	-- Blanks sit on the baseline, so the row is raised to look centred.
+	HUD_SLOTS_RAISE = 7,
+	HUD_NOTE_TEXT_SIZE = HudTheme.TYPE.LABEL,
 	SLOT_EMPTY = "_",
 	SLOT_SEPARATOR = " ",
-	SLOT_TEXT_COLOR = Color3.fromRGB(255, 255, 255),
+	SLOT_TEXT_COLOR = HudTheme.COLOR.TEXT,
 	-- The strip once the puzzle has hatched: the word is lost, grey, struck through.
-	BROKEN_TEXT_COLOR = Color3.fromRGB(150, 150, 155),
+	BROKEN_TEXT_COLOR = HudTheme.COLOR.DISABLED_TEXT,
 	BROKEN_SLOTS_FORMAT = "<s>%s</s>",
 	BROKEN_NOTE_TEXT = L("bomb.pop_or_hide", "Pop them or hide!"),
-	BROKEN_NOTE_COLOR = Color3.fromRGB(255, 190, 60),
+	BROKEN_NOTE_COLOR = HudTheme.COLOR.GOLD,
 	-- Higher than the round timer so a puzzle's strip is never hidden by it.
 	HUD_DISPLAY_ORDER_BOOST = 1,
 
 	LABEL_FONT = Enum.Font.GothamBlack,
-	NOTE_FONT = Enum.Font.GothamBold,
+	NOTE_FONT = HudTheme.FONT.DISPLAY,
 }
 
 return BombClientConstants

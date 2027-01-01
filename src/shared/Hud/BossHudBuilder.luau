@@ -11,6 +11,7 @@
 local TweenService = game:GetService("TweenService")
 
 local BossHudConfig = require(script.Parent.BossHudConfig)
+local HudKit = require(script.Parent.HudKit)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 
 export type BossHud = {
@@ -28,44 +29,51 @@ export type BossHud = {
 	destroy: (self: BossHud) -> (),
 }
 
+-- Above the panel's face and its highlight strip.
+local CONTENT_Z = 3
+
 local BossHudBuilder = {}
+
+-- Display text that shrinks to fit its box.
+local function styleTopText(label: TextLabel, color: Color3)
+	HudKit.styleText(label, { size = BossHudConfig.TEXT_SIZE, color = color })
+	HudKit.fitText(label, BossHudConfig.TEXT_SIZE)
+end
 
 function BossHudBuilder.build(): BossHud
 	local screenGui = Instance.new("ScreenGui")
+	-- The kit's edge/face/content ZIndexes compare within a parent.
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screenGui.Name = "BossHudGui"
 	screenGui.ResetOnSpawn = false
 	screenGui.IgnoreGuiInset = true
 
-	local container = Instance.new("Frame")
-	container.Name = "BossHud"
-	container.Size = BossHudConfig.CONTAINER_SIZE
+	local panel = HudKit.panel({
+		name = "BossHud",
+		size = BossHudConfig.CONTAINER_SIZE,
+		variant = "panel",
+		radius = BossHudConfig.CORNER_RADIUS,
+	})
+	local container = panel.gui
 	container.Position = BossHudConfig.CONTAINER_POSITION
 	container.AnchorPoint = Vector2.new(0.5, 0)
-	container.BackgroundColor3 = BossHudConfig.CONTAINER_COLOR
-	container.BackgroundTransparency = BossHudConfig.CONTAINER_TRANSPARENCY
-	container.BorderSizePixel = 0
 	container.Visible = false -- hidden until boss spawns
 	container.Parent = screenGui
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = BossHudConfig.CORNER_RADIUS
-	corner.Parent = container
 
 	local topRow = Instance.new("Frame")
 	topRow.Name = "TopRow"
 	topRow.Size = BossHudConfig.TOP_ROW_SIZE
 	topRow.Position = BossHudConfig.TOP_ROW_POSITION
 	topRow.BackgroundTransparency = 1
-	topRow.Parent = container
+	topRow.ZIndex = CONTENT_Z
+	topRow.Parent = panel.face
 
 	local nameLabel = Instance.new("TextLabel")
 	nameLabel.Name = "NameLabel"
 	nameLabel.Size = BossHudConfig.NAME_SIZE
 	nameLabel.BackgroundTransparency = 1
-	nameLabel.TextColor3 = BossHudConfig.NAME_COLOR
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-	nameLabel.TextScaled = true
-	nameLabel.Font = BossHudConfig.NAME_FONT
+	styleTopText(nameLabel, BossHudConfig.NAME_COLOR)
 	nameLabel.Text = Locale.text(BossHudConfig.NAME_TEXT)
 	nameLabel.Parent = topRow
 
@@ -74,10 +82,8 @@ function BossHudBuilder.build(): BossHud
 	phaseLabel.Size = BossHudConfig.PHASE_SIZE
 	phaseLabel.Position = BossHudConfig.PHASE_POSITION
 	phaseLabel.BackgroundTransparency = 1
-	phaseLabel.TextColor3 = BossHudConfig.PHASE_COLOR
 	phaseLabel.TextXAlignment = Enum.TextXAlignment.Right
-	phaseLabel.TextScaled = true
-	phaseLabel.Font = BossHudConfig.PHASE_FONT
+	styleTopText(phaseLabel, BossHudConfig.PHASE_COLOR)
 	phaseLabel.Text = Locale.format(BossHudConfig.PHASE_FORMAT, { BossHudConfig.PHASE_LABELS[1] })
 	phaseLabel.Visible = false -- hidden by default; toggled by the coordinator's debug hotkey
 	phaseLabel.Parent = topRow
@@ -89,10 +95,8 @@ function BossHudBuilder.build(): BossHud
 		label.Position = position
 		label.Size = size
 		label.BackgroundTransparency = 1
-		label.TextColor3 = BossHudConfig.SCALE_COLOR
 		label.TextXAlignment = Enum.TextXAlignment.Left
-		label.TextScaled = true
-		label.Font = BossHudConfig.NAME_FONT
+		styleTopText(label, BossHudConfig.SCALE_COLOR)
 		label.Visible = false
 		label.Parent = topRow
 		return label
@@ -117,22 +121,42 @@ function BossHudBuilder.build(): BossHud
 	barBg.BackgroundColor3 = BossHudConfig.BAR_BG_COLOR
 	barBg.BorderSizePixel = 0
 	barBg.ClipsDescendants = true
-	barBg.Parent = container
+	barBg.ZIndex = CONTENT_Z
+	barBg.Parent = panel.face
 
-	local barCorner = Instance.new("UICorner")
-	barCorner.CornerRadius = BossHudConfig.BAR_CORNER_RADIUS
-	barCorner.Parent = barBg
+	local function round(frame: GuiObject)
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = BossHudConfig.BAR_CORNER_RADIUS
+		corner.Parent = frame
+	end
+	round(barBg)
+	local rim = Instance.new("UIStroke")
+	rim.Color = BossHudConfig.BAR_RIM_COLOR
+	rim.Thickness = BossHudConfig.BAR_RIM
+	rim.Parent = barBg
 
+	-- The gradient carries both reds, so the fill under it is plain white.
 	local barFill = Instance.new("Frame")
 	barFill.Name = "Fill"
 	barFill.Size = UDim2.new(1, 0, 1, 0)
-	barFill.BackgroundColor3 = BossHudConfig.BAR_FILL_COLOR
+	barFill.BackgroundColor3 = Color3.new(1, 1, 1)
 	barFill.BorderSizePixel = 0
 	barFill.Parent = barBg
+	round(barFill)
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = 90
+	gradient.Color = ColorSequence.new(BossHudConfig.BAR_FILL_TOP_COLOR, BossHudConfig.BAR_FILL_COLOR)
+	gradient.Parent = barFill
 
-	local fillCorner = Instance.new("UICorner")
-	fillCorner.CornerRadius = BossHudConfig.BAR_CORNER_RADIUS
-	fillCorner.Parent = barFill
+	-- Laid over the fill so a flash is true gold, not gold through the red.
+	local flash = Instance.new("Frame")
+	flash.Name = "Flash"
+	flash.Size = UDim2.fromScale(1, 1)
+	flash.BackgroundColor3 = BossHudConfig.SCALE_COLOR
+	flash.BackgroundTransparency = 1
+	flash.BorderSizePixel = 0
+	flash.Parent = barFill
+	round(flash)
 
 	local handle: BossHud = {
 		screenGui = screenGui,
@@ -160,8 +184,8 @@ function BossHudBuilder.build(): BossHud
 			gainLabel.Text = Locale.format(BossHudConfig.GAIN_FORMAT, { math.floor(addedHealth) })
 			gainLabel.Visible = true
 			showWard()
-			TweenService:Create(barFill, BossHudConfig.PULSE_TWEEN, {
-				BackgroundColor3 = BossHudConfig.SCALE_COLOR,
+			TweenService:Create(flash, BossHudConfig.PULSE_TWEEN, {
+				BackgroundTransparency = 0,
 			}):Play()
 			task.delay(BossHudConfig.GAIN_SHOW_SEC, function()
 				if token == gainToken then

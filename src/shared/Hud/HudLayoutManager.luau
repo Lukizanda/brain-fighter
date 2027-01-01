@@ -26,6 +26,8 @@ type RegionConfig = {
 	stackVertical: boolean?,
 	stackHorizontalAlign: Enum.HorizontalAlignment?,
 	stackPadding: number?,
+	-- Where the region sits while the player is on touch; `Position` if nil.
+	touchPosition: UDim2?,
 }
 
 -- Declared up front so every method and caller sees the same `self`, with the
@@ -44,6 +46,8 @@ type HudLayoutManagerImpl = {
 	register: (self: HudLayoutManagerImpl, regionName: string, element: GuiObject, policy: HudGate.Policy) -> (),
 	getScreenGui: (self: HudLayoutManagerImpl) -> ScreenGui,
 	isTouch: (self: HudLayoutManagerImpl) -> boolean,
+	_applyTouch: (self: HudLayoutManagerImpl) -> (),
+	growOnTouch: (self: HudLayoutManagerImpl, icon: GuiObject) -> (),
 }
 
 local HudLayoutManager = {} :: HudLayoutManagerImpl
@@ -59,6 +63,8 @@ function HudLayoutManager._init(self: HudLayoutManagerImpl)
 	self._initialized = true
 
 	local screenGui = Instance.new("ScreenGui")
+	-- The kit's edge/face/content ZIndexes compare within a parent.
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screenGui.Name = "HudGui"
 	screenGui.ResetOnSpawn = false
 	screenGui.DisplayOrder = HudConstants.LAYERS.Hud
@@ -103,6 +109,10 @@ function HudLayoutManager._init(self: HudLayoutManagerImpl)
 	end)
 
 	self:_updateScale()
+	self:_applyTouch()
+	InputCategorizer.lastInputCategoryChanged:Connect(function()
+		self:_applyTouch()
+	end)
 	log:info("Initialized with " .. tostring(#self:_getRegionNames()) .. " regions")
 end
 
@@ -178,6 +188,32 @@ end
 
 function HudLayoutManager.isTouch(self: HudLayoutManagerImpl): boolean
 	return InputCategorizer.getLastInputCategory() == InputCategorizer.InputCategory.Touch
+end
+
+-- Regions that sit elsewhere on touch move when the input category does.
+function HudLayoutManager._applyTouch(self: HudLayoutManagerImpl)
+	local touch = self:isTouch()
+	for regionName, config in (HudConstants.REGIONS :: any) :: { [string]: RegionConfig } do
+		if config.touchPosition then
+			self._regions[regionName].Position = if touch then config.touchPosition else config.Position
+		end
+	end
+end
+
+-- Keep a corner icon button big enough for a thumb. Call once per icon; the
+-- icon must not carry a UIScale of its own.
+function HudLayoutManager.growOnTouch(self: HudLayoutManagerImpl, icon: GuiObject)
+	local scale = Instance.new("UIScale")
+	scale.Name = "TouchScale"
+	scale.Parent = icon
+	local function refresh()
+		scale.Scale = if self:isTouch() then HudConstants.TOUCH_ICON_SCALE else 1
+	end
+	refresh()
+	local connection = InputCategorizer.lastInputCategoryChanged:Connect(refresh)
+	icon.Destroying:Connect(function()
+		connection:Disconnect()
+	end)
 end
 
 function HudLayoutManager._getRegionNames(self: HudLayoutManagerImpl): { string }

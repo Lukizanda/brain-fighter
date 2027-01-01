@@ -3,11 +3,14 @@
 ----------------------------------------------------------------------
 -- ChargeWarningBuilder
 ----------------------------------------------------------------------
--- View only: the edge glow of the incoming-Inferno warning and its sound.
+-- View only: the edge glow of the incoming-Inferno warning, its card and
+-- its sound.
 -- ChargeWarningController says where on the edge it is and how strong.
 ----------------------------------------------------------------------
 
 local ChargeWarningConfig = require(script.Parent.ChargeWarningConfig)
+local HudConstants = require(script.Parent.HudConstants)
+local HudKit = require(script.Parent.HudKit)
 
 export type ChargeWarning = {
 	screenGui: ScreenGui,
@@ -24,6 +27,8 @@ local ChargeWarningBuilder = {}
 
 function ChargeWarningBuilder.build(): ChargeWarning
 	local screenGui = Instance.new("ScreenGui")
+	-- The kit's edge/face/content ZIndexes compare within a parent.
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screenGui.Name = ChargeWarningConfig.GUI_NAME
 	screenGui.ResetOnSpawn = false
 	screenGui.IgnoreGuiInset = true
@@ -60,6 +65,38 @@ function ChargeWarningBuilder.build(): ChargeWarning
 		table.insert(bands, frame)
 	end
 
+	local card = HudKit.panel({
+		name = ChargeWarningConfig.CARD_NAME,
+		size = ChargeWarningConfig.CARD_SIZE,
+		variant = "card",
+		radius = ChargeWarningConfig.CARD_RADIUS,
+	})
+	local mark = HudKit.label({
+		text = ChargeWarningConfig.CARD_MARK,
+		size = ChargeWarningConfig.CARD_MARK_SIZE,
+		color = ChargeWarningConfig.CARD_MARK_COLOR,
+		autoLocalize = false,
+	})
+	mark.Parent = card.face
+	card.gui.Visible = false
+	card.gui.Parent = screenGui
+
+	-- This gui is not one the HUD layout scales (the glow is sized in screen
+	-- shares), so the card carries its own scale, stepped like the HUD's.
+	local cardScale = Instance.new("UIScale")
+	cardScale.Parent = card.gui
+	local shownStrength = 0
+	local function refreshCardScale()
+		local hudScale = math.max(screenGui.AbsoluteSize.Y / HudConstants.REFERENCE_HEIGHT, HudConstants.MIN_SCALE)
+		cardScale.Scale = hudScale * shownStrength
+		-- Anchored at the same share as its position, so it hangs inward from
+		-- whichever edge it is on; the margin pushes it in the same way.
+		local anchor = card.gui.AnchorPoint
+		local margin = ChargeWarningConfig.CARD_MARGIN * hudScale
+		card.gui.Position = UDim2.new(anchor.X, (1 - anchor.X * 2) * margin, anchor.Y, (1 - anchor.Y * 2) * margin)
+	end
+	local sizeConnection = screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(refreshCardScale)
+
 	local sound = Instance.new("Sound")
 	sound.SoundId = ChargeWarningConfig.SOUND_ID
 	sound.Parent = screenGui
@@ -70,6 +107,8 @@ function ChargeWarningBuilder.build(): ChargeWarning
 			glow.Position = UDim2.fromScale(position.X, position.Y)
 			-- A turned parent turns its bands.
 			glow.Rotation = rotation
+			card.gui.AnchorPoint = position
+			refreshCardScale()
 		end,
 		setStrength = function(_self: ChargeWarning, strength: number)
 			local shows = strength > 0
@@ -79,12 +118,17 @@ function ChargeWarningBuilder.build(): ChargeWarning
 				sound:Stop()
 			end
 			glow.Visible = shows
+			card.gui.Visible = shows
+			shownStrength = strength
+			refreshCardScale()
 			sound.Volume = ChargeWarningConfig.SOUND_VOLUME * strength
 			for _, band in bands do
 				band.BackgroundTransparency = 1 - ChargeWarningConfig.BAND_OPACITY * strength
 			end
 		end,
 		destroy = function(self: ChargeWarning)
+			sizeConnection:Disconnect()
+			card:destroy()
 			self.screenGui:Destroy()
 		end,
 	}

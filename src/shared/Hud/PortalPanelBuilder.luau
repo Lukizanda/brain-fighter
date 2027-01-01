@@ -15,6 +15,8 @@
 
 local TweenService = game:GetService("TweenService")
 
+local HudKit = require(script.Parent.HudKit)
+local HudTheme = require(script.Parent.HudTheme)
 local PortalPanelConfig = require(script.Parent.PortalPanelConfig)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 
@@ -48,101 +50,99 @@ local function resolve(text: PanelText): string
 	return if type(text) == "string" then text else Locale.text(text)
 end
 
-local function makeButton(name: string, fill: Color3, textColor: Color3, text: string, order: number): TextButton
-	local button = Instance.new("TextButton")
-	button.Name = name
-	button.Size = UDim2.new(1, 0, 0, PortalPanelConfig.BUTTON_HEIGHT)
-	button.BackgroundColor3 = fill
-	button.BorderSizePixel = 0
-	button.AutoButtonColor = true
-	button.Font = PortalPanelConfig.BUTTON_FONT
-	button.TextSize = PortalPanelConfig.BUTTON_TEXT_SIZE
-	button.TextColor3 = textColor
-	button.Text = text
-	button.LayoutOrder = order
+-- The panel sits in the HUD's own ScreenGui, which draws by ZIndex across
+-- the whole gui: a button's parts have to be lifted over the card's face.
+local CARD_CONTENT_Z = 3
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = PortalPanelConfig.BUTTON_CORNER
-	corner.Parent = button
-
+local function makeButton(name: string, variant: HudTheme.Variant, text: string, order: number): HudKit.Button
+	local button = HudKit.button({
+		name = name,
+		size = UDim2.new(1, 0, 0, PortalPanelConfig.BUTTON_HEIGHT),
+		variant = variant,
+		text = text,
+		textSize = PortalPanelConfig.BUTTON_TEXT_SIZE,
+	})
+	button.gui.LayoutOrder = order
+	for _, part in button.gui:GetDescendants() do
+		if part:IsA("GuiObject") then
+			part.ZIndex += CARD_CONTENT_Z
+		end
+	end
 	return button
 end
 
+local function newRow(name: string, font: Enum.Font, size: number, color: Color3, stroke: number?): TextLabel
+	return HudKit.label({ name = name, font = font, size = size, color = color, stroke = stroke })
+end
+
 function PortalPanelBuilder.build(): PortalPanel
-	local container = Instance.new("Frame")
-	container.Name = "PortalPanel"
-	container.Size = PortalPanelConfig.SIZE
+	local card = HudKit.panel({
+		name = "PortalPanel",
+		variant = "card",
+		radius = PortalPanelConfig.CORNER_RADIUS,
+		size = PortalPanelConfig.SIZE,
+		highlight = false,
+	})
+	local container = card.gui
 	container.Position = PortalPanelConfig.POSITION
 	container.AnchorPoint = PortalPanelConfig.ANCHOR
-	container.BackgroundColor3 = PortalPanelConfig.FILL_COLOR
-	container.BackgroundTransparency = PortalPanelConfig.FILL_TRANSPARENCY
-	container.BorderSizePixel = 0
 	container.Visible = false
+	local scale = Instance.new("UIScale")
+	scale.Scale = HudTheme.POP_IN_FROM_SCALE
+	scale.Parent = container
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = PortalPanelConfig.CORNER_RADIUS
-	corner.Parent = container
+	local accent = Instance.new("Frame")
+	accent.Name = "Accent"
+	accent.AnchorPoint = Vector2.new(0.5, 0)
+	accent.Position = UDim2.new(0.5, 0, 0, PortalPanelConfig.ACCENT_INSET.Y.Offset)
+	accent.Size = UDim2.new(1, -PortalPanelConfig.ACCENT_INSET.X.Offset, 0, PortalPanelConfig.ACCENT_HEIGHT)
+	accent.BackgroundColor3 = PortalPanelConfig.ACCENT_COLOR
+	accent.BorderSizePixel = 0
+	accent.ZIndex = CARD_CONTENT_Z
+	Instance.new("UICorner", accent).CornerRadius = HudTheme.RADIUS_PILL
+	accent.Parent = card.face
 
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = PortalPanelConfig.BORDER_COLOR
-	stroke.Thickness = PortalPanelConfig.BORDER_THICKNESS
-	stroke.Transparency = PortalPanelConfig.BORDER_TRANSPARENCY
-	stroke.Parent = container
+	local content = Instance.new("Frame")
+	content.Name = "Content"
+	content.Size = UDim2.fromScale(1, 1)
+	content.BackgroundTransparency = 1
+	content.ZIndex = CARD_CONTENT_Z
+	content.Parent = card.face
 
 	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = PortalPanelConfig.PADDING
-	padding.PaddingBottom = PortalPanelConfig.PADDING
-	padding.PaddingLeft = PortalPanelConfig.PADDING
-	padding.PaddingRight = PortalPanelConfig.PADDING
-	padding.Parent = container
+	padding.PaddingTop = PortalPanelConfig.PADDING_Y
+	padding.PaddingBottom = PortalPanelConfig.PADDING_Y
+	padding.PaddingLeft = PortalPanelConfig.PADDING_X
+	padding.PaddingRight = PortalPanelConfig.PADDING_X
+	padding.Parent = content
 
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Vertical
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Padding = UDim.new(0, PortalPanelConfig.BUTTON_GAP)
-	layout.Parent = container
+	layout.Parent = content
 
-	local title = Instance.new("TextLabel")
-	title.Name = "Title"
+	local title = newRow("Title", HudTheme.FONT.DISPLAY, PortalPanelConfig.TITLE_TEXT_SIZE, PortalPanelConfig.TITLE_COLOR, nil)
 	title.Size = UDim2.new(1, 0, 0, PortalPanelConfig.TITLE_HEIGHT)
-	title.BackgroundTransparency = 1
-	title.Font = PortalPanelConfig.TITLE_FONT
-	title.TextSize = PortalPanelConfig.TITLE_TEXT_SIZE
-	title.TextColor3 = PortalPanelConfig.TITLE_COLOR
-	title.Text = ""
 	title.LayoutOrder = PortalPanelConfig.ORDER.TITLE
-	title.Parent = container
+	title.Parent = content
 
-	local status = Instance.new("TextLabel")
-	status.Name = "Status"
+	local status = newRow("Status", PortalPanelConfig.STATUS_FONT, PortalPanelConfig.STATUS_TEXT_SIZE, PortalPanelConfig.STATUS_COLOR, 0)
 	status.Size = UDim2.new(1, 0, 0, PortalPanelConfig.STATUS_HEIGHT)
-	status.BackgroundTransparency = 1
-	status.Font = PortalPanelConfig.STATUS_FONT
-	status.TextSize = PortalPanelConfig.STATUS_TEXT_SIZE
-	status.TextColor3 = PortalPanelConfig.STATUS_COLOR
-	status.Text = ""
 	status.LayoutOrder = PortalPanelConfig.ORDER.STATUS
-	status.Parent = container
+	status.Parent = content
 
-	local notes = Instance.new("TextLabel")
-	notes.Name = "Notes"
-	notes.BackgroundTransparency = 1
-	notes.Font = PortalPanelConfig.NOTES_FONT
-	notes.TextSize = PortalPanelConfig.NOTES_TEXT_SIZE
-	notes.TextColor3 = PortalPanelConfig.NOTES_COLOR
-	notes.Text = ""
+	local notes = newRow("Notes", PortalPanelConfig.NOTES_FONT, PortalPanelConfig.NOTES_TEXT_SIZE, PortalPanelConfig.NOTES_COLOR, 0)
 	notes.Visible = false
 	notes.LayoutOrder = PortalPanelConfig.ORDER.NOTES
-	notes.Parent = container
+	notes.Parent = content
 
-	local primary = makeButton("Primary", PortalPanelConfig.PRIMARY_COLOR,
-		PortalPanelConfig.PRIMARY_TEXT, Locale.text(PortalPanelConfig.PRIMARY_LABEL), PortalPanelConfig.ORDER.PRIMARY)
-	primary.Parent = container
+	local primary = makeButton("Primary", "primary", Locale.text(PortalPanelConfig.PRIMARY_LABEL), PortalPanelConfig.ORDER.PRIMARY)
+	primary.gui.Parent = content
 
-	local cancel = makeButton("Cancel", PortalPanelConfig.CANCEL_COLOR,
-		PortalPanelConfig.CANCEL_TEXT, Locale.text(PortalPanelConfig.CANCEL_LABEL), PortalPanelConfig.ORDER.CANCEL)
-	cancel.Parent = container
+	local cancel = makeButton("Cancel", "neutral", Locale.text(PortalPanelConfig.CANCEL_LABEL), PortalPanelConfig.ORDER.CANCEL)
+	cancel.gui.Parent = content
 
 	local panel = {} :: PortalPanel
 	local activeTween: Tween? = nil
@@ -150,7 +150,7 @@ function PortalPanelBuilder.build(): PortalPanel
 
 	-- `Tween:Cancel()` re-fires `Completed` — with `Cancelled`, and even on a
 	-- tween that already finished naturally. Dropping the listener before the
-	-- cancel is what keeps a stale fade from talking after its turn is over.
+	-- cancel is what keeps a stale tween from talking after its turn is over.
 	local function clearActiveTween()
 		if activeCompleted then
 			activeCompleted:Disconnect()
@@ -163,8 +163,8 @@ function PortalPanelBuilder.build(): PortalPanel
 	end
 
 	panel.gui = container
-	panel.confirmed = primary.Activated
-	panel.cancelled = cancel.Activated
+	panel.confirmed = primary.activated
+	panel.cancelled = cancel.activated
 
 	function panel:setTitle(text: PanelText)
 		title.Text = resolve(text)
@@ -185,37 +185,42 @@ function PortalPanelBuilder.build(): PortalPanel
 	end
 
 	function panel:setPrimaryText(text: PanelText)
-		primary.Text = resolve(text)
+		primary:setText(resolve(text))
 	end
 
 	function panel:setCancelText(text: PanelText)
-		cancel.Text = resolve(text)
+		cancel:setText(resolve(text))
 	end
 
 	function panel:setAccent(color: Color3)
-		primary.BackgroundColor3 = color
+		accent.BackgroundColor3 = color
 	end
 
-	-- Fades rather than snapping, but sets Visible first on the way in so
-	-- the fade has something to act on. HudGate owns the *policy* half of
-	-- visibility; this is the proximity half, and they compose because the
-	-- gate ANDs over the owner's intent.
+	-- Pops rather than snapping, and sets Visible first on the way in so the
+	-- tween has something to act on. Asking for a panel already up changes
+	-- nothing. HudGate owns the *policy* half of visibility; this is the
+	-- proximity half, and they compose because the gate ANDs over the owner's
+	-- intent.
 	function panel:setShown(shown: boolean)
 		clearActiveTween()
 		if shown then
+			if not container.Visible then
+				scale.Scale = HudTheme.POP_IN_FROM_SCALE
+			end
 			container.Visible = true
 		end
-		local goal = { BackgroundTransparency = shown and PortalPanelConfig.FILL_TRANSPARENCY or 1 }
-		local tween = TweenService:Create(container,
-			TweenInfo.new(PortalPanelConfig.TWEEN_SEC, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal)
+		local info = if shown
+			then HudTheme.TWEEN.POP_IN
+			else TweenInfo.new(PortalPanelConfig.TWEEN_SEC, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+		local tween = TweenService:Create(scale, info, { Scale = if shown then 1 else HudTheme.POP_IN_FROM_SCALE })
 		activeTween = tween
 		if not shown then
-			-- Only a fade that ran to the end means "hidden". A `Cancelled` fire
+			-- Only a shrink that ran to the end means "hidden". A `Cancelled` fire
 			-- means someone asked for the panel back, and the guard below is the
 			-- whole bug: the re-fire lands deferred, just after `Visible = true`
-			-- and just before the show tween has moved transparency off 1, so the
-			-- old handler hid a panel that was on its way in. Stepping off a
-			-- portal and back on then showed nothing.
+			-- and just before the show tween has moved, so the old handler hid a
+			-- panel that was on its way in. Stepping off a portal and back on then
+			-- showed nothing.
 			activeCompleted = tween.Completed:Connect(function(state: Enum.PlaybackState)
 				if state ~= Enum.PlaybackState.Completed then
 					return
@@ -228,7 +233,9 @@ function PortalPanelBuilder.build(): PortalPanel
 
 	function panel:destroy()
 		clearActiveTween()
-		container:Destroy()
+		primary:destroy()
+		cancel:destroy()
+		card:destroy()
 	end
 
 	return panel
@@ -273,13 +280,21 @@ local function buildTurningGui(portal: BasePart, heightStuds: number): Billboard
 	return billboard
 end
 
--- Replaces a label's own hairline outline with one that reads across the hub.
-local function thickenOutline(label: TextLabel)
-	label.TextStrokeTransparency = 1
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = PortalPanelConfig.MOUNTED_SIGN_OUTLINE_COLOR
-	stroke.Thickness = PortalPanelConfig.MOUNTED_SIGN_OUTLINE_THICKNESS
-	stroke.Parent = label
+local function newSignRow(name: string, color: Color3, heightFraction: number, order: number, mounted: boolean): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.Size = UDim2.new(1, 0, heightFraction, 0)
+	label.BackgroundTransparency = 1
+	label.Text = ""
+	label.TextScaled = true
+	label.LayoutOrder = order
+	local stroke = HudKit.styleText(label, { color = color, stroke = PortalPanelConfig.MOUNTED_SIGN_OUTLINE_THICKNESS })
+	-- A turning sign is drawn at whatever size the distance gives it.
+	if stroke and not mounted then
+		stroke.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+		stroke.Thickness = PortalPanelConfig.SIGN_OUTLINE_RATIO
+	end
+	return label
 end
 
 -- Floating world-space sign above a portal pad. World-space, so it is not
@@ -304,34 +319,14 @@ function PortalPanelBuilder.buildSign(portal: BasePart, heightStuds: number, mou
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = gui
 
-	local label = Instance.new("TextLabel")
-	label.Name = "Label"
-	label.Size = UDim2.new(1, 0, PortalPanelConfig.SIGN_LABEL_HEIGHT_FRACTION, 0)
-	label.BackgroundTransparency = 1
-	label.Font = PortalPanelConfig.TITLE_FONT
-	label.TextScaled = true
-	label.TextColor3 = PortalPanelConfig.SIGN_LABEL_COLOR
-	label.TextStrokeTransparency = PortalPanelConfig.SIGN_LABEL_STROKE_TRANSPARENCY
-	label.Text = ""
-	label.LayoutOrder = PortalPanelConfig.SIGN_ORDER.LABEL
+	local mounted = mount ~= nil
+	local label = newSignRow("Label", PortalPanelConfig.SIGN_LABEL_COLOR,
+		PortalPanelConfig.SIGN_LABEL_HEIGHT_FRACTION, PortalPanelConfig.SIGN_ORDER.LABEL, mounted)
 	label.Parent = gui
 
-	local counts = Instance.new("TextLabel")
-	counts.Name = "Counts"
-	counts.Size = UDim2.new(1, 0, PortalPanelConfig.SIGN_COUNT_HEIGHT_FRACTION, 0)
-	counts.BackgroundTransparency = 1
-	counts.Font = PortalPanelConfig.STATUS_FONT
-	counts.TextScaled = true
-	counts.TextColor3 = PortalPanelConfig.SIGN_COUNT_COLOR
-	counts.TextStrokeTransparency = PortalPanelConfig.SIGN_COUNT_STROKE_TRANSPARENCY
-	counts.Text = ""
-	counts.LayoutOrder = PortalPanelConfig.SIGN_ORDER.COUNTS
+	local counts = newSignRow("Counts", PortalPanelConfig.SIGN_COUNT_COLOR,
+		PortalPanelConfig.SIGN_COUNT_HEIGHT_FRACTION, PortalPanelConfig.SIGN_ORDER.COUNTS, mounted)
 	counts.Parent = gui
-
-	if mount then
-		thickenOutline(label)
-		thickenOutline(counts)
-	end
 
 	local sign = {} :: PortalSign
 

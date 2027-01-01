@@ -13,6 +13,7 @@
 local TweenService = game:GetService("TweenService")
 
 local C = require(script.Parent.BossIntroConfig)
+local HudKit = require(script.Parent.HudKit)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 
 -- What differs from the opening's own.
@@ -47,22 +48,17 @@ local function newBar(parent: Instance, name: string, anchorY: number): Frame
 end
 
 local function newText(parent: Instance, name: string, position: UDim2, size: UDim2, color: Color3): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = name
+	local label = HudKit.label({
+		name = name,
+		font = C.TEXT_FONT,
+		color = color,
+		stroke = C.STROKE_THICKNESS,
+	})
 	label.AnchorPoint = CENTRE
 	label.Position = position
 	label.Size = size
-	label.BackgroundTransparency = 1
-	label.Font = C.TEXT_FONT
-	label.TextColor3 = color
 	label.TextScaled = true
-	label.Text = ""
 	label.Visible = false
-	label.ZIndex = 2
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = C.STROKE_COLOR
-	stroke.Thickness = C.STROKE_THICKNESS
-	stroke.Parent = label
 	label.Parent = parent
 	return label
 end
@@ -72,13 +68,24 @@ function BossIntroBuilder.build(options: Options?): Handle
 	screenGui.Name = if options then options.guiName else "BossIntroGui"
 	screenGui.ResetOnSpawn = false
 	screenGui.IgnoreGuiInset = true
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
 	local bars = { newBar(screenGui, "TopBar", 0), newBar(screenGui, "BottomBar", 1) }
 	local caption = newText(screenGui, "Caption", C.CAPTION_POSITION, C.CAPTION_SIZE, C.CAPTION_COLOR)
-	local name = newText(screenGui, "BossName", C.NAME_POSITION, C.NAME_SIZE, C.NAME_COLOR)
+	local nameCard = HudKit.panel({
+		name = "NameCard",
+		variant = "panel",
+		radius = C.NAME_CARD_RADIUS,
+		size = C.NAME_CARD_SIZE,
+	})
+	nameCard.gui.AnchorPoint = CENTRE
+	nameCard.gui.Position = C.NAME_POSITION
+	nameCard.gui.ZIndex = caption.ZIndex
+	nameCard.gui.Visible = false
+	nameCard.gui.Parent = screenGui
+	local name = newText(nameCard.face, "BossName", UDim2.fromScale(0.5, 0.5), C.NAME_SIZE, C.NAME_COLOR)
 	name.Text = Locale.text(if options then options.name else C.NAME)
-	local nameScale = Instance.new("UIScale")
-	nameScale.Parent = name
+	name.Visible = true
 	local title = newText(screenGui, "BossTitle", C.TITLE_POSITION, C.TITLE_SIZE, C.TITLE_COLOR)
 	title.Text = Locale.text(if options then options.title else C.TITLE)
 	local tip = newText(screenGui, "Tip", C.TIP_POSITION, C.TIP_SIZE, C.TIP_COLOR)
@@ -101,16 +108,13 @@ function BossIntroBuilder.build(options: Options?): Handle
 	end
 
 	function handle:setNameShown(shown: boolean)
-		name.Visible = shown
+		nameCard.gui.Visible = shown
 		title.Visible = shown
 	end
 
 	function handle:popName()
 		handle:setNameShown(true)
-		nameScale.Scale = C.NAME_POP_FROM
-		TweenService:Create(nameScale, TweenInfo.new(C.NAME_POP_SEC, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
-			Scale = 1,
-		}):Play()
+		HudKit.popIn(nameCard.gui)
 	end
 
 	function handle:setTipShown(shown: boolean)

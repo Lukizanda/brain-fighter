@@ -12,6 +12,8 @@
 local TweenService = game:GetService("TweenService")
 
 local GameStateConfig = require(script.Parent.GameStateConfig)
+local HudKit = require(script.Parent.HudKit)
+local HudTheme = require(script.Parent.HudTheme)
 local RoundOutcomeCopy = require(script.Parent.RoundOutcomeCopy)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 
@@ -40,85 +42,136 @@ type RankedScore = { userId: number, data: ScoreEntry }
 
 local GameStateBuilder = {}
 
+local CENTRE = Vector2.new(0.5, 0.5)
+-- Draw order inside the card's footprint: the banner over the card.
+local Z_CARD = 1
+local Z_BANNER = 2
+local Z_CONTENT = 3
+
+-- Ink text on the cream card or a white row: no outline.
+local function inkLabel(name: string, font: Enum.Font, size: number, color: Color3): TextLabel
+	local label = HudKit.label({ name = name, font = font, size = size, color = color, stroke = 0 })
+	label.TextTruncate = Enum.TextTruncate.AtEnd
+	return label
+end
+
+local function newRankBadge(rank: number, parent: Instance)
+	local badge = Instance.new("Frame")
+	badge.Name = "Badge"
+	badge.AnchorPoint = Vector2.new(0, 0.5)
+	badge.Position = UDim2.new(0, GameStateConfig.ROW_PADDING, 0.5, 0)
+	badge.Size = UDim2.fromOffset(GameStateConfig.BADGE_SIZE, GameStateConfig.BADGE_SIZE)
+	badge.BackgroundColor3 = GameStateConfig.BADGE_COLORS[rank] or GameStateConfig.BADGE_OTHER_COLOR
+	badge.BorderSizePixel = 0
+	badge.ZIndex = Z_CONTENT
+	Instance.new("UICorner", badge).CornerRadius = HudTheme.RADIUS_PILL
+	local rim = Instance.new("UIStroke")
+	rim.Color = GameStateConfig.INK
+	rim.Thickness = GameStateConfig.BADGE_RIM
+	rim.Parent = badge
+
+	local number = HudKit.label({ text = tostring(rank), size = GameStateConfig.BADGE_TEXT_SIZE, autoLocalize = false })
+	number.Parent = badge
+	badge.Parent = parent
+end
+
 function GameStateBuilder.build(): GameState
 	local screenGui = Instance.new("ScreenGui")
 	screenGui.Name = "GameStateGui"
 	screenGui.ResetOnSpawn = false
 	screenGui.IgnoreGuiInset = true
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-	local overlay = Instance.new("Frame")
+	local overlay = HudKit.dimmer(screenGui)
 	overlay.Name = "Overlay"
-	overlay.Size = UDim2.new(1, 0, 1, 0)
-	overlay.BackgroundColor3 = GameStateConfig.OVERLAY_COLOR
 	overlay.BackgroundTransparency = 1
-	overlay.BorderSizePixel = 0
 	overlay.Visible = false
-	overlay.Parent = screenGui
 
 	local centerFrame = Instance.new("Frame")
 	centerFrame.Name = "CenterFrame"
 	centerFrame.Size = GameStateConfig.CENTER_SIZE
-	centerFrame.Position = UDim2.new(0.5, 0, 0.5, 0)
-	centerFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-	centerFrame.BackgroundColor3 = GameStateConfig.CENTER_COLOR
-	centerFrame.BackgroundTransparency = GameStateConfig.CENTER_TRANSPARENCY
-	centerFrame.BorderSizePixel = 0
+	centerFrame.Position = UDim2.fromScale(0.5, 0.5)
+	centerFrame.AnchorPoint = CENTRE
+	centerFrame.BackgroundTransparency = 1
 	centerFrame.Parent = overlay
-	Instance.new("UICorner", centerFrame).CornerRadius = GameStateConfig.CENTER_CORNER_RADIUS
+
+	local card = HudKit.panel({
+		name = "Card",
+		variant = "card",
+		radius = GameStateConfig.CARD_RADIUS,
+		size = UDim2.new(1, 0, 1, -GameStateConfig.CARD_TOP_OFFSET),
+		highlight = false,
+	})
+	card.gui.Position = UDim2.fromOffset(0, GameStateConfig.CARD_TOP_OFFSET)
+	card.gui.ZIndex = Z_CARD
+	card.gui.Parent = centerFrame
+
+	local banner = HudKit.panel({
+		name = "Banner",
+		variant = "panel",
+		radius = GameStateConfig.BANNER_RADIUS,
+		size = GameStateConfig.BANNER_SIZE,
+	})
+	banner.gui.AnchorPoint = CENTRE
+	banner.gui.Position = UDim2.new(0.5, 0, 0, GameStateConfig.BANNER_CENTRE_Y)
+	banner.gui.Rotation = GameStateConfig.BANNER_TILT_DEG
+	banner.gui.ZIndex = Z_BANNER
+	banner.gui.Parent = centerFrame
+
+	local roundOverLabel = HudKit.label({
+		name = "Title",
+		text = RoundOutcomeCopy.titleFor(nil),
+		size = GameStateConfig.TITLE_TEXT_SIZE,
+		color = GameStateConfig.TITLE_COLOR,
+	})
+	roundOverLabel.AnchorPoint = CENTRE
+	roundOverLabel.Position = UDim2.fromScale(0.5, 0.5)
+	roundOverLabel.Size = UDim2.new(1, -GameStateConfig.BANNER_TEXT_INSET, 1, 0)
+	-- A longer translation shrinks to the banner rather than spilling off it.
+	HudKit.fitText(roundOverLabel, GameStateConfig.TITLE_TEXT_SIZE)
+	roundOverLabel.Parent = banner.face
+
+	local content = Instance.new("Frame")
+	content.Name = "Content"
+	content.Size = UDim2.fromScale(1, 1)
+	content.BackgroundTransparency = 1
+	content.ZIndex = Z_CONTENT
+	content.Parent = card.face
 
 	local centerLayout = Instance.new("UIListLayout")
 	centerLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	centerLayout.Padding = GameStateConfig.CENTER_LIST_PADDING
+	centerLayout.Padding = GameStateConfig.CONTENT_LIST_PADDING
 	centerLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	centerLayout.Parent = centerFrame
+	centerLayout.Parent = content
 
 	local centerPadding = Instance.new("UIPadding")
-	centerPadding.PaddingTop = GameStateConfig.CENTER_PADDING
-	centerPadding.PaddingBottom = GameStateConfig.CENTER_PADDING
-	centerPadding.PaddingLeft = GameStateConfig.CENTER_PADDING
-	centerPadding.PaddingRight = GameStateConfig.CENTER_PADDING
-	centerPadding.Parent = centerFrame
+	centerPadding.PaddingTop = GameStateConfig.CONTENT_PADDING_TOP
+	centerPadding.PaddingBottom = GameStateConfig.CONTENT_PADDING_BOTTOM
+	centerPadding.PaddingLeft = GameStateConfig.CONTENT_PADDING_SIDE
+	centerPadding.PaddingRight = GameStateConfig.CONTENT_PADDING_SIDE
+	centerPadding.Parent = content
 
-	local roundOverLabel = Instance.new("TextLabel")
-	roundOverLabel.Size = UDim2.new(1, 0, 0, 30)
-	roundOverLabel.BackgroundTransparency = 1
-	roundOverLabel.Text = RoundOutcomeCopy.titleFor(nil)
-	roundOverLabel.TextColor3 = GameStateConfig.ROUND_OVER_COLOR
-	roundOverLabel.TextSize = GameStateConfig.ROUND_OVER_TEXT_SIZE
-	roundOverLabel.Font = Enum.Font.GothamBold
-	roundOverLabel.LayoutOrder = 1
-	roundOverLabel.Parent = centerFrame
-
-	local winnerLabel = Instance.new("TextLabel")
-	winnerLabel.Size = UDim2.new(1, 0, 0, 28)
-	winnerLabel.BackgroundTransparency = 1
-	winnerLabel.Text = ""
-	winnerLabel.TextColor3 = GameStateConfig.WINNER_COLOR
-	winnerLabel.TextSize = GameStateConfig.WINNER_TEXT_SIZE
-	winnerLabel.Font = Enum.Font.GothamBold
-	winnerLabel.LayoutOrder = 2
-	winnerLabel.Parent = centerFrame
+	local winnerLabel = inkLabel("Winner", GameStateConfig.WINNER_FONT, GameStateConfig.WINNER_TEXT_SIZE, GameStateConfig.WINNER_COLOR)
+	winnerLabel.Size = UDim2.new(1, 0, 0, GameStateConfig.WINNER_HEIGHT)
+	winnerLabel.LayoutOrder = 1
+	winnerLabel.Parent = content
 
 	local topPlayersFrame = Instance.new("Frame")
+	topPlayersFrame.Name = "TopPlayers"
 	topPlayersFrame.Size = UDim2.new(1, 0, 0, GameStateConfig.TOP_PLAYERS_HEIGHT)
 	topPlayersFrame.BackgroundTransparency = 1
-	topPlayersFrame.LayoutOrder = 3
-	topPlayersFrame.Parent = centerFrame
+	topPlayersFrame.LayoutOrder = 2
+	topPlayersFrame.Parent = content
 
 	local topPlayersLayout = Instance.new("UIListLayout")
 	topPlayersLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	topPlayersLayout.Padding = GameStateConfig.TOP_PLAYERS_LIST_PADDING
 	topPlayersLayout.Parent = topPlayersFrame
 
-	local nextRoundLabel = Instance.new("TextLabel")
-	nextRoundLabel.Size = UDim2.new(1, 0, 0, 24)
-	nextRoundLabel.BackgroundTransparency = 1
-	nextRoundLabel.Text = ""
-	nextRoundLabel.TextColor3 = GameStateConfig.NEXT_ROUND_TEXT_COLOR
-	nextRoundLabel.TextSize = GameStateConfig.NEXT_ROUND_TEXT_SIZE
-	nextRoundLabel.Font = Enum.Font.Gotham
-	nextRoundLabel.LayoutOrder = 4
-	nextRoundLabel.Parent = centerFrame
+	local nextRoundLabel = inkLabel("NextRound", GameStateConfig.NEXT_ROUND_FONT, GameStateConfig.NEXT_ROUND_TEXT_SIZE, GameStateConfig.NEXT_ROUND_TEXT_COLOR)
+	nextRoundLabel.Size = UDim2.new(1, 0, 0, GameStateConfig.NEXT_ROUND_HEIGHT)
+	nextRoundLabel.LayoutOrder = 3
+	nextRoundLabel.Parent = content
 
 	local currentScores: { [number]: ScoreEntry } = {}
 	local currentLocalUserId = 0
@@ -141,47 +194,38 @@ function GameStateBuilder.build(): GameState
 			local entry = sorted[rank]
 			local data = entry.data
 			local isLocal = entry.userId == currentLocalUserId
+			local color = if isLocal then GameStateConfig.ROW_LOCAL_COLOR else GameStateConfig.ROW_COLOR
 
-			local row = Instance.new("Frame")
-			row.Size = UDim2.new(1, 0, 0, GameStateConfig.TOP_PLAYERS_ROW_HEIGHT)
-			row.BackgroundColor3 = isLocal and GameStateConfig.ROW_LOCAL_COLOR or GameStateConfig.ROW_OTHER_COLOR
-			row.BackgroundTransparency = GameStateConfig.ROW_TRANSPARENCY
-			row.BorderSizePixel = 0
-			row.LayoutOrder = rank
-			row.Parent = topPlayersFrame
-			Instance.new("UICorner", row).CornerRadius = GameStateConfig.ROW_CORNER_RADIUS
+			local row = HudKit.panel({
+				name = "Row",
+				size = UDim2.new(1, 0, 0, GameStateConfig.TOP_PLAYERS_ROW_HEIGHT),
+				radius = GameStateConfig.ROW_RADIUS,
+				edge = 0,
+				highlight = false,
+			})
+			row:setColors({ top = color, body = color, edge = color, text = GameStateConfig.ROW_TEXT_COLOR })
+			row.stroke.Thickness = GameStateConfig.ROW_RIM
+			row.gui.LayoutOrder = rank
+			row.gui.Parent = topPlayersFrame
 
-			local rankLabel = Instance.new("TextLabel")
-			rankLabel.Size = UDim2.new(0.1, 0, 1, 0)
-			rankLabel.BackgroundTransparency = 1
-			rankLabel.Text = "#" .. rank
-			rankLabel.AutoLocalize = false
-			rankLabel.TextColor3 = rank == 1 and GameStateConfig.RANK_FIRST_COLOR or GameStateConfig.RANK_OTHER_COLOR
-			rankLabel.TextSize = GameStateConfig.RANK_TEXT_SIZE
-			rankLabel.Font = Enum.Font.GothamBold
-			rankLabel.Parent = row
+			newRankBadge(rank, row.face)
 
-			local nameLabel = Instance.new("TextLabel")
-			nameLabel.Size = UDim2.new(0.5, 0, 1, 0)
-			nameLabel.Position = UDim2.new(0.1, 0, 0, 0)
-			nameLabel.BackgroundTransparency = 1
-			nameLabel.Text = data.playerName
-			nameLabel.AutoLocalize = false
-			nameLabel.TextColor3 = isLocal and GameStateConfig.NAME_LOCAL_COLOR or GameStateConfig.NAME_OTHER_COLOR
-			nameLabel.TextSize = GameStateConfig.NAME_TEXT_SIZE
-			nameLabel.Font = Enum.Font.GothamBold
+			local nameLeft = GameStateConfig.ROW_PADDING * 2 + GameStateConfig.BADGE_SIZE
+			local nameLabel = inkLabel("PlayerName", GameStateConfig.ROW_FONT, GameStateConfig.NAME_TEXT_SIZE, GameStateConfig.ROW_TEXT_COLOR)
+			nameLabel.Position = UDim2.fromOffset(nameLeft, 0)
+			nameLabel.Size = UDim2.new(1, -(nameLeft + GameStateConfig.STATS_WIDTH + GameStateConfig.ROW_PADDING * 2), 1, 0)
 			nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-			nameLabel.Parent = row
+			nameLabel.AutoLocalize = false
+			nameLabel.Text = data.playerName
+			nameLabel.Parent = row.face
 
-			local statsLabel = Instance.new("TextLabel")
-			statsLabel.Size = UDim2.new(0.4, 0, 1, 0)
-			statsLabel.Position = UDim2.new(0.6, 0, 0, 0)
-			statsLabel.BackgroundTransparency = 1
+			local statsLabel = inkLabel("Stats", GameStateConfig.ROW_FONT, GameStateConfig.STATS_TEXT_SIZE, GameStateConfig.ROW_TEXT_COLOR)
+			statsLabel.AnchorPoint = Vector2.new(1, 0)
+			statsLabel.Position = UDim2.new(1, -GameStateConfig.ROW_PADDING, 0, 0)
+			statsLabel.Size = UDim2.new(0, GameStateConfig.STATS_WIDTH, 1, 0)
+			statsLabel.TextXAlignment = Enum.TextXAlignment.Right
 			statsLabel.Text = Locale.format(GameStateConfig.STATS_FORMAT, { data.kills, data.deaths, data.assists })
-			statsLabel.TextColor3 = GameStateConfig.STATS_TEXT_COLOR
-			statsLabel.TextSize = GameStateConfig.STATS_TEXT_SIZE
-			statsLabel.Font = Enum.Font.Gotham
-			statsLabel.Parent = row
+			statsLabel.Parent = row.face
 		end
 	end
 
@@ -194,9 +238,10 @@ function GameStateBuilder.build(): GameState
 			overlay.Visible = true
 			overlay.BackgroundTransparency = 1
 			TweenService:Create(overlay, TweenInfo.new(GameStateConfig.SHOW_HIDE_TWEEN_SEC), {
-				BackgroundTransparency = GameStateConfig.OVERLAY_SHOWN_TRANSPARENCY,
+				BackgroundTransparency = HudTheme.TRANSPARENCY.DIM,
 			}):Play()
 			refreshTopPlayers()
+			HudKit.popIn(centerFrame)
 		end,
 		hide = function(_self: GameState)
 			local tween = TweenService:Create(overlay, TweenInfo.new(GameStateConfig.SHOW_HIDE_TWEEN_SEC), { BackgroundTransparency = 1 })

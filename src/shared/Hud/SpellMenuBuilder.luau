@@ -29,16 +29,19 @@
 -- SpellMenuConfig.FILL_RADIUS_EXPONENT.
 --
 -- Panel layers (back to front) — every one is a circle:
---   FillBase      — always-visible dim disc (the "empty" container look)
---   FillDisc      — solid colour + top-lit ramp, diameter = energy fraction
---   ChargeReserve — annulus at the fill's outer edge: what release spends
---   Ring_tN       — ring at TIER_COSTS[n] / FILL_MAX
---   ReadyBloom /
---   ReadyGlow     — coloured halo that breathes while the panel can cast
---   ReadyMotes    — sparks orbiting inside the rim on the same lifecycle
---   CeilingPulse  — rim halo that breathes at the affordability ceiling
---   ColorLabel / Numeral — text overlays
---   CancelMark / CancelLabel — in the numeral's place while release cancels
+--   Edge          — ink circle dropped below the sphere: its bottom edge
+--   ReadyGlow     — gold ring outside the rim while the panel can cast
+--   Body          — the solid sphere and its ink rim; holds the rest:
+--     FillBase      — always-visible dim disc (the "empty" container look)
+--     FillDisc      — solid colour + top-lit ramp, diameter = energy fraction
+--     Shine         — glossy spot near the top-left
+--     ChargeReserve — annulus at the fill's outer edge: what release spends
+--     Ring_tN       — ring at TIER_COSTS[n] / FILL_MAX
+--     ReadyBloom    — soft hue halo inside the rim, with the gold ring
+--     ReadyMotes    — sparks orbiting inside the rim on the same lifecycle
+--     CeilingPulse  — rim halo that breathes at the affordability ceiling
+--     SpellName / Numeral — text overlays
+--     CancelMark / CancelLabel — in their place while release cancels
 --   TextButton    — press detection (highest ZIndex in the panel)
 --
 -- No ClipsDescendants anywhere, deliberately: it clips to the *rectangle*
@@ -65,13 +68,12 @@ local RunService        = game:GetService("RunService")
 local TweenService      = game:GetService("TweenService")
 local UserInputService  = game:GetService("UserInputService")
 
+local HudKit        = require(ReplicatedStorage.Shared.Hud.HudKit)
 local Defaults      = require(ReplicatedStorage.Shared.Hud.SpellMenuConfig)
 local Locale        = require(ReplicatedStorage.Shared.Localization.Locale)
 local SpellPressRules = require(ReplicatedStorage.Shared.Hud.SpellPressRules)
 local Colors        = require(ReplicatedStorage.Shared.Core.Colors)
 
--- The disc base is the palette tint pulled toward this.
-local BLACK = Color3.new(0, 0, 0)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 
 export type Snapshot = { red: number, green: number, blue: number }
@@ -96,7 +98,7 @@ export type Handle = {
 
 type TierRing = { frame: Frame, stroke: UIStroke, frac: number }
 
--- Everything that says "this panel can cast": the two halo strokes and
+-- Everything that says "this panel can cast": the ring, the bloom and
 -- the orbiting motes. Kept together because they are only ever raised and
 -- lowered as one thing.
 --
@@ -130,15 +132,19 @@ local FULL_TURN_DEGREES = 360
 -- ZIndexBehavior settings: Sibling (children compare within a parent) and
 -- the legacy Global (every number compares against every other). The
 -- values are chosen so the intended stacking survives either reading.
-local Z_FILL_BASE    = 1
-local Z_FILL_DISC    = 2
-local Z_RESERVE      = 3
-local Z_RING         = 4
-local Z_GLOW         = 5
-local Z_MOTE         = 6
-local Z_CEILING      = 7
-local Z_TEXT         = 8
-local Z_BUTTON       = 10
+local Z_EDGE         = 1
+local Z_READY_RING   = 2
+local Z_BODY         = 3
+local Z_FILL_BASE    = 4
+local Z_FILL_DISC    = 5
+local Z_SHINE        = 6
+local Z_RESERVE      = 7
+local Z_RING         = 8
+local Z_BLOOM        = 9
+local Z_MOTE         = 10
+local Z_CEILING      = 11
+local Z_TEXT         = 13
+local Z_BUTTON       = 15
 
 local function lightenColor(c: Color3, amount: number): Color3
 	return Color3.fromRGB(
@@ -235,8 +241,9 @@ function SpellMenuBuilder.build(): Handle
 	local readyGlows: { [string]: ReadyGlow }     = {}
 	local rings: { [string]: { TierRing } }       = {}
 	local numerals: { [string]: TextLabel }       = {}
+	local spellNames: { [string]: TextLabel }     = {}
+	local bodies: { [string]: Frame }             = {}
 	local cancelTexts: { [string]: { TextLabel } } = {}
-	local glowColors: { [string]: Color3 }        = {}
 
 	local currentEnergy: { [string]: number } = { red = 0, green = 0, blue = 0 }
 	-- Highest tier this reservoir can pay for right now. 0 = below T1.
@@ -259,7 +266,7 @@ function SpellMenuBuilder.build(): Handle
 	-- Disc colours come off the active palette at the moment they are
 	-- asked for, so `repaint` after a palette switch needs no cache.
 	local function bgFor(color: string): Color3
-		return Colors.tint(color):Lerp(BLACK, Defaults.DISC_TINT_DARKEN)
+		return Colors.tint(color):Lerp(Defaults.DISC_DARKEN_TOWARD, Defaults.DISC_TINT_DARKEN)
 	end
 
 	local function litFor(color: string): Color3
@@ -286,15 +293,13 @@ function SpellMenuBuilder.build(): Handle
 	end
 
 	for i, color in COLOR_ORDER do
-		local spec = Defaults.COLORS[color :: any]
 		local bgColor = bgFor(color :: any)
 		-- BackgroundColor3 carries the whole hue now; the gradient below is
 		-- a neutral ramp over it. See SpellMenuConfig.FILL_GRADIENT_* for
 		-- why the colour had to come out of the ColorSequence.
 		local litColor = litFor(color)
 
-		-- Outer panel — transparent square container; the circles inside it
-		-- are all centred on it.
+		-- Outer panel — transparent square container and the press footprint.
 		local panel = Instance.new("Frame")
 		panel.Name = "Panel_" .. color
 		panel.LayoutOrder = i
@@ -302,8 +307,28 @@ function SpellMenuBuilder.build(): Handle
 		panel.BackgroundTransparency = 1
 		panel.BorderSizePixel = 0
 
+		-- The sphere sits a rim's width down from the top, leaving room under
+		-- it for the edge.
+		local bodySize = UDim2.fromOffset(Defaults.BODY_DIAMETER, Defaults.BODY_DIAMETER)
+		local bodyY = Defaults.RIM_THICKNESS + Defaults.BODY_DIAMETER / 2
+
+		local function addShell(name: string, zIndex: number, y: number): Frame
+			local shell = makeCircle(name, zIndex, panel)
+			shell.Position = UDim2.new(0.5, 0, 0, y)
+			shell.Size = bodySize
+			shell.BackgroundColor3 = Defaults.RIM_COLOR
+			local rim = Instance.new("UIStroke")
+			rim.Color = Defaults.RIM_COLOR
+			rim.Thickness = Defaults.RIM_THICKNESS
+			rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			rim.Parent = shell
+			return shell
+		end
+		addShell("Edge", Z_EDGE, bodyY + Defaults.EDGE_HEIGHT)
+		local body = addShell("Body", Z_BODY, bodyY)
+
 		-- FillBase: always-visible dim disc — conveys the "empty" shape
-		local fillBase = makeCircle("FillBase", Z_FILL_BASE, panel)
+		local fillBase = makeCircle("FillBase", Z_FILL_BASE, body)
 		fillBase.Size = UDim2.fromScale(1, 1)
 		-- Built drained, because every reservoir starts empty and the edge
 		-- detector in setReservoirs only fires on a *change*. Building
@@ -313,7 +338,7 @@ function SpellMenuBuilder.build(): Handle
 		fillBase.BackgroundTransparency = baseTransparencyFor(false)
 
 		-- FillDisc: grows out of the centre as mana accumulates.
-		local fillDisc = makeCircle("FillDisc", Z_FILL_DISC, panel)
+		local fillDisc = makeCircle("FillDisc", Z_FILL_DISC, body)
 		fillDisc.Size = UDim2.fromScale(0, 0)
 		fillDisc.BackgroundColor3 = litColor:Lerp(Defaults.DESATURATED_GREY, Defaults.DESATURATED_BLEND)
 
@@ -330,6 +355,13 @@ function SpellMenuBuilder.build(): Handle
 		})
 		gradient.Parent = fillDisc
 
+		local shine = makeCircle("Shine", Z_SHINE, body)
+		shine.Position = Defaults.SHINE_POSITION
+		shine.Size = Defaults.SHINE_SIZE
+		shine.Rotation = Defaults.SHINE_ROTATION
+		shine.BackgroundColor3 = Defaults.SHINE_COLOR
+		shine.BackgroundTransparency = Defaults.SHINE_TRANSPARENCY
+
 		-- ChargeReserve: the outer annulus of the fill that this release
 		-- will spend. Sized to the post-spend radius with a stroke thick
 		-- enough to reach the pre-spend radius, so it always hugs the fill
@@ -340,7 +372,7 @@ function SpellMenuBuilder.build(): Handle
 			0,
 			Defaults.CHARGE_RESERVE_TRANSPARENCY,
 			Z_RESERVE,
-			panel
+			body
 		)
 		reserve.Size = UDim2.fromScale(Defaults.CHARGE_RESERVE_MIN_INNER_SCALE, Defaults.CHARGE_RESERVE_MIN_INNER_SCALE)
 
@@ -356,29 +388,23 @@ function SpellMenuBuilder.build(): Handle
 				Defaults.NOTCH_THICKNESS,
 				Defaults.NOTCH_TRANSPARENCY,
 				Z_RING,
-				panel
+				body
 			)
 			ringFrame.Size = ringSize(frac, Defaults.NOTCH_THICKNESS)
 			colorRings[tier] = { frame = ringFrame, stroke = ringStroke, frac = frac }
 		end
 		rings[color] = colorRings
 
-		-- ReadyBloom / ReadyGlow: the "this one is loaded" halo. Built as two
-		-- strokes so the edge reads as light rather than as a border — the
-		-- bloom is a wide faint wash inset inside the rim, the glow a crisp
-		-- line sitting on it. Only the glow bleeds outward, and only by its
-		-- own thickness, which is what keeps two lit neighbours out of each
-		-- other's BUTTON_GAP.
-		local glowColor = lightenColor(bgColor, Defaults.READY_GLOW_LIGHTEN)
-		glowColors[color] = glowColor
-
+		-- ReadyGlow / ReadyBloom: the "this one is loaded" cue. The gold ring
+		-- hangs off its own frame outside the ink rim, because one UIStroke
+		-- renders per object; the bloom is a wide faint wash inside the rim.
 		local bloomRing, bloomStroke = makeRing(
 			"ReadyBloom",
-			glowColor,
+			lightenColor(bgColor, Defaults.READY_BLOOM_LIGHTEN),
 			Defaults.READY_BLOOM_THICKNESS,
 			1,
-			Z_GLOW,
-			panel
+			Z_BLOOM,
+			body
 		)
 		local bloomInset = Defaults.READY_BLOOM_THICKNESS * 2
 		bloomRing.Size = UDim2.new(1, -bloomInset, 1, -bloomInset)
@@ -386,13 +412,15 @@ function SpellMenuBuilder.build(): Handle
 
 		local glowRing, glowStroke = makeRing(
 			"ReadyGlow",
-			glowColor,
-			Defaults.READY_GLOW_THICKNESS,
+			Defaults.READY_RING_COLOR,
+			Defaults.READY_RING_THICKNESS,
 			1,
-			Z_GLOW,
+			Z_READY_RING,
 			panel
 		)
-		glowRing.Size = UDim2.fromScale(1, 1)
+		local ringDiameter = Defaults.BODY_DIAMETER + Defaults.RIM_THICKNESS * 2
+		glowRing.Position = UDim2.new(0.5, 0, 0, bodyY)
+		glowRing.Size = UDim2.fromOffset(ringDiameter, ringDiameter)
 		glowRing.Visible = false
 
 		-- ReadyMotes: sparks orbiting just inside the rim. They hang off a
@@ -400,7 +428,7 @@ function SpellMenuBuilder.build(): Handle
 		-- orbit is one tween and no per-frame code — which only works
 		-- because the panel is a circle and "orbit" is therefore the same
 		-- thing as "rotate the parent".
-		local moteRing = makeCircle("ReadyMotes", Z_MOTE, panel)
+		local moteRing = makeCircle("ReadyMotes", Z_MOTE, body)
 		moteRing.Size = UDim2.fromScale(1, 1)
 		moteRing.BackgroundTransparency = 1
 		moteRing.Visible = false
@@ -462,61 +490,55 @@ function SpellMenuBuilder.build(): Handle
 			Defaults.CHARGE_CEILING_RING_THICKNESS,
 			1,
 			Z_CEILING,
-			panel
+			body
 		)
 		local ceilingInset = Defaults.CHARGE_CEILING_RING_THICKNESS * 2
 		ceilingRing.Size = UDim2.new(1, -ceilingInset, 1, -ceilingInset)
 		ceilingRing.Visible = false
 
-		-- Color label: "RED" / "GREEN" / "BLUE"
-		local colorLabel = Instance.new("TextLabel")
-		colorLabel.Name = "ColorLabel"
-		colorLabel.Size = UDim2.new(1, 0, 0, Defaults.LABEL_HEIGHT)
-		colorLabel.Position = UDim2.new(0, 0, 0, Defaults.LABEL_TOP_OFFSET)
-		colorLabel.BackgroundTransparency = 1
-		colorLabel.Font = Defaults.LABEL_FONT
-		colorLabel.TextSize = Defaults.LABEL_SIZE
-		colorLabel.TextColor3 = Defaults.TEXT_COLOR
-		colorLabel.TextStrokeTransparency = Defaults.TEXT_STROKE
-		colorLabel.Text = spec.label
-		colorLabel.TextXAlignment = Enum.TextXAlignment.Center
-		colorLabel.ZIndex = Z_TEXT
-		colorLabel.Parent = panel
+		-- The spell a hold would reach; refreshName writes it. Shrinks to fit
+		-- a long name.
+		local spellName = HudKit.label({
+			name = "SpellName",
+			size = Defaults.LABEL_SIZE,
+			color = Defaults.TEXT_COLOR,
+		})
+		spellName.AnchorPoint = Vector2.new(0.5, 0.5)
+		spellName.Position = UDim2.fromScale(0.5, Defaults.LABEL_Y)
+		spellName.Size = UDim2.new(Defaults.LABEL_WIDTH, 0, 0, Defaults.LABEL_HEIGHT)
+		HudKit.fitText(spellName, Defaults.LABEL_SIZE)
+		spellName.ZIndex = Z_TEXT
+		spellName.Parent = body
 
-		-- Persistent mana numeral, centred. A hold has to show what it is
+		-- Persistent mana numeral, under the name. A hold has to show what it is
 		-- about to spend *while* the player decides, not after they have
 		-- committed.
-		local numeral = Instance.new("TextLabel")
-		numeral.Name = "Numeral"
+		local numeral = HudKit.label({
+			name = "Numeral",
+			text = string.format(Defaults.NUMERAL_FORMAT, 0, Defaults.FILL_MAX),
+			size = Defaults.NUMERAL_SIZE,
+			color = Defaults.NUMERAL_DIM_COLOR,
+			autoLocalize = false,
+		})
 		numeral.AnchorPoint = Vector2.new(0.5, 0.5)
-		numeral.Position = UDim2.fromScale(0.5, 0.5)
+		numeral.Position = UDim2.fromScale(0.5, Defaults.NUMERAL_Y)
 		numeral.Size = UDim2.new(1, 0, 0, Defaults.NUMERAL_HEIGHT)
-		numeral.BackgroundTransparency = 1
-		numeral.Font = Defaults.NUMERAL_FONT
-		numeral.TextSize = Defaults.NUMERAL_SIZE
-		numeral.TextColor3 = Defaults.NUMERAL_DIM_COLOR
-		numeral.TextStrokeTransparency = Defaults.NUMERAL_STROKE
-		numeral.TextXAlignment = Enum.TextXAlignment.Center
-		numeral.Text = string.format(Defaults.NUMERAL_FORMAT, 0, Defaults.FILL_MAX)
-		numeral.AutoLocalize = false
 		numeral.ZIndex = Z_TEXT
-		numeral.Parent = panel
+		numeral.Parent = body
 
 		local function addCancelText(name: string, text: string, size: number, height: number, y: number): TextLabel
-			local label = Instance.new("TextLabel")
-			label.Name = name
+			local label = HudKit.label({
+				name = name,
+				text = text,
+				size = size,
+				color = Defaults.TEXT_COLOR,
+			})
 			label.AnchorPoint = Vector2.new(0.5, 0.5)
 			label.Position = UDim2.fromScale(0.5, y)
 			label.Size = UDim2.new(1, 0, 0, height)
-			label.BackgroundTransparency = 1
-			label.Font = Defaults.NUMERAL_FONT
-			label.TextSize = size
-			label.TextColor3 = Defaults.CANCEL_TEXT_COLOR
-			label.TextStrokeTransparency = Defaults.NUMERAL_STROKE
-			label.Text = text
 			label.Visible = false
 			label.ZIndex = Z_TEXT
-			label.Parent = panel
+			label.Parent = body
 			return label
 		end
 		local cancelMark = addCancelText("CancelMark", Defaults.CANCEL_MARK, Defaults.CANCEL_MARK_SIZE,
@@ -548,6 +570,8 @@ function SpellMenuBuilder.build(): Handle
 		ceilingRings[color]   = ceilingRing
 		ceilingStrokes[color] = ceilingStroke
 		numerals[color]       = numeral
+		spellNames[color]     = spellName
+		bodies[color]         = body
 	end
 
 	local handle = {
@@ -607,7 +631,7 @@ function SpellMenuBuilder.build(): Handle
 		)
 		-- Diameter difference halved, because the stroke grows outward on
 		-- both sides of the frame it hangs off.
-		local thickness = math.max((outerFrac - innerFrac) * Defaults.PANEL_DIAMETER / 2, 0)
+		local thickness = math.max((outerFrac - innerFrac) * Defaults.BODY_DIAMETER / 2, 0)
 
 		local sizeTween = TweenService:Create(reserveBands[color], tweenInfo, {
 			Size = UDim2.fromScale(innerFrac, innerFrac),
@@ -673,11 +697,11 @@ function SpellMenuBuilder.build(): Handle
 		local parts = readyGlows[color]
 		parts.glow.Visible = true
 		parts.bloom.Visible = true
-		parts.glowStroke.Transparency = Defaults.READY_GLOW_DIM
+		parts.glowStroke.Transparency = Defaults.READY_RING_DIM
 		parts.bloomStroke.Transparency = Defaults.READY_BLOOM_DIM
 
 		local glowTween = TweenService:Create(parts.glowStroke, Defaults.READY_GLOW_TWEEN, {
-			Transparency = Defaults.READY_GLOW_BRIGHT,
+			Transparency = Defaults.READY_RING_BRIGHT,
 		})
 		local bloomTween = TweenService:Create(parts.bloomStroke, Defaults.READY_GLOW_TWEEN, {
 			Transparency = Defaults.READY_BLOOM_BRIGHT,
@@ -791,12 +815,22 @@ function SpellMenuBuilder.build(): Handle
 		trackTween(baseTween)
 	end
 
+	-- The spell a release would fire while this colour is held, else the
+	-- best one it can pay for (T1's name while it can pay for none).
+	local function refreshName(color: string)
+		local held = press ~= nil and press.color == color and press.tier >= 1
+		local tier = if held then (press :: Press).tier else math.max(chargeCeiling[color], 1)
+		local spell = SpellRegistry.getSpell(color :: SpellRegistry.Color, tier)
+		spellNames[color].Text = Locale.text(spell.displayName)
+	end
+
 	local function refreshCancel(color: string)
 		local cancelling = isCancelling(color)
 		-- The numeral and the cancel texts are never up together, so either
 		-- one says what is showing.
 		if numerals[color].Visible == not cancelling then return end
 		numerals[color].Visible = not cancelling
+		spellNames[color].Visible = not cancelling
 		for _, label in cancelTexts[color] do
 			label.Visible = cancelling
 		end
@@ -814,6 +848,7 @@ function SpellMenuBuilder.build(): Handle
 		refreshCancel(color)
 		refreshReserve(color, pendingCost, Defaults.CHARGE_RESERVE_TWEEN)
 		refreshNumeral(color, pendingCost)
+		refreshName(color)
 		refreshNotches(color, if cancelling then 0 else tier)
 		if tier >= 1 and tier >= chargeCeiling[color] and not cancelling then
 			startCeilingPulse(color)
@@ -826,6 +861,7 @@ function SpellMenuBuilder.build(): Handle
 		refreshCancel(color)
 		refreshReserve(color, 0, Defaults.CHARGE_RELEASE_TWEEN)
 		refreshNumeral(color, 0)
+		refreshName(color)
 		refreshNotches(color, 0)
 		stopCeilingPulse(color)
 	end
@@ -954,7 +990,7 @@ function SpellMenuBuilder.build(): Handle
 		local capturedColor = color
 		local btn = panels[color]:FindFirstChild("PressTarget") :: TextButton
 		table.insert(connections, btn.InputBegan:Connect(function(input: InputObject)
-			if SpellPressRules.canPress(input) then
+			if SpellPressRules.canPress(input :: any) then
 				beginPress(capturedColor, input)
 			end
 		end))
@@ -970,14 +1006,14 @@ function SpellMenuBuilder.build(): Handle
 	-- A cancelled charge therefore cannot pop the block behind the HUD.
 	table.insert(connections, UserInputService.InputEnded:Connect(function(input: InputObject)
 		local p = press
-		if not p or not SpellPressRules.endsPress(p.input, input) then return end
+		if not p or not SpellPressRules.endsPress(p.input :: any, input :: any) then return end
 		trackPointer(p, input)
-		endPress(p, p.armed and not SpellPressRules.wasInterrupted(input))
+		endPress(p, p.armed and not SpellPressRules.wasInterrupted(input :: any))
 	end))
 
 	table.insert(connections, UserInputService.InputChanged:Connect(function(input: InputObject)
 		local p = press
-		if p and SpellPressRules.movesPress(p.input, input) then
+		if p and SpellPressRules.movesPress(p.input :: any, input :: any) then
 			trackPointer(p, input)
 		end
 	end))
@@ -1003,14 +1039,11 @@ function SpellMenuBuilder.build(): Handle
 			fillDiscs[color].BackgroundColor3 = discColorFor(color, canCast)
 			fillBases[color].BackgroundColor3 = baseColorFor(color, canCast)
 
-			-- The ready halo and its motes were lit from the build-time
-			-- tint; re-ink them so a lit panel does not keep the old hue.
+			-- The bloom and motes were lit from the build-time tint; re-ink
+			-- them so a lit panel does not keep the old hue.
 			local bgColor = bgFor(color :: any)
-			local glowColor = lightenColor(bgColor, Defaults.READY_GLOW_LIGHTEN)
-			glowColors[color] = glowColor
 			local parts = readyGlows[color]
-			parts.glowStroke.Color = glowColor
-			parts.bloomStroke.Color = glowColor
+			parts.bloomStroke.Color = lightenColor(bgColor, Defaults.READY_BLOOM_LIGHTEN)
 			local moteColor = lightenColor(bgColor, Defaults.READY_MOTE_LIGHTEN)
 			for _, mote in parts.motes do
 				mote.frame.BackgroundColor3 = moteColor
@@ -1070,6 +1103,7 @@ function SpellMenuBuilder.build(): Handle
 			end
 
 			refreshReadyGlow(color)
+			refreshName(color)
 
 			-- Keep the numeral and the reserve band honest against the new
 			-- energy, including for a colour being held right now.
@@ -1103,11 +1137,11 @@ function SpellMenuBuilder.build(): Handle
 	end
 
 	function handle:playFiredFlash(color: string)
-		local panel = panels[color]
+		local body = bodies[color]
 		local base = fillBases[color]
 
 		-- White flash disc
-		local overlay = makeCircle("FiredFlash", Z_BUTTON - 1, panel)
+		local overlay = makeCircle("FiredFlash", Z_BUTTON - 1, body)
 		overlay.Size = UDim2.fromScale(1, 1)
 		overlay.BackgroundColor3 = Defaults.FIRED_FLASH_COLOR
 		overlay.BackgroundTransparency = 0

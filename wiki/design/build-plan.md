@@ -674,8 +674,22 @@ Every player-facing line translatable, proven with one test language; the spelli
 | 4 | Playtest in English and the test language, phone size | English 284/284, Spanish lobby, settings and coverage test; boss fight, practice duel, result card and phone in Spanish still owed |
 | 5 | Wiki, conventions, hand-off | Done 2027-01-01 |
 
+## Phase 19 — UI visual overhaul (decided 2027-01-02; built, last checks open)
+
+The HUD is programmer art: ten dark greys, eight corner radii, two type voices, flat translucent fills that vanish on the gym's pale walls, no affordance hierarchy, no icons. The user chose **direction A, Toy Box, with the scoreboard accent** from [[design/ui-visual-direction]]: one rounded display face (Fredoka One, which Roblox ships) with an ink stroke, navy bevelled panels with a bottom edge, glossy spell spheres, gold for the one thing to press, cream cards; an LED scoreboard look for the round timer and the duel score only. Rule from the user: the screen must not crowd, the player has to see and tap the letter blocks, so the centre of the screen stays clear and every element keeps or shrinks its footprint.
+
+| Stage | Work | Status |
+|---|---|---|
+| 0 | Audit, three mockups, the user's pick | Done 2027-01-02 (A + scoreboard accent) |
+| 1 | `HudTheme` (palette, type, radii, strokes, edge) and `HudKit` (panel, button, label, scoreboard) read by every config; a unit suite | Built 2027-01-02 |
+| 2 | The fight HUD: buffer, health, ABSORB, spell circles, DASH, mind-full, timer, boss bar, warnings, bomb strip | Built 2027-01-02 |
+| 3 | Cards and modals: results, death, scoreboard, bot duel tip, settings, portal panel, place prompt, leave (a door icon, the user's pick) | Built 2027-01-02; all seen in a playtest except the Tab scoreboard, the place prompt and the bot duel tip |
+| 4 | World-anchored and cutscene: nameplates, portal signs, speech bubble and intro on the theme, kill feed | Built 2027-01-02; nameplates and kill feed not yet seen in a fight between two players |
+| 5 | Phone pass in the Device Simulator, captures on the gym wall and the duel floor, Spanish widths, the user's look | Phone (736 x 414) fits with the door clear of the mana circles; suites 286/286. Left: a human duel, the Spanish widths in the new font, a tablet, the user's look |
+
 ## Plan changelog
 
+- **2027-01-02** (UI): **Phase 19 added and started** — the user asked for the programmer-art UI to reach the standard of the top Roblox games and picked, from three mockups, Toy Box with the gym-scoreboard accent for the timer and duel score; Fredoka One is an engine font so nothing is baked; the centre of the screen stays clear for the letter blocks ([[design/ui-visual-direction]]).
 - **2027-01-01** (localization, evening): **Phase 18 built** — every player-facing line in code is an `L(key, English)` line, 162 keys with a Spanish draft; the hook and a client suite refuse new raw text; English 284/284 unchanged. Owed: a boss fight, a practice duel, the result card and a phone in Spanish; a native reader for the Spanish ([[design/localization]]).
 - **2027-01-01** (localization, later): **the reader is a package** — the user asked that the language system drop into the next Roblox game and that the idea transfer to other engines. `packages/localization/` holds the game-agnostic reader, the extractor and `FRAMEWORK.md`; the game keeps a thin adapter ([[design/localization]] § Design).
 - **2027-01-01** (localization): **Phase 18 added, awaiting decisions** — the user asked for the game to be ready for other languages and proven with one test language. Inventory done (about 170 keys), Roblox's localization docs checked, design chosen: keys everywhere, English stays in the configs, a repo CSV synced by Rojo, a client `Locale` reader, letters and names marked never-translate, a hook check and a client suite as the guards. Decided the same day: Spanish, jokes written by a person, spell names and the boss's name translated, translations in the repo ([[design/localization]] § Decisions).

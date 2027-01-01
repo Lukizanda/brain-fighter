@@ -12,6 +12,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
+local HudTheme = require(script.Parent.HudTheme)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 
 local L = Locale.line
@@ -32,30 +33,30 @@ local BossIntroConfig = {
 	TIP = L("boss.tip", "Spell words to beat him!"),
 	TIP_SEC = 3,
 
-	BAR_COLOR = Color3.fromRGB(8, 8, 14),
+	BAR_COLOR = HudTheme.COLOR.INK,
 	-- Share of the screen's height, each.
 	BAR_HEIGHT = 0.13,
 	BAR_SLIDE_SEC = 0.3,
 
-	TEXT_FONT = Enum.Font.FredokaOne,
-	STROKE_COLOR = Color3.fromRGB(20, 10, 24),
-	STROKE_THICKNESS = 4,
+	TEXT_FONT = HudTheme.FONT.DISPLAY,
+	STROKE_THICKNESS = HudTheme.STROKE.TEXT,
 
-	CAPTION_COLOR = Color3.fromRGB(255, 255, 255),
+	CAPTION_COLOR = HudTheme.COLOR.TEXT,
 	CAPTION_SIZE = UDim2.fromScale(0.86, 0.075),
 	CAPTION_POSITION = UDim2.fromScale(0.5, 0.935),
 
-	NAME_COLOR = Color3.fromRGB(255, 205, 90),
-	NAME_SIZE = UDim2.fromScale(0.8, 0.14),
+	-- The name card: a panel that pops in, with the name inside it.
+	NAME_COLOR = HudTheme.COLOR.GOLD,
+	NAME_CARD_SIZE = UDim2.fromScale(0.6, 0.14),
+	NAME_CARD_RADIUS = HudTheme.RADIUS.LARGE,
 	NAME_POSITION = UDim2.fromScale(0.5, 0.72),
-	-- A card that bounces in starts at this share of its size.
-	NAME_POP_FROM = 0.3,
-	NAME_POP_SEC = 0.35,
-	TITLE_COLOR = Color3.fromRGB(255, 255, 255),
+	-- The name's share of its card.
+	NAME_SIZE = UDim2.fromScale(0.92, 0.84),
+	TITLE_COLOR = HudTheme.COLOR.TEXT,
 	TITLE_SIZE = UDim2.fromScale(0.6, 0.06),
 	TITLE_POSITION = UDim2.fromScale(0.5, 0.82),
 
-	TIP_COLOR = Color3.fromRGB(255, 205, 90),
+	TIP_COLOR = HudTheme.COLOR.GOLD,
 	TIP_SIZE = UDim2.fromScale(0.7, 0.07),
 	-- Clear of the label over the boss, which is straight ahead then.
 	TIP_POSITION = UDim2.fromScale(0.5, 0.68),

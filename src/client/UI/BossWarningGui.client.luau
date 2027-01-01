@@ -170,7 +170,7 @@ end
 
 -- Under whatever else is up there: the "mind full" line, which is in HudGui and
 -- so starts below the top bar, and the bomb's letter strip, since a laser can
--- come before the word is spelled. The strip is in screen pixels.
+-- come before the word is spelled.
 local function cardTop(): number
 	local top = C.CARD_TOP
 	if session.mindFullManager:isMindFull() then
@@ -181,11 +181,7 @@ local function cardTop(): number
 	if not strip or not strip:IsA("ScreenGui") or not strip.Enabled then
 		return top
 	end
-	local stripBottom = GuiService:GetGuiInset().Y
-		+ BombClientConstants.HUD_TOP_PX
-		+ BombClientConstants.HUD_SLOTS_HEIGHT_PX
-		+ BombClientConstants.HUD_NOTE_HEIGHT_PX
-	return math.max(top, stripBottom / hudScale.Scale + C.CARD_GAP)
+	return top + BombClientConstants.HUD_HEIGHT + C.CARD_GAP
 end
 
 local function begin(boss: Model, attack: string, endsAt: number, serverNow: number)

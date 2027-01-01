@@ -31,6 +31,8 @@
 
 local TweenService = game:GetService("TweenService")
 
+local HudKit = require(script.Parent.HudKit)
+local HudTheme = require(script.Parent.HudTheme)
 local NameplateConfig = require(script.Parent.NameplateConfig)
 
 export type Nameplate = {
@@ -67,6 +69,17 @@ local function fillColorFor(fraction: number): Color3
 	return NameplateConfig.FILL_COLOR
 end
 
+-- Display text scaled to its row, with an outline that scales with it.
+local function styleWorldText(label: TextLabel, font: Enum.Font, color: Color3): UIStroke?
+	label.TextScaled = true
+	local stroke = HudKit.styleText(label, { font = font, color = color })
+	if stroke then
+		stroke.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+		stroke.Thickness = NameplateConfig.OUTLINE_RATIO
+	end
+	return stroke
+end
+
 function NameplateBuilder.build(anchor: BasePart): Nameplate
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "Nameplate"
@@ -84,11 +97,7 @@ function NameplateBuilder.build(anchor: BasePart): Nameplate
 	nameLabel.Size = UDim2.fromScale(1, NAME_FRACTION)
 	nameLabel.Position = UDim2.fromScale(0, 0)
 	nameLabel.BackgroundTransparency = 1
-	nameLabel.Font = NameplateConfig.NAME_FONT
-	nameLabel.TextScaled = true
-	nameLabel.TextColor3 = NameplateConfig.NAME_COLOR
-	nameLabel.TextStrokeColor3 = NameplateConfig.NAME_STROKE_COLOR
-	nameLabel.TextStrokeTransparency = NameplateConfig.NAME_STROKE_TRANSPARENCY
+	styleWorldText(nameLabel, NameplateConfig.NAME_FONT, NameplateConfig.NAME_COLOR)
 	nameLabel.Text = ""
 	-- A player's name is never translated.
 	nameLabel.AutoLocalize = false
@@ -99,7 +108,6 @@ function NameplateBuilder.build(anchor: BasePart): Nameplate
 	track.Size = UDim2.fromScale(1, BAR_FRACTION)
 	track.Position = UDim2.fromScale(0, BAR_OFFSET_FRACTION)
 	track.BackgroundColor3 = NameplateConfig.TRACK_COLOR
-	track.BackgroundTransparency = NameplateConfig.TRACK_TRANSPARENCY
 	track.BorderSizePixel = 0
 	track.Parent = billboard
 
@@ -108,9 +116,9 @@ function NameplateBuilder.build(anchor: BasePart): Nameplate
 	trackCorner.Parent = track
 
 	local stroke = Instance.new("UIStroke")
-	stroke.Color = NameplateConfig.BORDER_COLOR
-	stroke.Thickness = NameplateConfig.BORDER_THICKNESS
-	stroke.Transparency = NameplateConfig.BORDER_TRANSPARENCY
+	stroke.Color = HudTheme.COLOR.INK
+	stroke.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
+	stroke.Thickness = NameplateConfig.OUTLINE_RATIO
 	stroke.Parent = track
 
 	local fill = Instance.new("Frame")
@@ -173,12 +181,8 @@ function NameplateBuilder.build(anchor: BasePart): Nameplate
 		local label = Instance.new("TextLabel")
 		label.Size = UDim2.fromScale(1, 1)
 		label.BackgroundTransparency = 1
-		label.Font = NameplateConfig.DAMAGE_FONT
-		label.TextScaled = true
-		label.TextColor3 = if isDamage
-			then NameplateConfig.DAMAGE_COLOR
-			else NameplateConfig.HEAL_COLOR
-		label.TextStrokeTransparency = NameplateConfig.DAMAGE_STROKE_TRANSPARENCY
+		local outline = styleWorldText(label, NameplateConfig.DAMAGE_FONT,
+			if isDamage then NameplateConfig.DAMAGE_COLOR else NameplateConfig.HEAL_COLOR)
 		label.AutoLocalize = false
 		label.Text = string.format(
 			if isDamage then NameplateConfig.DAMAGE_FORMAT else NameplateConfig.HEAL_FORMAT,
@@ -200,12 +204,16 @@ function NameplateBuilder.build(anchor: BasePart): Nameplate
 
 		local fade = TweenService:Create(label, NameplateConfig.DAMAGE_FADE_TWEEN, {
 			TextTransparency = 1,
-			TextStrokeTransparency = 1,
 		})
+		local outlineFade = outline
+			and TweenService:Create(outline, NameplateConfig.DAMAGE_FADE_TWEEN, { Transparency = 1 })
 
 		task.delay(NameplateConfig.DAMAGE_FADE_DELAY, function()
 			if popups[popup] then
 				fade:Play()
+				if outlineFade then
+					outlineFade:Play()
+				end
 			end
 		end)
 

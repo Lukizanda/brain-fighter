@@ -15,6 +15,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService      = game:GetService("TweenService")
 
+local HudKit = require(ReplicatedStorage.Shared.Hud.HudKit)
 local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 local Defaults = require(ReplicatedStorage.Shared.Hud.MindFullIndicatorConfig)
 local MemorizeButtonConfig = require(ReplicatedStorage.Shared.Hud.MemorizeButtonConfig)
@@ -28,31 +29,51 @@ export type Handle = {
 local MindFullIndicatorBuilder = {}
 
 function MindFullIndicatorBuilder.build(): Handle
+	-- The container holds the place at the top centre of its region; the
+	-- card inside it tilts and pops.
 	local container = Instance.new("Frame")
 	container.Name = "MindFullIndicator"
+	container.AnchorPoint = Vector2.new(0.5, 0)
+	container.Position = UDim2.fromScale(0.5, 0)
 	container.Size = UDim2.new(0, Defaults.WIDTH, 0, Defaults.HEIGHT)
-	container.BackgroundColor3 = Defaults.BACKGROUND_COLOR
 	container.BackgroundTransparency = 1
 	container.BorderSizePixel = 0
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, Defaults.CORNER_RADIUS)
-	corner.Parent = container
+	local panel = HudKit.panel({
+		name = "Card",
+		size = UDim2.fromScale(1, 1),
+		variant = "panel",
+		radius = Defaults.CORNER_RADIUS,
+		edge = 0,
+		highlight = false,
+	})
+	panel.gui.Parent = container
+	panel.gui.AnchorPoint = Vector2.new(0.5, 0.5)
+	panel.gui.Position = UDim2.fromScale(0.5, 0.5)
+	panel.gui.Rotation = Defaults.TILT_DEGREES
 
-	local label = Instance.new("TextLabel")
-	label.Name = "Label"
-	label.Size = UDim2.new(1, 0, 1, 0)
-	label.BackgroundTransparency = 1
-	label.Font = Defaults.FONT
-	label.TextSize = Defaults.TEXT_SIZE
-	label.TextColor3 = Defaults.TEXT_COLOR
-	label.TextStrokeTransparency = Defaults.TEXT_STROKE_TRANSPARENCY
-	label.Text = Locale.format(Defaults.TEXT, { Locale.text(MemorizeButtonConfig.LABEL_DEFAULT) })
-	label.TextXAlignment = Enum.TextXAlignment.Center
-	label.TextYAlignment = Enum.TextYAlignment.Center
-	label.Parent = container
+	local label = HudKit.label({
+		name = "Label",
+		text = Locale.format(Defaults.TEXT, { Locale.text(MemorizeButtonConfig.LABEL_DEFAULT) }),
+		font = Defaults.FONT,
+		size = Defaults.TEXT_SIZE,
+		color = Defaults.TEXT_COLOR,
+	})
+	label.Position = UDim2.fromOffset(Defaults.TEXT_INSET_X, 0)
+	label.Size = UDim2.new(1, -Defaults.TEXT_INSET_X * 2, 1, 0)
+	HudKit.fitText(label, Defaults.TEXT_SIZE)
+	label.Parent = panel.face
+	local labelStroke = label:FindFirstChildOfClass("UIStroke") :: UIStroke
 
-	local activeTween: Tween? = nil
+	-- Everything that fades, with its transparency when shown.
+	local fades: { { target: Instance, property: string, shown: number } } = {
+		{ target = panel.face, property = "BackgroundTransparency", shown = Defaults.BACKGROUND_TRANSPARENCY },
+		{ target = panel.stroke, property = "Transparency", shown = 0 },
+		{ target = label, property = "TextTransparency", shown = 0 },
+		{ target = labelStroke, property = "Transparency", shown = 0 },
+	}
+
+	local activeTweens: { Tween } = {}
 	local isActive = false
 
 	local handle = { gui = container } :: Handle
@@ -61,40 +82,34 @@ function MindFullIndicatorBuilder.build(): Handle
 		if active == isActive then return end
 		isActive = active
 
-		if activeTween then
-			activeTween:Cancel()
+		for _, t in activeTweens do
+			t:Cancel()
 		end
+		table.clear(activeTweens)
 
-		local targetTransparency = if active
-			then Defaults.BACKGROUND_TRANSPARENCY
-			else 1
-
-		local tween = TweenService:Create(
-			container,
-			if active then Defaults.TWEEN_IN else Defaults.TWEEN_OUT,
-			{ BackgroundTransparency = targetTransparency }
-		)
-		activeTween = tween
-		tween:Play()
-
-		-- Fade the label in sync
-		TweenService:Create(
-			label,
-			if active then Defaults.TWEEN_IN else Defaults.TWEEN_OUT,
-			{ TextTransparency = if active then 0 else 1,
-			  TextStrokeTransparency = if active then Defaults.TEXT_STROKE_TRANSPARENCY else 1 }
-		):Play()
+		local info = if active then Defaults.TWEEN_IN else Defaults.TWEEN_OUT
+		for _, fade in fades do
+			local goal = { [fade.property] = if active then fade.shown else 1 }
+			local tween = TweenService:Create(fade.target, info, goal)
+			table.insert(activeTweens, tween)
+			tween:Play()
+		end
+		if active then
+			HudKit.popIn(panel.gui)
+		end
 	end
 
 	function handle:destroy()
-		if activeTween then activeTween:Cancel() end
+		for _, t in activeTweens do
+			t:Cancel()
+		end
 		container:Destroy()
 	end
 
 	-- Start hidden
-	container.BackgroundTransparency = 1
-	label.TextTransparency = 1
-	label.TextStrokeTransparency = 1
+	for _, fade in fades do
+		(fade.target :: any)[fade.property] = 1
+	end
 
 	return handle
 end

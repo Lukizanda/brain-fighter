@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
 local HudConstants = require(script.Parent.HudConstants)
+local HudTheme = require(script.Parent.HudTheme)
 local MindFullIndicatorConfig = require(script.Parent.MindFullIndicatorConfig)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 
@@ -138,27 +139,28 @@ local BossWarningConfig = {
 	CARD_SIZE = Vector2.new(460, 92),
 	CARD_TOP = CARD_TOP,
 	CARD_GAP = CARD_GAP,
-	CARD_COLOR = Color3.fromRGB(18, 10, 16),
-	CARD_TRANSPARENCY = 0.15,
-	CARD_CORNER = UDim.new(0, 12),
-	CARD_STROKE = 4,
-	-- The icon sits on a pale disc, so a dark one shows on the dark card.
-	ICON_BACK_COLOR = Color3.fromRGB(255, 244, 228),
-	ICON_DISC_SIZE = UDim2.new(0, 64, 0, 64),
-	ICON_DISC_POSITION = UDim2.new(0, 12, 0, 8),
+	CARD_RADIUS = HudTheme.RADIUS.MEDIUM,
+	-- The pale face of the pointer, so a dark icon shows on it.
+	ICON_BACK_COLOR = HudTheme.COLOR.CARD_TOP,
+	-- The card's icon sits on a disc of the attack's colour, rimmed in ink.
+	ICON_DISC_SIZE = UDim2.new(0, 58, 0, 58),
+	ICON_DISC_POSITION = UDim2.new(0, 14, 0, 10),
+	ICON_RIM_COLOR = HudTheme.COLOR.INK,
+	ICON_RIM = HudTheme.STROKE.PANEL,
 	-- The icon's share of its disc.
 	ICON_SHARE = 0.74,
-	TITLE_SIZE = UDim2.new(1, -100, 0, 42),
-	TITLE_POSITION = UDim2.new(0, 88, 0, 4),
-	ADVICE_SIZE = UDim2.new(1, -100, 0, 28),
-	ADVICE_POSITION = UDim2.new(0, 88, 0, 46),
-	ADVICE_COLOR = Color3.fromRGB(255, 255, 255),
-	FONT = Enum.Font.GothamBlack,
-	ADVICE_FONT = Enum.Font.GothamBold,
+	TITLE_SIZE = UDim2.new(1, -100, 0, 40),
+	TITLE_POSITION = UDim2.new(0, 86, 0, 6),
+	TITLE_TEXT_SIZE = HudTheme.TYPE.HEADLINE,
+	ADVICE_SIZE = UDim2.new(1, -100, 0, 24),
+	ADVICE_POSITION = UDim2.new(0, 86, 0, 45),
+	ADVICE_COLOR = HudTheme.COLOR.TEXT_ON_CARD,
+	FONT = HudTheme.FONT.DISPLAY,
+	ADVICE_FONT = HudTheme.FONT.BODY,
 	-- Empties as the attack comes: gone is now.
 	TIMER_HEIGHT = 8,
 	TIMER_INSET = 12,
-	TIMER_BOTTOM = 6,
+	TIMER_BOTTOM = 12,
 	TIMER_BACK_COLOR = Color3.fromRGB(70, 60, 66),
 
 	-- It lands a size up and settles. Reduced effects leaves this out.

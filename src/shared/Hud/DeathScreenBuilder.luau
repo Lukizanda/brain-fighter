@@ -13,6 +13,7 @@
 ----------------------------------------------------------------------
 
 local DeathScreenConfig = require(script.Parent.DeathScreenConfig)
+local HudKit = require(script.Parent.HudKit)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 
 export type DeathScreen = {
@@ -30,22 +31,19 @@ function DeathScreenBuilder.build(): DeathScreen
 	screenGui.ResetOnSpawn = false
 	screenGui.IgnoreGuiInset = true
 
-	local overlay = Instance.new("Frame")
-	overlay.Size = UDim2.new(1, 0, 1, 0)
-	overlay.BackgroundColor3 = DeathScreenConfig.OVERLAY_COLOR
-	overlay.BackgroundTransparency = DeathScreenConfig.OVERLAY_TRANSPARENCY
-	overlay.BorderSizePixel = 0
-	overlay.Visible = false
-	overlay.Parent = screenGui
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-	local countdown = Instance.new("TextLabel")
+	local overlay = HudKit.dimmer(screenGui)
+	overlay.Visible = false
+
+	local countdown = HudKit.label({
+		name = "Countdown",
+		text = Locale.text(DeathScreenConfig.ELIMINATED_TEXT),
+		size = DeathScreenConfig.COUNTDOWN_TEXT_SIZE,
+		color = DeathScreenConfig.COUNTDOWN_TEXT_COLOR,
+	})
 	countdown.Size = DeathScreenConfig.COUNTDOWN_SIZE
 	countdown.Position = DeathScreenConfig.COUNTDOWN_POSITION
-	countdown.BackgroundTransparency = 1
-	countdown.TextColor3 = DeathScreenConfig.COUNTDOWN_TEXT_COLOR
-	countdown.Font = DeathScreenConfig.COUNTDOWN_FONT
-	countdown.TextSize = DeathScreenConfig.COUNTDOWN_TEXT_SIZE
-	countdown.Text = Locale.text(DeathScreenConfig.ELIMINATED_TEXT)
 	countdown.Parent = overlay
 
 	local deathTime: number? = nil

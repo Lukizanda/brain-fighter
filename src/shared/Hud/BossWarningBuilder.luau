@@ -9,6 +9,7 @@
 ----------------------------------------------------------------------
 
 local BossWarningConfig = require(script.Parent.BossWarningConfig)
+local HudKit = require(script.Parent.HudKit)
 
 export type BossWarning = {
 	screenGui: ScreenGui,
@@ -28,6 +29,8 @@ export type BossWarning = {
 local C = BossWarningConfig
 local CENTRE = Vector2.new(0.5, 0.5)
 local ROUND = UDim.new(0.5, 0)
+-- Above the card panel's face.
+local CONTENT_Z = 3
 
 local BossWarningBuilder = {}
 
@@ -71,24 +74,27 @@ end
 
 function BossWarningBuilder.build(): BossWarning
 	local screenGui = Instance.new("ScreenGui")
+	-- The kit's edge/face/content ZIndexes compare within a parent.
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screenGui.Name = C.GUI_NAME
 	screenGui.ResetOnSpawn = false
 	screenGui.IgnoreGuiInset = true
 
 	-- ── Card ────────────────────────────────────────────────────
-	local card = Instance.new("Frame")
-	card.Name = C.CARD_NAME
+	-- The content sits on the card itself, not on the panel's face, so the
+	-- title and the advice stay its direct children.
+	local panel = HudKit.panel({
+		name = C.CARD_NAME,
+		size = UDim2.fromOffset(C.CARD_SIZE.X, C.CARD_SIZE.Y),
+		variant = "card",
+		radius = C.CARD_RADIUS,
+	})
+	local card = panel.gui
 	card.AnchorPoint = Vector2.new(CENTRE.X, 0)
 	card.Position = UDim2.new(CENTRE.X, 0, 0, C.CARD_TOP)
-	card.Size = UDim2.fromOffset(C.CARD_SIZE.X, C.CARD_SIZE.Y)
-	card.BackgroundColor3 = C.CARD_COLOR
-	card.BackgroundTransparency = C.CARD_TRANSPARENCY
-	card.BorderSizePixel = 0
 	card.Active = false
 	card.Visible = false
 	card.Parent = screenGui
-	corner(C.CARD_CORNER, card)
-	local cardStroke = stroke(C.CARD_STROKE, card)
 	local cardScale = Instance.new("UIScale")
 	cardScale.Parent = card
 
@@ -96,12 +102,20 @@ function BossWarningBuilder.build(): BossWarning
 	disc.Name = "Disc"
 	disc.Size = C.ICON_DISC_SIZE
 	disc.Position = C.ICON_DISC_POSITION
+	disc.ZIndex = CONTENT_Z
 	disc.Parent = card
 	local icon = iconOn(disc)
+	disc.BackgroundColor3 = C.ICON_BACK_COLOR
+	stroke(C.ICON_RIM, disc).Color = C.ICON_RIM_COLOR
+
 	local title = label("Title", C.TITLE_SIZE, C.TITLE_POSITION, C.FONT, card)
+	HudKit.styleText(title, { size = C.TITLE_TEXT_SIZE })
+	title.TextScaled = true
 	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.ZIndex = CONTENT_Z
 	local advice = label("Advice", C.ADVICE_SIZE, C.ADVICE_POSITION, C.ADVICE_FONT, card)
 	advice.TextXAlignment = Enum.TextXAlignment.Left
+	advice.ZIndex = CONTENT_Z
 
 	local timer = Instance.new("Frame")
 	timer.Name = "Timer"
@@ -110,6 +124,7 @@ function BossWarningBuilder.build(): BossWarning
 	timer.Size = UDim2.new(1, -C.TIMER_INSET * 2, 0, C.TIMER_HEIGHT)
 	timer.BackgroundColor3 = C.TIMER_BACK_COLOR
 	timer.BorderSizePixel = 0
+	timer.ZIndex = CONTENT_Z
 	timer.Parent = card
 	corner(ROUND, timer)
 	local fill = Instance.new("Frame")
@@ -138,7 +153,8 @@ function BossWarningBuilder.build(): BossWarning
 	local handle: BossWarning = {
 		screenGui = screenGui,
 		show = function(_self, attack, isTarget)
-			cardStroke.Color = attack.color
+			panel.edge.BackgroundColor3 = attack.color
+			disc.BackgroundColor3 = attack.color
 			fill.BackgroundColor3 = attack.color
 			pointerStroke.Color = attack.color
 			arrow.TextColor3 = attack.color

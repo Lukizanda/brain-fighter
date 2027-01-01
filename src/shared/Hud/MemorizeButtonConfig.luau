@@ -10,29 +10,21 @@ local Locale = require(script.Parent.Parent.Localization.Locale)
 
 local L = Locale.line
 
+local HudTheme = require(script.Parent.HudTheme)
+
 local MemorizeButtonConfig = {
-	WIDTH  = 310,
-	HEIGHT = 100,
-	CORNER_RADIUS = 5,
+	WIDTH  = 280,
+	HEIGHT = 88,
+	CORNER_RADIUS = HudTheme.RADIUS_PILL,
 
-	-- Active (buffer non-empty)
-	ACTIVE_COLOR        = Color3.fromRGB(75, 130, 230),
-	ACTIVE_TRANSPARENCY = 0.05,
-	ACTIVE_TEXT_COLOR   = Color3.fromRGB(255, 255, 255),
+	VARIANT = "primary" :: HudTheme.Variant, -- gold: the one thing to press
+	TEXT_SIZE = HudTheme.TYPE.HEADLINE,
 
-	-- Disabled (buffer empty)
-	DISABLED_COLOR        = Color3.fromRGB(50, 50, 60),
-	DISABLED_TRANSPARENCY = 0.3,
-	DISABLED_TEXT_COLOR   = Color3.fromRGB(110, 110, 130),
-
-	-- Flash on success
-	SUCCESS_COLOR       = Color3.fromRGB(60, 185, 85),
-	FAILURE_COLOR       = Color3.fromRGB(200, 65, 65),
+	-- Flash on the outcome: a tint over the face that fades out.
+	SUCCESS_COLOR       = HudTheme.COLOR.HEALTH,
+	FAILURE_COLOR       = HudTheme.COLOR.DANGER,
+	FLASH_TRANSPARENCY  = 0.1,
 	FLASH_DURATION      = 0.35,
-
-	FONT      = Enum.Font.GothamBold,
-	TEXT_SIZE = 32,
-	TEXT_STROKE_TRANSPARENCY = 0.5,
 
 	LABEL_DEFAULT = L("hud.absorb", "ABSORB"),
 
@@ -40,8 +32,10 @@ local MemorizeButtonConfig = {
 	VALID_SCALE_MAX          = 1.04,
 	VALID_SCALE_TWEEN        = TweenInfo.new(0.80, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 	VALID_STROKE_NAME        = "ValidWordStroke",
-	VALID_STROKE_COLOR       = Color3.fromRGB(255, 215, 0),
-	VALID_STROKE_THICKNESS   = 2,
+	VALID_STROKE_COLOR       = HudTheme.COLOR.GOLD,
+	VALID_STROKE_THICKNESS   = HudTheme.STROKE.THICK,
+	-- How far the ring's frame sits outside the button: past its ink rim.
+	VALID_STROKE_OUTSET      = HudTheme.STROKE.PANEL,
 	VALID_STROKE_PULSE_TWEEN = TweenInfo.new(0.60, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 	-- The pulse tweens the stroke to half-faded and back; it never fully
 	-- disappears, so the outline stays legible at the dim end of the cycle.

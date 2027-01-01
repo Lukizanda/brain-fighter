@@ -8,6 +8,7 @@
 -- shows.
 ----------------------------------------------------------------------
 
+local HudKit = require(script.Parent.HudKit)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 local PlacePromptConfig = require(script.Parent.PlacePromptConfig)
 
@@ -20,55 +21,47 @@ export type Handle = {
 
 local PlacePromptBuilder = {}
 
-local function makePill(gui: GuiObject)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = gui
-end
-
 function PlacePromptBuilder.build(): Handle
 	local screenGui = Instance.new("ScreenGui")
 	screenGui.Name = "PlacePromptGui"
 	screenGui.ResetOnSpawn = false
 	screenGui.IgnoreGuiInset = true
+	screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 
-	local panel = Instance.new("Frame")
-	panel.Name = "Panel"
+	local card = HudKit.panel({
+		name = "Panel",
+		variant = "card",
+		radius = PlacePromptConfig.PANEL_RADIUS,
+		size = PlacePromptConfig.PANEL_SIZE,
+		highlight = false,
+	})
+	local panel = card.gui
 	panel.AnchorPoint = PlacePromptConfig.PANEL_ANCHOR
 	panel.Position = PlacePromptConfig.PANEL_POSITION
-	panel.Size = PlacePromptConfig.PANEL_SIZE
-	panel.BackgroundColor3 = PlacePromptConfig.PANEL_COLOR
-	panel.BackgroundTransparency = PlacePromptConfig.PANEL_TRANSPARENCY
-	panel.BorderSizePixel = 0
 	panel.Parent = screenGui
-	makePill(panel)
 
-	local label = Instance.new("TextLabel")
-	label.Name = "Label"
+	local label = HudKit.label({ name = "Label", size = PlacePromptConfig.TEXT_SIZE, stroke = 0 })
 	label.Size = UDim2.new(1, -PlacePromptConfig.CANCEL_SIZE_PX, 1, 0)
-	label.BackgroundTransparency = 1
-	label.Font = PlacePromptConfig.FONT
-	label.TextSize = PlacePromptConfig.TEXT_SIZE
-	label.Parent = panel
+	label.Parent = card.face
 
-	local cancel = Instance.new("TextButton")
-	cancel.Name = "Cancel"
-	cancel.AnchorPoint = Vector2.new(1, 0)
-	cancel.Position = UDim2.fromScale(1, 0)
-	cancel.Size = UDim2.fromOffset(PlacePromptConfig.CANCEL_SIZE_PX, PlacePromptConfig.CANCEL_SIZE_PX)
-	cancel.BackgroundColor3 = PlacePromptConfig.CANCEL_COLOR
-	cancel.BorderSizePixel = 0
-	cancel.Font = PlacePromptConfig.FONT
-	cancel.Text = PlacePromptConfig.CANCEL_TEXT
-	cancel.AutoLocalize = false
-	cancel.TextColor3 = PlacePromptConfig.READY_COLOR
-	cancel.TextSize = PlacePromptConfig.TEXT_SIZE
-	cancel.Parent = panel
-	makePill(cancel)
+	local cancel = HudKit.button({
+		name = "Cancel",
+		size = UDim2.fromOffset(PlacePromptConfig.CANCEL_SIZE_PX, PlacePromptConfig.CANCEL_SIZE_PX),
+		variant = "neutral",
+		text = PlacePromptConfig.CANCEL_TEXT,
+		textSize = PlacePromptConfig.TEXT_SIZE,
+		autoLocalize = false,
+	})
+	cancel.gui.AnchorPoint = Vector2.new(1, 0)
+	cancel.gui.Position = UDim2.fromScale(1, 0)
+	cancel.gui.Parent = panel
+
+	-- Over the card's face, which it is a sibling of.
+	cancel.gui.ZIndex = card.face.ZIndex + 1
 
 	local handle = {} :: Handle
 	handle.screenGui = screenGui
-	handle.cancelled = cancel.Activated :: any
+	handle.cancelled = cancel.activated
 
 	function handle:setValid(valid: boolean)
 		label.Text = Locale.text(if valid then PlacePromptConfig.READY_TEXT else PlacePromptConfig.BLOCKED_TEXT)
@@ -76,6 +69,7 @@ function PlacePromptBuilder.build(): Handle
 	end
 
 	function handle:destroy()
+		cancel:destroy()
 		screenGui:Destroy()
 	end
 

@@ -16,6 +16,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local HudKit = require(script.Parent.HudKit)
 local KillFeedConfig = require(script.Parent.KillFeedConfig)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
@@ -35,6 +36,9 @@ export type KillFeed = {
 	addEntry: (self: KillFeed, entryData: KillFeedEntryData, localUserId: number) -> (),
 	destroy: (self: KillFeed) -> (),
 }
+
+-- Above the entry panel's face.
+local CONTENT_Z = 3
 
 local KillFeedBuilder = {}
 
@@ -57,23 +61,15 @@ local function nameColorForUserId(userId: number, override: Color3?): Color3
 end
 
 local function buildLabel(text: string, color: Color3, font: Enum.Font, textSize: number, isLocalPlayer: boolean): TextLabel
-	local label = Instance.new("TextLabel")
+	local label = HudKit.label({
+		text = text,
+		font = font,
+		size = textSize,
+		color = color,
+		strokeColor = if isLocalPlayer then KillFeedConfig.LOCAL_PLAYER_OUTLINE else KillFeedConfig.NAME_OUTLINE,
+	})
 	label.AutomaticSize = Enum.AutomaticSize.X
 	label.Size = UDim2.new(0, 0, 1, 0)
-	label.BackgroundTransparency = 1
-	label.Font = font
-	label.TextSize = textSize
-	label.Text = text
-	label.TextColor3 = color
-	label.TextXAlignment = Enum.TextXAlignment.Center
-	label.TextYAlignment = Enum.TextYAlignment.Center
-	if isLocalPlayer then
-		label.TextStrokeColor3 = KillFeedConfig.LOCAL_PLAYER_OUTLINE
-		label.TextStrokeTransparency = 0.3
-	else
-		label.TextStrokeColor3 = Color3.new(0, 0, 0)
-		label.TextStrokeTransparency = 0.5
-	end
 	return label
 end
 
@@ -118,13 +114,13 @@ function KillFeedBuilder.build(): KillFeed
 
 	local function fadeAndDestroy(entry: Frame)
 		local tweenInfo = TweenInfo.new(KillFeedConfig.FADE_DURATION, Enum.EasingStyle.Linear, Enum.EasingDirection.Out)
-		TweenService:Create(entry, tweenInfo, { BackgroundTransparency = 1 }):Play()
 		for _, descendant in entry:GetDescendants() do
 			if descendant:IsA("TextLabel") then
-				TweenService:Create(descendant, tweenInfo, {
-					TextTransparency = 1,
-					TextStrokeTransparency = 1,
-				}):Play()
+				TweenService:Create(descendant, tweenInfo, { TextTransparency = 1 }):Play()
+			elseif descendant:IsA("UIStroke") then
+				TweenService:Create(descendant, tweenInfo, { Transparency = 1 }):Play()
+			elseif descendant:IsA("Frame") then
+				TweenService:Create(descendant, tweenInfo, { BackgroundTransparency = 1 }):Play()
 			end
 		end
 
@@ -158,37 +154,55 @@ function KillFeedBuilder.build(): KillFeed
 			local isSelfElim = killerId ~= 0 and killerId == victimId
 			local isEnvKill = killerId == 0 or isSelfElim
 
-			local entry = Instance.new("Frame")
-			entry.Name = "KillFeedEntry"
-			entry.BackgroundColor3 = KillFeedConfig.ENTRY_BG_COLOR
-			entry.BackgroundTransparency = KillFeedConfig.ENTRY_BG_TRANSPARENCY
-			entry.BorderSizePixel = 0
-			entry.AutomaticSize = Enum.AutomaticSize.X
-			entry.Size = UDim2.new(0, 0, 0, KillFeedConfig.ENTRY_HEIGHT)
+			local panel = HudKit.panel({
+				name = "KillFeedEntry",
+				size = UDim2.fromOffset(0, KillFeedConfig.ENTRY_HEIGHT),
+				variant = "panel",
+				radius = KillFeedConfig.ENTRY_CORNER_RADIUS,
+				edge = KillFeedConfig.ENTRY_EDGE,
+				highlight = false,
+			})
+			local entry = panel.gui
 			entry.LayoutOrder = nextLayoutOrder
 			nextLayoutOrder += 1
 
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius = KillFeedConfig.ENTRY_CORNER_RADIUS
-			corner.Parent = entry
+			local row = Instance.new("Frame")
+			row.Name = "Row"
+			row.BackgroundTransparency = 1
+			row.AutomaticSize = Enum.AutomaticSize.X
+			row.Size = UDim2.new(0, 0, 1, 0)
+			row.ZIndex = CONTENT_Z
+			row.Parent = panel.face
 
 			local rowLayout = Instance.new("UIListLayout")
 			rowLayout.FillDirection = Enum.FillDirection.Horizontal
 			rowLayout.VerticalAlignment = Enum.VerticalAlignment.Center
 			rowLayout.SortOrder = Enum.SortOrder.LayoutOrder
-			rowLayout.Padding = UDim.new(0, 6)
-			rowLayout.Parent = entry
+			rowLayout.Padding = UDim.new(0, KillFeedConfig.ROW_GAP)
+			rowLayout.Parent = row
 
 			local rowPadding = Instance.new("UIPadding")
-			rowPadding.PaddingLeft = UDim.new(0, 8)
-			rowPadding.PaddingRight = UDim.new(0, 8)
-			rowPadding.Parent = entry
+			rowPadding.PaddingLeft = UDim.new(0, KillFeedConfig.ROW_SIDE_PADDING)
+			rowPadding.PaddingRight = UDim.new(0, KillFeedConfig.ROW_SIDE_PADDING)
+			rowPadding.Parent = row
+
+			-- The panel's layers are sized from the card, so the card takes its
+			-- width from the row. AbsoluteSize carries the HUD's UIScale; the
+			-- card's fixed height gives it back.
+			local function fitWidth()
+				local scale = entry.AbsoluteSize.Y / KillFeedConfig.ENTRY_HEIGHT
+				if scale > 0 then
+					entry.Size = UDim2.fromOffset(math.ceil(row.AbsoluteSize.X / scale), KillFeedConfig.ENTRY_HEIGHT)
+				end
+			end
+			row:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitWidth)
+			entry:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitWidth)
 
 			local order = 0
 			local function add(label: TextLabel)
 				order += 1
 				label.LayoutOrder = order
-				label.Parent = entry
+				label.Parent = row
 			end
 
 			if not isEnvKill then
@@ -206,6 +220,7 @@ function KillFeedBuilder.build(): KillFeed
 			add(buildNameLabel(victimName, victimColor, victimId == localUserId))
 
 			entry.Parent = container
+			fitWidth()
 			table.insert(activeEntries, entry)
 			trimToCap()
 

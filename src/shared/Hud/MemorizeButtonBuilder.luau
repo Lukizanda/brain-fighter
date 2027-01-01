@@ -4,7 +4,7 @@
 -- MemorizeButtonBuilder
 ----------------------------------------------------------------------
 -- Button that triggers the Memorize action. Enabled when the buffer
--- is non-empty; dims when empty. Flashes green/red on outcome.
+-- is non-empty; flat grey when empty. Flashes green/red on outcome.
 --
 -- Returned handle:
 --   .gui               Frame to register with HudLayoutManager
@@ -17,6 +17,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService      = game:GetService("TweenService")
 
+local HudKit = require(ReplicatedStorage.Shared.Hud.HudKit)
 local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 local Defaults = require(ReplicatedStorage.Shared.Hud.MemorizeButtonConfig)
 
@@ -32,73 +33,53 @@ export type Handle = {
 local MemorizeButtonBuilder = {}
 
 function MemorizeButtonBuilder.build(): Handle
-	local container = Instance.new("Frame")
-	container.Name = "MemorizeButton"
-	container.Size = UDim2.new(0, Defaults.WIDTH, 0, Defaults.HEIGHT)
-	container.BackgroundColor3 = Defaults.DISABLED_COLOR
-	container.BackgroundTransparency = Defaults.DISABLED_TRANSPARENCY
-	container.BorderSizePixel = 0
+	local kit = HudKit.button({
+		name = "MemorizeButton",
+		size = UDim2.fromOffset(Defaults.WIDTH, Defaults.HEIGHT),
+		variant = Defaults.VARIANT,
+		text = Locale.text(Defaults.LABEL_DEFAULT),
+		textSize = Defaults.TEXT_SIZE,
+		radius = Defaults.CORNER_RADIUS,
+	})
+	local container = kit.gui
+	local face = kit.panel.face
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, Defaults.CORNER_RADIUS)
-	corner.Parent = container
+	local highlight = face:FindFirstChild("Highlight") :: Frame
 
-	local button = Instance.new("TextButton")
-	button.Name = "Button"
-	button.Size = UDim2.new(1, 0, 1, 0)
-	button.BackgroundTransparency = 1
-	button.Font = Defaults.FONT
-	button.TextSize = Defaults.TEXT_SIZE
-	button.TextColor3 = Defaults.DISABLED_TEXT_COLOR
-	button.TextStrokeTransparency = Defaults.TEXT_STROKE_TRANSPARENCY
-	button.Text = Locale.text(Defaults.LABEL_DEFAULT)
-	button.AutoButtonColor = false
-	button.Parent = container
+	-- The outcome tint sits on the face, under the label, so it does not
+	-- fight `setEnabled` over the face's own colour.
+	local flash = Instance.new("Frame")
+	flash.Name = "Flash"
+	flash.Size = UDim2.fromScale(1, 1)
+	flash.BackgroundTransparency = 1
+	flash.BorderSizePixel = 0
+	flash.ZIndex = highlight.ZIndex
+	local flashCorner = Instance.new("UICorner")
+	flashCorner.CornerRadius = Defaults.CORNER_RADIUS
+	flashCorner.Parent = flash
+	flash.Parent = face
 
-	local activatedEvent = Instance.new("BindableEvent")
-	activatedEvent.Name = "MemorizeActivated"
-
-	local enabled = false
 	local flashTween: Tween? = nil
 	local validScaleTween: Tween? = nil
 	local validStrokeTween: Tween? = nil
 
-	local function applyEnabledState()
-		if enabled then
-			container.BackgroundColor3 = Defaults.ACTIVE_COLOR
-			container.BackgroundTransparency = Defaults.ACTIVE_TRANSPARENCY
-			button.TextColor3 = Defaults.ACTIVE_TEXT_COLOR
-		else
-			container.BackgroundColor3 = Defaults.DISABLED_COLOR
-			container.BackgroundTransparency = Defaults.DISABLED_TRANSPARENCY
-			button.TextColor3 = Defaults.DISABLED_TEXT_COLOR
-		end
-	end
-
-	button.MouseButton1Click:Connect(function()
-		if enabled then
-			activatedEvent:Fire()
-		end
-	end)
-
 	local handle = {
 		gui       = container,
-		activated = activatedEvent.Event,
+		activated = kit.activated,
 	} :: Handle
 
 	function handle:setEnabled(e: boolean)
-		enabled = e
-		applyEnabledState()
+		kit:setEnabled(e)
 	end
 
 	function handle:flashResult(ok: boolean)
 		if flashTween then flashTween:Cancel() end
-		local flashColor = if ok then Defaults.SUCCESS_COLOR else Defaults.FAILURE_COLOR
-		container.BackgroundColor3 = flashColor
+		flash.BackgroundColor3 = if ok then Defaults.SUCCESS_COLOR else Defaults.FAILURE_COLOR
+		flash.BackgroundTransparency = Defaults.FLASH_TRANSPARENCY
 		local tween = TweenService:Create(
-			container,
+			flash,
 			TweenInfo.new(Defaults.FLASH_DURATION, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ BackgroundColor3 = if enabled then Defaults.ACTIVE_COLOR else Defaults.DISABLED_COLOR }
+			{ BackgroundTransparency = 1 }
 		)
 		flashTween = tween
 		tween:Play()
@@ -111,7 +92,7 @@ function MemorizeButtonBuilder.build(): Handle
 		validStrokeTween = nil
 
 		local existingScale = container:FindFirstChildOfClass("UIScale")
-		local existingStroke = container:FindFirstChild(Defaults.VALID_STROKE_NAME)
+		local existingRing = container:FindFirstChild(Defaults.VALID_STROKE_NAME)
 
 		if active then
 			local uiScale: UIScale = if existingScale then existingScale :: UIScale else Instance.new("UIScale")
@@ -123,13 +104,29 @@ function MemorizeButtonBuilder.build(): Handle
 			validScaleTween = scaleTween
 			scaleTween:Play()
 
-			local stroke: UIStroke = if existingStroke then existingStroke :: UIStroke else Instance.new("UIStroke")
-			if not existingStroke then
-				stroke.Name = Defaults.VALID_STROKE_NAME
-				stroke.Color = Defaults.VALID_STROKE_COLOR
-				stroke.Thickness = Defaults.VALID_STROKE_THICKNESS
-				stroke.Parent = container
+			-- A UIStroke on the container would draw under the panel's own
+			-- rim, so the ring is a slightly larger Frame around it.
+			local ring: Frame
+			if existingRing then
+				ring = existingRing :: Frame
+			else
+				local outset = Defaults.VALID_STROKE_OUTSET
+				ring = Instance.new("Frame")
+				ring.Name = Defaults.VALID_STROKE_NAME
+				ring.Position = UDim2.fromOffset(-outset, -outset)
+				ring.Size = UDim2.new(1, outset * 2, 1, outset * 2)
+				ring.BackgroundTransparency = 1
+				ring.BorderSizePixel = 0
+				local corner = Instance.new("UICorner")
+				corner.CornerRadius = Defaults.CORNER_RADIUS
+				corner.Parent = ring
+				local newStroke = Instance.new("UIStroke")
+				newStroke.Color = Defaults.VALID_STROKE_COLOR
+				newStroke.Thickness = Defaults.VALID_STROKE_THICKNESS
+				newStroke.Parent = ring
+				ring.Parent = container
 			end
+			local stroke = ring:FindFirstChildOfClass("UIStroke") :: UIStroke
 			local strokeTween = TweenService:Create(stroke, Defaults.VALID_STROKE_PULSE_TWEEN, {
 				Transparency = Defaults.VALID_STROKE_PULSE_TRANSPARENCY,
 			})
@@ -137,7 +134,7 @@ function MemorizeButtonBuilder.build(): Handle
 			strokeTween:Play()
 		else
 			if existingScale then existingScale:Destroy() end
-			if existingStroke then existingStroke:Destroy() end
+			if existingRing then existingRing:Destroy() end
 		end
 	end
 
@@ -145,12 +142,11 @@ function MemorizeButtonBuilder.build(): Handle
 		if flashTween then flashTween:Cancel() end
 		if validScaleTween then validScaleTween:Cancel() end
 		if validStrokeTween then validStrokeTween:Cancel() end
-		activatedEvent:Destroy()
-		container:Destroy()
+		kit:destroy()
 	end
 
 	-- Start disabled
-	applyEnabledState()
+	kit:setEnabled(false)
 
 	return handle
 end

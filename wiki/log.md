@@ -2750,3 +2750,7 @@ Phase 18 stage 4 ([[design/localization]]): one boss round with `LocaleOverride 
 ## [2027-01-02] ingest | Sealed boss gates hold, and the dash fix is finished
 
 The ridges beside Stones, Spit and Overhang are 22 studs high with steps outside. The first dash fix still threw a player about once in 38 dashes at a gate: the dash and roll poses lean the chest up to 2 studs ahead, past the gap it left. The gap is now 2.25 studs. Updated systems/Character, systems/Tests, design/boss-arena, design/flame-cloak.
+
+## [2027-01-02] ingest | UI overhaul built: Toy Box with the scoreboard accent
+
+Phase 19 ([[design/build-plan]], style guide [[design/ui-visual-direction]]): every HUD surface now draws from `HudTheme` and `HudKit` ([[systems/HUD]]). Leave is a door icon and, with touch input, stands left of the mana circles that used to cover it. The spell circles went from 180 to 150 reference pixels so the column fits a phone. The word bomb's letter strip joined the theme and scales with the HUD; the name over the boss lost its red box. Found on the way: `UITextSizeConstraint` ignores `UIScale`, which cut the spell names on small screens ([[reference/roblox-engine]]). Suites 286/286; boss round seen on desktop and in the phone simulator. After that run only the spell names' size cap and the strip's row height were adjusted. The letter orbs get their own restyle in a separate session.

@@ -3,10 +3,11 @@
 -- BufferDisplayBuilder
 ----------------------------------------------------------------------
 -- Horizontal row of letter tiles showing the current WordBuffer state.
--- Empty slots show a dim placeholder.
+-- A filled tile looks like its letter block; an empty one is a HudKit
+-- slot.
 --
 -- Interaction (when onReorder is provided):
---   Tap-to-swap  — tap a tile to select (gold border); tap another to
+--   Tap-to-swap  — tap a tile to select (white ring); tap another to
 --                  swap positions; tap same tile or empty slot cancels.
 --   Drag-to-swap — drag a tile; semi-transparent ghost follows the
 --                  cursor; dropping over a target tile swaps the two.
@@ -26,6 +27,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local BufferDragRules = require(ReplicatedStorage.Shared.Hud.BufferDragRules)
 local Defaults = require(ReplicatedStorage.Shared.Hud.BufferDisplayConfig)
+local HudKit = require(ReplicatedStorage.Shared.Hud.HudKit)
 local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Wildcard = require(ReplicatedStorage.Shared.Wildcard)
@@ -64,32 +66,144 @@ export type Handle = {
 
 local BufferDisplayBuilder = {}
 
-local function makeTileCell(): (Frame, TextLabel)
+local LAYER_EDGE = 1
+local LAYER_FACE = 2
+local LAYER_RING = 3
+
+-- One tile's instances. `cell` holds the footprint, takes input and carries
+-- the rings; the others draw the slot or the letter block inside it.
+type TileView = {
+	cell: Frame,
+	edge: Frame,
+	edgeStroke: UIStroke,
+	face: Frame,
+	rim: UIStroke,
+	colorFrame: Frame,
+	colorStroke: UIStroke,
+	label: TextLabel,
+	labelStroke: UIStroke,
+}
+
+local function addCorner(target: GuiObject, radius: number)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius)
+	corner.Parent = target
+end
+
+local function addStroke(target: GuiObject, color: Color3, thickness: number): UIStroke
+	local stroke = Instance.new("UIStroke")
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.Color = color
+	stroke.Thickness = thickness
+	stroke.Parent = target
+	return stroke
+end
+
+local function makeTile(): TileView
+	local size = UDim2.fromOffset(Defaults.TILE_WIDTH, Defaults.TILE_HEIGHT)
+
 	local cell = Instance.new("Frame")
-	cell.Size = UDim2.new(0, Defaults.TILE_WIDTH, 0, Defaults.TILE_HEIGHT)
-	cell.BackgroundColor3 = Defaults.EMPTY_COLOR
-	cell.BackgroundTransparency = Defaults.EMPTY_TRANSPARENCY
+	cell.Size = size
+	cell.BackgroundTransparency = 1
 	cell.BorderSizePixel = 0
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, Defaults.CORNER_RADIUS)
-	corner.Parent = cell
+	local edge = Instance.new("Frame")
+	edge.Name = "Edge"
+	edge.Position = UDim2.fromOffset(0, Defaults.EDGE_HEIGHT)
+	edge.Size = UDim2.fromScale(1, 1)
+	edge.BackgroundColor3 = Defaults.RIM_COLOR
+	edge.BorderSizePixel = 0
+	edge.ZIndex = LAYER_EDGE
+	edge.Visible = false
+	addCorner(edge, Defaults.CORNER_RADIUS)
+	local edgeStroke = addStroke(edge, Defaults.RIM_COLOR, Defaults.RIM_THICKNESS)
+	edge.Parent = cell
 
-	local label = Instance.new("TextLabel")
-	label.Name = "Letter"
-	label.Size = UDim2.new(1, 0, 1, 0)
-	label.BackgroundTransparency = 1
-	label.Font = Defaults.TEXT_FONT
-	label.TextSize = Defaults.TEXT_SIZE
-	label.TextColor3 = Defaults.EMPTY_TEXT_COLOR
-	label.TextStrokeTransparency = Defaults.TEXT_STROKE_TRANSPARENCY
-	label.Text = Defaults.EMPTY_TEXT
-	label.AutoLocalize = false
-	label.TextXAlignment = Enum.TextXAlignment.Center
-	label.TextYAlignment = Enum.TextYAlignment.Center
-	label.Parent = cell
+	local face = HudKit.slot({ name = "Face", size = UDim2.fromScale(1, 1), radius = Defaults.CORNER_RADIUS })
+	face.ZIndex = LAYER_FACE
+	local rim = face:FindFirstChildOfClass("UIStroke") :: UIStroke
+	rim.Thickness = Defaults.RIM_THICKNESS
+	face.Parent = cell
 
-	return cell, label
+	-- The coloured frame is the stroke of an inset Frame, drawn outward to
+	-- the face's edge.
+	local inset = Defaults.FRAME_THICKNESS * 2
+	local colorFrame = Instance.new("Frame")
+	colorFrame.Name = "ColorFrame"
+	colorFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+	colorFrame.Position = UDim2.fromScale(0.5, 0.5)
+	colorFrame.Size = UDim2.new(1, -inset, 1, -inset)
+	colorFrame.BackgroundTransparency = 1
+	colorFrame.BorderSizePixel = 0
+	colorFrame.Visible = false
+	addCorner(colorFrame, Defaults.CORNER_RADIUS - Defaults.FRAME_THICKNESS)
+	local colorStroke = addStroke(colorFrame, Defaults.FACE_COLOR, Defaults.FRAME_THICKNESS)
+	colorFrame.Parent = face
+
+	local label = HudKit.label({
+		name = "Letter",
+		font = Defaults.TEXT_FONT,
+		size = Defaults.TEXT_SIZE,
+		color = Defaults.TEXT_COLOR,
+		autoLocalize = false,
+	})
+	local labelStroke = label:FindFirstChildOfClass("UIStroke") :: UIStroke
+	label.Parent = face
+
+	return {
+		cell = cell,
+		edge = edge,
+		edgeStroke = edgeStroke,
+		face = face,
+		rim = rim,
+		colorFrame = colorFrame,
+		colorStroke = colorStroke,
+		label = label,
+		labelStroke = labelStroke,
+	}
+end
+
+-- Draw `view` as a letter block in `color`, or as an empty slot when nil.
+local function paintTile(view: TileView, letter: string, color: Color3?)
+	local filled = color ~= nil
+	view.face.BackgroundColor3 = if filled then Defaults.FACE_COLOR else Defaults.EMPTY_COLOR
+	view.face.BackgroundTransparency = if filled then 0 else Defaults.EMPTY_TRANSPARENCY
+	view.rim.Color = if filled then Defaults.RIM_COLOR else Defaults.EMPTY_RIM_COLOR
+	view.rim.Transparency = if filled then 0 else Defaults.EMPTY_RIM_TRANSPARENCY
+	view.edge.Visible = filled
+	view.colorFrame.Visible = filled
+	if color then
+		view.colorStroke.Color = color
+	end
+	view.label.Text = letter
+end
+
+-- A ring is its own Frame around the cell, because one UIStroke renders per
+-- object. Returns the ring's stroke, creating the ring if it is missing.
+local function ensureRing(cell: Frame, name: string, color: Color3, thickness: number): UIStroke
+	local existing = cell:FindFirstChild(name)
+	if existing then
+		return existing:FindFirstChildOfClass("UIStroke") :: UIStroke
+	end
+	local outset = Defaults.RIM_THICKNESS
+	local ring = Instance.new("Frame")
+	ring.Name = name
+	ring.Position = UDim2.fromOffset(-outset, -outset)
+	ring.Size = UDim2.new(1, outset * 2, 1, outset * 2)
+	ring.BackgroundTransparency = 1
+	ring.BorderSizePixel = 0
+	ring.ZIndex = LAYER_RING
+	addCorner(ring, Defaults.CORNER_RADIUS + outset)
+	local stroke = addStroke(ring, color, thickness)
+	ring.Parent = cell
+	return stroke
+end
+
+local function removeRing(cell: Frame, name: string)
+	local ring = cell:FindFirstChild(name)
+	if ring then
+		ring:Destroy()
+	end
 end
 
 function BufferDisplayBuilder.build(options: BuildOptions?): Handle
@@ -103,7 +217,10 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 
 	local container = Instance.new("Frame")
 	container.Name = "BufferDisplay"
-	container.Size = UDim2.new(0, totalWidth, 0, Defaults.TILE_HEIGHT)
+	container.Size = UDim2.new(
+		0, totalWidth,
+		0, Defaults.TILE_HEIGHT + Defaults.EDGE_HEIGHT + Defaults.ROW_PADDING * 2
+	)
 	container.BackgroundTransparency = 1
 	container.BorderSizePixel = 0
 
@@ -114,15 +231,15 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = container
 
+	local views: { TileView } = {}
 	local cells: { Frame } = {}
-	local labels: { TextLabel } = {}
 
 	for i = 1, cap do
-		local cell, label = makeTileCell()
-		cell.LayoutOrder = i
-		cell.Parent = container
-		cells[i] = cell
-		labels[i] = label
+		local view = makeTile()
+		view.cell.LayoutOrder = i
+		view.cell.Parent = container
+		views[i] = view
+		cells[i] = view.cell
 	end
 
 	-- ── Interaction state ─────────────────────────────────────────
@@ -144,31 +261,34 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 
 	local function clearSelectionStroke()
 		for i = 1, cap do
-			local s = cells[i]:FindFirstChild(SELECTION_STROKE_NAME)
-			if s then s:Destroy() end
+			removeRing(cells[i], SELECTION_STROKE_NAME)
 		end
 	end
 
 	local function setSelectionHighlight(idx: number?)
 		clearSelectionStroke()
 		if idx and currentTiles[idx] then
-			local stroke = Instance.new("UIStroke")
-			stroke.Name = SELECTION_STROKE_NAME
-			stroke.Color = SELECTION_STROKE_COLOR
-			stroke.Thickness = SELECTION_STROKE_THICKNESS
-			stroke.Parent = cells[idx]
+			ensureRing(cells[idx], SELECTION_STROKE_NAME, SELECTION_STROKE_COLOR, SELECTION_STROKE_THICKNESS)
 		end
 	end
 
 	local function snapFlash(idx: number)
-		local cell = cells[idx]
-		local origTrans = cell.BackgroundTransparency
-		cell.BackgroundTransparency = 0
+		local flash = Instance.new("Frame")
+		flash.Name = "SnapFlash"
+		flash.Size = UDim2.fromScale(1, 1)
+		flash.BackgroundColor3 = Defaults.SNAP_FLASH_COLOR
+		flash.BorderSizePixel = 0
+		flash.ZIndex = LAYER_RING
+		addCorner(flash, Defaults.CORNER_RADIUS)
+		flash.Parent = cells[idx]
 		local tween = TweenService:Create(
-			cell,
+			flash,
 			TweenInfo.new(SNAP_FLASH_DURATION, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-			{ BackgroundTransparency = origTrans }
+			{ BackgroundTransparency = 1 }
 		)
+		tween.Completed:Connect(function()
+			flash:Destroy()
+		end)
 		tween:Play()
 	end
 
@@ -227,33 +347,21 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 	end
 
 	local function createGhost(fromIdx: number): Frame
-		local src = cells[fromIdx]
-		local ghost = Instance.new("Frame")
+		local source = views[fromIdx]
+		local view = makeTile()
+		paintTile(view, source.label.Text, source.colorStroke.Color)
+		view.face.BackgroundTransparency = GHOST_TRANSPARENCY
+		view.colorStroke.Transparency = GHOST_TRANSPARENCY
+		view.edge.Visible = false
+
+		local ghost = view.cell
 		ghost.Name = "DragGhost"
-		ghost.Size = UDim2.fromOffset(Defaults.TILE_WIDTH, Defaults.TILE_HEIGHT)
-		ghost.BackgroundColor3 = src.BackgroundColor3
-		ghost.BackgroundTransparency = GHOST_TRANSPARENCY
-		ghost.BorderSizePixel = 0
 		ghost.ZIndex = GHOST_ZINDEX
-
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, Defaults.CORNER_RADIUS)
-		corner.Parent = ghost
-
-		local lbl = Instance.new("TextLabel")
-		lbl.Name = "Letter"
-		lbl.Size = UDim2.new(1, 0, 1, 0)
-		lbl.BackgroundTransparency = 1
-		lbl.Font = Defaults.TEXT_FONT
-		lbl.TextSize = Defaults.TEXT_SIZE
-		lbl.TextColor3 = Defaults.TEXT_COLOR
-		lbl.TextStrokeTransparency = Defaults.TEXT_STROKE_TRANSPARENCY
-		lbl.Text = labels[fromIdx].Text
-		lbl.AutoLocalize = false
-		lbl.TextXAlignment = Enum.TextXAlignment.Center
-		lbl.TextYAlignment = Enum.TextYAlignment.Center
-		lbl.ZIndex = GHOST_ZINDEX
-		lbl.Parent = ghost
+		for _, child in ghost:GetDescendants() do
+			if child:IsA("GuiObject") then
+				child.ZIndex += GHOST_ZINDEX
+			end
+		end
 
 		ghost.Parent = HudLayoutManager:getScreenGui()
 		return ghost
@@ -287,8 +395,9 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 			if startPos and (pos - startPos).Magnitude >= DRAG_THRESHOLD_PX then
 				if currentTiles[dragFrom] then
 					isDragging = true
-					dragGhost = createGhost(dragFrom)
-					moveGhost(dragGhost, pos)
+					local ghost = createGhost(dragFrom)
+					dragGhost = ghost
+					moveGhost(ghost, pos)
 					log:info(string.format("Drag started cell %d", dragFrom))
 				else
 					endDrag()
@@ -376,26 +485,17 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 
 		for i = 1, cap do
 			local tile = tiles[i]
-			local cell = cells[i]
-			local label = labels[i]
 			if tile then
-				local tileColor = Colors.tint(tile.color)
-				cell.BackgroundColor3 = tileColor
-				cell.BackgroundTransparency = Defaults.TILE_TRANSPARENCY
 				-- Wildcard tiles hold "*" but render as "★".
-				label.Text = Wildcard.toDisplay(tile.letter)
-				label.TextColor3 = Defaults.TEXT_COLOR
+				paintTile(views[i], Wildcard.toDisplay(tile.letter), Colors.tint(tile.color))
 			else
-				cell.BackgroundColor3 = Defaults.EMPTY_COLOR
-				cell.BackgroundTransparency = Defaults.EMPTY_TRANSPARENCY
-				label.Text = Defaults.EMPTY_TEXT
-				label.TextColor3 = Defaults.EMPTY_TEXT_COLOR
+				paintTile(views[i], "", nil)
 			end
 		end
 
-		-- Re-apply selection stroke after visual reset (the stroke is a child
-		-- Instance and survives BackgroundColor3 changes, but explicitly re-sync
-		-- in case the tile at selectedIdx became empty after a remove).
+		-- Re-apply selection ring after visual reset (the ring is a child
+		-- Instance and survives a repaint, but explicitly re-sync in case the
+		-- tile at selectedIdx became empty after a remove).
 		if selectedIdx then
 			setSelectionHighlight(selectedIdx)
 		end
@@ -404,11 +504,8 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 	function handle:popTile(idx: number)
 		local cell = cells[idx]
 		if not cell then return end
-		local scaleInst = cell:FindFirstChildOfClass("UIScale")
-		if not scaleInst then
-			scaleInst = Instance.new("UIScale")
-			scaleInst.Parent = cell
-		end
+		local scaleInst: UIScale = cell:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
+		scaleInst.Parent = cell
 		scaleInst.Scale = Defaults.POP_SCALE
 		TweenService:Create(scaleInst, Defaults.POP_TWEEN, { Scale = 1 }):Play()
 	end
@@ -419,20 +516,17 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 		end
 		table.clear(pulseStrokeTweens)
 		for i = 1, cap do
-			local s = cells[i]:FindFirstChild(PULSE_STROKE_NAME)
 			if active then
-				if not s then
-					local newStroke = Instance.new("UIStroke")
-					newStroke.Name = PULSE_STROKE_NAME
-					newStroke.Color = Defaults.PULSE_STROKE_COLOR
-					newStroke.Parent = cells[i]
-					s = newStroke
-				end
-				local t = TweenService:Create(s :: UIStroke, Defaults.PULSE_TWEEN, { Transparency = 0.5 })
+				local stroke = ensureRing(
+					cells[i], PULSE_STROKE_NAME,
+					Defaults.PULSE_STROKE_COLOR, Defaults.PULSE_STROKE_THICKNESS
+				)
+				local t = TweenService:Create(stroke, Defaults.PULSE_TWEEN,
+					{ Transparency = Defaults.PULSE_STROKE_TRANSPARENCY })
 				t:Play()
 				table.insert(pulseStrokeTweens, t)
-			elseif s then
-				s:Destroy()
+			else
+				removeRing(cells[i], PULSE_STROKE_NAME)
 			end
 		end
 	end
@@ -442,25 +536,17 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 		table.clear(validWordStrokeTweens)
 
 		for i = 1, cap do
-			local cell = cells[i]
-			local tile = currentTiles[i]
-
-			if active and tile then
-				local s = cell:FindFirstChild(VALID_WORD_STROKE_NAME)
-				if not s then
-					local newStroke = Instance.new("UIStroke")
-					newStroke.Name = VALID_WORD_STROKE_NAME
-					newStroke.Color = Defaults.VALID_WORD_STROKE_COLOR
-					newStroke.Thickness = Defaults.VALID_WORD_STROKE_THICKNESS
-					newStroke.Parent = cell
-					s = newStroke
-				end
-				local strokeTween = TweenService:Create(s :: UIStroke, Defaults.VALID_WORD_STROKE_PULSE, { Transparency = 0.5 })
+			if active and currentTiles[i] then
+				local stroke = ensureRing(
+					cells[i], VALID_WORD_STROKE_NAME,
+					Defaults.VALID_WORD_STROKE_COLOR, Defaults.VALID_WORD_STROKE_THICKNESS
+				)
+				local strokeTween = TweenService:Create(stroke, Defaults.VALID_WORD_STROKE_PULSE,
+					{ Transparency = Defaults.VALID_WORD_STROKE_TRANSPARENCY })
 				strokeTween:Play()
 				table.insert(validWordStrokeTweens, strokeTween)
 			else
-				local s = cell:FindFirstChild(VALID_WORD_STROKE_NAME)
-				if s then s:Destroy() end
+				removeRing(cells[i], VALID_WORD_STROKE_NAME)
 			end
 		end
 	end
@@ -497,7 +583,7 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 		label.Text                = Defaults.SPARKLE_CHAR
 		label.TextColor3          = Defaults.SPARKLE_COLOR
 		label.TextSize            = Defaults.SPARKLE_TEXT_SIZE
-		label.Font                = Enum.Font.GothamBold
+		label.Font                = Defaults.SPARKLE_FONT
 		label.TextTransparency    = 0
 		label.ZIndex              = Defaults.SPARKLE_ZINDEX
 		label.Parent              = sg
@@ -530,17 +616,32 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 	end
 
 	function handle:playMemorizeOk()
+		local faded: { TileView } = {}
+		local function fade(target: Instance, goal: { [string]: any })
+			TweenService:Create(target, Defaults.MEMORIZE_FADE, goal):Play()
+		end
 		for i = 1, cap do
 			if currentTiles[i] then
-				TweenService:Create(cells[i], Defaults.MEMORIZE_FADE, { BackgroundTransparency = 1 }):Play()
-				TweenService:Create(labels[i], Defaults.MEMORIZE_FADE, { TextTransparency = 1 }):Play()
+				local view = views[i]
+				table.insert(faded, view)
+				fade(view.face, { BackgroundTransparency = 1 })
+				fade(view.rim, { Transparency = 1 })
+				fade(view.edge, { BackgroundTransparency = 1 })
+				fade(view.edgeStroke, { Transparency = 1 })
+				fade(view.colorStroke, { Transparency = 1 })
+				fade(view.label, { TextTransparency = 1 })
+				fade(view.labelStroke, { Transparency = 1 })
 			end
 		end
 		task.delay(Defaults.MEMORIZE_FADE.Time, function()
 			if not container.Parent then return end
 			handle:setTiles({})
-			for i = 1, cap do
-				labels[i].TextTransparency = 0
+			for _, view in faded do
+				view.edge.BackgroundTransparency = 0
+				view.edgeStroke.Transparency = 0
+				view.colorStroke.Transparency = 0
+				view.label.TextTransparency = 0
+				view.labelStroke.Transparency = 0
 			end
 		end)
 	end
@@ -548,11 +649,12 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 	function handle:playMemorizeFail()
 		for i = 1, cap do
 			if currentTiles[i] then
-				local origColor = cells[i].BackgroundColor3
-				TweenService:Create(cells[i], Defaults.REJECT_TWEEN, { BackgroundColor3 = Defaults.REJECT_COLOR }):Play()
+				local face = views[i].face
+				local origColor = face.BackgroundColor3
+				TweenService:Create(face, Defaults.REJECT_TWEEN, { BackgroundColor3 = Defaults.REJECT_COLOR }):Play()
 				task.delay(Defaults.REJECT_TWEEN.Time, function()
-					if cells[i] and cells[i].Parent then
-						TweenService:Create(cells[i], Defaults.REJECT_TWEEN, { BackgroundColor3 = origColor }):Play()
+					if face.Parent then
+						TweenService:Create(face, Defaults.REJECT_TWEEN, { BackgroundColor3 = origColor }):Play()
 					end
 				end)
 			end

@@ -6,50 +6,81 @@
 -- Tunable constants for the end-of-round results overlay.
 ----------------------------------------------------------------------
 
+local HudTheme = require(script.Parent.HudTheme)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 
 local L = Locale.line
 
+-- Footprint of the whole card, the banner that overlaps its top edge included.
+local CARD_WIDTH = 450
+local CARD_HEIGHT = 350
+
 local GameStateConfig = {
-	OVERLAY_COLOR = Color3.fromRGB(0, 0, 0),
-	OVERLAY_SHOWN_TRANSPARENCY = 0.5,
 	SHOW_HIDE_TWEEN_SEC = 0.3,
 
-	CENTER_SIZE = UDim2.new(0, 450, 0, 350),
-	CENTER_COLOR = Color3.fromRGB(20, 20, 25),
-	CENTER_TRANSPARENCY = 0.1,
-	CENTER_CORNER_RADIUS = UDim.new(0, 12),
-	CENTER_PADDING = UDim.new(0, 20),
-	CENTER_LIST_PADDING = UDim.new(0, 8),
+	CENTER_SIZE = UDim2.fromOffset(CARD_WIDTH, CARD_HEIGHT),
+	CARD_RADIUS = HudTheme.RADIUS.LARGE,
+	-- From the top of the footprint down to the top of the cream card.
+	CARD_TOP_OFFSET = 34,
 
-	-- Title and winner-line copy live in Hud/RoundOutcomeCopy, shared with
-	-- the timer strip, keyed by the payload's outcome id.
-	ROUND_OVER_COLOR = Color3.fromRGB(255, 200, 50),
-	ROUND_OVER_TEXT_SIZE = 24,
+	-- The title's banner. Title and winner-line copy live in
+	-- Hud/RoundOutcomeCopy, shared with the timer strip.
+	BANNER_SIZE = UDim2.fromOffset(320, 56),
+	BANNER_CENTRE_Y = 36,
+	BANNER_RADIUS = HudTheme.RADIUS.MEDIUM,
+	BANNER_TILT_DEG = -3,
+	BANNER_TEXT_INSET = 24,
+	TITLE_TEXT_SIZE = HudTheme.TYPE.HEADLINE,
+	TITLE_COLOR = HudTheme.COLOR.GOLD,
 
-	WINNER_COLOR = Color3.fromRGB(100, 255, 100),
-	WINNER_TEXT_SIZE = 20,
+	-- Inside the card, under the banner.
+	CONTENT_PADDING_TOP = UDim.new(0, 38),
+	CONTENT_PADDING_BOTTOM = UDim.new(0, 12),
+	CONTENT_PADDING_SIDE = UDim.new(0, 18),
+	CONTENT_LIST_PADDING = UDim.new(0, 8),
 
-	TOP_PLAYERS_HEIGHT = 180,
+	WINNER_HEIGHT = 24,
+	WINNER_FONT = HudTheme.FONT.BODY,
+	WINNER_COLOR = HudTheme.COLOR.TEXT_ON_CARD,
+	WINNER_TEXT_SIZE = HudTheme.TYPE.BODY,
+
 	TOP_PLAYERS_MAX_SHOWN = 5,
-	TOP_PLAYERS_ROW_HEIGHT = 28,
-	TOP_PLAYERS_LIST_PADDING = UDim.new(0, 4),
-	ROW_LOCAL_COLOR = Color3.fromRGB(0, 80, 140),
-	ROW_OTHER_COLOR = Color3.fromRGB(40, 40, 48),
-	ROW_TRANSPARENCY = 0.4,
-	ROW_CORNER_RADIUS = UDim.new(0, 4),
-	RANK_FIRST_COLOR = Color3.fromRGB(255, 215, 0),
-	RANK_OTHER_COLOR = Color3.fromRGB(180, 180, 190),
-	RANK_TEXT_SIZE = 13,
-	NAME_LOCAL_COLOR = Color3.fromRGB(255, 255, 255),
-	NAME_OTHER_COLOR = Color3.fromRGB(220, 220, 225),
-	NAME_TEXT_SIZE = 13,
-	STATS_FORMAT = L("results.stats", "{1:int} K / {2:int} D / {3:int} A"),
-	STATS_TEXT_COLOR = Color3.fromRGB(180, 180, 190),
-	STATS_TEXT_SIZE = 11,
+	TOP_PLAYERS_ROW_HEIGHT = 32,
+	TOP_PLAYERS_LIST_PADDING = UDim.new(0, 8),
+	-- Five rows and the four gaps between them.
+	TOP_PLAYERS_HEIGHT = 192,
 
-	NEXT_ROUND_TEXT_COLOR = Color3.fromRGB(180, 180, 190),
-	NEXT_ROUND_TEXT_SIZE = 14,
+	ROW_RADIUS = HudTheme.RADIUS.SMALL,
+	ROW_COLOR = HudTheme.COLOR.HIGHLIGHT,
+	-- Pale gold: the local player's own row.
+	ROW_LOCAL_COLOR = HudTheme.COLOR.GOLD_TOP:Lerp(HudTheme.COLOR.CARD, 0.5),
+	ROW_PADDING = 8,
+	ROW_TEXT_COLOR = HudTheme.COLOR.TEXT_ON_CARD,
+	ROW_FONT = HudTheme.FONT.DISPLAY,
+
+	BADGE_SIZE = 22,
+	BADGE_TEXT_SIZE = HudTheme.TYPE.CAPTION,
+	-- Gold, silver, bronze, then everyone else.
+	BADGE_COLORS = {
+		HudTheme.COLOR.GOLD,
+		HudTheme.COLOR.TEXT_MUTED,
+		HudTheme.COLOR.GOLD_EDGE:Lerp(HudTheme.COLOR.CARD_EDGE, 0.4),
+	},
+	BADGE_OTHER_COLOR = HudTheme.COLOR.NEUTRAL_TOP,
+	BADGE_RIM = HudTheme.STROKE.TEXT_SMALL,
+
+	NAME_TEXT_SIZE = HudTheme.TYPE.BODY,
+	STATS_FORMAT = L("results.stats", "{1:int} K / {2:int} D / {3:int} A"),
+	STATS_WIDTH = 170,
+	STATS_TEXT_SIZE = HudTheme.TYPE.CAPTION,
+
+	NEXT_ROUND_HEIGHT = 20,
+	NEXT_ROUND_FONT = HudTheme.FONT.BODY_REGULAR,
+	NEXT_ROUND_TEXT_COLOR = HudTheme.COLOR.TEXT_ON_CARD_MUTED,
+	NEXT_ROUND_TEXT_SIZE = HudTheme.TYPE.CAPTION,
+
+	INK = HudTheme.COLOR.INK,
+	ROW_RIM = HudTheme.STROKE.THIN,
 }
 
 return GameStateConfig

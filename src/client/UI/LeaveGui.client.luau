@@ -3,7 +3,7 @@
 ----------------------------------------------------------------------
 -- LeaveGui
 ----------------------------------------------------------------------
--- The way out of an arena: a small "Leave" button in the TopRight stack and
+-- The way out of an arena: a small door button in the TopRight stack and
 -- a confirm panel. Nothing opens by itself; going home is offered only to a
 -- player who asks for it. LobbyService decides and does the move.
 ----------------------------------------------------------------------
@@ -23,6 +23,7 @@ local leaveRequestRemote = ReplicatedStorage.Shared.Lobby.Remotes.LeaveRequest :
 
 local button = LeaveButtonBuilder.build()
 HudLayoutManager:register("TopRight", button.gui, HudGate.Policy.ArenaOnly)
+HudLayoutManager:growOnTouch(button.gui)
 
 local panel = PortalPanelBuilder.build()
 panel.gui.Name = "LeavePanel"

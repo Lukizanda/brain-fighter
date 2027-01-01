@@ -5,10 +5,10 @@
 ----------------------------------------------------------------------
 -- Tunable constants for the settings panel and the gear button that
 -- opens it. Pixel values are authored at HudConstants.REFERENCE_HEIGHT
--- (1080) and scaled by the HUD's UIScale at runtime. Visual family
--- matches PortalPanelConfig — the two panels sit in the same hub.
+-- (1080) and scaled by the HUD's UIScale at runtime.
 ----------------------------------------------------------------------
 
+local HudTheme = require(script.Parent.HudTheme)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 local L = Locale.line
 
@@ -16,14 +16,18 @@ local SettingsConfig = {
 	----------------------------------------------------------------------
 	-- Gear button (lives in the TopRight region stack, hub only)
 	----------------------------------------------------------------------
-	GEAR_SIZE           = UDim2.fromOffset(56, 56),
-	GEAR_CORNER         = UDim.new(0, 12),
-	GEAR_FILL_COLOR     = Color3.fromRGB(22, 24, 30),
-	GEAR_FILL_TRANSPARENCY = 0.25,
-	GEAR_TEXT           = "⚙",
-	GEAR_FONT           = Enum.Font.GothamBold,
-	GEAR_TEXT_SIZE      = 34,
-	GEAR_TEXT_COLOR     = Color3.fromRGB(230, 234, 244),
+	-- Narrower than tall: the button's bottom edge is inside the height, so
+	-- the face is a circle.
+	GEAR_SIZE           = UDim2.fromOffset(50, 56),
+	GEAR_VARIANT        = "neutral" :: HudTheme.Variant,
+	-- Drawn from Frames (HudKit.iconPiece).
+	GEAR_COLOR          = HudTheme.COLOR.TEXT,
+	GEAR_HOLE_COLOR     = HudTheme.COLOR.INK,
+	GEAR_RIM            = HudTheme.STROKE.TEXT_SMALL,
+	GEAR_BARS           = 4, -- two teeth each
+	GEAR_BAR_SIZE       = Vector2.new(32, 7),
+	GEAR_BODY           = 24,
+	GEAR_HOLE           = 10,
 	-- Ahead of the kill feed (0) so it sits at the top of the stack; in the arena it is gated off anyway.
 	GEAR_LAYOUT_ORDER   = -1,
 
@@ -33,26 +37,22 @@ local SettingsConfig = {
 	SIZE                = UDim2.fromOffset(620, 546),
 	POSITION            = UDim2.fromScale(0.5, 0.5),
 	ANCHOR              = Vector2.new(0.5, 0.5),
-	CORNER_RADIUS       = UDim.new(0, 18),
-	FILL_COLOR          = Color3.fromRGB(22, 24, 30),
-	FILL_TRANSPARENCY   = 0.08,
-	BORDER_COLOR        = Color3.fromRGB(255, 255, 255),
-	BORDER_THICKNESS    = 3,
-	BORDER_TRANSPARENCY = 0.62,
+	CORNER_RADIUS       = HudTheme.RADIUS.LARGE,
+	VARIANT             = "card" :: HudTheme.Variant,
 	PADDING             = UDim.new(0, 24),
-	ROW_GAP             = 18,
+	ROW_GAP             = 16,
 
 	TITLE_TEXT          = L("settings.title", "Settings"),
-	TITLE_FONT          = Enum.Font.GothamBold,
-	TITLE_TEXT_SIZE     = 40,
-	TITLE_COLOR         = Color3.fromRGB(255, 255, 255),
+	TITLE_FONT          = HudTheme.FONT.DISPLAY,
+	TITLE_TEXT_SIZE     = HudTheme.TYPE.TITLE,
+	TITLE_COLOR         = HudTheme.COLOR.TEXT_ON_CARD,
 	TITLE_HEIGHT        = 48,
 
 	-- Each row: a label on the left, a control on the right.
 	ROW_HEIGHT          = 64,
-	LABEL_FONT          = Enum.Font.Gotham,
-	LABEL_TEXT_SIZE     = 26,
-	LABEL_COLOR         = Color3.fromRGB(214, 218, 228),
+	LABEL_FONT          = HudTheme.FONT.BODY,
+	LABEL_TEXT_SIZE     = HudTheme.TYPE.LABEL,
+	LABEL_COLOR         = HudTheme.COLOR.TEXT_ON_CARD,
 	LABEL_WIDTH_SCALE   = 0.42,
 
 	LABELS = {
@@ -63,28 +63,27 @@ local SettingsConfig = {
 	},
 
 	-- Sliders (SFX and music volume)
-	SLIDER_TRACK_HEIGHT     = 14,
-	SLIDER_TRACK_COLOR      = Color3.fromRGB(52, 56, 66),
-	SLIDER_FILL_COLOR       = Color3.fromRGB(216, 128, 52),
+	SLIDER_TRACK_HEIGHT     = 16,
+	SLIDER_TRACK_COLOR      = HudTheme.COLOR.CARD_EDGE,
+	SLIDER_FILL_COLOR       = HudTheme.COLOR.GOLD,
 	SLIDER_KNOB_SIZE        = 30,
-	SLIDER_KNOB_COLOR       = Color3.fromRGB(255, 255, 255),
+	SLIDER_KNOB_COLOR       = HudTheme.COLOR.GOLD_TOP,
+	SLIDER_RIM_COLOR        = HudTheme.COLOR.INK,
+	SLIDER_RIM              = HudTheme.STROKE.THIN,
 	SLIDER_VALUE_WIDTH      = 64,
-	SLIDER_VALUE_FONT       = Enum.Font.GothamBold,
-	SLIDER_VALUE_TEXT_SIZE  = 24,
-	SLIDER_VALUE_COLOR      = Color3.fromRGB(255, 255, 255),
+	SLIDER_VALUE_FONT       = HudTheme.FONT.DISPLAY,
+	SLIDER_VALUE_TEXT_SIZE  = HudTheme.TYPE.LABEL,
+	SLIDER_VALUE_COLOR      = HudTheme.COLOR.TEXT_ON_CARD,
 	SLIDER_VALUE_FORMAT     = "%d",
 
 	-- Toggle (Reduced effects) and segmented choice (palette) share the
-	-- option-button look.
+	-- option-button look; the chosen one is gold.
 	OPTION_HEIGHT       = 48,
-	OPTION_CORNER       = UDim.new(0, 12),
-	OPTION_FONT         = Enum.Font.GothamBold,
-	OPTION_TEXT_SIZE    = 24,
+	OPTION_TEXT_SIZE    = HudTheme.TYPE.LABEL,
 	OPTION_GAP          = 10,
-	OPTION_ON_COLOR     = Color3.fromRGB(216, 128, 52),
-	OPTION_ON_TEXT      = Color3.fromRGB(255, 255, 255),
-	OPTION_OFF_COLOR    = Color3.fromRGB(52, 56, 66),
-	OPTION_OFF_TEXT     = Color3.fromRGB(214, 218, 228),
+	OPTION_WIDTH        = 160,
+	OPTION_ON_VARIANT   = "primary" :: HudTheme.Variant,
+	OPTION_OFF_VARIANT  = "neutral" :: HudTheme.Variant,
 	TOGGLE_ON_LABEL     = L("settings.on", "On"),
 	TOGGLE_OFF_LABEL    = L("settings.off", "Off"),
 	TOGGLE_WIDTH        = 120,
@@ -98,12 +97,12 @@ local SettingsConfig = {
 	-- made anywhere else.
 	SWATCH_SIZE         = 26,
 	SWATCH_GAP          = 8,
-	SWATCH_CORNER       = UDim.new(0, 6),
+	SWATCH_CORNER       = UDim.new(0, HudTheme.RADIUS.SMALL / 2),
+	SWATCH_RIM_COLOR    = HudTheme.COLOR.INK,
+	SWATCH_RIM          = HudTheme.STROKE.THIN,
 
 	CLOSE_LABEL         = L("settings.done", "Done"),
 	CLOSE_HEIGHT        = 60,
-	CLOSE_COLOR         = Color3.fromRGB(52, 56, 66),
-	CLOSE_TEXT          = Color3.fromRGB(214, 218, 228),
 
 	-- Top-to-bottom order inside the panel's UIListLayout.
 	ORDER = {

@@ -25,6 +25,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local Settings = require(ReplicatedStorage.Shared.Settings)
+local HudKit = require(script.Parent.HudKit)
 local SettingsConfig = require(script.Parent.SettingsConfig)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 
@@ -45,36 +46,45 @@ export type Panel = {
 }
 
 export type Gear = {
-	gui: TextButton,
+	gui: Frame,
 	activated: RBXScriptSignal,
 	destroy: (self: Gear) -> (),
 }
 
 local SettingsBuilder = {}
 
-local function makeOptionButton(name: string, text: string, order: number): TextButton
-	local button = Instance.new("TextButton")
-	button.Name = name
-	button.Size = UDim2.new(0, SettingsConfig.TOGGLE_WIDTH, 0, SettingsConfig.OPTION_HEIGHT)
-	button.BackgroundColor3 = SettingsConfig.OPTION_OFF_COLOR
-	button.BorderSizePixel = 0
-	button.AutoButtonColor = true
-	button.Font = SettingsConfig.OPTION_FONT
-	button.TextSize = SettingsConfig.OPTION_TEXT_SIZE
-	button.TextColor3 = SettingsConfig.OPTION_OFF_TEXT
-	button.Text = text
-	button.LayoutOrder = order
+-- Above the card panel's face and its highlight strip.
+local CONTENT_Z = 3
+-- The gear icon, and its layers from the back.
+local Z_GEAR_ICON = 4
+local Z_GEAR_INK = 1
+local Z_GEAR_FILL = 2
+local Z_GEAR_HOLE = 3
+local HALF_TURN = 180
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = SettingsConfig.OPTION_CORNER
-	corner.Parent = button
+local function addRim(target: GuiObject, color: Color3, thickness: number)
+	local rim = Instance.new("UIStroke")
+	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	rim.Color = color
+	rim.Thickness = thickness
+	rim.Parent = target
+end
 
+local function makeOptionButton(name: string, text: string, width: number, order: number): HudKit.Button
+	local button = HudKit.button({
+		name = name,
+		size = UDim2.fromOffset(width, SettingsConfig.OPTION_HEIGHT),
+		variant = SettingsConfig.OPTION_OFF_VARIANT,
+		text = text,
+		textSize = SettingsConfig.OPTION_TEXT_SIZE,
+	})
+	button.gui.LayoutOrder = order
+	HudKit.fitText(button.label, SettingsConfig.OPTION_TEXT_SIZE)
 	return button
 end
 
-local function paintOption(button: TextButton, on: boolean)
-	button.BackgroundColor3 = if on then SettingsConfig.OPTION_ON_COLOR else SettingsConfig.OPTION_OFF_COLOR
-	button.TextColor3 = if on then SettingsConfig.OPTION_ON_TEXT else SettingsConfig.OPTION_OFF_TEXT
+local function paintOption(button: HudKit.Button, on: boolean)
+	button:setVariant(if on then SettingsConfig.OPTION_ON_VARIANT else SettingsConfig.OPTION_OFF_VARIANT)
 end
 
 -- A row: label on the left, a control area on the right that the caller
@@ -91,9 +101,12 @@ local function makeRow(parent: Frame, name: string, labelText: string, order: nu
 	label.Name = "Label"
 	label.Size = UDim2.new(SettingsConfig.LABEL_WIDTH_SCALE, 0, 1, 0)
 	label.BackgroundTransparency = 1
-	label.Font = SettingsConfig.LABEL_FONT
-	label.TextSize = SettingsConfig.LABEL_TEXT_SIZE
-	label.TextColor3 = SettingsConfig.LABEL_COLOR
+	HudKit.styleText(label, {
+		font = SettingsConfig.LABEL_FONT,
+		size = SettingsConfig.LABEL_TEXT_SIZE,
+		color = SettingsConfig.LABEL_COLOR,
+		stroke = 0,
+	})
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.Text = labelText
 	label.Parent = row
@@ -121,9 +134,12 @@ local function makeVolumeSlider(
 	valueLabel.Position = UDim2.new(1, 0, 0.5, 0)
 	valueLabel.Size = UDim2.new(0, SettingsConfig.SLIDER_VALUE_WIDTH, 1, 0)
 	valueLabel.BackgroundTransparency = 1
-	valueLabel.Font = SettingsConfig.SLIDER_VALUE_FONT
-	valueLabel.TextSize = SettingsConfig.SLIDER_VALUE_TEXT_SIZE
-	valueLabel.TextColor3 = SettingsConfig.SLIDER_VALUE_COLOR
+	HudKit.styleText(valueLabel, {
+		font = SettingsConfig.SLIDER_VALUE_FONT,
+		size = SettingsConfig.SLIDER_VALUE_TEXT_SIZE,
+		color = SettingsConfig.SLIDER_VALUE_COLOR,
+		stroke = 0,
+	})
 	valueLabel.TextXAlignment = Enum.TextXAlignment.Right
 	valueLabel.AutoLocalize = false -- digits only
 	valueLabel.Parent = control
@@ -139,6 +155,7 @@ local function makeVolumeSlider(
 	track.AutoButtonColor = false
 	track.Text = ""
 	track.Parent = control
+	addRim(track, SettingsConfig.SLIDER_RIM_COLOR, SettingsConfig.SLIDER_RIM)
 
 	local trackCorner = Instance.new("UICorner")
 	trackCorner.CornerRadius = UDim.new(0.5, 0)
@@ -164,6 +181,7 @@ local function makeVolumeSlider(
 	knob.BorderSizePixel = 0
 	knob.ZIndex = 2
 	knob.Parent = track
+	addRim(knob, SettingsConfig.SLIDER_RIM_COLOR, SettingsConfig.SLIDER_RIM)
 
 	local knobCorner = Instance.new("UICorner")
 	knobCorner.CornerRadius = UDim.new(0.5, 0)
@@ -218,56 +236,72 @@ local function makeVolumeSlider(
 	return paintVolume
 end
 
-function SettingsBuilder.buildGear(): Gear
-	local button = Instance.new("TextButton")
-	button.Name = "SettingsGear"
-	button.Size = SettingsConfig.GEAR_SIZE
-	button.BackgroundColor3 = SettingsConfig.GEAR_FILL_COLOR
-	button.BackgroundTransparency = SettingsConfig.GEAR_FILL_TRANSPARENCY
-	button.BorderSizePixel = 0
-	button.AutoButtonColor = true
-	button.Font = SettingsConfig.GEAR_FONT
-	button.TextSize = SettingsConfig.GEAR_TEXT_SIZE
-	button.TextColor3 = SettingsConfig.GEAR_TEXT_COLOR
-	button.Text = SettingsConfig.GEAR_TEXT
-	button.AutoLocalize = false -- a symbol
-	button.LayoutOrder = SettingsConfig.GEAR_LAYOUT_ORDER
+-- Bars through the middle make the teeth, a disc the body, a dark one the hole.
+-- All the ink goes under all the fill, so the joints do not show.
+local function drawGear(parent: Instance)
+	local C = SettingsConfig
+	local icon = Instance.new("Frame")
+	icon.Name = "GearIcon"
+	icon.Size = UDim2.fromScale(1, 1)
+	icon.BackgroundTransparency = 1
+	icon.ZIndex = Z_GEAR_ICON
+	icon.Parent = parent
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = SettingsConfig.GEAR_CORNER
-	corner.Parent = button
+	local function disc(name: string, diameter: number, color: Color3, zIndex: number)
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = HudKit.iconPiece(name, Vector2.one * diameter, Vector2.zero, color, zIndex, icon)
+	end
+	local rim = C.GEAR_RIM * 2
+	for index = 1, C.GEAR_BARS do
+		local angle = (index - 1) * HALF_TURN / C.GEAR_BARS
+		local ink = HudKit.iconPiece("ToothInk", C.GEAR_BAR_SIZE + Vector2.one * rim, Vector2.zero, C.GEAR_HOLE_COLOR, Z_GEAR_INK, icon)
+		ink.Rotation = angle
+		HudKit.iconPiece("Tooth", C.GEAR_BAR_SIZE, Vector2.zero, C.GEAR_COLOR, Z_GEAR_FILL, icon).Rotation = angle
+	end
+	disc("BodyInk", C.GEAR_BODY + rim, C.GEAR_HOLE_COLOR, Z_GEAR_INK)
+	disc("Body", C.GEAR_BODY, C.GEAR_COLOR, Z_GEAR_FILL)
+	disc("Hole", C.GEAR_HOLE, C.GEAR_HOLE_COLOR, Z_GEAR_HOLE)
+end
+
+function SettingsBuilder.buildGear(): Gear
+	local button = HudKit.button({
+		name = "SettingsGear",
+		size = SettingsConfig.GEAR_SIZE,
+		variant = SettingsConfig.GEAR_VARIANT,
+	})
+	drawGear(button.panel.face)
+	button.gui.LayoutOrder = SettingsConfig.GEAR_LAYOUT_ORDER
 
 	local gear = {} :: Gear
-	gear.gui = button
-	gear.activated = button.Activated
+	gear.gui = button.gui
+	gear.activated = button.activated
 
 	function gear:destroy()
-		button:Destroy()
+		button:destroy()
 	end
 
 	return gear
 end
 
 function SettingsBuilder.build(): Panel
+	local card = HudKit.panel({
+		name = "SettingsPanel",
+		size = SettingsConfig.SIZE,
+		variant = SettingsConfig.VARIANT,
+		radius = SettingsConfig.CORNER_RADIUS,
+	})
+	local root = card.gui
+	root.Position = SettingsConfig.POSITION
+	root.AnchorPoint = SettingsConfig.ANCHOR
+	root.Visible = false
+
 	local container = Instance.new("Frame")
-	container.Name = "SettingsPanel"
-	container.Size = SettingsConfig.SIZE
-	container.Position = SettingsConfig.POSITION
-	container.AnchorPoint = SettingsConfig.ANCHOR
-	container.BackgroundColor3 = SettingsConfig.FILL_COLOR
-	container.BackgroundTransparency = SettingsConfig.FILL_TRANSPARENCY
-	container.BorderSizePixel = 0
-	container.Visible = false
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = SettingsConfig.CORNER_RADIUS
-	corner.Parent = container
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = SettingsConfig.BORDER_COLOR
-	stroke.Thickness = SettingsConfig.BORDER_THICKNESS
-	stroke.Transparency = SettingsConfig.BORDER_TRANSPARENCY
-	stroke.Parent = container
+	container.Name = "Content"
+	container.Size = UDim2.fromScale(1, 1)
+	container.BackgroundTransparency = 1
+	container.ZIndex = CONTENT_Z
+	container.Parent = card.face
 
 	local padding = Instance.new("UIPadding")
 	padding.PaddingTop = SettingsConfig.PADDING
@@ -287,9 +321,12 @@ function SettingsBuilder.build(): Panel
 	title.Name = "Title"
 	title.Size = UDim2.new(1, 0, 0, SettingsConfig.TITLE_HEIGHT)
 	title.BackgroundTransparency = 1
-	title.Font = SettingsConfig.TITLE_FONT
-	title.TextSize = SettingsConfig.TITLE_TEXT_SIZE
-	title.TextColor3 = SettingsConfig.TITLE_COLOR
+	HudKit.styleText(title, {
+		font = SettingsConfig.TITLE_FONT,
+		size = SettingsConfig.TITLE_TEXT_SIZE,
+		color = SettingsConfig.TITLE_COLOR,
+		stroke = 0,
+	})
 	title.Text = Locale.text(SettingsConfig.TITLE_TEXT)
 	title.LayoutOrder = SettingsConfig.ORDER.TITLE
 	title.Parent = container
@@ -324,20 +361,20 @@ function SettingsBuilder.build(): Panel
 	----------------------------------------------------------------
 	local reducedControl = makeRow(container, "ReducedRow", Locale.text(SettingsConfig.LABELS.ReducedVfx), SettingsConfig.ORDER.REDUCED)
 
-	local toggle = makeOptionButton("Toggle", Locale.text(SettingsConfig.TOGGLE_OFF_LABEL), 1)
-	toggle.AnchorPoint = Vector2.new(0, 0.5)
-	toggle.Position = UDim2.new(0, 0, 0.5, 0)
-	toggle.Parent = reducedControl
+	local toggle = makeOptionButton("Toggle", Locale.text(SettingsConfig.TOGGLE_OFF_LABEL), SettingsConfig.TOGGLE_WIDTH, 1)
+	toggle.gui.AnchorPoint = Vector2.new(0, 0.5)
+	toggle.gui.Position = UDim2.new(0, 0, 0.5, 0)
+	toggle.gui.Parent = reducedControl
 
 	local reducedOn = false
 
 	local function paintReduced(enabled: boolean)
 		reducedOn = enabled
-		toggle.Text = Locale.text(if enabled then SettingsConfig.TOGGLE_ON_LABEL else SettingsConfig.TOGGLE_OFF_LABEL)
+		toggle:setText(Locale.text(if enabled then SettingsConfig.TOGGLE_ON_LABEL else SettingsConfig.TOGGLE_OFF_LABEL))
 		paintOption(toggle, enabled)
 	end
 
-	table.insert(connections, toggle.Activated:Connect(function()
+	table.insert(connections, toggle.activated:Connect(function()
 		reducedEvent:Fire(not reducedOn)
 	end))
 
@@ -353,18 +390,12 @@ function SettingsBuilder.build(): Panel
 	paletteLayout.Padding = UDim.new(0, SettingsConfig.OPTION_GAP)
 	paletteLayout.Parent = paletteControl
 
-	local paletteButtons: { [string]: TextButton } = {}
+	local paletteButtons: { [string]: HudKit.Button } = {}
 	for i, option in SettingsConfig.PALETTE_OPTIONS do
-		local button = makeOptionButton("Palette_" .. option.id, Locale.text(option.label), i)
-		button.Size = UDim2.new(0, 0, 0, SettingsConfig.OPTION_HEIGHT)
-		button.AutomaticSize = Enum.AutomaticSize.X
-		local buttonPadding = Instance.new("UIPadding")
-		buttonPadding.PaddingLeft = UDim.new(0, SettingsConfig.OPTION_GAP * 2)
-		buttonPadding.PaddingRight = UDim.new(0, SettingsConfig.OPTION_GAP * 2)
-		buttonPadding.Parent = button
-		button.Parent = paletteControl
+		local button = makeOptionButton("Palette_" .. option.id, Locale.text(option.label), SettingsConfig.OPTION_WIDTH, i)
+		button.gui.Parent = paletteControl
 		paletteButtons[option.id] = button
-		table.insert(connections, button.Activated:Connect(function()
+		table.insert(connections, button.activated:Connect(function()
 			paletteEvent:Fire(option.id)
 		end))
 	end
@@ -394,6 +425,7 @@ function SettingsBuilder.build(): Panel
 		swatchCorner.CornerRadius = SettingsConfig.SWATCH_CORNER
 		swatchCorner.Parent = swatch
 		swatch.Parent = swatchRow
+		addRim(swatch, SettingsConfig.SWATCH_RIM_COLOR, SettingsConfig.SWATCH_RIM)
 		swatches[color] = swatch
 	end
 
@@ -410,24 +442,17 @@ function SettingsBuilder.build(): Panel
 	----------------------------------------------------------------
 	-- Close
 	----------------------------------------------------------------
-	local close = Instance.new("TextButton")
-	close.Name = "Close"
-	close.Size = UDim2.new(1, 0, 0, SettingsConfig.CLOSE_HEIGHT)
-	close.BackgroundColor3 = SettingsConfig.CLOSE_COLOR
-	close.BorderSizePixel = 0
-	close.AutoButtonColor = true
-	close.Font = SettingsConfig.OPTION_FONT
-	close.TextSize = SettingsConfig.OPTION_TEXT_SIZE
-	close.TextColor3 = SettingsConfig.CLOSE_TEXT
-	close.Text = Locale.text(SettingsConfig.CLOSE_LABEL)
-	close.LayoutOrder = SettingsConfig.ORDER.CLOSE
-	close.Parent = container
+	local close = HudKit.button({
+		name = "Close",
+		size = UDim2.new(1, 0, 0, SettingsConfig.CLOSE_HEIGHT),
+		variant = SettingsConfig.OPTION_OFF_VARIANT,
+		text = Locale.text(SettingsConfig.CLOSE_LABEL),
+		textSize = SettingsConfig.OPTION_TEXT_SIZE,
+	})
+	close.gui.LayoutOrder = SettingsConfig.ORDER.CLOSE
+	close.gui.Parent = container
 
-	local closeCorner = Instance.new("UICorner")
-	closeCorner.CornerRadius = SettingsConfig.OPTION_CORNER
-	closeCorner.Parent = close
-
-	table.insert(connections, close.Activated:Connect(function()
+	table.insert(connections, close.activated:Connect(function()
 		closedEvent:Fire()
 	end))
 
@@ -435,7 +460,7 @@ function SettingsBuilder.build(): Panel
 	-- Handle
 	----------------------------------------------------------------
 	local panel = {} :: Panel
-	panel.gui = container
+	panel.gui = root
 	panel.closed = closedEvent.Event
 	panel.sfxVolumeChanged = sfxEvent.Event
 	panel.musicVolumeChanged = musicEvent.Event
@@ -459,11 +484,11 @@ function SettingsBuilder.build(): Panel
 	end
 
 	function panel:setShown(shown: boolean)
-		container.Visible = shown
+		root.Visible = shown
 	end
 
 	function panel:isShown(): boolean
-		return container.Visible
+		return root.Visible
 	end
 
 	function panel:destroy()
@@ -476,7 +501,12 @@ function SettingsBuilder.build(): Panel
 		musicEvent:Destroy()
 		reducedEvent:Destroy()
 		paletteEvent:Destroy()
-		container:Destroy()
+		toggle:destroy()
+		close:destroy()
+		for _, button in paletteButtons do
+			button:destroy()
+		end
+		card:destroy()
 	end
 
 	paintSfxVolume(Settings.VOLUME_MIN)

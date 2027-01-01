@@ -1,7 +1,7 @@
 ---
 type: reference
 description: Roblox engine behaviour as tested here — Emit() doesn't replicate, os.clock is per-VM, Studio fps is paced, third-party images don't load, which nested Highlight wins
-updated: 2026-12-29
+updated: 2027-01-02
 ---
 
 # Roblox engine
@@ -61,3 +61,7 @@ Details: [[systems/VisualEffects]] § "VfxTemplates and the third-party texture 
 ## The stock camera only stops at visible, colliding parts
 
 `Poppercam` (occlusion mode `Zoom`) ignores a part with total transparency of 0.25 or more, and one with `CanCollide` off (read in its source and measured 2026-12-30). A level of invisible colliders plus non-colliding art is no obstacle to it. Its `Update` can be replaced from a LocalScript: `require` of the ModuleScript under `PlayerScripts.PlayerModule.CameraModule` returns the table the running camera uses. See [[systems/Camera]].
+
+## `UITextSizeConstraint` ignores `UIScale`
+
+`MinTextSize` and `MaxTextSize` count real pixels (measured 2027-01-02 at scales 1, 0.58 and 0.35). Under a HUD `UIScale` of 0.35, a minimum of 16 is 16 px in a box 8 px tall: the text wraps and is cut, often in the middle of a word. A maximum is too large in the same way. Use `HudKit.fitText`, which follows the scale and sets no minimum.

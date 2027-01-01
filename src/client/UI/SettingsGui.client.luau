@@ -40,8 +40,11 @@ local K = Settings.Keys
 
 local gear = SettingsBuilder.buildGear()
 HudLayoutManager:register("TopRight", gear.gui, HudGate.Policy.LobbyOnly)
+HudLayoutManager:growOnTouch(gear.gui)
 
 local screenGui = Instance.new("ScreenGui")
+-- The kit's edge/face/content ZIndexes compare within a parent.
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Name = "SettingsGui"
 screenGui.ResetOnSpawn = false
 screenGui.IgnoreGuiInset = true

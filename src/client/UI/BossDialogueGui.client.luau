@@ -415,8 +415,8 @@ local function obstaclesFor(camera: Camera, root: BasePart): { BossDialogueRules
 	addTopMiddle(camera.ViewportSize.X * BossHudConfig.CONTAINER_SIZE.X.Scale, inset + BossWarningConfig.CARD_TOP * hudScale.Scale)
 	local strip = (player:FindFirstChildOfClass("PlayerGui") :: Instance):FindFirstChild(BombClientConstants.HUD_GUI_NAME)
 	if strip and strip:IsA("ScreenGui") and strip.Enabled then
-		addTopMiddle(BombClientConstants.HUD_WIDTH_PX, inset + BombClientConstants.HUD_TOP_PX
-			+ BombClientConstants.HUD_SLOTS_HEIGHT_PX + BombClientConstants.HUD_NOTE_HEIGHT_PX)
+		local bottom = BombClientConstants.HUD_TOP + BombClientConstants.HUD_HEIGHT
+		addTopMiddle(BombClientConstants.HUD_WIDTH * hudScale.Scale, inset + bottom * hudScale.Scale)
 	end
 	return obstacles
 end

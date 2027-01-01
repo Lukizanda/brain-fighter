@@ -6,18 +6,16 @@
 -- Tunable constants for the death overlay + respawn countdown.
 ----------------------------------------------------------------------
 
+local HudTheme = require(script.Parent.HudTheme)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 
 local L = Locale.line
 
 local DeathScreenConfig = {
-	OVERLAY_COLOR = Color3.fromRGB(0, 0, 0),
-	OVERLAY_TRANSPARENCY = 0.4,
 	COUNTDOWN_SIZE = UDim2.new(0, 300, 0, 50),
 	COUNTDOWN_POSITION = UDim2.new(0.5, -150, 0.4, 0),
-	COUNTDOWN_TEXT_COLOR = Color3.fromRGB(255, 255, 255),
-	COUNTDOWN_FONT = Enum.Font.GothamBold,
-	COUNTDOWN_TEXT_SIZE = 24,
+	COUNTDOWN_TEXT_COLOR = HudTheme.COLOR.TEXT,
+	COUNTDOWN_TEXT_SIZE = HudTheme.TYPE.HEADLINE,
 	ELIMINATED_TEXT = L("death.eliminated", "Eliminated"),
 	RESPAWN_FORMAT = L("death.back_in", "Back in {1:int}..."),
 	RESPAWN_NOW_TEXT = L("death.respawn_now", "Here you go!"),

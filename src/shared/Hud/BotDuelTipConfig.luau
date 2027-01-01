@@ -7,6 +7,7 @@
 -- HudConstants.REFERENCE_HEIGHT, like the rest of the HUD.
 ----------------------------------------------------------------------
 
+local HudTheme = require(script.Parent.HudTheme)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 
 local L = Locale.line
@@ -16,20 +17,17 @@ local BotDuelTipConfig = {
 	PANEL_SIZE = UDim2.fromOffset(620, 110),
 	PANEL_POSITION = UDim2.fromScale(0.5, 0.76),
 	PANEL_ANCHOR = Vector2.new(0.5, 0.5),
-	PANEL_COLOR = Color3.fromRGB(20, 24, 34),
-	PANEL_TRANSPARENCY = 0.15,
-	CORNER_RADIUS = UDim.new(0, 10),
-	PADDING = UDim.new(0, 14),
+	CORNER_RADIUS = HudTheme.RADIUS.MEDIUM,
+	PADDING = UDim.new(0, 12),
 
 	TITLE_TEXT = L("tip.title", "TIP"),
-	TITLE_HEIGHT = 24,
-	TITLE_FONT = Enum.Font.GothamBold,
-	TITLE_COLOR = Color3.fromRGB(255, 205, 90),
-	TITLE_TEXT_SIZE = 20,
+	TITLE_HEIGHT = 26,
+	TITLE_COLOR = HudTheme.COLOR.GOLD,
+	TITLE_TEXT_SIZE = HudTheme.TYPE.LABEL,
 
-	TIP_FONT = Enum.Font.Gotham,
-	TIP_COLOR = Color3.fromRGB(240, 240, 245),
-	TIP_TEXT_SIZE = 24,
+	TIP_FONT = HudTheme.FONT.BODY,
+	TIP_COLOR = HudTheme.COLOR.TEXT_ON_CARD,
+	TIP_TEXT_SIZE = HudTheme.TYPE.LABEL,
 }
 
 return BotDuelTipConfig

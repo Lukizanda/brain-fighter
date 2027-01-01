@@ -38,6 +38,7 @@
 ----------------------------------------------------------------------
 
 local CollectionService = game:GetService("CollectionService")
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -48,6 +49,8 @@ local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local CosmeticRing = require(ReplicatedStorage.Shared.Vfx.CosmeticRing)
 local HudConstants = require(ReplicatedStorage.Shared.Hud.HudConstants)
+local HudKit = require(ReplicatedStorage.Shared.Hud.HudKit)
+local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 local Settings = require(ReplicatedStorage.Shared.Settings)
@@ -57,11 +60,13 @@ local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 
 local BombClientConstants = require(script.Parent.BombClientConstants)
 local BombClientState = require(script.Parent.BombClientState)
+local PlayerSession = require(script.Parent.Parent.PlayerSession)
 
 local log = Logger.new("BombVisuals")
 local K = BombClientConstants
 
 local LocalPlayer = Players.LocalPlayer
+local session = PlayerSession.get()
 
 local TAU = math.pi * 2
 local CENTRE = 0.5
@@ -142,44 +147,39 @@ clientFolder.Parent = workspace
 -- Progress strip (top-centre HUD)
 ----------------------------------------------------------------------
 
-local function makeStripLabel(parent: Instance, font: Enum.Font, height: number, top: number): TextLabel
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Font = font
-	label.TextScaled = true
-	label.RichText = true
-	label.TextColor3 = K.SLOT_TEXT_COLOR
-	label.Size = UDim2.new(1, 0, 0, height)
-	label.Position = UDim2.fromOffset(0, top)
-	label.Text = ""
-	local outline = Instance.new("UIStroke")
-	outline.Color = K.GLYPH_TEXT_OUTLINE
-	outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-	outline.Parent = label
-	label.Parent = parent
-	return label
-end
-
 local stripGui = Instance.new("ScreenGui")
 stripGui.Name = K.HUD_GUI_NAME
 stripGui.ResetOnSpawn = false
+stripGui.IgnoreGuiInset = true
+stripGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 stripGui.DisplayOrder = HudConstants.LAYERS.Overlay + K.HUD_DISPLAY_ORDER_BOOST
 stripGui.Enabled = false
+local stripScale = HudLayoutManager:attachScale(stripGui)
 
-local stripFrame = Instance.new("Frame")
-stripFrame.AnchorPoint = Vector2.new(CENTRE, 0)
-stripFrame.Position = UDim2.new(CENTRE, 0, 0, K.HUD_TOP_PX)
-stripFrame.Size = UDim2.fromOffset(K.HUD_WIDTH_PX, K.HUD_SLOTS_HEIGHT_PX + K.HUD_NOTE_HEIGHT_PX)
-stripFrame.BackgroundColor3 = K.HUD_BG_COLOR
-stripFrame.BackgroundTransparency = K.HUD_BG_TRANSPARENCY
-stripFrame.BorderSizePixel = 0
-stripFrame.Parent = stripGui
-local stripCorner = Instance.new("UICorner")
-stripCorner.CornerRadius = UDim.new(0, K.HUD_CORNER_PX)
-stripCorner.Parent = stripFrame
+local stripPanel = HudKit.panel({ name = "Strip", variant = "panel", parent = stripGui :: Instance })
+stripPanel.gui.AnchorPoint = Vector2.new(CENTRE, 0)
 
-local stripSlots = makeStripLabel(stripFrame, K.LABEL_FONT, K.HUD_SLOTS_HEIGHT_PX, 0)
-local stripNote = makeStripLabel(stripFrame, K.NOTE_FONT, K.HUD_NOTE_HEIGHT_PX, K.HUD_SLOTS_HEIGHT_PX)
+local function makeStripLabel(name: string, textSize: number, height: number, top: number): TextLabel
+	local label = HudKit.label({ name = name, size = textSize, richText = true })
+	label.Size = UDim2.new(1, 0, 0, height)
+	label.Position = UDim2.fromOffset(0, top)
+	label.Parent = stripPanel.face
+	return label
+end
+local stripSlots = makeStripLabel("Slots", K.HUD_SLOTS_TEXT_SIZE, K.HUD_SLOTS_HEIGHT, -K.HUD_SLOTS_RAISE)
+local stripNote = makeStripLabel("Note", K.HUD_NOTE_TEXT_SIZE, K.HUD_NOTE_HEIGHT, K.HUD_SLOTS_HEIGHT)
+HudKit.fitText(stripNote, K.HUD_NOTE_TEXT_SIZE)
+
+-- Under the "mind full" line when that is up. It is in HudGui, which starts
+-- below the top bar.
+local function placeStrip(hasNote: boolean)
+	local top = K.HUD_TOP
+	if session.mindFullManager:isMindFull() then
+		top += GuiService:GetGuiInset().Y / stripScale.Scale
+	end
+	stripPanel.gui.Position = UDim2.new(CENTRE, 0, 0, top)
+	stripPanel.gui.Size = UDim2.fromOffset(K.HUD_WIDTH, if hasNote then K.HUD_HEIGHT else K.HUD_HEIGHT - K.HUD_NOTE_HEIGHT)
+end
 -- The slots hold puzzle letters, which are never translated.
 stripSlots.AutoLocalize = false
 stripGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
@@ -217,6 +217,7 @@ local function updateStrip()
 		stripSlots.TextColor3 = K.SLOT_TEXT_COLOR
 		stripNote.Text = ""
 	end
+	placeStrip(chosen.broken)
 	stripGui.Enabled = true
 end
 
