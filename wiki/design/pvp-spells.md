@@ -517,6 +517,11 @@ the plant with taps: destroying by tapping does not fit this game.
 4. ~~Stage 3 next: the Inferno warning and the server's hold check.~~ Built 2027-01-01 with
    stages 5 and 6; stage 4 is cancelled. Stage 7 (tuning, two clients) is what is left.
 
+## Fireball is to be replaced (decided by the user, 2027-01-01; not built)
+
+Flame Cloak takes its place at 10 mana: [[design/flame-cloak]]. Until it is built,
+every Fireball line on this page still describes the game.
+
 ## Measuring
 
 | Question | How | Goal |

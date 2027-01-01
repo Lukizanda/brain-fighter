@@ -2697,3 +2697,7 @@ The user did not know cover was destructible. Every hit now shakes and flashes t
 ## [2027-01-01] ingest | Every player-facing line reviewed, 54 reworded
 
 The user reviewed all 129 lines. Professor Brain is now a pompous teacher who cannot stop eating the lesson ([[systems/Boss]] § Dialogue, "His voice"). His health bar and label say PROFESSOR BRAIN; the bar's side texts moved right to make room. "Hub", "opponent" and "can't shoot" are gone from the screen, the bot duel's door reads "Practice Duel", and its tips are shorter. Kept by the user: ABSORB, Mend, VICTORY!, Kills and Deaths. Door, exit pad and room sign text is in the place file. Unit suite 22/22; seen on one client: door panel, boss bar, a bubble, victory card. Updated [[systems/Lobby]], [[systems/HUD]], [[systems/GameMode]], [[systems/Health]], [[systems/LineOfSight]], [[systems/ChargeCast]], [[systems/ArenaInstancer]].
+
+## [2027-01-01] decision | Flame Cloak will replace Fireball
+
+The user found Fireball too similar to Firebolt and proposed a spell that sets the caster on fire, speeds them up, lets them jump higher and hurts the boss as they run through it. Decided: two passes a cast, one 40-damage ram in duels. New page [[design/flame-cloak]]; pointers in design/build-plan (Phase 14 stage 8), design/pvp-spells and the index. No code changed.
