@@ -43,8 +43,6 @@ local TelegraphConstants = {
 	FALLBACK_VOLLEY_SHOT_INTERVAL_SEC = 0.15,
 
 	-- ── Ground slam: rise, hang, drop with squash and stretch ───
-	-- The attack's name in the config (BossConstants has none for it).
-	SLAM_ATTACK = "GroundSlam",
 	-- The warning starts at the server's total (prep + the slam's own
 	-- windup); the body rises over SLAM_RISE_SEC, hangs, then drops in the
 	-- last SLAM_DROP_SEC to land on WindupEndsAt.
@@ -76,6 +74,10 @@ local TelegraphConstants = {
 	-- With less of the warning left than this, the sound is skipped: only
 	-- the drop would be heard, on top of the slam itself.
 	SLAM_RISE_SOUND_MIN_LEFT_SEC = 0.5,
+	-- The circle the slam will hit, on the ground for the whole warning.
+	SLAM_RING_COLOR = Color3.fromRGB(255, 55, 0),
+	SLAM_RING_STROKE_STUDS = 1,
+	SLAM_RING_FILL_TRANSPARENCY = 0.35,
 	FALLBACK_SLAM_RADIUS_STUDS = 22,
 
 	-- The client-only shadow on the ground under the slam.
@@ -98,7 +100,7 @@ local TelegraphConstants = {
 	-- Violet, so it never reads as the volley's red.
 	LOB_TINT = Color3.fromRGB(170, 90, 230),
 	LOB_TINT_ALPHA = 0.35,
-	LOB_GULP_SEC = 0.9,
+	LOB_GULP_SEC = 1.2,
 	LOB_GULP_COUNT = 2,
 	-- Body inflates by this fraction as it swells; each gulp adds a pulse.
 	LOB_SWELL_FRACTION = 0.1,

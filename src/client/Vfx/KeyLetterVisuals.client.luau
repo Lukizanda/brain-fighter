@@ -4,11 +4,12 @@
 -- KeyLetterVisuals
 ----------------------------------------------------------------------
 -- Marks a gate's key letters (wiki/design/ai-playtest.md § Gate redesign) so
--- they read as "these open something" and show when the player is close
--- enough to pop them. A key letter is a letter block that carries a tap
--- reach of its own (KeyConstants.POP_REACH_ATTRIBUTE, written by the block
--- pool). Each gets a gold outline; its fill is faint while the local
--- character is out of that reach and brighter once inside it.
+-- they read as "these open something". A key letter is a letter block the
+-- block pool marked as one (KeyConstants.KEY_LETTER_ATTRIBUTE). Each gets a
+-- gold outline. One that also carries a tap reach of its own
+-- (BlockShoot.reachOf) shows when the player is close enough to pop it: its
+-- fill is faint while the local character is out of that reach and brighter
+-- once inside it.
 --
 -- Client-only and cosmetic: the Highlight is created here, under the block,
 -- and never replicated. The server decides whether a pop lands
@@ -37,7 +38,7 @@ local player = Players.LocalPlayer
 
 -- Marked blocks and their highlights.
 local marks: { [Model]: Highlight } = {}
--- Blocks being watched for the reach attribute arriving after the tag.
+-- Blocks being watched for the key mark arriving after the tag.
 local waiting: { [Model]: RBXScriptConnection } = {}
 local connections: { RBXScriptConnection } = {}
 
@@ -54,8 +55,18 @@ local function unmark(block: Model)
 	end
 end
 
+local function fillFor(block: Model, root: BasePart?): number
+	if BlockShoot.reachOf(block) == nil then
+		return C.FILL_TRANSPARENCY_NO_REACH
+	end
+	if root ~= nil and BlockShoot.withinOwnReach(block, root.Position) then
+		return C.FILL_TRANSPARENCY_NEAR
+	end
+	return C.FILL_TRANSPARENCY_FAR
+end
+
 local function mark(block: Model)
-	if marks[block] or BlockShoot.reachOf(block) == nil then
+	if marks[block] or block:GetAttribute(C.KEY_LETTER_ATTRIBUTE) ~= true then
 		return
 	end
 	local highlight = Instance.new("Highlight")
@@ -63,7 +74,7 @@ local function mark(block: Model)
 	highlight.OutlineColor = C.OUTLINE_COLOR
 	highlight.OutlineTransparency = C.OUTLINE_TRANSPARENCY
 	highlight.FillColor = C.FILL_COLOR
-	highlight.FillTransparency = C.FILL_TRANSPARENCY_FAR
+	highlight.FillTransparency = fillFor(block, nil)
 	highlight.DepthMode = Enum.HighlightDepthMode.Occluded
 	highlight.Adornee = block
 	highlight.Parent = block
@@ -76,9 +87,9 @@ local function watch(instance: Instance)
 	end
 	local block = instance
 	mark(block)
-	-- The pool stamps the reach just after the block is tagged.
+	-- The pool stamps the mark just after the block is tagged.
 	if not marks[block] and not waiting[block] then
-		waiting[block] = block:GetAttributeChangedSignal(C.POP_REACH_ATTRIBUTE):Connect(function()
+		waiting[block] = block:GetAttributeChangedSignal(C.KEY_LETTER_ATTRIBUTE):Connect(function()
 			mark(block)
 		end)
 	end
@@ -93,8 +104,7 @@ local function onHeartbeat(dt: number)
 	sinceRefresh = 0
 	local root = CharacterRefs.rootOf(player.Character)
 	for block, highlight in marks do
-		local near = root ~= nil and BlockShoot.withinOwnReach(block, root.Position)
-		highlight.FillTransparency = if near then C.FILL_TRANSPARENCY_NEAR else C.FILL_TRANSPARENCY_FAR
+		highlight.FillTransparency = fillFor(block, root)
 	end
 end
 

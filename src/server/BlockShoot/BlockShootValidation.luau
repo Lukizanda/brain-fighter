@@ -54,7 +54,9 @@ end
 
 -- Is `block` close enough to the firing player's character to be a shot
 -- they could plausibly have taken? Bounds cross-arena block griefing to
--- a fixed radius around the player.
+-- a fixed radius around the player. A block with no tap limit
+-- (BlockShoot.maxTapDistanceFor: a gate's key letters) passes at any
+-- distance; checkArena still applies to it.
 function BlockShootValidation.checkRange(character: Model?, block: Model): (boolean, string?)
 	if not character then
 		return false, "no character"
@@ -72,7 +74,8 @@ function BlockShootValidation.checkRange(character: Model?, block: Model): (bool
 	end
 
 	local distance = (blockPos - origin).Magnitude
-	if distance > BlockShootConstants.MAX_CONSUME_DISTANCE_STUDS then
+	local limited = BlockShoot.maxTapDistanceFor(block) ~= math.huge
+	if limited and distance > BlockShootConstants.MAX_CONSUME_DISTANCE_STUDS then
 		return false, string.format(
 			"out of range (%.0f > %d studs)",
 			distance,

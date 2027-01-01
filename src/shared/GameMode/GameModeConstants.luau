@@ -23,6 +23,9 @@ local GameModeConstants = {
 	-- None: the boss waking up (BossTypes `entranceDelaySec`) is the wait, and
 	-- anyone can still join during it. Two countdowns in a row is dead time.
 	PVE_COUNTDOWN_SEC = 0,
+	-- INTERMISSION_DURATION after a boss defeat: its death cutscene has the
+	-- screen first (Boss/BossDeathConstants END_SEC), then the result card.
+	PVE_VICTORY_INTERMISSION_SEC = 8,
 
 	----------------------------------------------------------------------
 	-- Duel (Modes/PvPDuel, Phase 6 stage 6)

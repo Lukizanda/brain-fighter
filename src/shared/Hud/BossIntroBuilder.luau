@@ -3,8 +3,9 @@
 ----------------------------------------------------------------------
 -- BossIntroBuilder
 ----------------------------------------------------------------------
--- View-only builder for the boss's opening: black bars, a caption, the boss's
--- name card and the tip. What shows when is `BossIntro`'s.
+-- View-only builder for the boss's cutscenes: black bars, a caption, a name
+-- card and the tip. What shows when is their owners' (`BossIntro`,
+-- `BossDeathScene`).
 --
 -- Everything is sized as a share of the screen, so it needs no UIScale.
 ----------------------------------------------------------------------
@@ -13,12 +14,17 @@ local TweenService = game:GetService("TweenService")
 
 local C = require(script.Parent.BossIntroConfig)
 
+-- What differs from the opening's own.
+export type Options = { guiName: string, name: string, title: string }
+
 export type Handle = {
 	screenGui: ScreenGui,
 	setBars: (self: Handle, shown: boolean) -> (),
 	-- "" for none.
 	setCaption: (self: Handle, text: string) -> (),
 	setNameShown: (self: Handle, shown: boolean) -> (),
+	-- The name card bounces in.
+	popName: (self: Handle) -> (),
 	setTipShown: (self: Handle, shown: boolean) -> (),
 	destroy: (self: Handle) -> (),
 }
@@ -60,18 +66,20 @@ local function newText(parent: Instance, name: string, position: UDim2, size: UD
 	return label
 end
 
-function BossIntroBuilder.build(): Handle
+function BossIntroBuilder.build(options: Options?): Handle
 	local screenGui = Instance.new("ScreenGui")
-	screenGui.Name = "BossIntroGui"
+	screenGui.Name = if options then options.guiName else "BossIntroGui"
 	screenGui.ResetOnSpawn = false
 	screenGui.IgnoreGuiInset = true
 
 	local bars = { newBar(screenGui, "TopBar", 0), newBar(screenGui, "BottomBar", 1) }
 	local caption = newText(screenGui, "Caption", C.CAPTION_POSITION, C.CAPTION_SIZE, C.CAPTION_COLOR)
 	local name = newText(screenGui, "BossName", C.NAME_POSITION, C.NAME_SIZE, C.NAME_COLOR)
-	name.Text = C.NAME
+	name.Text = if options then options.name else C.NAME
+	local nameScale = Instance.new("UIScale")
+	nameScale.Parent = name
 	local title = newText(screenGui, "BossTitle", C.TITLE_POSITION, C.TITLE_SIZE, C.TITLE_COLOR)
-	title.Text = C.TITLE
+	title.Text = if options then options.title else C.TITLE
 	local tip = newText(screenGui, "Tip", C.TIP_POSITION, C.TIP_SIZE, C.TIP_COLOR)
 	tip.Text = C.TIP
 
@@ -94,6 +102,14 @@ function BossIntroBuilder.build(): Handle
 	function handle:setNameShown(shown: boolean)
 		name.Visible = shown
 		title.Visible = shown
+	end
+
+	function handle:popName()
+		handle:setNameShown(true)
+		nameScale.Scale = C.NAME_POP_FROM
+		TweenService:Create(nameScale, TweenInfo.new(C.NAME_POP_SEC, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Scale = 1,
+		}):Play()
 	end
 
 	function handle:setTipShown(shown: boolean)

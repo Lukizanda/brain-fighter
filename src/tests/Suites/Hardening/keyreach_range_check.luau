@@ -1,7 +1,7 @@
 --!strict
 
 ----------------------------------------------------------------------
--- keyreach_range_check — the server refuses a pop of a key letter from beyond its own reach, and leaves ordinary blocks alone
+-- keyreach_range_check — a key letter has no tap limit; one with a reach of its own is refused beyond it; ordinary blocks keep the general limit
 ----------------------------------------------------------------------
 -- Drives BlockShootValidation.checkRange directly with a stand-in character
 -- (a Model with a HumanoidRootPart) and stand-in blocks (a Model with one
@@ -9,11 +9,17 @@
 -- (KeyConstants.POP_REACH_ATTRIBUTE) is accepted inside the reach, accepted
 -- inside the reach plus the server's tolerance, and refused beyond it; a
 -- block without one is accepted at the same distances.
+-- A key letter (KeyConstants.KEY_LETTER_ATTRIBUTE) with no reach is accepted
+-- beyond the server's general bound, where an ordinary block is refused; in
+-- another arena it is still refused (checkArena). The client's rule
+-- (BlockShoot.maxTapDistanceFor) answers the same way.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local BlockShoot = require(ReplicatedStorage.Shared.BlockShoot)
+local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local KeyConstants = require(ReplicatedStorage.Shared.BlockSpawner.KeyConstants)
 local BlockShootConstants = require(ServerScriptService.Server.BlockShoot.BlockShootConstants)
 local BlockShootValidation = require(ServerScriptService.Server.BlockShoot.BlockShootValidation)
@@ -22,6 +28,9 @@ local ORIGIN = Vector3.new(0, 6200, 0)
 local REACH_STUDS = 40
 local INSIDE_STUDS = 30
 local BEYOND_MARGIN_STUDS = 2
+local FAR_STUDS = BlockShootConstants.MAX_CONSUME_DISTANCE_STUDS + 100
+local ARENA_ID = "KeyReachArena"
+local OTHER_ARENA_ID = "KeyReachOtherArena"
 
 local function standIn(name: string, position: Vector3, partName: string): Model
 	local model = Instance.new("Model")
@@ -65,6 +74,22 @@ return {
 		ctx.beyond = beyondOk
 		ctx.beyondReason = beyondReason
 		ctx.plainFar = BlockShootValidation.checkRange(character, blockAt(REACH_STUDS + tolerance + BEYOND_MARGIN_STUDS, nil))
+
+		local function keyLetterAt(distance: number, reach: number?): Model
+			local block = blockAt(distance, reach)
+			block:SetAttribute(KeyConstants.KEY_LETTER_ATTRIBUTE, true)
+			block:SetAttribute(Arena.ID_ATTRIBUTE, ARENA_ID)
+			return block
+		end
+		local farKey = keyLetterAt(FAR_STUDS, nil)
+		local farPlain = blockAt(FAR_STUDS, nil)
+		ctx.farKey = BlockShootValidation.checkRange(character, farKey)
+		ctx.farPlain = BlockShootValidation.checkRange(character, farPlain)
+		ctx.farKeyReach = BlockShootValidation.checkRange(character, keyLetterAt(FAR_STUDS, REACH_STUDS))
+		ctx.ownArena = BlockShootValidation.checkArena(ARENA_ID, farKey)
+		ctx.otherArena = BlockShootValidation.checkArena(OTHER_ARENA_ID, farKey)
+		ctx.keyLimit = BlockShoot.maxTapDistanceFor(farKey)
+		ctx.plainLimit = BlockShoot.maxTapDistanceFor(farPlain)
 		ctx.done = true
 	end,
 
@@ -83,6 +108,21 @@ return {
 		end
 		if not ctx.plainFar then
 			return false, "an ordinary block was refused at a distance only a key letter's reach forbids"
+		end
+		if not ctx.farKey then
+			return false, "a key letter was refused beyond the general bound"
+		end
+		if ctx.farPlain then
+			return false, "an ordinary block was accepted beyond the general bound"
+		end
+		if ctx.farKeyReach then
+			return false, "a key letter with a reach of its own was accepted beyond it"
+		end
+		if not ctx.ownArena or ctx.otherArena then
+			return false, "the arena check did not hold for a key letter"
+		end
+		if ctx.keyLimit ~= math.huge or ctx.plainLimit ~= BlockShoot.MAX_RAYCAST_DISTANCE then
+			return false, "the shared tap limit is wrong for a key letter or an ordinary block"
 		end
 		return true, nil
 	end,

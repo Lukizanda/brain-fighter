@@ -75,6 +75,10 @@ export type RoundManager = typeof(setmetatable(
 		_timeRemaining: number,
 		-- The round is Active and its opening has not been ended yet.
 		_opening: boolean,
+		-- The latest `holdFor`; only it lets its players go.
+		_holds: number,
+		-- When that is (os.clock).
+		_heldUntil: number,
 		_running: boolean,
 		_destroyed: boolean,
 		-- Bumped on every `start()`. The round loop captures its value and
@@ -101,6 +105,8 @@ function RoundManager.new(dependencies: Dependencies): RoundManager
 		_currentState = RoundState.WaitingForPlayers,
 		_timeRemaining = 0,
 		_opening = false,
+		_holds = 0,
+		_heldUntil = 0,
 		_running = false,
 		_destroyed = false,
 		_generation = 0,
@@ -145,13 +151,14 @@ end
 
 -- A roster member's character now stands in the arena. In a mode that
 -- `holdsUntilStart` it stays on that spot until the round is Active, and in one
--- that `holdsThroughOpening` until the opening ends.
+-- that `holdsThroughOpening` until the opening ends. Someone who respawns during
+-- a `holdFor` joins it: they are watching too.
 function RoundManager.onPlaced(self: RoundManager, player: Player)
 	local character = player.Character
 	if not character or not self._roster[player] then
 		return
 	end
-	if self:isOpening() or (self:_isBeforeStart() and self._refs.modeDefinition.getConfig().holdsUntilStart) then
+	if self:isOpening() or os.clock() < self._heldUntil or (self:_isBeforeStart() and self._refs.modeDefinition.getConfig().holdsUntilStart) then
 		StartHold.hold(character)
 	end
 end
@@ -174,6 +181,30 @@ function RoundManager.endOpening(self: RoundManager)
 		self._opening = false
 		self:_releaseRoster()
 	end
+end
+
+-- Keeps everyone alive in the arena where they stand for `seconds`, to watch
+-- something. Does nothing once the round is over and gone: an opening has its
+-- own hold, and its own end.
+function RoundManager.holdFor(self: RoundManager, seconds: number)
+	if self._destroyed or self:isOpening() then
+		return
+	end
+	self._heldUntil = os.clock() + seconds
+	self._holds += 1
+	local hold = self._holds
+	for player in self._roster do
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if character and humanoid and humanoid.Health > 0 then
+			StartHold.hold(character)
+		end
+	end
+	task.delay(seconds, function()
+		if self._holds == hold and not self:isOpening() then
+			self:_releaseRoster()
+		end
+	end)
 end
 
 function RoundManager._releaseRoster(self: RoundManager)
@@ -446,7 +477,9 @@ end
 
 function RoundManager._postRound(self: RoundManager, generation: number, winnerId: number?, winnerName: string?, outcome: string?)
 	self._currentState = RoundState.PostRound
-	self._timeRemaining = GameModeConstants.INTERMISSION_DURATION
+	-- A mode may give an outcome longer, for an ending that is worth watching.
+	local byOutcome: { [string]: number } = self._refs.modeDefinition.getConfig().intermissionSecByOutcome or {}
+	self._timeRemaining = (outcome and byOutcome[outcome]) or GameModeConstants.INTERMISSION_DURATION
 	self:endOpening()
 
 	self:_guarded("mode onRoundEnd", self._refs.modeDefinition.onRoundEnd, self.arenaId)

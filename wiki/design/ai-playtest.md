@@ -345,7 +345,7 @@ reads the built config.
 ### Key letters, modelled (decision 4)
 
 Three keys hang 6 studs in front of each gate (four at the cave plug, in the kit's
-colour), poppable from 40 studs. Popping the last one breaks the gate. A player who
+colour), poppable from 40 studs (any distance since 2027-01-01, the user's request). Popping the last one breaks the gate. A player who
 popped them on purpose memorizes the ready-made word and walks through. At each pause
 between words a persona may notice the nearest gate it can see (Novice 30%, Average
 60%, Strong 90%; the designer's numbers), once each time a gate's keys are hung.
@@ -502,7 +502,7 @@ to a gate.**
 | 1 | Tuning fixes | **All three.** Fix 1 (stop range 70, attack range 150, fire with no path), fix 2 (Firebolt 7%, Fireball 16%, Inferno 32%, Stasis amp 1.5, 4 s freeze immunity), fix 4 (a valid word gives its majority colour at least 5 energy; `eatHealFraction` 0.005) |
 | 2 | How a young novice wins solo | **Spore letters that hurt the boss when popped.** Start at 3 a lob every second attack, 3% a pop, 15 burst damage in 8 studs after 6 s. Known side effect to tune: Average kills too fast (117 s) |
 | 3 | Word ward | **Build it.** Health stops at 50% until 4 orbiting letters are popped; then cooldown 3 s and walk speed 9 |
-| 4 | Gates and the cave never open | **Key letters** (chosen 2026-11-17 from three options, § Gate redesign): pop the three letters carved on a gate, from within 40 studs, and it breaks; the cave plug takes four. Boss baiting stays as a second way in. To be modelled in the simulator before it is built |
+| 4 | Gates and the cave never open | **Key letters** (chosen 2026-11-17 from three options, § Gate redesign): pop the three letters carved on a gate, from within 40 studs (no limit since 2027-01-01), and it breaks; the cave plug takes four. Boss baiting stays as a second way in. To be modelled in the simulator before it is built |
 | 5 | Spore tuning after the sweep (asked 2026-11-18) | **Keep 3 spores at 3% a pop.** Average killing in about 120 s (143 s in the one real fight) is accepted for now; retune after more real fights |
 | 6 | Key letters after the model (asked 2026-11-18) | **Build as modelled, and raise each ledge to 4 wildcards** so a trip pays (2.2x for Average, 1.1x for Strong in the simulator) |
 

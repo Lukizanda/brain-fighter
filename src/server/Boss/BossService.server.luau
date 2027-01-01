@@ -62,6 +62,7 @@ local BroadcastAudience = require(ReplicatedStorage.Shared.GameMode.BroadcastAud
 local Logger            = require(ReplicatedStorage.Shared.Core.Logger)
 local VfxBroadcast      = require(ReplicatedStorage.Shared.Vfx.VfxBroadcast)
 
+local BossDeath      = require(script.Parent.Scripts.BossDeath)
 local BossEntrance   = require(script.Parent.Scripts.BossEntrance)
 local BossFights     = require(script.Parent.Scripts.BossFights)
 local BossHudSync    = require(script.Parent.Scripts.BossHudSync)
@@ -93,11 +94,6 @@ local PHASE_DEFEATED      = 0
 local HEALTH_THROTTLE_SEC = 0.1  -- max frequency of BossHealthChanged fires
 -- Seconds before retrying a spawn that was refused or came out broken.
 local SPAWN_RETRY_SEC     = 5
--- Seconds the corpse stays for the death effect before the Model goes.
--- Long enough for the client's death sequence (deflate, spin, burst: see
--- client/Vfx/BossPoses/CeremonyConstants DEATH_BURST_AT_SEC) to finish on the
--- body before the model goes; the burst's debris outlives the model.
-local DEATH_LINGER_SEC    = 2
 
 type BossControllerInstance = BossController.BossControllerInstance
 type BossTypeSpec = BossTypes.BossTypeSpec
@@ -170,6 +166,28 @@ local function cancelPending(cycle: Cycle)
 end
 
 local startBossCycle: (cycle: Cycle) -> ()
+
+-- Takes the corpse away once its death has been seen: a round ends within a
+-- tick of it, and destroying it then would cut the clients' death sequence
+-- short (seen 2026-11-18: gone 0.8 s after death).
+local corpses: { [string]: Model } = {}
+
+local function clearCorpse(arenaId: string)
+	local corpse = corpses[arenaId]
+	corpses[arenaId] = nil
+	if corpse then
+		corpse:Destroy()
+	end
+end
+
+local function clearCorpseLater(arenaId: string, boss: Model)
+	corpses[arenaId] = boss
+	task.delay(BossDeath.corpseSec(boss), function()
+		if corpses[arenaId] == boss then
+			clearCorpse(arenaId)
+		end
+	end)
+end
 
 -- Lets the players go. On every path out of an entrance, and on every start
 -- without one: the round holds them until it is told (RoundManager).
@@ -324,6 +342,7 @@ local function startFight(cycle: Cycle, boss: Model, headStartSec: number)
 		end
 		live:destroy()
 		cycle.controller = nil
+		BossDeath.begin(boss, arenaId)
 
 		-- Signal defeat (phaseIndex 0 = no boss)
 		local deathAudience = bossAudience()
@@ -334,20 +353,12 @@ local function startFight(cycle: Cycle, boss: Model, headStartSec: number)
 		-- The respawn below is what an idle (NoOp) arena wants. A PvEBoss
 		-- arena's round ends on the Fire above within one RoundManager tick,
 		-- and its RoundEnded reaches stopArena, which cancels this timer.
-		log:info(string.format("[%s] Boss defeated — respawning in %d s", arenaId, typeSpec.respawnDelaySec))
-
-		-- Brief pause for death effect visibility, then destroy model
-		task.delay(DEATH_LINGER_SEC, function()
-			if boss and boss.Parent then
-				boss:Destroy()
-			end
-			if cycle.boss == boss then
-				cycle.boss = nil
-			end
-		end)
+		local respawnSec = BossDeath.respawnDelaySec(boss, typeSpec.respawnDelaySec)
+		log:info(string.format("[%s] Boss defeated — respawning in %.1f s", arenaId, respawnSec))
+		clearCorpseLater(arenaId, boss)
 
 		-- Respawn cycle
-		schedule(cycle, typeSpec.respawnDelaySec, function()
+		schedule(cycle, respawnSec, function()
 			startBossCycle(cycle)
 		end)
 	end)
@@ -448,6 +459,8 @@ local function startArena(arenaId: string)
 		return
 	end
 
+	-- A round can start within seconds of the last one's boss dying.
+	clearCorpse(arenaId)
 	local _typeName, typeSpec = resolveBossType(bossPoint)
 
 	local cycle: Cycle = {
@@ -504,19 +517,12 @@ local function stopArena(arenaId: string)
 		local audience = BroadcastAudience.forArena(arenaId)
 		BroadcastAudience.fire(BossHealthChanged, audience, 0, maxHealth, PHASE_DEFEATED)
 		BroadcastAudience.fire(BossPhaseChanged, audience, PHASE_DEFEATED)
-		if humanoid and humanoid.Health <= 0 then
-			-- Killed: a PvEBoss round ends within a tick of the death, so
-			-- destroying it here would cut the client's death sequence short
-			-- (seen 2026-11-18: gone 0.8 s after death). Leave it the same
-			-- linger the death handler gives it.
-			local corpse = boss
-			task.delay(DEATH_LINGER_SEC, function()
-				if corpse.Parent then
-					corpse:Destroy()
-				end
-			end)
-		else
+		if not humanoid or humanoid.Health > 0 then
 			boss:Destroy()
+		elseif corpses[arenaId] ~= boss then
+			-- Killed in this very frame: its Died handler finds the cycle
+			-- stopped and leaves it to us.
+			clearCorpseLater(arenaId, boss)
 		end
 	end
 	cycle.boss = nil

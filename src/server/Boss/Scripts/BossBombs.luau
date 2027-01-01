@@ -214,6 +214,8 @@ export type BossBombsInstance = typeof(setmetatable(
 		_hatchedEvent: BindableEvent,
 		-- Attacks that would have been a volley, counted since the boss spawned.
 		_volleys: number,
+		-- A lob was taken back in its windup and has not been made up for.
+		_owed: boolean,
 		_tapSeq: number,
 		-- The lob in the air, at most one.
 		_lob: Lob?,
@@ -366,6 +368,7 @@ function BossBombs.new(
 		_poppedEvent = events[BombConstants.POPPED_EVENT] :: BindableEvent,
 		_hatchedEvent = events[BombConstants.HATCHED_EVENT] :: BindableEvent,
 		_volleys = 0,
+		_owed = false,
 		_tapSeq = 0,
 		_lob = nil,
 		_puzzles = {},
@@ -382,12 +385,21 @@ end
 -- every Nth, which is a puzzle instead, unless the word ward is up (the boss's
 -- published `WardUp` attribute; the slot is spent, not saved). The count
 -- advances either way, so the cadence is the ranged slots', not the puzzles'.
+-- A puzzle that was taken back comes at the first slot that can have it.
 function BossBombs.replacesVolley(self: BossBombsInstance): boolean
 	self._volleys += 1
 	if self._boss:GetAttribute(BossConstants.WARD_UP_ATTRIBUTE) == true then
 		return false
 	end
-	return self._volleys % self._everyNth == 0
+	local isDue = self._owed or self._volleys % self._everyNth == 0
+	self._owed = false
+	return isDue
+end
+
+-- The lob just chosen will not happen (the boss was frozen in its windup). It
+-- is owed: freezing the boss must not cost the players the puzzle's energy.
+function BossBombs.takeBackLob(self: BossBombsInstance)
+	self._owed = true
 end
 
 ----------------------------------------------------------------------

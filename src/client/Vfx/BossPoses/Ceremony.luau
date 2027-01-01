@@ -15,9 +15,10 @@
 --   Ward      while WardUp is set the lobes clamp shut and shell plates
 --             cover the brain; each time WardLettersLeft drops one plate
 --             blows off, and when WardUp clears the rest go.
---   Death     deflates, spins faster, glares, then bursts into chunks, a
---             flash and a ring, and the body vanishes. The debris outlives
---             the model, so a model destroyed early still gets its burst.
+--   Death     knocked back, reels, swells in three heaves and bursts
+--             (DeathMotion the body, DeathBurst what flies out of it), timed by
+--             the server's BossDeathConstants.DIED_AT_ATTRIBUTE. The debris
+--             outlives the model.
 --
 -- See PoseTypes for the contract: write only into `pose`; own any
 -- instances you make in attach/detach. Two writes go beyond the Pose
@@ -29,14 +30,19 @@
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
+local DeathConstants = require(ReplicatedStorage.Shared.Boss.BossDeathConstants)
 local EntranceConstants = require(ReplicatedStorage.Shared.Boss.BossEntranceConstants)
 local BrainBody = require(ReplicatedStorage.Shared.Boss.BrainBody)
+local BodyShell = require(ReplicatedStorage.Shared.Vfx.BodyShell)
 local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
+local BurstConstants = require(script.Parent.DeathBurstConstants)
 local C = require(script.Parent.CeremonyConstants)
+local DeathBurst = require(script.Parent.DeathBurst)
+local DeathMotion = require(script.Parent.DeathMotion)
+local DeathMotionConstants = require(script.Parent.DeathMotionConstants)
 local PoseTypes = require(script.Parent.PoseTypes)
 local WakeConstants = require(script.Parent.WakeMotionConstants)
 local WakeMotion = require(script.Parent.WakeMotion)
@@ -68,8 +74,11 @@ type State = {
 	wardInitial: number,
 	platesRaised: boolean,
 	-- death
+	-- When this client first saw it dead, for a body without the stamp.
 	deathAt: number?,
-	spin: number,
+	cuesPlayed: number,
+	heavesSeen: number,
+	rays: DeathBurst.Rays?,
 	burst: boolean,
 	lastPosition: Vector3,
 }
@@ -77,10 +86,6 @@ type State = {
 local function brainRootOf(model: Model): BasePart?
 	local part = BrainBody.find(model, BrainBody.Name.Root)
 	return if part and part:IsA("BasePart") then part else nil
-end
-
-local function easeOut(k: number): number
-	return 1 - (1 - k) ^ 2
 end
 
 local function fxFolder(): Folder
@@ -457,144 +462,125 @@ end
 -- Death
 ----------------------------------------------------------------------
 
+local function dropRays(state: State)
+	if state.rays then
+		state.rays.destroy()
+		state.rays = nil
+	end
+end
+
 local function emitBurst(state: State)
-	if state.burst then
-		return
-	end
 	state.burst = true
-	local origin = state.lastPosition
-	local model = state.model
-
-	local painted = model:GetAttribute(BrainBody.COLOR_ATTRIBUTE)
-	local bodyColor = if typeof(painted) == "Color3" then painted else Color3.new(1, 1, 1)
-	local coreColor = C.BURST_FLASH_COLOR
-	local core = BrainBody.find(model, BrainBody.Name.Core)
-	if core and core:IsA("BasePart") then
-		coreColor = core.Color
-	end
-
-	local folder = fxFolder()
-
-	-- A flash and a spray of sparks, on one invisible part.
-	local fx = newFxPart(Vector3.one, folder)
-	fx.Transparency = 1
-	fx.Position = origin
-	local light = Instance.new("PointLight")
-	light.Color = C.BURST_FLASH_COLOR
-	light.Range = C.BURST_FLASH_RANGE
-	light.Brightness = C.BURST_FLASH_BRIGHTNESS
-	light.Parent = fx
-	TweenService:Create(light, TweenInfo.new(C.BURST_RING_SEC, Enum.EasingStyle.Quad), { Brightness = 0 }):Play()
-	local sparks = Instance.new("ParticleEmitter")
-	sparks.Rate = 0
-	sparks.Color = ColorSequence.new(coreColor)
-	sparks.LightEmission = 1
-	sparks.Lifetime = NumberRange.new(C.BURST_PARTICLE_LIFETIME * 0.5, C.BURST_PARTICLE_LIFETIME)
-	sparks.Speed = NumberRange.new(C.BURST_PARTICLE_SPEED * 0.4, C.BURST_PARTICLE_SPEED)
-	sparks.SpreadAngle = Vector2.new(180, 180)
-	sparks.Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, C.BURST_PARTICLE_SIZE),
-		NumberSequenceKeypoint.new(1, 0),
-	})
-	sparks.Parent = fx
-	sparks:Emit(C.BURST_PARTICLE_COUNT)
-	Debris:AddItem(fx, C.BURST_FX_LIFETIME_SEC)
-
-	-- The shock ring.
-	local ring = newFxPart(Vector3.one * C.BURST_RING_DIAMETER_START, folder)
-	ring.Shape = Enum.PartType.Ball
-	ring.Color = C.BURST_FLASH_COLOR
-	ring.Transparency = C.BURST_RING_TRANSPARENCY
-	ring.Position = origin
-	local ringTween = TweenService:Create(
-		ring,
-		TweenInfo.new(C.BURST_RING_SEC, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ Size = Vector3.one * C.BURST_RING_DIAMETER_END, Transparency = 1 }
+	dropRays(state)
+	local painted = state.model:GetAttribute(BrainBody.COLOR_ATTRIBUTE)
+	DeathBurst.burst(
+		state.lastPosition,
+		DeathBurst.floorUnder(state.lastPosition, state.model),
+		if typeof(painted) == "Color3" then painted else Color3.new(1, 1, 1),
+		BodyShell.partsOf(state.model)
 	)
-	ringTween.Completed:Connect(function()
-		ring:Destroy()
-	end)
-	ringTween:Play()
+end
 
-	-- Chunks of the body, thrown out and falling.
-	local chunks = {}
-	for i = 1, C.BURST_CHUNK_COUNT do
-		local size = C.BURST_CHUNK_MIN_SIZE + math.random() * (C.BURST_CHUNK_MAX_SIZE - C.BURST_CHUNK_MIN_SIZE)
-		local part = newFxPart(Vector3.new(size, size * (0.5 + math.random()), size), folder)
-		part.Material = if i % 2 == 0 then Enum.Material.Neon else Enum.Material.SmoothPlastic
-		part.Color = if i % 2 == 0 then coreColor else bodyColor
-		part.CFrame = CFrame.new(origin) * CFrame.Angles(math.random() * TAU, math.random() * TAU, 0)
-		local direction = Vector3.new(math.random() - 0.5, math.random() * 0.6, math.random() - 0.5)
-		if direction.Magnitude < 0.1 then
-			direction = Vector3.xAxis
-		end
-		table.insert(chunks, {
-			part = part,
-			velocity = direction.Unit * C.BURST_CHUNK_SPEED * (0.5 + math.random() * 0.5)
-				+ Vector3.new(0, C.BURST_CHUNK_LIFT, 0),
-			spin = CFrame.Angles(math.random() * 0.2, math.random() * 0.2, math.random() * 0.2),
-		})
-	end
-	local age = 0
-	local connection: RBXScriptConnection
-	connection = RunService.Heartbeat:Connect(function(dt: number)
-		age += dt
-		local k = math.min(age / C.BURST_CHUNK_SEC, 1)
-		for _, chunk in chunks do
-			chunk.velocity -= Vector3.new(0, C.BURST_GRAVITY * dt, 0)
-			chunk.part.CFrame = (chunk.part.CFrame + chunk.velocity * dt) * chunk.spin
-			chunk.part.Transparency = k * k
-		end
-		if k >= 1 then
-			connection:Disconnect()
-			for _, chunk in chunks do
-				chunk.part:Destroy()
-			end
-		end
-	end)
-
-	-- The body is gone: hide the rig (client-only) and switch off its light
-	-- and beams. `bodyGone` has the puppet hide the shell that draws it.
+-- The body is gone: hide the rig (client-only) and switch off its light and
+-- beams. `bodyGone` has the puppet hide the shell that draws it.
+local function hideRig(model: Model)
 	for _, descendant in model:GetDescendants() do
 		if descendant:IsA("BasePart") then
 			descendant.LocalTransparencyModifier = 1
-		elseif descendant:IsA("Beam") or descendant:IsA("PointLight") then
+		elseif descendant:IsA("Beam") then
+			descendant.Enabled = false
+		elseif descendant:IsA("PointLight") then
 			descendant.Enabled = false
 		end
 	end
 end
 
-local function applyDeath(state: State, ctx: PoseTypes.Context, pose: PoseTypes.Pose)
-	local dt = math.min(ctx.dt, 0.1)
-	if state.deathAt == nil then
-		state.deathAt = ctx.clock
-	end
-	local t = ctx.clock - (state.deathAt :: number)
+-- Is something due `at` still worth showing `t` seconds in?
+local function isFresh(at: number, t: number): boolean
+	return t < at + BurstConstants.LATE_SEC
+end
 
-	if t >= C.DEATH_BURST_AT_SEC then
-		emitBurst(state)
+local function playCues(state: State, t: number)
+	for index = state.cuesPlayed + 1, #BurstConstants.CUES do
+		local cue = BurstConstants.CUES[index]
+		if t < cue.at then
+			return
+		end
+		state.cuesPlayed = index
+		if isFresh(cue.at, t) then
+			DeathBurst.playSound(cue.effectId, state.lastPosition)
+		end
+	end
+end
+
+-- Each heave cracks it open a little more: letters spill, light comes through.
+local function applyHeaves(state: State, ctx: PoseTypes.Context, t: number)
+	local heaves = DeathMotionConstants.HEAVES
+	while state.heavesSeen < #heaves and t >= heaves[state.heavesSeen + 1] + BurstConstants.LEAK_AFTER_SEC do
+		state.heavesSeen += 1
+		if isFresh(heaves[state.heavesSeen], t) then
+			DeathBurst.spillLetters(
+				state.lastPosition,
+				BurstConstants.LEAK_COUNTS[state.heavesSeen],
+				BurstConstants.LEAK_SPEED,
+				DeathBurst.floorUnder(state.lastPosition, state.model)
+			)
+		end
+		if state.heavesSeen == 1 then
+			state.rays = DeathBurst.newRays()
+		end
+	end
+	local brainRoot = brainRootOf(state.model)
+	if state.rays and brainRoot then
+		state.rays.update(brainRoot.CFrame, state.heavesSeen, ctx.dt)
+	end
+end
+
+-- The death owns the whole pose: nothing an attack was doing carries on.
+local function applyDeath(state: State, ctx: PoseTypes.Context, pose: PoseTypes.Pose)
+	local firstSeen = state.deathAt or ctx.serverNow
+	state.deathAt = firstSeen
+	local stamped = ctx.model:GetAttribute(DeathConstants.DIED_AT_ATTRIBUTE)
+	local t = ctx.serverNow - (if typeof(stamped) == "number" then stamped else firstSeen)
+
+	playCues(state, t)
+	if t >= DeathConstants.BURST_AT_SEC then
+		if not state.burst then
+			if isFresh(DeathConstants.BURST_AT_SEC, t) then
+				emitBurst(state)
+			end
+			state.burst = true
+			dropRays(state)
+			hideRig(state.model)
+		end
 		pose.bodyGone = true
-		pose.coreLightScale = 0
-		pose.tintAlpha = 0
 		return
 	end
+	applyHeaves(state, ctx, t)
 
-	local progress = t / C.DEATH_BURST_AT_SEC
-	local spinRate = C.DEATH_SPIN_START + (C.DEATH_SPIN_END - C.DEATH_SPIN_START) * progress
-	state.spin += spinRate * dt
-	local deflate = easeOut(math.clamp(t / C.DEATH_DEFLATE_SEC, 0, 1))
-	pose.lobeScale = Vector3.one:Lerp(C.DEATH_DEFLATE_SCALE, deflate)
-	pose.rootOffset = CFrame.new(0, -C.DEATH_SINK_STUDS * deflate, 0) * CFrame.Angles(0, state.spin, 0)
+	local body = DeathMotion.sample(t)
+	pose.motionScale = 0
+	pose.rootOffset = CFrame.new(0, body.lift, 0) * CFrame.Angles(body.pitch, body.yaw, body.roll)
+	pose.lobeScale = body.scale
+	pose.lobeOpen = body.lobeOpen
+	pose.stemOffset = CFrame.Angles(body.stemPitch, 0, body.stemRoll)
+	pose.capLift = body.capLift
+	pose.eyeTarget = ctx.root.CFrame:PointToWorldSpace(Vector3.new(
+		body.eyeRoll.X,
+		DeathMotionConstants.EYE_HEIGHT_STUDS + body.eyeRoll.Y,
+		-DeathMotionConstants.DIZZY_AHEAD_STUDS
+	))
+	pose.eyeOffset = CFrame.identity
 	pose.eyeUnclamped = true
-
-	local charge = math.clamp((t - C.DEATH_DEFLATE_SEC) / (C.DEATH_BURST_AT_SEC - C.DEATH_DEFLATE_SEC), 0, 1)
-	pose.lobeOpen = C.DEATH_LOBE_OPEN * charge
-	pose.coreLightScale = 1 + (C.DEATH_CORE_LIGHT_SCALE - 1) * charge
-	pose.synapseGlow = C.DEATH_SYNAPSE_GLOW * charge
-	pose.neuronRadiusScale = 1 + (C.DEATH_NEURON_RADIUS_END - 1) * progress
-	pose.neuronSpeedScale = 1 + (C.DEATH_NEURON_SPEED_SCALE - 1) * progress
-	pose.tint = C.BURST_FLASH_COLOR
-	pose.tintAlpha = C.DEATH_TINT_ALPHA * charge
+	pose.eyesShut = body.eyesShut
+	pose.coreLightScale = body.coreLight
+	pose.coreLightColor = nil
+	pose.neuronHeightOffset = body.neuronLift
+	pose.neuronRadiusScale = body.neuronRadius
+	pose.neuronSpeedScale = body.neuronSpeed
+	pose.synapseGlow = body.heat
+	pose.tint = BurstConstants.FLASH_COLOR
+	pose.tintAlpha = body.heat
 end
 
 ----------------------------------------------------------------------
@@ -621,7 +607,9 @@ local layer: PoseTypes.Layer = {
 			wardInitial = 0,
 			platesRaised = false,
 			deathAt = nil,
-			spin = 0,
+			cuesPlayed = 0,
+			heavesSeen = 0,
+			rays = nil,
 			burst = false,
 			lastPosition = model:GetPivot().Position,
 		}
@@ -647,9 +635,10 @@ local layer: PoseTypes.Layer = {
 	detach = function(stateAny: any)
 		local state = stateAny :: State
 		-- A boss that dies and is destroyed before its burst still bursts.
-		if state.deathAt ~= nil then
+		if state.deathAt ~= nil and not state.burst then
 			emitBurst(state)
 		end
+		dropRays(state)
 		clearSnores(state)
 		for _, plate in state.plates do
 			plate.part:Destroy()

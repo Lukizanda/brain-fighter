@@ -41,6 +41,9 @@ local BossIntroConfig = {
 	NAME_COLOR = Color3.fromRGB(255, 205, 90),
 	NAME_SIZE = UDim2.fromScale(0.8, 0.14),
 	NAME_POSITION = UDim2.fromScale(0.5, 0.72),
+	-- A card that bounces in starts at this share of its size.
+	NAME_POP_FROM = 0.3,
+	NAME_POP_SEC = 0.35,
 	TITLE_COLOR = Color3.fromRGB(255, 255, 255),
 	TITLE_SIZE = UDim2.fromScale(0.6, 0.06),
 	TITLE_POSITION = UDim2.fromScale(0.5, 0.82),

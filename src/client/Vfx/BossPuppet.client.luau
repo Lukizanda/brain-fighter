@@ -21,6 +21,8 @@
 --   hit     a wobble that grows with the damage, a white flash, the lobes
 --           flinch open
 --   frozen  every joint holds its pose
+--   dead    no motion of its own: carried from whatever pose it was in into
+--           Ceremony's death
 --
 -- Washes of colour over the body (the hit flash, a tell's tint, a burn's
 -- glow) are drawn as the fill of the outline Highlights: a part shows only
@@ -44,6 +46,7 @@ local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local InfernoVfx = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.InfernoVfx)
 local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
+local DeathMotionConstants = require(script.Parent.BossPoses.DeathMotionConstants)
 local PoseTypes = require(script.Parent.BossPoses.PoseTypes)
 
 -- Applied in this order; a later layer may override an earlier one.
@@ -85,6 +88,9 @@ type Puppet = {
 	wobbleVelocity: number,
 	lastHealthFraction: number,
 	eyeLook: { [string]: CFrame },
+	-- Where each joint was when it died, and when that was.
+	lastPose: { [string]: CFrame }?,
+	diedAt: number,
 	connections: { RBXScriptConnection },
 }
 
@@ -238,6 +244,8 @@ local function track(model: Model)
 		wobbleVelocity = 0,
 		lastHealthFraction = healthFraction(humanoid),
 		eyeLook = {},
+		lastPose = nil,
+		diedAt = 0,
 		connections = {},
 	}
 	table.insert(puppet.connections, humanoid.HealthChanged:Connect(function()
@@ -356,16 +364,36 @@ local function resetPose(pose: PoseTypes.Pose)
 	end
 end
 
+local function keepLastPose(puppet: Puppet, now: number)
+	local kept = {}
+	for name, motor in puppet.joints do
+		kept[name] = motor.Transform
+	end
+	puppet.lastPose = kept
+	puppet.diedAt = now
+end
+
+-- It can die mid-lunge: the body is carried into its death, not snapped.
+local function easeFromLastPose(puppet: Puppet, lastPose: { [string]: CFrame }, now: number)
+	local k = (now - puppet.diedAt) / DeathMotionConstants.CARRY_SEC
+	if k >= 1 then
+		return
+	end
+	for name, motor in puppet.joints do
+		motor.Transform = lastPose[name]:Lerp(motor.Transform, k)
+	end
+end
+
 local function step(puppet: Puppet, dt: number, now: number, serverNow: number, camera: Camera?)
 	local model = puppet.model
-	if model:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) then
+	local alive = puppet.humanoid.Health > 0
+	if alive and model:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) then
 		return -- every joint holds its pose
 	end
 	local root = puppet.root
 	if camera and (camera.CFrame.Position - root.Position).Magnitude > C.MAX_ANIMATE_DISTANCE then
 		return
 	end
-	local alive = puppet.humanoid.Health > 0
 
 	-- Travel, in the boss's own frame (-Z is forward).
 	local velocity = root.AssemblyLinearVelocity
@@ -397,6 +425,9 @@ local function step(puppet: Puppet, dt: number, now: number, serverNow: number, 
 	if pose.bodyGone then
 		BrainDress.hide(puppet.dress)
 		return
+	end
+	if not alive and not puppet.lastPose then
+		keepLastPose(puppet, now)
 	end
 	-- A dead boss does no idle motion; only the layers move it.
 	local motion = if alive then pose.motionScale else 0
@@ -448,6 +479,10 @@ local function step(puppet: Puppet, dt: number, now: number, serverNow: number, 
 	local target = pose.eyeTarget or nearestCharacter(root.Position)
 	aimEye(puppet, J.LeftEye, target, pose.eyeUnclamped, pose.eyeOffset, dt)
 	aimEye(puppet, J.RightEye, target, pose.eyeUnclamped, pose.eyeOffset, dt)
+
+	if puppet.lastPose then
+		easeFromLastPose(puppet, puppet.lastPose, now)
+	end
 
 	if pose.eyesShut ~= puppet.eyesShut then
 		puppet.eyesShut = pose.eyesShut

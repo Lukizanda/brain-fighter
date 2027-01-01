@@ -4,8 +4,8 @@
 -- CeremonyConstants
 ----------------------------------------------------------------------
 -- Tuning for the Ceremony pose layer (client/Vfx/BossPoses/Ceremony):
--- the entrance landing, the ward plates and the death sequence. Pure
--- feel; nothing here changes where the boss is or what it hits.
+-- the entrance landing and the ward plates (the death has its own:
+-- DeathMotionConstants, DeathBurstConstants). Pure feel; nothing here changes where the boss is or what it hits.
 ----------------------------------------------------------------------
 
 local CeremonyConstants = {
@@ -112,48 +112,6 @@ local CeremonyConstants = {
 	PLATE_FLIGHT_DISTANCE = 16,
 	PLATE_FLIGHT_LIFT = 5,
 	PLATE_SPIN_RADIANS = math.rad(420),
-
-	-- ── Death ──────────────────────────────────────────────────
-	-- The burst has to land before the server destroys the model
-	-- (BossService DEATH_LINGER_SEC, set longer than DEATH_BURST_AT_SEC plus
-	-- the network delay). The burst's own debris outlives the model.
-	DEATH_DEFLATE_SEC = 0.7,
-	DEATH_BURST_AT_SEC = 1.3,
-	DEATH_DEFLATE_SCALE = Vector3.new(0.5, 0.3, 0.5),
-	DEATH_SINK_STUDS = 2.5,
-	-- Spin speed, radians a second, ramps from the first to the second.
-	DEATH_SPIN_START = math.rad(120),
-	DEATH_SPIN_END = math.rad(1300),
-	-- The last stretch before the burst: the core swells and glares between
-	-- the lobes, the neurons spiral in and the body whitens.
-	DEATH_CORE_LIGHT_SCALE = 5,
-	DEATH_SYNAPSE_GLOW = 1,
-	DEATH_LOBE_OPEN = math.rad(28),
-	DEATH_TINT_ALPHA = 0.8,
-	DEATH_NEURON_RADIUS_END = 0.3,
-	DEATH_NEURON_SPEED_SCALE = 4,
-
-	-- The burst: chunks of the body, a core flash and a ring.
-	BURST_CHUNK_COUNT = 14,
-	BURST_CHUNK_MIN_SIZE = 0.8,
-	BURST_CHUNK_MAX_SIZE = 2.2,
-	BURST_CHUNK_SPEED = 38,
-	BURST_CHUNK_LIFT = 14,
-	BURST_GRAVITY = 55,
-	BURST_CHUNK_SEC = 1.2,
-	BURST_PARTICLE_COUNT = 60,
-	BURST_PARTICLE_SPEED = 30,
-	BURST_PARTICLE_LIFETIME = 0.9,
-	BURST_PARTICLE_SIZE = 2.5,
-	BURST_FLASH_COLOR = Color3.fromRGB(255, 235, 160),
-	BURST_FLASH_BRIGHTNESS = 6,
-	BURST_FLASH_RANGE = 30,
-	BURST_RING_DIAMETER_START = 4,
-	BURST_RING_DIAMETER_END = 40,
-	BURST_RING_SEC = 0.45,
-	BURST_RING_TRANSPARENCY = 0.5,
-	-- The effect part holding the particles and light lives this long.
-	BURST_FX_LIFETIME_SEC = 2,
 
 	-- Where client-only debris lives.
 	FX_FOLDER_NAME = "BossCeremonyFx",

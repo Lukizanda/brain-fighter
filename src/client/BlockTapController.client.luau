@@ -239,7 +239,7 @@ local function tryPop(screenPosition: Vector2)
 		log:info("tap missed — no letter block at or near it")
 		return
 	end
-	if aim.distance > BlockShoot.MAX_RAYCAST_DISTANCE then
+	if aim.distance > BlockShoot.maxTapDistanceFor(aim.block) then
 		log:info("tap missed — that letter block is out of reach")
 		return
 	end
@@ -299,7 +299,7 @@ local function updateHover()
 	-- the same ray from the same origin — so the glow turns grey on
 	-- precisely the blocks a click would fail to reach, not approximately
 	-- those.
-	local inRange = aim.distance <= BlockShoot.MAX_RAYCAST_DISTANCE
+	local inRange = aim.distance <= BlockShoot.maxTapDistanceFor(block)
 	local hoverRoot = CharacterRefs.rootOf(Players.LocalPlayer.Character)
 	if inRange and hoverRoot then
 		inRange = BlockShoot.withinOwnReach(block, hoverRoot.Position)

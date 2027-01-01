@@ -63,6 +63,9 @@ Verified 2026-11-19 with a listener logging every change:
   sticks.
 - **`screen_capture` with a `camera_position`** switches to `Scriptable` for the shot
   and restores the previous type about 0.3 s later. On its own it is harmless.
+- **In a playtest too:** a call that is still running when a cutscene gives the camera back
+  puts `Scriptable` on again as it returns (seen 2027-01-01). Keep such calls short, or
+  end them before the scene does.
 - **Together they can stick.** If a call starts while a capture is holding `Scriptable`
   (parallel agents capturing and running code at once), the call saves `Scriptable`,
   the capture restores `Fixed`, then the call restores `Scriptable`. This is the likely

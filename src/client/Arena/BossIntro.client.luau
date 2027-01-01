@@ -12,14 +12,12 @@
 -- arrival, and gives the screen back the moment either goes. The body animates
 -- itself (BossPoses/Ceremony).
 --
--- While it plays this is the one writer of the camera: `Scriptable` stands
--- Roblox's camera scripts down, and they go on from the view it leaves.
+-- CutsceneStage has the screen and the camera while it plays.
 ----------------------------------------------------------------------
 
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local BossLocator = require(ReplicatedStorage.Shared.Boss.BossLocator)
@@ -28,16 +26,16 @@ local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeCons
 local BossIntroBuilder = require(ReplicatedStorage.Shared.Hud.BossIntroBuilder)
 local BossIntroConfig = require(ReplicatedStorage.Shared.Hud.BossIntroConfig)
 local HudConstants = require(ReplicatedStorage.Shared.Hud.HudConstants)
-local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
-local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local C = require(script.Parent.BossIntroConstants)
+local CutsceneStage = require(script.Parent.CutsceneStage)
 
 local log = Logger.new("BossIntro")
 
 local LEVEL = Vector3.new(1, 0, 1)
 
 type Show = {
+	scene: CutsceneStage.Scene,
 	point: BasePart,
 	endsAt: number,
 	-- Everyone here has seen the story: only the name.
@@ -57,13 +55,6 @@ local characterConnection: RBXScriptConnection? = nil
 local show: Show? = nil
 -- The latest tip owns its hide timer.
 local tips = 0
-
--- HudGate hides the elements with a ScreenGui of their own; the rest share one,
--- which nothing else switches.
-local function setHudShown(shown: boolean)
-	HudGate.setCutscene(not shown)
-	HudLayoutManager:getScreenGui().Enabled = shown
-end
 
 local function heldRoot(): BasePart?
 	local character = player.Character
@@ -87,10 +78,6 @@ end
 -- Camera
 -- ---------------------------------------------------------------
 
-local function ease(k: number): number
-	return k * k * (3 - 2 * k)
-end
-
 -- The shot due `left` seconds before the end, around the boss at `at`.
 local function shotView(at: CFrame, left: number, startedLeft: number): CFrame
 	local index = 1
@@ -103,7 +90,7 @@ local function shotView(at: CFrame, left: number, startedLeft: number): CFrame
 	local following = C.SHOTS[index + 1]
 	local from = math.min(shot.fromEndSec, startedLeft)
 	local to = if following then following.fromEndSec else 0
-	local k = ease(math.clamp((from - left) / math.max(from - to, 0.01), 0, 1))
+	local k = CutsceneStage.ease(math.clamp((from - left) / math.max(from - to, 0.01), 0, 1))
 	local look = at:PointToWorldSpace(shot.lookFrom:Lerp(shot.lookTo, k))
 	local eye = at:PointToWorldSpace(shot.from:Lerp(shot.to, k))
 	return CFrame.lookAt(eye, look)
@@ -119,29 +106,12 @@ local function jolt(left: number): Vector3
 	return -Vector3.yAxis * swing * C.JOLT_STUDS
 end
 
--- Nothing solid between the camera and what it looks at.
-local function clearOfWalls(view: CFrame, target: Vector3, ignore: { Instance }): CFrame
-	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Exclude
-	params.FilterDescendantsInstances = ignore
-	params.RespectCanCollide = true
-	local offset = view.Position - target
-	local hit = workspace:Raycast(target, offset, params)
-	if not hit then
-		return view
-	end
-	local distance = math.max((hit.Position - target).Magnitude - C.WALL_MARGIN_STUDS, 0)
-	return view.Rotation + (target + offset.Unit * distance)
-end
-
 -- Behind the player, looking at the boss: where their own camera goes on from.
 local function playerView(root: BasePart, target: Vector3, zoom: number): CFrame
-	local head = root.Parent and root.Parent:FindFirstChild("Head")
-	local focus = if head and head:IsA("BasePart") then head.Position else root.Position
-	local level = (target - focus) * LEVEL
+	local level = (target - root.Position) * LEVEL
 	local facing = if level.Magnitude > 0 then level.Unit else root.CFrame.LookVector
 	local direction = facing - Vector3.yAxis * math.tan(math.rad(GameModeConstants.START_FACING_PITCH_DEG))
-	return CFrame.lookAlong(focus - direction.Unit * zoom, direction)
+	return CutsceneStage.behindPlayer(root, direction, zoom)
 end
 
 -- ---------------------------------------------------------------
@@ -169,7 +139,7 @@ local function showTip()
 	end)
 end
 
--- They left: it is not about where they are now.
+-- They left, or the boss is already dying: it is no help now.
 local function dropTip()
 	tips += 1
 	gui:setTipShown(false)
@@ -181,22 +151,17 @@ local function stop()
 		return
 	end
 	show = nil
-	RunService:UnbindFromRenderStep(C.RENDER_STEP_NAME)
 	gui:setBars(false)
 	gui:setCaption("")
 	gui:setNameShown(false)
-	setHudShown(true)
 
-	local camera = workspace.CurrentCamera
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if camera then
-		if root and root:IsA("BasePart") and Arena.idOf(player) == Arena.idOf(current.point) then
-			camera.CFrame = playerView(root, current.point.Position, current.zoom)
-			showTip()
-		end
-		camera.CameraType = Enum.CameraType.Custom
+	if root and root:IsA("BasePart") and Arena.idOf(player) == Arena.idOf(current.point) then
+		CutsceneStage.show(playerView(root, current.point.Position, current.zoom))
+		showTip()
 	end
+	CutsceneStage.release(current.scene)
 	log:info("The player has their view back")
 end
 
@@ -205,8 +170,7 @@ local startedLeft = 0
 local function render()
 	local current = show
 	local root = heldRoot()
-	local camera = workspace.CurrentCamera
-	if not current or not root or not camera then
+	if not current or not root then
 		stop()
 		return
 	end
@@ -221,22 +185,13 @@ local function render()
 		then bossRoot.CFrame
 		else CFrame.lookAlong(current.point.Position, (root.Position - current.point.Position) * LEVEL)
 
-	local ignore: { Instance } = {}
-	if boss then
-		table.insert(ignore, boss)
-	end
-	for _, other in Players:GetPlayers() do
-		if other.Character then
-			table.insert(ignore, other.Character)
-		end
-	end
-	local view = clearOfWalls(shotView(at, left, startedLeft), at.Position, ignore) + jolt(left)
+	local view = CutsceneStage.clearOfWalls(shotView(at, left, startedLeft), at.Position, CutsceneStage.arenaParams(boss))
+		+ jolt(left)
 	if left < C.RETURN_SEC then
-		local k = ease(1 - left / C.RETURN_SEC)
+		local k = CutsceneStage.ease(1 - left / C.RETURN_SEC)
 		view = view:Lerp(playerView(root, current.point.Position, current.zoom), k)
 	end
-	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = view
+	CutsceneStage.show(view)
 
 	local roaring = left <= EntranceConstants.ROAR_BEFORE_END_SEC
 	local caption = if current.isRepeat or roaring then "" else captionAt(left)
@@ -254,24 +209,22 @@ local function refresh()
 		return
 	end
 	local endsAt = point:GetAttribute(EntranceConstants.ENDS_AT_ATTRIBUTE)
-	local camera = workspace.CurrentCamera
-	if show or not camera or typeof(endsAt) ~= "number" then
+	if show or typeof(endsAt) ~= "number" then
 		return
 	end
 	local isRepeat = point:GetAttribute(EntranceConstants.REPEAT_ATTRIBUTE) == true
-	local zoom = (camera.CFrame.Position - camera.Focus.Position).Magnitude
+	local scene: CutsceneStage.Scene = { step = render, stop = stop }
 	show = {
+		scene = scene,
 		point = point,
 		endsAt = endsAt,
 		isRepeat = isRepeat,
-		zoom = if zoom > 1 and zoom < player.CameraMaxZoomDistance then zoom else C.RETURN_DISTANCE_STUDS,
+		zoom = CutsceneStage.playerZoom(),
 		caption = "",
 	}
 	startedLeft = endsAt - workspace:GetServerTimeNow()
-	setHudShown(false)
 	gui:setBars(true)
-	-- After Roblox's camera step, so nothing draws over it this frame.
-	RunService:BindToRenderStep(C.RENDER_STEP_NAME, Enum.RenderPriority.Camera.Value + 2, render)
+	CutsceneStage.begin(scene)
 	log:info(string.format("Watching the boss wake up (%.1f s left%s)", startedLeft, if isRepeat then ", seen before" else ""))
 end
 
@@ -293,6 +246,7 @@ table.insert(connections, player:GetAttributeChangedSignal(Arena.ID_ATTRIBUTE):C
 	dropTip()
 	refresh()
 end))
+table.insert(connections, CutsceneStage.began:Connect(dropTip))
 table.insert(connections, player.CharacterAdded:Connect(watch))
 if player.Character then
 	watch(player.Character)

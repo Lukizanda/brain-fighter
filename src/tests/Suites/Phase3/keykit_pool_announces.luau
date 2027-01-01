@@ -1,11 +1,13 @@
 --!strict
 
 ----------------------------------------------------------------------
--- keykit_pool_announces — a key kit holds a key word with a short reach, and popping its last letter is announced once, with its gate
+-- keykit_pool_announces — a key kit holds a marked key word, and popping its last letter is announced once, with its gate
 ----------------------------------------------------------------------
 -- MODULE LEVEL: BlockSpawner pools on wordKitFixture, nothing else.
 --   * a kit with `kitOpensGate` rolls a 3-letter key word, every letter
---     stamped with the volume's `popReach`;
+--     marked as a key letter and stamped with the volume's `popReach`;
+--   * without `popReach` the letters are still marked and carry no reach;
+--   * the blocks of an ordinary kit are not marked;
 --   * popping letters one by one announces nothing until the last, then
 --     announces the kit's gate exactly once;
 --   * re-rolling the kit for its gate (what a re-seal does) hangs a fresh
@@ -20,6 +22,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local BlockShoot = require(ReplicatedStorage.Shared.BlockShoot)
+local KeyConstants = require(ReplicatedStorage.Shared.BlockSpawner.KeyConstants)
 local WordKits = require(ReplicatedStorage.Shared.BlockSpawner.WordKits)
 local wordKitFixture = require(ServerStorage.Tests.Helpers.wordKitFixture)
 
@@ -32,6 +35,10 @@ local REACH_STUDS = 40
 local NEVER_REFILL_SEC = 600
 -- The pool hears of a removed block on a deferred signal.
 local SETTLE_SEC = 0.1
+
+local function isMarked(block: Model): boolean
+	return block:GetAttribute(KeyConstants.KEY_LETTER_ATTRIBUTE) == true
+end
 
 local function popAll(blocks: { Model }, exceptLast: boolean)
 	local last = if exceptLast then #blocks - 1 else #blocks
@@ -70,10 +77,14 @@ return {
 		local blocks = pool:getActiveBlocks()
 		ctx.keyCount = #blocks
 		ctx.allReach = true
+		ctx.allMarked = true
 		local letters: { string } = {}
 		for _, block in blocks do
 			if BlockShoot.reachOf(block) ~= REACH_STUDS then
 				ctx.allReach = false
+			end
+			if not isMarked(block) then
+				ctx.allMarked = false
 			end
 			table.insert(letters, kit:letterOf(block))
 		end
@@ -114,8 +125,26 @@ return {
 			plainHeard += 1
 		end)
 		plain:start()
+		ctx.plainMarked = false
+		for _, block in plain:getActiveBlocks() do
+			ctx.plainMarked = ctx.plainMarked or isMarked(block)
+		end
 		popAll(plain:getActiveBlocks(), false)
 		ctx.plainHeard = plainHeard
+
+		-- A key kit with no reach of its own, as the arena's gates hang them.
+		local unlimited = kit:pool({
+			boxes = { kit:kitBox({ wordKit = KEY_LENGTH, kitGate = GATE, kitOpensGate = true }) },
+			respawnDelay = NEVER_REFILL_SEC,
+		})
+		unlimited:start()
+		local unlimitedBlocks = unlimited:getActiveBlocks()
+		ctx.unlimitedOk = #unlimitedBlocks == KEY_LENGTH
+		for _, block in unlimitedBlocks do
+			if not isMarked(block) or BlockShoot.reachOf(block) ~= nil then
+				ctx.unlimitedOk = false
+			end
+		end
 
 		local gateless = kit:pool({
 			boxes = { kit:kitBox({ wordKit = ORDINARY_LENGTH, kitOpensGate = true }) },
@@ -142,8 +171,17 @@ return {
 		if not ctx.allReach then
 			return false, "a key letter does not carry the volume's pop reach"
 		end
+		if not ctx.allMarked then
+			return false, "a key letter is not marked as one"
+		end
 		if not ctx.done then
 			return false, "the test did not finish"
+		end
+		if not ctx.unlimitedOk then
+			return false, "a key kit without a pop reach is not marked, or carries a reach"
+		end
+		if ctx.plainMarked then
+			return false, "an ordinary kit's letters are marked as key letters"
 		end
 		if ctx.heardBeforeLast ~= 0 then
 			return false, "the kit was announced before its last letter was popped"

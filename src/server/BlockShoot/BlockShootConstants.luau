@@ -32,6 +32,13 @@ local CAMERA_ZOOM_ALLOWANCE_STUDS = 100
 -- sanity check against absurd coordinates; if it is ever raised past
 -- the arena again, cross-map block denial needs a different mechanism
 -- (a per-block claim) rather than this check.
+--
+-- One exception: a gate's key letters (BlockShoot.maxTapDistanceFor) are
+-- not held to this bound, because a player may pop them from wherever
+-- they can see them, and that can be farther than it. An exploiter gains
+-- little by it: the most they can do from afar is open a gate of their
+-- own arena, which any player there may do, and the gate seals again.
+-- The same-arena check, payload validation and the rate limit still apply.
 
 BlockShootConstants.MAX_CONSUME_DISTANCE_STUDS =
 	BlockShoot.MAX_RAYCAST_DISTANCE + CAMERA_ZOOM_ALLOWANCE_STUDS

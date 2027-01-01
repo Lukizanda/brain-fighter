@@ -60,7 +60,10 @@ gameStateChangedRemote.OnClientEvent:Connect(function(state: GameStatePayload)
 	if roundState == RoundState.PostRound then
 		handle:setOutcome(state.outcome, state.winnerName)
 		handle:setNextRoundText(RoundOutcomeCopy.countdownLineFor(state.returnsToHub, state.timeRemaining or 0))
-		handle:show()
+		-- This arrives every second; the card fades in once.
+		if not handle:isShown() then
+			handle:show()
+		end
 
 	elseif roundState == RoundState.Countdown then
 		handle:hide()
@@ -74,6 +77,13 @@ gameStateChangedRemote.OnClientEvent:Connect(function(state: GameStatePayload)
 	-- Update countdown during post-round
 	if roundState == RoundState.PostRound and handle:isShown() then
 		handle:setNextRoundText(RoundOutcomeCopy.countdownLineFor(state.returnsToHub, state.timeRemaining or 0))
+	end
+end)
+
+-- A cutscene holds the card back (HudGate): it fades in as the screen returns.
+handle.screenGui:GetPropertyChangedSignal("Enabled"):Connect(function()
+	if handle.screenGui.Enabled and handle:isShown() then
+		handle:show()
 	end
 end)
 

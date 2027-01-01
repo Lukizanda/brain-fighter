@@ -49,13 +49,13 @@ local bossTypes: { [string]: BossTypeSpec } = {
 		attackRange      = 150,
 		stopRange        = 70,
 		attackWindupSec  = 0.5,
-		-- Per-attack prep, long enough for the body's tell to read
-		-- (wiki/design/boss-movement.md, stage 11b). The slam's total warning
-		-- is this plus its delivery windupSec (0.8), so 1.8 s.
+		-- Per-attack prep, long enough to hear the warning, turn round and read
+		-- the body's tell (wiki/design/boss-movement.md, stage 11b). The slam's
+		-- total warning is this plus its delivery windupSec (0.8), so 1.8 s.
 		attackPrepSec    = {
 			FireballVolley = 0.8,
-			EyeLaser       = 1.2,
-			BombLob        = 0.9,
+			EyeLaser       = 1.5,
+			BombLob        = 1.2,
 			GroundSlam     = 1.0,
 		},
 		continuousFacing = true,
@@ -219,8 +219,10 @@ local bossTypes: { [string]: BossTypeSpec } = {
 			GroundSlam = {
 				name      = "GroundSlam",
 				delivery  = "aoe",
+				-- No windupVfx: each client draws the danger circle with the
+				-- rest of the slam's tell (client/Vfx/BossPoses/Telegraph), so
+				-- it goes when the slam is taken back.
 				maxSelectRange = 18,
-				windupVfx = "aoe_indicator",
 				deliveryParams = {
 					radius           = 22,
 					windupSec        = 0.8,
@@ -237,7 +239,12 @@ local bossTypes: { [string]: BossTypeSpec } = {
 			{
 				index            = 1,
 				hpFraction       = 1.0,
-				attackCooldown   = 4.0,
+				attackCooldown   = 4.5,
+				-- A lob is over when it lands, but its puzzle has only begun. The
+				-- extra second is a breath between solving it and the next laser.
+				-- Longer rests cost beginners the fight: a solved bomb's energy is
+				-- most of their damage, and the round is timed.
+				attackCooldownAfter = { BombLob = 5.5 },
 				walkSpeed        = 6,
 				-- The red of the game page's Brain.
 				bodyColor        = Color3.fromRGB(214, 48, 40),
@@ -248,7 +255,7 @@ local bossTypes: { [string]: BossTypeSpec } = {
 			{
 				index            = 2,
 				hpFraction       = 0.5,
-				attackCooldown   = 3.0,
+				attackCooldown   = 4.0,
 				walkSpeed        = 9,
 				bodyColor        = BrickColor.new("Crimson").Color,
 				availableAttacks = { "EyeLaser", "GroundSlam" },

@@ -43,6 +43,9 @@ Supersedes [[systems/BossAdapter]] (Phase 3 static Model). The old `src/server/B
 
 | File | Purpose |
 |---|---|
+| `src/client/UI/BossWarningGui.client.luau` | The card, sound and pointer for each coming attack (§ Attack warnings) |
+| `src/client/Arena/BossDeathScene.client.luau` | The death cutscene: camera and victory card (§ Death) |
+| `src/client/Arena/CutsceneStage.luau` | The camera and HUD while a cutscene has them, and giving both back |
 | `src/client/Arena/BossIntro.client.luau` | The entrance cutscene: camera, story captions, name card (§ Entrance) |
 | `src/client/UI/BossHudGui.client.luau` | Health bar + phase label; owns its own ScreenGui (DisplayOrder 15, IgnoreGuiInset) — not a HudLayoutManager region |
 
@@ -97,6 +100,7 @@ type PhaseSpec = {
     index: number,
     hpFraction: number,        -- phase active when HP ≤ fraction of MaxHealth; 1.0 = spawn
     attackCooldown: number,
+    attackCooldownAfter: { [string]: number }?, -- a longer rest after this attack
     walkSpeed: number,
     bodyColor: Color3,
     availableAttacks: { string },
@@ -111,8 +115,8 @@ type PhaseSpec = {
 
 | Index | hpFraction | Attacks | Cooldown | WalkSpeed |
 |---|---|---|---|---|
-| 1 | 1.0 (spawn) | EyeLaser, GroundSlam | 4 s | 6 |
-| 2 | 0.5 (the word ward's line) | EyeLaser, GroundSlam | 3 s | 9 |
+| 1 | 1.0 (spawn) | EyeLaser, GroundSlam | 4.5 s; 5.5 s after a BombLob | 6 |
+| 2 | 0.5 (the word ward's line) | EyeLaser, GroundSlam | 4 s | 9 |
 
 `bodyColor` is read at spawn (`BossSpawner`) and, for a boss with an animated body, on every phase change (`BrainBody.recolor`, 2026-11-18), so phase 2's Crimson shows on the Brain.
 
@@ -124,7 +128,7 @@ States defined in `BossStates.luau`, instantiated via `StateMachine.new()` (shar
 Idle ──(player ≤ 160 studs)─────────────→ Patrol
 Patrol ──(player ≤ attackRange, 150)────→ AttackPrep
 Patrol ──(no player in range)────────────→ Idle
-AttackPrep ──(attack prep elapsed: laser 1.2 s, volley 0.8 s, lob 0.9 s, slam 1.0 s)──────→ Attack
+AttackPrep ──(attack prep elapsed: laser 1.5 s, volley 0.8 s, lob 1.2 s, slam 1.0 s)──────→ Attack
 Attack ──(attackComplete = true)─────────→ Cooldown
 Cooldown ──(timer + player in range)─────→ AttackPrep
 Cooldown ──(timer + player out of range)─→ Patrol
@@ -157,7 +161,7 @@ Implementations live in [[systems/SkillPipeline|SkillDelivery]] (`handlers.proje
 
 A beam from both eyes that chases its player. It replaced the Brain's FireballVolley (user: "powerful eye laser beams that tracks you ... increase the intensity"). It is boss-only and does not go through SkillDelivery: `server/Boss/Scripts/BossEyeLaser` runs it, as BossBombs runs the lob. The maths (chase, hit test) is in `shared/Boss/EyeLaserRules`, which the server, the fight simulator and the tests all use.
 
-- **Charge, 1.2 s.** The aim follows the player, then freezes for the last 0.35 s (`lockSec`): the cue to move.
+- **Charge, 1.5 s.** The aim follows the player, then freezes for the last 0.35 s (`lockSec`): the cue to move.
 - **Burn, 3 s.** The aim chases with a top speed that rises from 8 to 30 studs/s and limited acceleration. Every 0.15 s is one hit pass of 5 damage: 20 passes, the volley's total damage and wall wear, so wall health did not change.
 - **It lands at the feet.** The aim is 2 studs under the root and the beam is spent there. Aimed at the chest, a shallow beam ran on past its aim and took 20 of 20 from anyone backing away.
 - **It holds its player** from the charge until they die or leave. Perception's nearest player changes every frame in co-op. The boss faces the aim, not the nearest player, while it runs.
@@ -226,8 +230,8 @@ real — empty — Default roster. A player who transfers in after the
 boss spawned gets the bar from `BossHudSync`, which resends on arena entry
 (`BossHudGui`'s own read of `workspace.Boss` was deleted 2026-12-30).
 
-The boss **windup telegraph** (`VfxBroadcast.telegraph`) is still sent to every
-client: it is world-space. See [[design/lobby]] § Broadcast audience.
+The boss **windup telegraph** (`VfxBroadcast.telegraph`, now only for a skill with
+`windupVfx`) is sent to every client: it is world-space. See [[design/lobby]] § Broadcast audience.
 
 ## Arena ownership (refactor chunk 9, 2026-09-10)
 
@@ -294,7 +298,7 @@ No changes needed in other systems:
 3. `BossController.new(boss, onPhaseChanged)` wires Perception + StateMachine + BossPhaseManager.
 4. `RunService.Heartbeat` drives `controller:tick(dt)` each frame.
 5. `humanoid.HealthChanged` fires `BossHealthChanged` (throttled 0.1 s).
-6. `humanoid.Died` → disconnect Heartbeat, destroy controller, fire defeat events (phaseIndex=0) to the roster and `BossDefeated(arenaId)` to the server, destroy Model after 2 s (`DEATH_LINGER_SEC`), schedule a respawn after `typeSpec.respawnDelaySec` (5 s).
+6. `humanoid.Died` → disconnect Heartbeat, destroy controller, fire defeat events (phaseIndex=0) to the roster and `BossDefeated(arenaId)` to the server, start the death (§ Death), schedule a respawn after `typeSpec.respawnDelaySec` (5 s), or once the death cutscene is over if that is later.
 7. The arena's `RoundEnded` → the cycle stops (pending respawn cancelled, defeat sentinel fired, Model destroyed); the next `RoundStarted` begins a fresh one. In a `PvEBoss` arena the round ends on step 6's Bindable within one RoundManager tick, so `RoundEnded` cancels the respawn before it fires — verified 2026-09-19 (`Boss defeated — respawning in 5 s` followed by `Boss cycle stopped`, no second spawn). The 5 s vs 2 s margin is the only thing keeping that ordering; revisit if `respawnDelaySec` ever drops near 2 s.
 
 ## Key Tuning (BossConfig.BOSS_TYPES.Brain)
@@ -311,7 +315,7 @@ All boss constants are now per-type in `BossConfig.BOSS_TYPES[<name>]`. Brain's 
 | detectionRange | 160 studs | `BOSS_TYPES.Brain.detectionRange` |
 | attackRange | 150 studs (100 until 2026-11-17) | `BOSS_TYPES.Brain.attackRange` |
 | stopRange | 70 studs (new 2026-11-17; absent means "stop at attackRange") | `BOSS_TYPES.Brain.stopRange` |
-| attackWindupSec | 0.5 s (fallback; `attackPrepSec` sets per-attack prep: volley 0.8, lob 0.9, slam 1.0) | `BOSS_TYPES.Brain.attackWindupSec` |
+| attackWindupSec | 0.5 s (fallback; `attackPrepSec` sets per-attack prep: laser 1.5, volley 0.8, lob 1.2, slam 1.0) | `BOSS_TYPES.Brain.attackWindupSec` |
 | continuousFacing | true | `BOSS_TYPES.Brain.continuousFacing` — boss tracks player in all non-moving states; `false`/nil = AttackPrep only |
 | FireballVolley count / speed / damage | 20 / 90 / 5 HP | `BOSS_TYPES.Brain.skills.FireballVolley.deliveryParams` + `.onImpact[1].amount` |
 | FireballVolley spread | 4 degrees sideways, 0.4 of that vertically (tightened from 10 on 2026-11-14: at 10 a volley from the boss's stopping distance mostly missed, see [[design/boss-arena]] § Decisions after the senior review) | `...FireballVolley.deliveryParams.spreadDegrees` |
@@ -364,6 +368,72 @@ Tests: `wake_is_one_motion` (client: nothing jumps in a frame), `boss_sleeps_the
 `boss_instant_without_delay`, `boss_round_end_cancels`. Through the real portal: held on
 arrival, released at 8.2 s, boss acting at 11.2 s. **Not verified:** two clients, a
 player joining mid-entrance, a phone screen, how the reused cues sound.
+
+## Attack warnings (2027-01-01)
+
+The user found the attacks too frequent and too easy to miss. The rests are longer (§ Phase
+System) and every attack now announces itself on the screen as well as on the body, for a
+player who is busy spelling or looking the other way.
+
+- **Card** under the boss bar: icon, name, what to do, and a bar that empties until the
+  attack lands. It moves below the scramble strip while that shows.
+- **Sound** of its own per attack, the same from anywhere in the arena, on the SFX volume.
+  The sounds are borrowed (`BossWarningConfig.ATTACKS`); none was made for this.
+- **Pointer** near the screen's edge when the boss is out of view.
+- **The slam's danger circle** is full size from the start, drawn by `BossPoses/Telegraph`
+  instead of broadcast, so it goes when the slam is taken back.
+
+| Attack | Warning before | Now | Card |
+|---|---|---|---|
+| EyeLaser | 1.2 s | 1.5 s | "Run or hide!" (not its target: "Stay out of the beam!") |
+| BombLob | 0.9 s, silent | 1.2 s | "Get ready to spell it!" |
+| GroundSlam | 1.8 s | 1.8 s | "Get away from the boss!" |
+
+Everything is read from `PendingAttack` and `WindupEndsAt`. **A boss frozen before its
+attack lands takes it back**, and the server clears both, so no client warns of something
+that will not come. A bomb taken back is owed: it comes at the next ranged slot.
+
+**Why not longer rests.** A solved bomb's energy is most of a beginner's damage and the
+round is timed. In the fight simulator this pacing takes the Novice from 79% wins to 65%;
+a 7 s rest after a bomb cost far more and was dropped. A 330 s round brings it back to 80%.
+
+Tests: `boss_attack_pacing` (Arena), `attack_warning` (client Boss). Measured on a client:
+rests 4.5, 5.5 and 4.0 s, warnings 1.47, 1.17 and 1.77 s. **Not verified:** a phone.
+
+## Death (2027-01-01)
+
+The old death (deflate, spin, burst at 1.3 s) played behind the result card, which had
+dimmed the screen by 0.9 s, with no sound and the camera wherever the player had left it.
+Now everyone in the fight watches it. Times are in `BossDeathConstants`, counted from the
+boss's `BossDiedAt` (server time), so the team sees one death together.
+
+| After the last hit | What happens |
+|---|---|
+| 0 s | HUD away, camera on the boss as it takes the hit. Players cannot be hurt |
+| 0.25 s | Players held (`HOLD_AFTER_SEC`) |
+| to 1.2 s | It reels, cap and neurons trailing |
+| to 2.9 s | It swells in heaves, golden rays break out, then it squeezes small |
+| 2.9 s | It bursts into letters and its cap flies off (`BURST_AT_SEC`) |
+| 3.4 s | "VICTORY!" card |
+| 5.4 s | View and controls back, result card (`END_SEC`) |
+
+- **Who owns what.** `Scripts/BossDeath` pins the corpse, stamps the time, protects and
+  holds the players. `BossPoses/DeathMotion` moves the body, `DeathBurst` draws the rays and
+  the burst, `BossDeathScene` the camera. The text is in `Hud/BossDeathConfig`.
+- **`CutsceneStage`** has the camera and HUD for this and for the entrance, one scene at a
+  time. A step that throws ends its scene. On release it also points the camera at the
+  current character: Roblox does not follow one that spawned while a script had the camera.
+- **The round** stays in PostRound 8 s instead of 5 after a boss defeat
+  ([[systems/GameMode]] § RoundManager).
+- **The corpse** goes 1 s after the burst, or when the next round starts.
+- **Reduced effects:** no flash or camera jolt, fewer letters.
+- A boss type without the animated body just falls down: no cutscene, no hold.
+
+Tests: `boss_death_is_watched` (Arena), `pve_victory_gets_longer` (Multiplayer),
+`death_is_one_motion`, `cutscene_gives_camera_back` (client Boss). Seen on a client in six
+real rounds: mid-laser, with live bombs, with the ward up, in the head start, with the
+player dead, and leaving half-way. **Not verified:** two clients, a phone, how the borrowed
+sounds sound.
 
 ## Hunger (Phase 8 stage 9; letter pull since 2026-11-14)
 

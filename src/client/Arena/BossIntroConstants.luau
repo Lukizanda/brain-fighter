@@ -40,11 +40,6 @@ local BossIntroConstants = {
 
 	-- The last stretch: from the shot to over the player's shoulder.
 	RETURN_SEC = 0.6,
-	-- How far behind the player it ends when their own zoom is not known.
-	RETURN_DISTANCE_STUDS = 13,
-	-- Kept this far off anything solid between the camera and the boss.
-	WALL_MARGIN_STUDS = 1,
-	RENDER_STEP_NAME = "BossIntroCamera",
 }
 
 return BossIntroConstants

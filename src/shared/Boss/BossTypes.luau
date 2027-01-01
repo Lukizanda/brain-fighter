@@ -14,7 +14,12 @@ local SkillTypes        = require(ReplicatedStorage.Shared.Skills.SkillTypes)
 export type PhaseSpec = {
 	index: number,
 	hpFraction: number,
+	-- Seconds the boss rests between the end of one attack and the start of the
+	-- next one's warning.
 	attackCooldown: number,
+	-- The same after one attack in particular, keyed by attack name including
+	-- "BombLob"; an attack not listed rests attackCooldown.
+	attackCooldownAfter: { [string]: number }?,
 	walkSpeed: number,
 	bodyColor: Color3,
 	availableAttacks: { string },
@@ -25,6 +30,7 @@ export type BombLobber = {
 	-- Call once for every attack that would have been a FireballVolley;
 	-- true when this one is a lob instead.
 	replacesVolley: (self: any) -> boolean,
+	takeBackLob: (self: any) -> (),
 	-- Start a lob at `targetPosition`; `onLanded` runs when the puzzle lands.
 	-- `targetRoot` is the boss's target, unused by the puzzle (it lands where the
 	-- target stood). False (and `onLanded` never runs) when the lob could not

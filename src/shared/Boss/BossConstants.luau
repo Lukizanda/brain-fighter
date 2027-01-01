@@ -94,6 +94,7 @@ local BossConstants = {
 	BOMB_LOB_ATTACK = "BombLob",
 	-- The tracking beam from the eyes (Boss/Scripts/BossEyeLaser).
 	EYE_LASER_ATTACK = "EyeLaser",
+	GROUND_SLAM_ATTACK = "GroundSlam",
 	-- The ranged attacks a due lob takes the place of.
 	LOB_REPLACES = { FireballVolley = true, EyeLaser = true } :: { [string]: boolean },
 
@@ -135,7 +136,9 @@ local BossConstants = {
 	-- phase change.
 	PHASE_ATTRIBUTE = "Phase",
 	-- The attack being prepared (FireballVolley / GroundSlam / BombLob),
-	-- set on entering AttackPrep and cleared on entering Cooldown.
+	-- set on entering AttackPrep and cleared on entering Cooldown, or before
+	-- WindupEndsAt when the attack is taken back (the boss was frozen):
+	-- whatever warns of it ends then.
 	PENDING_ATTACK_ATTRIBUTE = "PendingAttack",
 	-- When that attack lands, in workspace:GetServerTimeNow() time. For an
 	-- aoe this includes the delivery's own windup, so it is the moment the

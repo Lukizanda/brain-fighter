@@ -287,15 +287,17 @@ A gate's key letters ([[design/ai-playtest]] § Gate redesign; [[systems/Breakab
   when it starts and fires the walls' `OpenGate(arenaId, gateId)` event; the pool knows
   nothing about walls.
 - `KitOpensGate` without both `WordKit` and `KitGate` warns and is ignored.
-- `PopReach` is stamped on each block as `Block.PopReach` (`shared/BlockSpawner/KeyConstants`).
-  [[systems/BlockShoot]] reads it for the tap and the server's range check, and
-  `client/Vfx/KeyLetterVisuals` draws a gold outline on such blocks, with a brighter fill
-  once the local player is inside the reach (greybox; the "carved on the gate" tell
-  from the design is not built).
+- Every block of a `KitOpensGate` volume is marked `Block.KeyLetter`
+  (`shared/BlockSpawner/KeyConstants`). `client/Vfx/KeyLetterVisuals` draws a gold outline
+  on it, and [[systems/BlockShoot]] lets it be popped **from any distance** (2027-01-01).
+- `PopReach` is stamped on each block as `Block.PopReach`, for the tap and the server's
+  range check. A key letter that has one also gets a fill, brighter inside the reach.
+  **No volume in the place uses it since 2027-01-01**: the user did not want a range limit
+  on the gate puzzles. The feature and its test stay.
 
 On `IslandReview` (place file, 2026-11-18): `Key_Stones`, `Key_Overhang`, `Key_Spit`
 (3 letters, 20 x 4 x 12, a zig-zag row 11 studs in front of the gate) and `Key_CaveRidge`
-(4 letters, 21 long), all `PopReach` 40. The ledge zones were grown upward to hold
+(4 letters, 21 long). All had `PopReach` 40 until 2027-01-01. The ledge zones were grown upward to hold
 **4 wildcards a ledge**: `Zone_Overhang` 14 x 14 x 16 (quota 4), `Zone_Spit` 16 x 14 x 12
 (quota 4), `Zone_Stone_3` 12 x 14 x 14 (quota 3, with `Zone_Stone_2`'s 1). The staging
 island has none of this. **The place has to be saved to keep it.**

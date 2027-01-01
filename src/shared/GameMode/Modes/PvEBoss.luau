@@ -75,6 +75,9 @@ function PvEBoss.getConfig()
 		openingSpawnTag = Arena.SpawnTags.BossOpening,
 		runsRounds = true,
 		allowsPvP = false,
+		intermissionSecByOutcome = {
+			[RoundOutcome.BossDefeated] = GameModeConstants.PVE_VICTORY_INTERMISSION_SEC,
+		},
 	}
 end
 
@@ -98,8 +101,12 @@ function PvEBoss.checkWinCondition(scores: { [Player]: any }, arenaId: string): 
 	return false, nil, nil
 end
 
--- The clock ran out: co-op has no leader, and the boss is still up.
-function PvEBoss.getRoundLeader(_scores: { [Player]: any }, _arenaId: string): (number?, string?)
+-- The clock ran out: co-op has no leader. The boss may have fallen in the last
+-- second, which the win check never got to see.
+function PvEBoss.getRoundLeader(_scores: { [Player]: any }, arenaId: string): (number?, string?)
+	if defeated[arenaId] then
+		return nil, RoundOutcome.BossDefeated
+	end
 	return nil, RoundOutcome.BossSurvived
 end
 

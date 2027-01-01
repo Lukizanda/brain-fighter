@@ -56,6 +56,11 @@ export type ModeConfig = {
 	-- `Arena.SpawnTags`. An arena with none uses `spawnTag`.
 	openingSpawnTag: string?,
 
+	-- Seconds of PostRound for an outcome (`GameModeConstants.RoundOutcome`)
+	-- whose ending is worth watching. An outcome not listed, and a mode
+	-- without the table, get `INTERMISSION_DURATION`.
+	intermissionSecByOutcome: { [string]: number }?,
+
 	-- Seconds a dead player waits before GameModeService respawns them.
 	respawnTime: number,
 

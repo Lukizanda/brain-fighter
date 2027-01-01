@@ -13,7 +13,7 @@ local EyeLaserConstants = {
 	FOLDER_NAME = "BossEyeLaserVfx",
 
 	-- Used only if the config is missing the values.
-	FALLBACK_PREP_SEC = 1.2,
+	FALLBACK_PREP_SEC = 1.5,
 	FALLBACK_LOCK_SEC = 0.35,
 	FALLBACK_MAX_RANGE_STUDS = 220,
 
@@ -145,7 +145,7 @@ local EyeLaserConstants = {
 
 	-- ── Body ───────────────────────────────────────────────────
 	-- The draw builds over this long before ignition.
-	DRAW_SEC = 1,
+	DRAW_SEC = 1.5,
 	DRAW_RISE_STUDS = 1.2,
 	DRAW_BACK_STUDS = 2.8,
 	DRAW_SQUEEZE_SCALE = Vector3.new(0.9, 0.93, 0.9),

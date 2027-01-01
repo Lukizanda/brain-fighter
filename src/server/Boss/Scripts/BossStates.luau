@@ -36,6 +36,9 @@
 -- Eye laser: not a SkillDelivery skill. AttackPrep starts the charge on
 -- bb.eyeLaser (BossEyeLaser) and Attack fires it, completing when the beam
 -- ends.
+--
+-- Freeze: a boss frozen before its attack lands takes the attack back, and the
+-- published intent with it, so no client warns of something that will not come.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage   = game:GetService("ReplicatedStorage")
@@ -46,6 +49,7 @@ local BossTypes        = require(ReplicatedStorage.Shared.Boss.BossTypes)
 local SkillDelivery    = require(ReplicatedStorage.Shared.Skills.SkillDelivery)
 local NPCTypes         = require(ReplicatedStorage.Shared.NPC.NPCTypes)
 local Logger           = require(ReplicatedStorage.Shared.Core.Logger)
+local SkillConstants   = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SkillTypes       = require(ReplicatedStorage.Shared.Skills.SkillTypes)
 local SkillVisuals     = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
 
@@ -114,6 +118,15 @@ end
 local function isStunned(bossbb: BB): boolean
 	local untilAt = bossbb.stunnedUntil
 	return untilAt ~= nil and os.clock() < untilAt
+end
+
+local function isFrozen(bb: Blackboard): boolean
+	return bb.npc:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) ~= nil
+end
+
+local function clearIntent(bb: Blackboard)
+	bb.npc:SetAttribute(BossConstants.PENDING_ATTACK_ATTRIBUTE, nil)
+	bb.npc:SetAttribute(BossConstants.WINDUP_ENDS_AT_ATTRIBUTE, nil)
 end
 
 local function faceTarget(bb: Blackboard)
@@ -188,7 +201,7 @@ local AttackPrepState: StateDefinition = {
 		local phaseSpec = bossbb.currentPhaseSpec
 		local dist = bb.distanceToNearest
 		local candidates: { string } = {}
-		if phaseSpec then
+		if phaseSpec and not isFrozen(bb) then
 			for _, attackName in phaseSpec.availableAttacks do
 				local skill: SkillTypes.SkillSpec? = bossbb.bossTypeSpec.skills[attackName]
 				if skill and (not skill.maxSelectRange or dist <= skill.maxSelectRange) then
@@ -204,7 +217,7 @@ local AttackPrepState: StateDefinition = {
 				bossbb.selectedAttack = BossConstants.BOMB_LOB_ATTACK
 			end
 		else
-			-- No eligible attack at this range — skip
+			-- Frozen, or no eligible attack at this range — skip
 			bossbb.selectedAttack = nil
 		end
 
@@ -268,6 +281,15 @@ local AttackPrepState: StateDefinition = {
 	end,
 
 	update = function(bb)
+		local bossbb = bossOf(bb)
+		if isFrozen(bb) and bossbb.selectedAttack then
+			log:info(string.format("%s: frozen, takes back '%s'", bb.npc.Name, bossbb.selectedAttack))
+			if bossbb.selectedAttack == BossConstants.BOMB_LOB_ATTACK and bossbb.bombs then
+				bossbb.bombs:takeBackLob()
+			end
+			bossbb.selectedAttack = nil
+			clearIntent(bb)
+		end
 		-- Keep facing the player during the telegraph window
 		if not faceLaser(bb) then
 			faceTarget(bb)
@@ -350,6 +372,10 @@ local AttackState: StateDefinition = {
 	end,
 
 	update = function(bb)
+		-- SkillInterrupt has dropped a slam frozen in its delivery windup.
+		if isFrozen(bb) then
+			clearIntent(bb)
+		end
 		-- Attacks are async; attackComplete is set by their completion callback.
 		if not faceLaser(bb) and bossOf(bb).bossTypeSpec.continuousFacing then
 			faceTarget(bb)
@@ -381,8 +407,7 @@ local CooldownState: StateDefinition = {
 		local bossbb = bossOf(bb)
 		bossbb.cooldownStart = os.clock()
 		Actions.StopMoving(bb)
-		bb.npc:SetAttribute(BossConstants.PENDING_ATTACK_ATTRIBUTE, nil)
-		bb.npc:SetAttribute(BossConstants.WINDUP_ENDS_AT_ATTRIBUTE, nil)
+		clearIntent(bb)
 		local attack = bossbb.selectedAttack
 		local onFinished = bossbb.onAttackFinished
 		if attack and onFinished then
@@ -437,15 +462,22 @@ local CooldownState: StateDefinition = {
 -- Transition conditions
 -- ---------------------------------------------------------------
 
+-- How long the boss rests after `attack` before the next one's warning.
+function BossStates.restSecAfter(phase: BossTypes.PhaseSpec?, attack: string?): number
+	if not phase then
+		return BossConstants.DEFAULT_ATTACK_COOLDOWN_SEC
+	end
+	local own = phase.attackCooldownAfter
+	return (attack and own and own[attack]) or phase.attackCooldown
+end
+
 local function cooldownElapsed(bb: Blackboard): boolean
 	local bossbb  = bossOf(bb)
 	if isStunned(bossbb) then
 		return false
 	end
 	local elapsed = os.clock() - bossbb.cooldownStart
-	local spec    = bossbb.currentPhaseSpec
-	local cooldown = if spec then spec.attackCooldown else BossConstants.DEFAULT_ATTACK_COOLDOWN_SEC
-	return elapsed >= cooldown
+	return elapsed >= BossStates.restSecAfter(bossbb.currentPhaseSpec, bossbb.selectedAttack)
 end
 
 local function playerInRange(bb: Blackboard): boolean

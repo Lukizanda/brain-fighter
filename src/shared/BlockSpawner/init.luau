@@ -52,9 +52,10 @@
 --
 -- Key kits (key letters): a kit volume with `kitOpensGate` holds a short key
 -- word; when its last letter is popped the pool tells whoever asked through
--- onGateKitEmptied, naming the kit's gate. `popReach` on any box stamps a
--- shorter tap reach on its blocks (KeyConstants). The pool knows nothing
--- about walls: WordKitWatcher carries the news to them.
+-- onGateKitEmptied, naming the kit's gate, and its blocks are marked as key
+-- letters. `popReach` on any box stamps a shorter tap reach on its blocks
+-- (both in KeyConstants). The pool knows nothing about walls: WordKitWatcher
+-- carries the news to them.
 --
 -- Ward letters: spawnWardLetter is a marked block with no lifetime that the
 -- boss's word ward moves round itself (moveWardLetter); clearWardLetters
@@ -740,6 +741,9 @@ function BlockSpawner._spawnTracked(self: BlockSpawner, letter: string, color: s
 	block:SetAttribute(Arena.ID_ATTRIBUTE, self.arenaId)
 	if box.popReach ~= nil then
 		block:SetAttribute(KeyConstants.POP_REACH_ATTRIBUTE, box.popReach)
+	end
+	if box.opensGate then
+		block:SetAttribute(KeyConstants.KEY_LETTER_ATTRIBUTE, true)
 	end
 	self._active[block] = box
 	self._activeCount += 1

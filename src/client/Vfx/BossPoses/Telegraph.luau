@@ -16,17 +16,25 @@
 --
 --   FireballVolley  draws back and up, lobes glow red, recoils on each shot
 --   GroundSlam      rises, hangs trembling, drops with stretch, lands in a
---                   squash; a shadow grows on the ground meanwhile
+--                   squash; the circle it will hit lies on the ground
+--                   meanwhile and a shadow grows in it
 --   BombLob         swells, gulps twice, then spits (violet, never the
 --                   volley's red: run TO the bomb, do not dodge)
 --   Eating          leans toward EatingAt, the stem reaches out
+--
+-- An attack can be taken back: PendingAttack cleared before WindupEndsAt, or
+-- the boss frozen. The puppet stops calling `apply` while the boss is frozen,
+-- so the slam's ground cues and sound are ended by the attributes' own
+-- signals, not by the next frame.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BossConfig = require(ReplicatedStorage.Shared.Boss.BossConfig)
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
+local CosmeticRing = require(ReplicatedStorage.Shared.Vfx.CosmeticRing)
 local PoseTypes = require(script.Parent.PoseTypes)
+local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 local spawnEffect = require(ReplicatedStorage.Shared.Vfx.spawnEffect)
@@ -44,10 +52,15 @@ type Remembered = {
 type State = {
 	model: Model,
 	shadow: Part,
+	-- The slam's danger circle and the anchor of its rising sound, while it is
+	-- on its way.
+	ring: CosmeticRing.Ring?,
+	slamSoundAt: Attachment?,
 	remembered: Remembered,
 	-- Eating lean, smoothed 0..1, and the last letter position it leaned at.
 	eatWeight: number,
 	eatPoint: Vector3?,
+	connections: { RBXScriptConnection },
 }
 
 -- ── Timing, read from the config the server runs on ──────────────────
@@ -136,18 +149,36 @@ end
 -- `left` is the seconds until WindupEndsAt when this client first sees
 -- the slam. Seen early, the sound waits; seen late (replication lag, or a
 -- player walking in mid-warning), it starts part-way through its file.
-local function playSlamRise(root: BasePart, left: number)
+local function playSlamRise(state: State, root: BasePart, left: number)
 	local effect = VfxConfig.EFFECTS[C.SLAM_RISE_EFFECT_ID]
 	if not effect or left < C.SLAM_RISE_SOUND_MIN_LEFT_SEC then return end
+	-- An anchor of its own: taking it away stops the sound.
+	local at = Instance.new("Attachment")
+	at.Parent = root
+	state.slamSoundAt = at
 	local early = left - C.SLAM_RISE_SOUND_SEC
 	if early > 0 then
 		task.delay(early, function()
-			if root.Parent then
-				spawnEffect(effect, root)
+			if at.Parent then
+				spawnEffect(effect, at)
 			end
 		end)
 	else
-		spawnEffect(effect, root, -early)
+		spawnEffect(effect, at, -early)
+	end
+end
+
+local function dropSlamSound(state: State)
+	if state.slamSoundAt then
+		state.slamSoundAt:Destroy()
+		state.slamSoundAt = nil
+	end
+end
+
+local function dropRing(state: State)
+	if state.ring then
+		state.ring.destroy()
+		state.ring = nil
 	end
 end
 
@@ -288,13 +319,47 @@ local function hideShadow(shadow: Part)
 	shadow.Transparency = 1
 end
 
-local function showShadow(state: State, ctx: PoseTypes.Context, grow: number, fade: number)
-	local _, radius = slamTiming()
+-- The ground under a slam, found once.
+local function groundYFor(state: State, ctx: PoseTypes.Context): number
 	local groundY = state.remembered.groundY
 	if groundY == nil then
 		groundY = groundBelow(ctx.root, ctx.model)
 		state.remembered.groundY = groundY
 	end
+	return groundY :: number
+end
+
+local function showRing(state: State, ctx: PoseTypes.Context)
+	if not state.ring then
+		local _, radius = slamTiming()
+		local at = ctx.root.Position
+		local ring = CosmeticRing.new(Vector3.new(at.X, groundYFor(state, ctx), at.Z), {
+			radius = radius,
+			color = C.SLAM_RING_COLOR,
+			strokeStuds = C.SLAM_RING_STROKE_STUDS,
+			fillTransparency = C.SLAM_RING_FILL_TRANSPARENCY,
+		})
+		-- Filled from the start: where to get out of comes first. The shadow
+		-- growing inside it says when.
+		ring.setFill(1)
+		state.ring = ring
+	end
+end
+
+-- The attack is not coming: everything that said so goes now.
+local function takeBack(state: State)
+	local memory = state.remembered
+	if memory.attack and workspace:GetServerTimeNow() < memory.endsAt then
+		memory.attack = nil
+		dropSlamSound(state)
+		dropRing(state)
+		hideShadow(state.shadow)
+	end
+end
+
+local function showShadow(state: State, ctx: PoseTypes.Context, grow: number, fade: number)
+	local _, radius = slamTiming()
+	local groundY = groundYFor(state, ctx)
 	local diameter = C.SHADOW_START_DIAMETER
 		+ (radius * 2 * C.SHADOW_FULL_RADIUS_FRACTION - C.SHADOW_START_DIAMETER) * easeIn(grow)
 	local shadow = state.shadow
@@ -338,10 +403,29 @@ local layer: PoseTypes.Layer = {
 		local state: State = {
 			model = model,
 			shadow = shadow,
+			ring = nil,
+			slamSoundAt = nil,
 			remembered = { attack = nil, endsAt = 0, groundY = nil },
 			eatWeight = 0,
 			eatPoint = nil,
+			connections = {},
 		}
+		table.insert(state.connections, model:GetAttributeChangedSignal(BossConstants.PENDING_ATTACK_ATTRIBUTE):Connect(function()
+			if model:GetAttribute(BossConstants.PENDING_ATTACK_ATTRIBUTE) == nil then
+				takeBack(state)
+			end
+		end))
+		table.insert(state.connections, model:GetAttributeChangedSignal(SkillConstants.FROZEN_ATTRIBUTE):Connect(function()
+			if model:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) then
+				takeBack(state)
+			end
+		end))
+		local humanoid = model:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			table.insert(state.connections, humanoid.Died:Connect(function()
+				takeBack(state)
+			end))
+		end
 		return state
 	end,
 
@@ -358,10 +442,12 @@ local layer: PoseTypes.Layer = {
 				memory.attack = pending
 				memory.endsAt = endsAt
 				memory.groundY = nil
+				dropSlamSound(state)
+				dropRing(state)
 				-- Once per slam: this branch runs only when a new windup is
 				-- first seen.
-				if pending == C.SLAM_ATTACK and ctx.alive then
-					playSlamRise(ctx.root, endsAt - ctx.serverNow)
+				if pending == BossConstants.GROUND_SLAM_ATTACK and ctx.alive then
+					playSlamRise(state, ctx.root, endsAt - ctx.serverNow)
 				end
 			end
 		end
@@ -373,14 +459,19 @@ local layer: PoseTypes.Layer = {
 
 		-- A dead boss is posed by the death sequence (stage 11d), not by tells.
 		local shadowShown = false
+		local ringShown = false
 		if attack and ctx.alive then
 			local r = memory.endsAt - ctx.serverNow
 			if attack == BossConstants.VOLLEY_ATTACK then
 				volleyTell(pose, r)
 			elseif attack == BossConstants.BOMB_LOB_ATTACK then
 				lobTell(pose, r)
-			elseif attack == C.SLAM_ATTACK then
+			elseif attack == BossConstants.GROUND_SLAM_ATTACK then
 				local grow = slamTell(pose, r, ctx.clock)
+				if r > 0 then
+					showRing(state, ctx)
+					ringShown = true
+				end
 				local fade = if r > 0 then 0 else math.clamp(-r / C.SHADOW_FADE_SEC, 0, 1)
 				if fade < 1 then
 					showShadow(state, ctx, grow, fade)
@@ -390,6 +481,9 @@ local layer: PoseTypes.Layer = {
 		end
 		if not shadowShown then
 			hideShadow(state.shadow)
+		end
+		if not ringShown then
+			dropRing(state)
 		end
 
 		-- Eating runs whatever else the boss is doing.
@@ -424,6 +518,11 @@ local layer: PoseTypes.Layer = {
 
 	detach = function(raw: any)
 		local state = raw :: State
+		for _, connection in state.connections do
+			connection:Disconnect()
+		end
+		dropSlamSound(state)
+		dropRing(state)
 		if state.shadow then
 			state.shadow:Destroy()
 		end

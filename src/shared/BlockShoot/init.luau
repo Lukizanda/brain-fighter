@@ -60,6 +60,18 @@ function BlockShoot.readBlock(block: Model): (string?, string?)
 	return letter, color
 end
 
+-- How far away `block` can be popped from: the one rule the tap, the hover
+-- glow (both measured from the camera) and the server's range check (from the
+-- character) share. A gate's key letters have no limit: the puzzle hung at a
+-- gate can be popped from wherever it can be seen. One with a reach of its own
+-- is held to that instead, and to the general limit like any other block.
+function BlockShoot.maxTapDistanceFor(block: Model): number
+	if block:GetAttribute(KeyConstants.KEY_LETTER_ATTRIBUTE) == true and BlockShoot.reachOf(block) == nil then
+		return math.huge
+	end
+	return MAX_RAYCAST_DISTANCE
+end
+
 -- The block's own, shorter tap reach in studs (key letters), or nil for a
 -- block that can be popped from as far as any other. Measured from the
 -- character's root to the block, not along the camera ray: "walk up to it"
