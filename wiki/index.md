@@ -39,6 +39,7 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[design/music]] — Phase 16 (2026-12-29, **in the game since 2026-12-30, accepted for now 2026-12-31**): background music for the lobby, boss fight and versus from the effects' chip model. Direction per mode, one shared set of notes, how a loop is proved seamless, the uploads, Roblox limits, stages
 - [[design/game-page]] — the Roblox game page (2026-12-26): name, genre Puzzle > Word, description, icon, three thumbnails and four badge icons in `marketing/game-page/`; the polished Brain model the images show, worn by the boss in the game since 2026-12-29; upload checklist. Nothing uploaded yet
 - [[design/localization]] — Phase 18 (built 2027-01-01): every player-facing line is an `L(...)` line, 162 keys with a Spanish draft, guards in the hook and the client suite; the reader is the game-agnostic `packages/localization`. Inventory of about 170 lines and how each is built, the Roblox facts checked, the `Localization` system (repo CSV synced by Rojo, client `Locale` reader), the never-translate list, the coverage guards, stages, and how to add a line or a language
+- [[design/tutorial]] — Phase 21 (built 2027-01-02): a private tutorial room per player (spell FIRE, absorb, hit a dummy), first-visit auto-entry, a fourth hub door to replay it, the saved flag; contract, owners, rules, stages
 - [[design/persistence-progression]] — persistence and progression strategy (2026-07-27): mastery-first, ProfileStore-backed PlayerData; implementation = Phase 5.5
 - [[design/monetization]] — how the game may earn money (2027-01-02): never sell power, randomness or pressure; nothing for sale at launch, one optional supporter pass may follow
 
@@ -83,7 +84,7 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[systems/LetterBlaster]] — **REMOVED (Phase 5.7, commit 14881d9)**; historical record of the Spelling Staff Tool and its controller, which owned block input from 4.6 until tap-to-pop replaced it
 - [[systems/Music]] — background music: which track plays when, crossfades, the dip under the word ward, the Music slider, asset ids (`MusicController`, `MusicConstants`)
 - [[systems/AudioSFX]] — sound inventory and `Sound`-based wiring: synthesized sounds (`VfxConfig.SFX`, one entry per upload), loops, timed sounds, preloader, still-silent events
-- [[systems/Tutorial]] — **superseded 2026-12-25** by contextual prompts (build-plan § Release plan); the page keeps the Phase 5 six-step overlay design for the record
+- [[systems/Tutorial]] — **superseded 2026-12-25** and never built; the tutorial in the game is [[design/tutorial]]. The page keeps the Phase 5 six-step overlay design for the record
 - [[systems/VisualEffects]] — world spell particles: the caster predicts the cast cue, the server broadcasts cast and impact over the one `VfxBroadcast` → `WorldVfxEvent` lane; per-colour theming; PERF guardrails partly built
 
 ## Concepts (recurring patterns)

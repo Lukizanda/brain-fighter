@@ -86,6 +86,11 @@ local function signMountOf(portal: BasePart): Vector3?
 	return mount
 end
 
+local function signScaleOf(portal: BasePart): number
+	local scale = portal:GetAttribute(ATTR.SignScale)
+	return if type(scale) == "number" and scale > 0 then scale else 1
+end
+
 local function labelOf(portal: BasePart): string
 	local label = portal:GetAttribute(ATTR.ModeLabel)
 	-- The attribute is a WorldText key; anything else is shown as written.
@@ -127,7 +132,7 @@ local function addSign(portal: BasePart)
 		return
 	end
 
-	local sign = PortalPanelBuilder.buildSign(portal, signHeightOf(portal), signMountOf(portal))
+	local sign = PortalPanelBuilder.buildSign(portal, signHeightOf(portal), signMountOf(portal), signScaleOf(portal))
 
 	local connections = {}
 	for _, name in { ATTR.ModeLabel, ATTR.Occupancy, ATTR.Capacity, ATTR.Waiting } do

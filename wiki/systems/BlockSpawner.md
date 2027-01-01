@@ -99,7 +99,7 @@ before**: the shipped arenas still resolve to `Default=40, Duel1=5, Duel2=5, Lob
 
 | Attribute | Type | Meaning |
 |---|---|---|
-| `LetterTable` | string | Which table the volume rolls letters from |
+| `LetterTable` | string | Which table the volume rolls letters from. `Letter_A` to `Letter_Z` hold one letter each (the tutorial room) |
 | `ColorOnly` | string | `red`, `green` or `blue`: every block is that colour. A wildcard stays gold |
 | `BlockQuota` | number | The volume holds exactly this many blocks and refills itself |
 

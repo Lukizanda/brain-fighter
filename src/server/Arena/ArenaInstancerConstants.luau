@@ -69,6 +69,7 @@ ArenaInstancerConstants.ARENA_TAGS = {
 	Arena.SpawnTags.PvEArena,
 	Arena.SpawnTags.PvPArena,
 	Arena.SpawnTags.BotDuel,
+	Arena.SpawnTags.Tutorial,
 	ArenaInstancerConstants.VOLUME_TAG,
 	"DeathZone",
 	Lobby.PORTAL_TAG,
@@ -93,6 +94,7 @@ ArenaInstancerConstants.PAD_TAGS = {
 	Arena.SpawnTags.PvEArena,
 	Arena.SpawnTags.PvPArena,
 	Arena.SpawnTags.BotDuel,
+	Arena.SpawnTags.Tutorial,
 }
 
 return ArenaInstancerConstants

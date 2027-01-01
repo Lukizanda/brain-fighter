@@ -11,6 +11,8 @@
 --   Common   — low-value letters only, no wildcard.
 --   Premium  — high-value letters, with a heavier wildcard weight.
 --   Wildcard — the wildcard and nothing else.
+--   Letter_A to Letter_Z — that letter and nothing else, for a place that has
+--              to spell a set word (the tutorial room).
 --
 -- Common and Premium are DERIVED from EnergyEconomy.letterValue with the
 -- thresholds below, so a change to a letter's value moves it between
@@ -103,6 +105,14 @@ local TABLES: { [string]: Table } = {
 	end, WILDCARD_ONLY_FREQUENCY),
 }
 
+-- Prefix of the one-letter tables' names.
+local SINGLE_PREFIX = "Letter_"
+for _, single in ALPHABET do
+	TABLES[SINGLE_PREFIX .. single] = build(function(letter)
+		return letter == single
+	end, 0)
+end
+
 local LetterTables = {}
 
 LetterTables.STANDARD = NAME_STANDARD
@@ -110,6 +120,7 @@ LetterTables.COMMON = NAME_COMMON
 LetterTables.PREMIUM = NAME_PREMIUM
 LetterTables.WILDCARD = NAME_WILDCARD
 LetterTables.DEFAULT = NAME_STANDARD
+LetterTables.SINGLE_PREFIX = SINGLE_PREFIX
 
 LetterTables.LETTER_FREQUENCIES = LETTER_FREQUENCIES
 LetterTables.STANDARD_WILDCARD_FREQUENCY = STANDARD_WILDCARD_FREQUENCY
@@ -134,6 +145,7 @@ function LetterTables.members(name: string): { string }
 	return out
 end
 
+-- The one-letter tables are left out: this is for messages that list the choices.
 function LetterTables.names(): { string }
 	return { NAME_STANDARD, NAME_COMMON, NAME_PREMIUM, NAME_WILDCARD }
 end

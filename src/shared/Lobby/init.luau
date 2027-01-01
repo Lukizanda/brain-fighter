@@ -53,6 +53,9 @@ Lobby.Attributes = {
 	-- Authored on portals with a door behind the sign: a turning sign swings
 	-- its ends into the door frame when seen from the side.
 	SignMount = "SignMount",
+	-- Optional share of the full sign size, for a mounted sign in a room too
+	-- small for one made to be read across the hub.
+	SignScale = "SignScale",
 }
 
 -- How close the player must be for the confirm panel to appear. The pad

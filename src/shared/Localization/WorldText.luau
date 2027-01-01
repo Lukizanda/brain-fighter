@@ -18,6 +18,7 @@ WorldText.LINES = {
 	["door.boss"] = L("door.boss", "Boss Fight"),
 	["door.duel"] = L("door.duel", "Duel"),
 	["door.practice"] = L("door.practice", "Practice Duel"),
+	["door.tutorial"] = L("door.tutorial", "Tutorial"),
 	["door.back_to_lobby"] = L("door.back_to_lobby", "Back to Lobby"),
 	["sign.practice_room"] = L("sign.practice_room", "PRACTICE ROOM"),
 	["sign.mistakes_free"] = L("sign.mistakes_free", "Mistakes are free in here!"),

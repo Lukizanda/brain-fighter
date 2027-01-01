@@ -2770,3 +2770,11 @@ The user saw the new ink rim sit off the ball, and the ball jitter in it, toward
 ## [2027-01-02] ingest | Training cones are Blender meshes, and small props may be
 
 Phase 20 stage 1 ([[design/build-plan]]): the primitives-only rule now covers architecture, and small props may be meshes ([[design/ArtDirection]]). `tools/meshart` builds a prop in headless Blender, checks it and renders a preview; `ART.meshProp` places it. All 37 cones went from 20 parts to 2, and the lobby's stacks are whole nested cones. Lobby and island: 5,950 to 5,286 parts. Seen in the lobby in play and on the island in Edit; frame time not measured. Place version 954. Updated systems/Lobby.
+
+## [2027-01-02] ingest | Pencil points and the rope pile are meshes
+
+Phase 20 stage 2 ([[design/build-plan]]): the 113 pencils in the boss pits keep their shaft and collar and get a mesh point, its tip within 0.0002 studs of the old one, so the kill height holds; the lobby's rope pile is one twisted rope. Mesh dumbbells and plants were modelled, looked worse than the primitives and were dropped. `ART.meshProp` can stretch and tint; `ART.lobbyAudit` accepts registered meshes only. Updated systems/Lobby, design/boss-arena.
+
+## [2027-01-02] ingest | The tutorial room is built
+
+Phase 21 ([[design/tutorial]]): a new player starts in a private room, spells FIRE, absorbs it and hits a dummy; a fourth hub door replays it; an arrow then points to the Boss Fight door. `PlayerData` on a vendored ProfileStore holds the tutorial flag, the first saved data in the game (a mock in Studio). The playtest found the camera facing a side wall on arrival and a letter ring that did not draw; both fixed. 293/293; seen on desktop and a simulated iPhone. Place version 960. Updated systems/Lobby, systems/BlockSpawner, systems/Analytics, systems/ArenaInstancer, systems/GameMode, systems/Tutorial, design/persistence-progression, design/tech-debt-ledger, reference/studio-mcp.

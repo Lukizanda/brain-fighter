@@ -51,6 +51,10 @@ Both shapes go through the same queue (stage 6, decision 3). The earlier
 "refuse while the arena is in PostRound" behaviour is gone: the player queues
 and moves on the next `WaitingForPlayers`.
 
+`Portal_Tutorial` (2027-01-02) has `TargetMode = Tutorial` and works the same way
+([[design/tutorial]]); it stands on the south wall at (-680, -27), 50 studs from the
+nearest spawn pad.
+
 `Portal_BotDuel` (2026-12-24) has `TargetMode = PvPBotDuel`. That mode names an
 arena template, so it is an instanced portal (below): nobody queues for it.
 
@@ -267,7 +271,7 @@ Reworked 2026-12-25 from the stage-4b test box into a school entrance hall
   basketball centre circle (thin lines on bare boards; the old nested discs and
   rim dots read as a flying saucer) and the training cones are traffic orange,
   palette role `GymCone` (both user). Since 2026-12-30 the arena shares the
-  same cone (`ART.cone`, a mesh since 2027-01-02: 2 parts in place of 20), and the rope pile and plants were rebuilt.
+  same cone (`ART.cone`, a mesh since 2027-01-02: 2 parts in place of 20), and the rope pile and plants were rebuilt (the rope is a mesh since 2027-01-02).
 
 **`Portal_PvE` leads to the gym island (`TargetArenaId = IslandReview`) since
 2026-12-25** (user). The old flat arena (`Default`) is still in the place and
@@ -292,6 +296,7 @@ See [[design/boss-arena]] § Containment for Flame Cloak.
 | `Attributes.TargetArenaId` / `TargetMode` / `ModeLabel` | — | Destination and label, authored |
 | `Attributes.Occupancy` / `Capacity` / `Waiting` | — | Published by the server |
 | `Attributes.SignHeight` | — | Optional per-portal sign height, authored |
+| `Attributes.SignScale` | 1 | Optional share of a mounted sign's full size, for a small room (the tutorial's exit: 0.5) |
 | `Attributes.SignMount` | — | Optional `Vector3` from the pad centre: hang the sign flat there, facing that way. Lobby doors: `(-3.8, 0, 0)` |
 | `PANEL_RANGE_STUDS` | 22 | Client offers the panel |
 | `SERVER_RANGE_STUDS` | 34 | Server honours a request |

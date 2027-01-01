@@ -8,6 +8,8 @@ updated: 2027-01-02
 
 Decided 2026-07-27 in a dedicated design session, spun off from the release-readiness discussion that set the Phase 5.4 soft-launch bar. Companion to [[design/build-plan]] (Phase 5.4 analytics item + Phase 5.5) and [[design/gameplay-loop]] (the stats this page persists all fall out of the core loop).
 
+**Built 2027-01-02:** `src/server/PlayerData/` on a vendored ProfileStore, with one field, `tutorialSeen` ([[design/tutorial]]). The key is `User_<UserId>`; Studio uses the mock, so a real save is unproven. The personal bests and the rest of this page are still to come.
+
 **Context:** when this page was written the game had zero persistence — no DataStores, no analytics, nothing survived a session. As of 2026-11-14 analytics exist ([[systems/Analytics]], built 2026-09-22); there is still no DataStore, ProfileStore or `PlayerData` code anywhere in `src/`. That is deliberate for the soft launch: persistence does **not** gate Phase 5.4. This page defines what comes immediately after, plus the one exception pulled forward (analytics).
 
 ## Decisions

@@ -87,6 +87,7 @@ Arena.SpawnTags = {
 	-- In the open, facing the boss: where a boss round's first players stand
 	-- while it wakes. "_01" is the middle one.
 	BossOpening = "BossOpeningSpawn",
+	Tutorial = "TutorialSpawn",
 }
 
 -- Which arena slot an authored part belongs to.

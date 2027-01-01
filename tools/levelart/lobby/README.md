@@ -59,6 +59,16 @@ What a pass may do:
   free-standing object a player would otherwise walk through. Keep them simple boxes.
 - Add `PointLight` / `SpotLight` objects with `Shadows = false` (shell pass only).
 
+## The tutorial door (`tutorial_door.luau`, pass `Lobby_Tutorial`)
+
+The fourth door (2027-01-02, [`wiki/design/tutorial.md`](../../../wiki/design/tutorial.md)):
+south wall, pad at (-680, -27) facing north, its sign mounted north. The file
+makes `Workspace.Lobby.Portal_Tutorial` and dresses it, so it runs on its own;
+`layout.luau` runs it at the end. It is told apart by one classroom door with a
+round window, a timber surround with a blank chalkboard each side, and a
+graduation cap over it. The pad is 49.7 studs from the nearest spawn pad. The room
+behind it is [`../tutorial/`](../tutorial/).
+
 ## Rules
 
 - **Palette roles only**, primitives or mesh props, deterministic, no tags, no attributes: as
@@ -95,5 +105,5 @@ What a pass may do:
 
 ## Not built yet
 
-A wall for records and progress (needs saved player data), and a tutorial entry.
-The south wall between x -700 and -660 is left as plain wall for them.
+A wall for records and progress (needs saved player data). The tutorial door
+took its place on the south wall (below).

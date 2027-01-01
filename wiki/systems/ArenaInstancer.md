@@ -10,7 +10,10 @@ updated: 2027-01-01
 § Bot duel.
 
 > [!NOTE]
-> Live since 2026-12-24 (stage I4) for the bot duel only:
+> Since 2027-01-02 the tutorial room uses it too (`Tutorial.arenaTemplate = "Tutorial"`,
+> [[design/tutorial]]); `TutorialService` calls `open` and `enter` itself for a first visit.
+>
+> Live since 2026-12-24 (stage I4) for the bot duel:
 > `PvPBotDuel.arenaTemplate = "BotDuel"`. The template
 > `ServerStorage.ArenaTemplates.BotDuel` is place-file content and **the place
 > had not been saved** when this was written. Without it the portal refuses with

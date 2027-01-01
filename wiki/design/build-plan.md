@@ -43,8 +43,8 @@ soft-launch order further down still gives the overall sequence.
 - **Minimal saved data before the public listing:** the tutorial-seen flag and
   three personal bests (best word, fastest Brain kill, Brain kills). This pulls
   those fields forward from Phase 5.5; the rest of 5.5 stays post-launch.
-- **Tutorial as contextual prompts**, built after the first outside playtest. It
-  replaces the scripted six-step overlay on [[systems/Tutorial]].
+- **Tutorial as contextual prompts**, built after the first outside playtest. *Changed
+  2027-01-02: a private tutorial room, built now ([[design/tutorial]]).*
 - **The boss join vote (Phase 13 stage 4) is cut.** Joining stays open, with scaling.
 - **Four achievement badges** replace the five team-size ones: beat the Brain, win
   a duel (the bot counts), spell a 7-letter word, beat the Brain with four or more.
@@ -96,7 +96,7 @@ soft-launch order further down still gives the overall sequence.
    - Short failure messages (not a word, need more mana, no one in range, too far).
    - Rename "ABSORB" (the stale "MIND FULL" copy was fixed 2027-01-01; the user kept ABSORB in that line review).
    - An icon for each colour, so hue is not the only cue.
-   - Contextual prompts at the hub dummy, then a pointer to the Boss Fight door.
+   - The tutorial room, then a pointer to the Boss Fight door (Phase 21).
    - A mode description on each portal panel, and a line for a lone duel queuer.
 2. Phone layout.
    - A compact HUD: every phone lands on the 0.35 scale floor today (26 pt tiles,
@@ -696,11 +696,16 @@ The user saw that the training cones were visibly stacked from primitives. Small
 | # | Stage | Status |
 |---|---|---|
 | 1 | Pipeline, and every training cone: 2 meshes (458 triangles) in place of 20 parts. Lobby and boss island 5,950 to 5,286 parts | ✅ built 2027-01-02, lobby seen in play, island in Edit only |
-| 2 | Giant pencils' sharpened ends, dumbbells, potted plants, rope pile | being modelled, nothing uploaded |
+| 2 | Giant pencils' sharpened ends (113, 8 parts to 2 each) and the lobby's rope pile (53 to 2). Dumbbell and potted plant meshes were tried and dropped: the primitive ones are rounder and crisper | ✅ built 2027-01-02. Lobby and boss island: 5,950 parts before Phase 20, 4,557 after |
 | 3 | Professor Brain's two halves and folds: about 6 meshes in place of 162 parts. Joints, eyes and hitboxes unchanged | being modelled; the user sees renders first, then a full boss fight (freeze, burn, death burst) |
+
+## Phase 21 — Tutorial room (built 2027-01-02)
+
+A private practice room for each player, where they spell FIRE, absorb it and hit a dummy with the Firebolt. New players start in it; a fourth hub door replays it. Brings the minimal `PlayerData` forward with the tutorial flag only. Design, contract, stages and what is still unchecked: [[design/tutorial]].
 
 ## Plan changelog
 
+- **2027-01-02** (tutorial): **Phase 21 added and built** — the user asked for the tutorial now rather than after the first outside playtest, and chose a private room with its own hub door over prompts in the shared hub ([[design/tutorial]]).
 - **2027-01-02** (monetization): **launch sells nothing; one optional supporter pass may follow** — never sell power, randomness or pressure, and mastery cosmetics stay earned-only ([[design/monetization]]). Relaxes the "no Robux" line of Phase 5.5.
 - **2027-01-02** (meshes): **Phase 20 added, stage 1 built** — small props may be Blender meshes, replacing the primitives-only rule of 2026-11-18; all training cones swapped.
 

@@ -33,6 +33,9 @@ Injected code runs in a **separate Luau context** from the game's scripts. `requ
 
 - `VirtualInput` refuses keys permanently bound to CoreGui (number keys 1–4 = hotbar), even after `SetCoreGuiEnabled(Backpack, false)`.
 - Click GUI buttons with `user_mouse_input` and `instance_path`, not screen x/y; `instance_path` doesn't depend on the camera.
+- **`user_mouse_input` x/y start below the top bar; a screenshot starts above it.** Take 58
+  off a y read from `screen_capture` (measured 2027-01-02). Without it clicks land low, and
+  the letters' aim assist hides the error some of the time.
 - The camera drifts between tool calls (about 100 studs observed), so clicking screen centre at a world object you placed doesn't work.
 - **Don't orbit the camera with a synthetic right-drag.** The game uses the Classic camera, and a `user_mouse_input` right-drag locks the cursor, so both camera and cursor land somewhere unintended. Pick a target already on screen. Or skip input entirely: fire the production path from `datamodel_type: "Server"` and observe on the Client.
 

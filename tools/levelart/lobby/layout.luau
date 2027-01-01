@@ -264,6 +264,10 @@ if recording then
 end
 assert(ok, err)
 
+-- The fourth door, on the south wall, has a file of its own (portal parts and
+-- art), so it can be applied without this one.
+note(require(game.ServerStorage.LevelArtRun:Clone())("lobby/tutorial_door.luau"))
+
 -- Report: what a reader needs to check the result without opening Studio.
 local lines = { "Lobby layout applied" }
 for _, text in notes do

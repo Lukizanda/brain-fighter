@@ -66,6 +66,7 @@ door.back_to_lobby,Back to Lobby,,,Volver al vestíbulo
 door.boss,Boss Fight,,,Jefe final
 door.duel,Duel,,,Duelo
 door.practice,Practice Duel,,,Duelo de práctica
+door.tutorial,Tutorial,,,Tutorial
 duel.notes_title,In duels:,,,En los duelos:
 duel.red_glow,Red glow? Inferno is coming!,,,¿Brillo rojo? ¡Viene el Infierno!
 duel.shield_pushes,Shield pushes rivals back.,,,El Escudo empuja a los rivales.
@@ -160,3 +161,12 @@ tip.inferno,"Red glow? Inferno is coming! Hide, or tap blue twice to Shield.",,,
 tip.pootunia,"Pootunia's stink bombs fly over walls. Tap it, then shoot it!",,,Las bombas de Pootunia pasan por encima de los muros. ¡Tócala y dispárale!
 tip.stone_wall,Wall shaking? Get off the orange lane! Two Firebolts break it.,,,¿Tiembla el muro? ¡Sal del carril naranja! Dos Dardos de fuego lo rompen.
 tip.title,TIP,,,CONSEJO
+tutorial.absorb,Press {1} to turn your word into mana!,,,¡Pulsa {1} y tu palabra será maná!
+tutorial.cast,"Hold the red circle, then let go to cast!",,,¡Mantén el círculo rojo y suelta para lanzar!
+tutorial.click_letters,Click the glowing letters to spell {1}!,,,¡Haz clic en las letras que brillan: {1}!
+tutorial.done,"Nice hit! Red hurts, green heals, blue protects.",,,"¡Bien! Rojo daña, verde cura, azul protege."
+tutorial.door,Go through the door!,,,¡Cruza la puerta!
+tutorial.drag_letters,Drag the letters to spell {1}!,,,¡Arrastra las letras para formar {1}!
+tutorial.retry,Oops! Press {1} to start over,,,¡Uy! Pulsa {1} y empieza otra vez
+tutorial.skip,Skip,,,Saltar
+tutorial.tap_letters,Tap the glowing letters to spell {1}!,,,¡Toca las letras que brillan y forma {1}!

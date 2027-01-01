@@ -2,11 +2,13 @@
 type: system
 description: SUPERSEDED 2026-12-25 by contextual prompts, never built — Tutorial system — teaches the core Brain Fighter loop (pop blocks → buffer word → memorize → cast spell) through guided in-world steps
 status: superseded
-updated: 2026-12-30
+updated: 2027-01-02
 ---
 
 # Tutorial System
 
+> **The tutorial in the game is a private room: [[design/tutorial]] (2027-01-02).**
+>
 > **Superseded 2026-12-25 (user).** The scripted six-step overlay on this page is replaced by **contextual prompts**, built after the first outside playtest; the "seen" flag goes in a minimal `PlayerData`. See [[design/build-plan]] § Release plan. Nothing on this page was built. Kept for the record (noted 2026-12-30).
 
 ## Goal

@@ -34,6 +34,8 @@ local Modes: { [string]: GameModeDefinition } = {
 	-- One human against the session's bot opponent. Like PvPDuel, only ever
 	-- bound to a scene `ArenaSlot` by its `Mode` attribute.
 	PvPBotDuel = require(script.PvPBotDuel),
+	-- A practice room per player, no round. Only ever opened by ArenaInstancer.
+	Tutorial = require(script.Tutorial),
 	-- Idle arena: a round that never ends and nothing scores. Selectable
 	-- through "ActiveGameMode" and used by the Multiplayer suite's
 	-- throwaway sessions.

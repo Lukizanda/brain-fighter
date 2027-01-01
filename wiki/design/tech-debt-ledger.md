@@ -12,6 +12,8 @@ Baseline reference: [[design/system-audit-2026-12]] (batches 1–5 built 2026-12
 
 ## Measurements
 
+2027-01-02: 493 type errors in all, 18 of them inside the vendored `src/server/PlayerData/ProfileStore.luau`. Leave those: the file is third-party and kept byte for byte.
+
 | Measure | How | 2026-12-30 (after batch 5) | 2027-01-01 |
 |---|---|---|---|
 | luau-lsp type errors, total | `bash tools/typecheck.sh` | 490 | 491 |

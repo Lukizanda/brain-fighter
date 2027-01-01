@@ -51,6 +51,10 @@ calling `BotDuelAnalytics` directly, not through a BindableEvent and
 `AnalyticsReporter`. Since 2026-12-30 both send through `AnalyticsSink.shared()`,
 so one token bucket covers them (see § Rules that matter, Budget).
 
+**Tutorial** (2027-01-02, [[design/tutorial]]): `tutorial_start` — value 1; field =
+`first_visit` / `door`. `tutorial_end` — value = seconds inside; field = `finished` /
+`skipped` / `disconnected`. Sent by `TutorialService` through `AnalyticsSink.shared()`.
+
 **Boss scaling** (2026-12-24): `boss_scaled` — value = seconds added to the
 round; fields = fighters, reason (`start` / `join`), boss health band. Sent by
 `AnalyticsReporter` from the `BossScaled` BindableEvent.

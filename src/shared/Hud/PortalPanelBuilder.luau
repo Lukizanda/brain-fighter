@@ -241,7 +241,7 @@ function PortalPanelBuilder.build(): PortalPanel
 	return panel
 end
 
-local function buildMountedGui(portal: BasePart, heightStuds: number, mount: Vector3): (SurfaceGui, Instance)
+local function buildMountedGui(portal: BasePart, heightStuds: number, mount: Vector3, scale: number): (SurfaceGui, Instance)
 	local plate = Instance.new("Part")
 	plate.Name = "PortalSignPlate"
 	plate.Anchored = true
@@ -250,14 +250,15 @@ local function buildMountedGui(portal: BasePart, heightStuds: number, mount: Vec
 	plate.CanTouch = false
 	plate.CastShadow = false
 	plate.Transparency = 1
-	plate.Size = PortalPanelConfig.MOUNTED_SIGN_SIZE_STUDS
+	plate.Size = PortalPanelConfig.MOUNTED_SIGN_SIZE_STUDS * Vector3.new(scale, scale, 1)
 	plate.CFrame = CFrame.lookAlong(portal.Position + mount + Vector3.yAxis * heightStuds, mount.Unit)
 
 	local surface = Instance.new("SurfaceGui")
 	surface.Name = "PortalSign"
 	surface.Face = Enum.NormalId.Front
 	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	surface.PixelsPerStud = PortalPanelConfig.MOUNTED_SIGN_PIXELS_PER_STUD
+	-- The same pixels on a smaller plate, so the outline shrinks with the text.
+	surface.PixelsPerStud = PortalPanelConfig.MOUNTED_SIGN_PIXELS_PER_STUD / scale
 	surface.MaxDistance = PortalPanelConfig.SIGN_MAX_DISTANCE
 	surface.LightInfluence = 0
 	surface.Parent = plate
@@ -302,12 +303,13 @@ end
 -- like any other part of the scene.
 --
 -- With `mount` the sign hangs flat, that far from the portal and facing that
--- way. Without it the sign turns to the camera, which suits a pad in the open.
-function PortalPanelBuilder.buildSign(portal: BasePart, heightStuds: number, mount: Vector3?): PortalSign
+-- way, at `scale` of its full size. Without it the sign turns to the camera,
+-- which suits a pad in the open.
+function PortalPanelBuilder.buildSign(portal: BasePart, heightStuds: number, mount: Vector3?, scale: number?): PortalSign
 	local gui: Instance
 	local root: Instance
 	if mount then
-		gui, root = buildMountedGui(portal, heightStuds, mount)
+		gui, root = buildMountedGui(portal, heightStuds, mount, scale or 1)
 	else
 		gui = buildTurningGui(portal, heightStuds)
 		root = gui
