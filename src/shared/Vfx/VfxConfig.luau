@@ -594,6 +594,73 @@ local function chargeMotesEntry(palette: ColorPalette): EffectSpec
 	}
 end
 
+-- Chunks, sparks and a puff knocked off a BreakableWall that is still
+-- standing, scaled by `strength` (1 = a hit). The chunks are padding and hot
+-- scraps, so they show against pale and dark cover alike.
+local WALL_CHUNK_COLORS = { Color3.fromRGB(240, 226, 196), Color3.fromRGB(226, 62, 30), Color3.fromRGB(74, 78, 86) }
+local WALL_SPARK: ColorPalette = {
+	primary = Color3.fromRGB(255, 150, 40),
+	glow    = Color3.fromRGB(255, 200, 110),
+	accent  = Color3.fromRGB(230, 60, 20),
+}
+
+local function wallChipEntry(strength: number, sound: SoundSpec): EffectSpec
+	local emitters: { EmitterSpec } = {
+		{
+			template     = "BurstMedium",
+			color        = STONE_DUST,
+			emitCount    = math.ceil(7 * strength),
+			lifetime     = NumberRange.new(0.35, 0.70),
+			size         = NumberSequence.new({
+				NumberSequenceKeypoint.new(0.0, 0.5),
+				NumberSequenceKeypoint.new(1.0, 1.8),
+			}),
+			speed        = NumberRange.new(2, 6),
+			spreadAngle  = Vector2.new(180, 180),
+			rotation     = NumberRange.new(-180, 180),
+			transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0.0, 0.45),
+				NumberSequenceKeypoint.new(1.0, 1.00),
+			}),
+		},
+		{
+			template    = "ImpactBurst",
+			color       = WALL_SPARK,
+			emitCount   = math.ceil(14 * strength),
+			lifetime    = NumberRange.new(0.30, 0.55),
+			size        = NumberSequence.new({
+				NumberSequenceKeypoint.new(0.0, 0.6),
+				NumberSequenceKeypoint.new(1.0, 0.0),
+			}),
+			speed       = NumberRange.new(7, 15),
+			spreadAngle = Vector2.new(180, 180),
+			rotation    = NumberRange.new(-180, 180),
+		},
+	}
+	local solids: { SolidSpec } = {
+		{
+			motion        = "burst",
+			shape         = "chunk",
+			count         = math.ceil(7 * strength),
+			size          = NumberRange.new(0.3, 0.75),
+			colors        = WALL_CHUNK_COLORS,
+			speed         = NumberRange.new(9, 20),
+			spreadDeg     = 75,
+			gravity       = 55,
+			lifetime      = NumberRange.new(0.5, 0.9),
+			spinDegPerSec = 400,
+			shrinkSec     = 0.2,
+		},
+	}
+	return {
+		emitters         = emitters,
+		solids           = solids,
+		sound            = sound,
+		totalDurationSec = WALL_CRACK_SOUND_SEC,
+		anchor           = "worldPosition",
+	}
+end
+
 VfxConfig.EFFECTS = {
 	-- ── Cast bursts ────────────────────────────────────────────────────
 	cast_red_t1   = castEntry(C.red,   1, SFX.castFirebolt),
@@ -772,6 +839,12 @@ VfxConfig.EFFECTS = {
 		totalDurationSec = WALL_CRACK_SOUND_SEC,
 		anchor           = "worldPosition",
 	},
+
+	-- A BreakableWall taking a hit, one hit from breaking, and creaking while
+	-- the viewer shelters beside it (`client/Arena/BreakableWallVisuals`).
+	wall_hit     = wallChipEntry(1, { soundId = SFX.wallCrack, volume = 0.45, pitchRange = SFX_JITTER }),
+	wall_failing = wallChipEntry(2, { soundId = SFX.wallCrack, volume = 1, pitchRange = SFX_JITTER }),
+	wall_creak   = wallChipEntry(0.5, { soundId = SFX.wallCrack, volume = 0.25, pitchRange = SFX_JITTER }),
 
 	-- A BreakableWall giving way, played by
 	-- `client/Arena/BreakableWallVisuals` at the wall's centre when the

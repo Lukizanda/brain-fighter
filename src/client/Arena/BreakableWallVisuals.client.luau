@@ -3,7 +3,7 @@
 ----------------------------------------------------------------------
 -- BreakableWallVisuals
 ----------------------------------------------------------------------
--- Draws every part tagged "BreakableWall": the crack stages, the break,
+-- Draws every part tagged "BreakableWall": the damage, the break,
 -- and the regen telegraph. The server owns the wall's health and
 -- collision and publishes `WallState` on the part
 -- (server/Arena/BreakableWallService); this controller owns everything a
@@ -17,9 +17,17 @@
 -- Color and Transparency too. With streaming a child can arrive after its
 -- wall; it is drawn in the wall's current state when it does.
 --
--- Greybox quality on purpose: a tint toward a dark stone colour per stage,
--- a little transparency at the critical stage, the break as a burst plus
--- hide, and the regen as a faint pulsing ghost before the wall re-seals.
+-- Cover has to say that it is being used up. Three layers, from WallHealth:
+--   every hit    the whole wall flashes and shakes, chunks fly off the
+--                viewer's side
+--   damaged      it turns steadily redder, then smokes and sparks
+--   failing      critical, or one strong shot from breaking: it throbs red,
+--                and shudders while the viewer is beside it
+-- The shake moves the art children, which do not collide, and a copy of the
+-- wall's own body if that shows; the wall stays where the server has it.
+--
+-- The break is a burst plus hide, and the regen a faint pulsing ghost before
+-- the wall re-seals.
 -- The sounds and bursts are VfxConfig.EFFECTS entries, so a real art pass
 -- is a config change.
 --
@@ -33,11 +41,13 @@
 --
 -- Reduced effects (Settings) is honoured the way spawnEffect honours it:
 -- bursts and sounds are spawnEffect's to scale; this controller drops the
--- ghost pulse and the re-seal fade, which are motion for its own sake.
+-- shake, the throb, the ghost pulse and the re-seal fade, which are motion for its own sake.
 ----------------------------------------------------------------------
 
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local BreakableWallConstants = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants)
@@ -46,6 +56,7 @@ local FossilConstants = require(ReplicatedStorage.Shared.BlockSpawner.FossilCons
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Settings = require(ReplicatedStorage.Shared.Settings)
 local SkillVisuals = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
+local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local Wildcard = require(ReplicatedStorage.Shared.Wildcard)
 
 local log = Logger.new("BreakableWallVisuals")
@@ -62,6 +73,7 @@ type Piece = {
 	baseTransparency: number,
 	tinted: boolean, -- false for seams: they keep their colour
 	tween: Tween?,
+	restCFrame: CFrame?, -- where it belongs, while it is shaking
 }
 
 type Watched = {
@@ -79,9 +91,22 @@ type Watched = {
 	-- One SurfaceGui per broad face while the glyph shows.
 	glyphGuis: { SurfaceGui },
 	telegraphThread: thread?,
+	health: number,
+	failing: boolean,
+	hitAt: number, -- os.clock of the flash and shake now playing
+	flash: number, -- 0..1, how much of the hit flash is showing
+	flashing: boolean, -- the current shake came with a flash
+	shake: number, -- strength of the current shake; 1 is a hit on a fresh wall
+	throb: number, -- 0..1, how far up a failing wall's throb is
+	bodyCopy: BasePart?, -- stands in for the wall's own body while it shakes
+	smoulder: { ParticleEmitter },
+	effectAt: number, -- os.clock of the last chunks and sound
 }
 
 local watched: { [BasePart]: Watched } = {}
+
+-- Walls shaking, flashing or throbbing; empty almost always.
+local reacting: { [Watched]: true } = {}
 
 local function stateOf(part: BasePart): string
 	local value = part:GetAttribute(C.Published.State)
@@ -103,14 +128,25 @@ local function cancelTweens(w: Watched)
 	end
 end
 
+-- A tinted piece's colour: the damage tint, with the hit flash over it.
+local function paint(w: Watched, piece: Piece)
+	if piece.tinted then
+		piece.part.Color = piece.baseColor
+			:Lerp(C.DAMAGE_TINT_COLOR, w.tintFraction + (C.Failing.THROB_MAX - w.tintFraction) * w.throb)
+			:Lerp(C.Hit.FLASH_COLOR, w.flash * C.Hit.FLASH_FRACTION)
+	end
+end
+
+local function paintAll(w: Watched)
+	for _, piece in w.pieces do
+		paint(w, piece)
+	end
+end
+
 -- Push every tinted piece `fraction` of the way to the damage colour.
 local function setTint(w: Watched, fraction: number)
 	w.tintFraction = fraction
-	for _, piece in w.pieces do
-		if piece.tinted then
-			piece.part.Color = piece.baseColor:Lerp(C.DAMAGE_TINT_COLOR, fraction)
-		end
-	end
+	paintAll(w)
 end
 
 local function setTransparency(w: Watched, transparency: number)
@@ -258,6 +294,247 @@ local function updateGlyph(w: Watched, state: string)
 	end
 end
 
+----------------------------------------------------------------------
+-- Hits
+----------------------------------------------------------------------
+
+local function putBack(piece: Piece)
+	if piece.restCFrame then
+		piece.part.CFrame = piece.restCFrame
+		piece.restCFrame = nil
+	end
+end
+
+local function endShake(w: Watched)
+	w.shake = 0
+	for _, piece in w.pieces do
+		putBack(piece)
+	end
+	if w.bodyCopy then
+		w.bodyCopy:Destroy()
+		w.bodyCopy = nil
+		w.part.Transparency = pieceTransparency(w.pieces[1], w.transparency)
+	end
+end
+
+local function settle(w: Watched)
+	reacting[w] = nil
+	w.flash = 0
+	w.throb = 0
+	endShake(w)
+	paintAll(w)
+end
+
+-- A wall whose own body shows needs the copy; the duel's are clear boxes.
+local function bodyCopyOf(w: Watched): BasePart?
+	if w.bodyCopy then
+		return w.bodyCopy
+	end
+	if w.pieces[1].baseTransparency >= C.BODY_HIDDEN_TRANSPARENCY then
+		return nil
+	end
+	-- Without children. Its tags and attributes would make it a wall too.
+	local copy = Instance.fromExisting(w.part) :: BasePart
+	for _, tag in copy:GetTags() do
+		copy:RemoveTag(tag)
+	end
+	for name in copy:GetAttributes() do
+		copy:SetAttribute(name, nil)
+	end
+	copy.Name = C.BODY_COPY_NAME
+	copy.CanCollide = false
+	copy.CanQuery = false
+	copy.CanTouch = false
+	copy.Parent = w.part
+	w.bodyCopy = copy
+	return copy
+end
+
+local function react(w: Watched, strength: number, flashing: boolean)
+	w.hitAt = os.clock()
+	w.flashing = flashing
+	w.flash = if flashing then 1 else 0
+	w.shake = if Settings.isReducedVfx() then 0 else strength
+	reacting[w] = true
+end
+
+-- The whole wall as one loose object: it slides a little and rocks on its
+-- base. `left` runs 1 to 0 over the shake.
+local function shakeBy(w: Watched, now: number, left: number)
+	local wall = w.part
+	local strength = w.shake * left * left
+	local phase = now * C.Hit.SHAKE_HZ * math.pi * 2
+	-- Two rates that do not line up, so it jolts about rather than swinging.
+	local swayX, swayZ = math.sin(phase), math.sin(phase * 1.37 + 1)
+	local lean = C.Hit.ROCK_STUDS * strength / wall.Size.Y
+	local base = wall.CFrame * CFrame.new(0, -wall.Size.Y / 2, 0)
+	local moved = base
+		* CFrame.new(swayX * C.Hit.SLIDE_STUDS * strength, 0, swayZ * C.Hit.SLIDE_STUDS * strength)
+		* CFrame.Angles(swayZ * lean, 0, -swayX * lean)
+		* base:Inverse()
+	-- pieces[1] is the wall itself, which collides, so its copy moves instead.
+	for index = 2, #w.pieces do
+		local piece = w.pieces[index]
+		local rest = piece.restCFrame or piece.part.CFrame
+		piece.restCFrame = rest
+		piece.part.CFrame = moved * rest
+	end
+	local copy = bodyCopyOf(w)
+	if copy then
+		copy.CFrame = moved * wall.CFrame
+		copy.Color = wall.Color
+		copy.Transparency = pieceTransparency(w.pieces[1], w.transparency)
+		wall.Transparency = C.BODY_HIDDEN_TRANSPARENCY
+	end
+end
+
+local function stepReactions()
+	local now = os.clock()
+	for w in reacting do
+		local age = now - w.hitAt
+		w.flash = if w.flashing then math.max(0, 1 - age / C.Hit.FLASH_SEC) else 0
+		local throbs = w.failing and not Settings.isReducedVfx()
+		w.throb = if throbs then (1 - math.cos(now / C.Failing.THROB_SEC * math.pi * 2)) / 2 else 0
+		paintAll(w)
+		if age < C.Hit.SHAKE_SEC then
+			if w.shake > 0 then
+				shakeBy(w, now, 1 - age / C.Hit.SHAKE_SEC)
+			end
+		elseif throbs then
+			if w.shake > 0 then
+				endShake(w)
+			end
+		else
+			settle(w)
+		end
+	end
+end
+
+local function viewerPosition(): Vector3
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root.Position
+	end
+	return (workspace.CurrentCamera :: Camera).CFrame.Position
+end
+
+-- The point of the wall nearest the viewer, and how far away it is.
+local function nearestToViewer(part: BasePart): (Vector3, number)
+	local viewer = viewerPosition()
+	local half = part.Size / 2
+	local point = part.CFrame * part.CFrame:PointToObjectSpace(viewer):Max(-half):Min(half)
+	return point, (viewer - point).Magnitude
+end
+
+-- On the viewer's side: a player behind cover cannot see the side being hit.
+local function playOnViewerSide(w: Watched, effectId: string)
+	local point, distance = nearestToViewer(w.part)
+	if distance > 0 then
+		point += (viewerPosition() - point).Unit * math.min(C.Hit.EFFECT_PROUD_STUDS, distance)
+	end
+	w.effectAt = os.clock()
+	SkillVisuals.spawnEffectAtPoint(point, effectId)
+end
+
+local function positiveAttribute(part: BasePart, name: string): number?
+	local value = part:GetAttribute(name)
+	return if type(value) == "number" and value > 0 then value else nil
+end
+
+-- Smoke and sparks off a worn wall, more as it nears its end and in full once
+-- it is failing (duel cover fails at half health).
+local function setSmoulder(w: Watched, damage: number)
+	if damage <= 0 then
+		for _, emitter in w.smoulder do
+			emitter:Destroy()
+		end
+		table.clear(w.smoulder)
+		return
+	end
+	if #w.smoulder == 0 then
+		local templates = ReplicatedStorage:FindFirstChild("VfxTemplates")
+		for _, spec in C.Smoulder do
+			local template = templates and templates:FindFirstChild(spec.template)
+			if not template or not template:IsA("ParticleEmitter") then
+				log:warn(string.format("no emitter template %q", spec.template))
+				continue
+			end
+			local emitter = template:Clone()
+			emitter.Name = spec.name
+			emitter.Color = spec.color
+			emitter.Size = spec.size
+			emitter:SetAttribute("From", spec.from)
+			emitter:SetAttribute("MaxRate", spec.maxRate)
+			-- From anywhere in the wall, rising.
+			emitter.Shape = Enum.ParticleEmitterShape.Box
+			emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+			emitter.EmissionDirection = Enum.NormalId.Top
+			emitter.Parent = w.part
+			table.insert(w.smoulder, emitter)
+		end
+	end
+	local scale = if Settings.isReducedVfx() then VfxConfig.PERF.reducedVfxEmitScale else 1
+	for _, emitter in w.smoulder do
+		local from = emitter:GetAttribute("From") :: number
+		local share = if w.failing then 1 else (damage - from) / (1 - from)
+		emitter.Enabled = share >= 0
+		emitter.Rate = (emitter:GetAttribute("MaxRate") :: number) * math.clamp(share, 0.25, 1) * scale
+	end
+end
+
+-- Brings the colour, smoke and failing warning in line with the wall's
+-- health. `live` is false for a wall first seen already damaged: no shake,
+-- flash or sound.
+local function updateDamage(w: Watched, live: boolean)
+	local part = w.part
+	local maxHealth = positiveAttribute(part, C.Authored.MaxHealth) or C.DEFAULT_MAX_HEALTH
+	local published = part:GetAttribute(C.Published.Health)
+	local health = if type(published) == "number" then published else maxHealth
+	local state = stateOf(part)
+	local hit = health < w.health
+	local wasFailing = w.failing
+	w.health = health
+
+	if state == State.Broken or health >= maxHealth then
+		w.failing = false
+		setSmoulder(w, 0)
+		setTint(w, 0)
+		return
+	end
+	local lastShot = if part:GetAttribute(C.Authored.SpellDamage) == true then C.STRONGEST_SPELL_WALL_DAMAGE else 0
+	w.failing = state == State.Critical or health <= lastShot
+	local damage = 1 - health / maxHealth
+	setSmoulder(w, damage)
+	setTint(w, C.DAMAGE_TINT_MAX * damage ^ C.DAMAGE_TINT_CURVE)
+	if w.failing then
+		reacting[w] = true -- for the throb
+	end
+
+	if not (live and hit) then
+		return
+	end
+	react(w, 1 + C.Hit.WORN_SHAKE_BONUS * damage, true)
+	if w.failing and not wasFailing then
+		playOnViewerSide(w, C.Vfx.Failing)
+	elseif os.clock() - w.effectAt >= C.Hit.EFFECT_GAP_SEC then
+		playOnViewerSide(w, C.Vfx.Hit)
+	end
+end
+
+-- Only beside the viewer: a broken-up arena must not creak from all sides.
+local function creakFailingWalls()
+	for _, w in watched do
+		if w.failing and os.clock() - w.effectAt >= C.Failing.BEAT_SEC / 2 then
+			local _, distance = nearestToViewer(w.part)
+			if distance <= C.Failing.RANGE_STUDS then
+				react(w, C.Failing.SHAKE_FRACTION, false)
+				playOnViewerSide(w, C.Vfx.Creak)
+			end
+		end
+	end
+end
+
 local function draw(w: Watched, state: string, live: boolean)
 	local previous = w.lastState
 	w.lastState = state
@@ -265,9 +542,11 @@ local function draw(w: Watched, state: string, live: boolean)
 	updateGlyph(w, state)
 	local part = w.part
 
+	updateDamage(w, live)
+
 	if state == State.Broken then
+		settle(w)
 		setTransparency(w, C.BROKEN_TRANSPARENCY)
-		setTint(w, 0)
 		if live then
 			SkillVisuals.spawnEffectAtPoint(part.Position, C.Vfx.Break)
 		end
@@ -275,16 +554,7 @@ local function draw(w: Watched, state: string, live: boolean)
 		return
 	end
 
-	-- Every non-broken stage is the authored look pushed toward the damage tint.
-	local tint = 0
 	local transparency = 0
-	if state == State.Cracked then
-		tint = C.CRACKED_TINT_FRACTION
-	elseif state == State.Critical then
-		tint = C.CRITICAL_TINT_FRACTION
-		transparency = C.CRITICAL_TRANSPARENCY
-	end
-	setTint(w, tint)
 
 	if previous == State.Broken then
 		-- Re-sealed. Dust where it closes, and a fade-in from the ghost
@@ -301,7 +571,7 @@ local function draw(w: Watched, state: string, live: boolean)
 	end
 
 	setTransparency(w, transparency)
-	if live and tint > 0 then
+	if live and state ~= State.Intact then
 		SkillVisuals.spawnEffectAtPoint(part.Position, C.Vfx.Crack)
 	end
 end
@@ -342,9 +612,7 @@ local function addArtChild(w: Watched, child: Instance)
 	end
 	local piece = newPiece(part, isDeco(part))
 	table.insert(w.pieces, piece)
-	if piece.tinted then
-		part.Color = piece.baseColor:Lerp(C.DAMAGE_TINT_COLOR, w.tintFraction)
-	end
+	paint(w, piece)
 	part.Transparency = pieceTransparency(piece, w.transparency)
 end
 
@@ -356,6 +624,7 @@ local function removeArtChild(w: Watched, child: Instance)
 			if piece.tween then
 				piece.tween:Cancel()
 			end
+			putBack(piece)
 			table.remove(w.pieces, index)
 		end
 	end
@@ -385,6 +654,15 @@ local function watch(instance: Instance)
 		childConns = {},
 		fossilConns = {},
 		glyphGuis = {},
+		health = math.huge,
+		failing = false,
+		hitAt = 0,
+		flash = 0,
+		flashing = false,
+		shake = 0,
+		throb = 0,
+		smoulder = {},
+		effectAt = 0,
 	}
 	for _, child in part:GetChildren() do
 		addArtChild(w, child)
@@ -399,6 +677,12 @@ local function watch(instance: Instance)
 		local current = watched[part]
 		if current then
 			removeArtChild(current, child)
+		end
+	end))
+	table.insert(w.childConns, part:GetAttributeChangedSignal(C.Published.Health):Connect(function()
+		local current = watched[part]
+		if current then
+			updateDamage(current, true)
 		end
 	end))
 	-- A re-rolled (or late-replicated) letter redraws the glyph if the wall
@@ -416,6 +700,9 @@ local function watch(instance: Instance)
 	local state = stateOf(part)
 	if state ~= State.Intact then
 		draw(w, state, false)
+	else
+		-- Worn, but not enough to have left the intact stage.
+		updateDamage(w, false)
 	end
 end
 
@@ -434,6 +721,8 @@ local function unwatch(instance: Instance)
 	end
 	clearGlyph(w)
 	stopMotion(w)
+	settle(w)
+	setSmoulder(w, 0)
 	-- Put the authored look back: the part may be re-tagged or re-streamed.
 	for _, piece in w.pieces do
 		if piece.part.Parent then
@@ -454,6 +743,14 @@ end
 Colors.paletteChanged:Connect(function()
 	for _, w in watched do
 		updateGlyph(w, w.lastState)
+	end
+end)
+
+RunService.RenderStepped:Connect(stepReactions)
+task.spawn(function()
+	while true do
+		task.wait(C.Failing.BEAT_SEC)
+		creakFailingWalls()
 	end
 end)
 

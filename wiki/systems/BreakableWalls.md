@@ -1,7 +1,7 @@
 ---
 type: system
 description: Walls that break: boss attacks in the boss arena and, since 2026-12-25, spell shots on the bot duel's cover (Phase 8 stage 1, 2026-11-13). A BasePart tagged BreakableWall has health; boss fireballs that stop on it and Ground Slams that reach it wear it through intact / cracked / critical / broken. The server owns health and collision and publishes WallHealth / WallState; the client owns the look. RegenSec walls re-seal, the rest stay broken until the arena's next round. Fed by two new SkillDelivery Bindables, WorldImpact and AoeImpact. Suite 7/7; real boss fire against a wall is not yet verified.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # BreakableWalls
@@ -18,7 +18,7 @@ The shipped `Default` arena has no wall. The place holds 50, all on the two stag
 |---|---|
 | `src/shared/Arena/BreakableWallConstants.luau` | Tag, attribute and state names, damage and regen numbers, the client's greybox look. Shared because the client reads the names |
 | `src/server/Arena/BreakableWallService.server.luau` | Health, state, collision, regeneration, round reset. `enable()` / `disable()` / `destroy()` |
-| `src/client/Arena/BreakableWallVisuals.client.luau` | Crack tint, break burst, regen ghost, re-seal fade |
+| `src/client/Arena/BreakableWallVisuals.client.luau` | Hit flash and shake, damage red, smoke and sparks, failing throb, break burst, regen ghost, re-seal fade |
 | `src/shared/Skills/SkillEvents/WorldImpact.model.json`, `AoeImpact.model.json` | The two server-side BindableEvents `SkillDelivery` fires |
 | `src/tests/Suites/Arena/wall_*.luau`, `Tests/Helpers/breakableWallFixture.luau` | Suite and fixture |
 
@@ -155,10 +155,37 @@ while the player stood on the ledge beyond it and re-sealed within 2 s of the pl
 returning. Hits were fired on the `WorldImpact` event with a Boss-tagged stand-in, not
 by a real boss.
 
+## Damage feedback (2027-01-01)
+
+User: "i don't even know they were destructible when hiding behind them". The
+client only redrew on `WallState`, so the first third of the damage showed
+nothing, and duel cover (4 health, 2 per Fireball) went from cracked to gone
+without a critical look. It now also reads `WallHealth`:
+
+| When | What the client draws |
+|---|---|
+| Every hit | The whole piece flashes, slides and rocks on its base (harder the more worn it is); chunks, sparks and a crack sound on the **viewer's** side |
+| Any damage | Turns gradually red, by health rather than by stage; smoke from 30% damage |
+| Failing: critical, or health at or below `STRONGEST_SPELL_WALL_DAMAGE` on a `SpellDamage` wall | Throbs to full red, full smoke and sparks; shudders every 1.4 s while the viewer is within 12 studs |
+
+- The first version drew crack lines on the faces; the user rejected them the same
+  day and asked for effects, shaking and a gradual red.
+- **The wall part never moves**, because it collides and would shove whoever is
+  sheltering. The art moves, and a wall whose own body shows is drawn by a
+  non-colliding copy (`ShakeBody`) for the length of the shake. Meanwhile the real
+  part is at 0.98 transparency, not 1, which [[systems/SkillPipeline]]'s sight test
+  would read as no cover.
+- Reduced effects drops the shake and the throb and thins the smoke.
+- The sounds are the existing wall crack at three volumes; nothing was uploaded.
+- Undamaged cover looks as it did: the first hit is what teaches it.
+- Test: client suite `Vfx`, `cover_shows_its_damage`. Seen live on one client on a duel
+  screen and a boss pad, with hits fired on `WorldImpact`; the player was not moved.
+- **Unverified:** a real duel or boss fight, how the sounds come across, reduced
+  effects, phones.
+
 ## Client look (greybox)
 
-A tint toward dark stone at `cracked` (30%) and `critical` (60%, plus 0.15
-transparency), a `wall_break` burst and hide at `broken`, then a faint pulsing ghost
+The damage look is above. At `broken`, a `wall_break` burst and hide, then a faint pulsing ghost
 before the re-seal and a short fade back. Effects are `VfxConfig.EFFECTS` entries
 (`wall_crack` and `wall_rise_dust` reused from the Stone Wall, `wall_break` new), so an
 art pass is a config change. A wall first seen in a damaged state is drawn silently.

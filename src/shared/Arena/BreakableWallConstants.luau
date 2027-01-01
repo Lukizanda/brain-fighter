@@ -78,6 +78,14 @@ BreakableWallConstants.SPELL_WALL_DAMAGE = {
 	["Stone Wall"] = 2,
 } :: { [string]: number }
 
+-- The most one shot takes off a `SpellDamage` wall. At or below this much
+-- health the next hit can be the last, which is when the client warns.
+local strongestShot = 0
+for _, damage in BreakableWallConstants.SPELL_WALL_DAMAGE do
+	strongestShot = math.max(strongestShot, damage)
+end
+BreakableWallConstants.STRONGEST_SPELL_WALL_DAMAGE = strongestShot
+
 -- Brain's FireballVolley is 20 shots (BossConfig, `count = 20`), and a full
 -- burn of its EyeLaser is as many hit passes, each wearing a wall by one. A wall
 -- that cannot outlast one volley is no cover at all, so the default is a
@@ -112,16 +120,13 @@ BreakableWallConstants.REGEN_RETRY_SEC = 0.5
 ----------------------------------------------------------------------
 -- Client look (greybox)
 ----------------------------------------------------------------------
--- Colour the part is pushed toward at each damaged stage, as a fraction of
--- the way from its authored colour. The authored colour is whatever the
--- level designer gave the part; the client remembers it and restores it.
-BreakableWallConstants.CRACKED_TINT_FRACTION  = 0.30
-BreakableWallConstants.CRITICAL_TINT_FRACTION = 0.60
-BreakableWallConstants.DAMAGE_TINT_COLOR = Color3.fromRGB(46, 38, 32)
-
--- Critical walls also go slightly see-through so the last hit reads as
--- "about to give", without letting a player see through cover early.
-BreakableWallConstants.CRITICAL_TRANSPARENCY = 0.15
+-- A wall reddens as it is worn down: this far toward DAMAGE_TINT_COLOR at the
+-- last point of health. The curve is below 1 so the first hit already shows.
+-- The authored colour is whatever the level designer gave the part; the
+-- client remembers it and restores it.
+BreakableWallConstants.DAMAGE_TINT_COLOR = Color3.fromRGB(214, 30, 18)
+BreakableWallConstants.DAMAGE_TINT_MAX = 0.85
+BreakableWallConstants.DAMAGE_TINT_CURVE = 0.7
 
 -- A broken wall is not drawn at all (until its regen ghost, below).
 BreakableWallConstants.BROKEN_TRANSPARENCY = 1
@@ -146,8 +151,72 @@ BreakableWallConstants.GHOST_PULSE_SEC = 0.5
 BreakableWallConstants.GHOST_PULSE_DEPTH = 0.12 -- transparency swing either side of GHOST_TRANSPARENCY
 BreakableWallConstants.RESEAL_FADE_SEC = 0.35
 
--- VfxConfig.EFFECTS keys the client plays at the wall's centre.
+-- What every hit does, whatever stage it leaves the wall in: the whole wall
+-- flashes and shakes, and chunks fly off the side the viewer is on.
+BreakableWallConstants.Hit = {
+	FLASH_COLOR = Color3.fromRGB(255, 244, 220),
+	FLASH_FRACTION = 0.6, -- how far toward FLASH_COLOR at the moment of the hit
+	FLASH_SEC = 0.18,
+	SHAKE_SEC = 0.45,
+	SHAKE_HZ = 9,
+	SLIDE_STUDS = 0.16, -- sideways, at the base
+	ROCK_STUDS = 0.45, -- and this much more at the top, whatever the height
+	WORN_SHAKE_BONUS = 0.6, -- a nearly broken wall shakes this much harder
+	-- Volley shots and laser ticks land faster than this; the shake restarts
+	-- on each, the chunks and sound do not.
+	EFFECT_GAP_SEC = 0.15,
+	EFFECT_PROUD_STUDS = 0.5, -- how far off the face the chunks start
+}
+
+-- While it shakes, a wall that shows its own body is drawn by a copy: the
+-- part itself collides, so moving it would shove whoever is sheltering. Just
+-- under 1 because sight tests treat a fully clear part as no cover.
+BreakableWallConstants.BODY_COPY_NAME = "ShakeBody"
+BreakableWallConstants.BODY_HIDDEN_TRANSPARENCY = 0.98
+
+-- A failing wall: critical, or one strong shot from breaking. It throbs
+-- between its damage tint and full red. While the viewer is this close to it,
+-- it also shudders and sheds chips on this beat.
+BreakableWallConstants.Failing = {
+	THROB_SEC = 0.9,
+	THROB_MAX = 0.95, -- tint fraction at the top of the throb
+	RANGE_STUDS = 12,
+	BEAT_SEC = 1.4,
+	SHAKE_FRACTION = 0.4, -- of a hit's shake
+}
+
+-- What keeps coming off a worn wall. `from` is the damage (0..1) at which it
+-- starts; the rate climbs from there to `maxRate` at the last point of health.
+BreakableWallConstants.Smoulder = {
+	{
+		name = "WallSmoke",
+		template = "FireSmoke",
+		from = 0.3,
+		maxRate = 9,
+		size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1.5),
+			NumberSequenceKeypoint.new(1, 4),
+		}),
+		color = ColorSequence.new(Color3.fromRGB(96, 88, 84), Color3.fromRGB(58, 54, 54)),
+	},
+	{
+		name = "WallSparks",
+		template = "FireEmber",
+		from = 0.45,
+		maxRate = 22,
+		size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.45),
+			NumberSequenceKeypoint.new(1, 0),
+		}),
+		color = ColorSequence.new(Color3.fromRGB(255, 196, 70), Color3.fromRGB(230, 50, 12)),
+	},
+}
+
+-- VfxConfig.EFFECTS keys the client plays on the wall.
 BreakableWallConstants.Vfx = {
+	Hit    = "wall_hit", -- chips and dust off the viewer's side, every hit
+	Failing = "wall_failing", -- the same, louder: the next hit can break it
+	Creak  = "wall_creak", -- a failing wall, while the viewer is beside it
 	Crack  = "wall_crack", -- one fracture opening (sound only; reused from the Stone Wall)
 	Break  = "wall_break", -- the wall giving way
 	Reseal = "wall_rise_dust", -- dust as the wall closes (reused from the Stone Wall)
