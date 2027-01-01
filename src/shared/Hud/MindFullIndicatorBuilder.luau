@@ -15,7 +15,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService      = game:GetService("TweenService")
 
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 local Defaults = require(ReplicatedStorage.Shared.Hud.MindFullIndicatorConfig)
+local MemorizeButtonConfig = require(ReplicatedStorage.Shared.Hud.MemorizeButtonConfig)
 
 export type Handle = {
 	gui: Frame,
@@ -45,7 +47,7 @@ function MindFullIndicatorBuilder.build(): Handle
 	label.TextSize = Defaults.TEXT_SIZE
 	label.TextColor3 = Defaults.TEXT_COLOR
 	label.TextStrokeTransparency = Defaults.TEXT_STROKE_TRANSPARENCY
-	label.Text = Defaults.TEXT
+	label.Text = Locale.format(Defaults.TEXT, { Locale.text(MemorizeButtonConfig.LABEL_DEFAULT) })
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	label.TextYAlignment = Enum.TextYAlignment.Center
 	label.Parent = container

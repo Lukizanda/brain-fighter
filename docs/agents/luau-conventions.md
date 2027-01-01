@@ -8,6 +8,7 @@
 
 ## Constants
 - A tunable read by more than one module lives in the owning `*Constants.luau`. One read by a single module may be a named `UPPER_CASE` local at the top of that module (user decision 2027-01-01). Either way it has a name; a bare number in an expression is a defect.
+- Player-facing text is a line, declared where its English lives: `FOO = L("area.key", "The English")` (`local L = Locale.line`, from `Shared.Localization.Locale`), shown with `Locale.text(Config.FOO)` or `Locale.format(Config.FOO, { n })`. Numbers and names are `{1:int}` / `{1}` placeholders, never `%d`; all parameters of one line are all numbers or all strings. Letters, player names, digits and symbols are never translated: set `AutoLocalize = false` on their labels, and end an intentional raw literal with `-- loc: exempt`. After adding a line run `python packages/localization/tools/extract.py --config localization.json`; the hook's `--check` and the client suite `Hud/localization_coverage` fail otherwise. Details: [wiki/design/localization.md](../../wiki/design/localization.md).
 
 ## Lifecycle
 - Every controller or system that allocates resources has both `:disable()` and `:destroy()`.

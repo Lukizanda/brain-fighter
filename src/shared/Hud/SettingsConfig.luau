@@ -9,6 +9,9 @@
 -- matches PortalPanelConfig — the two panels sit in the same hub.
 ----------------------------------------------------------------------
 
+local Locale = require(script.Parent.Parent.Localization.Locale)
+local L = Locale.line
+
 local SettingsConfig = {
 	----------------------------------------------------------------------
 	-- Gear button (lives in the TopRight region stack, hub only)
@@ -39,7 +42,7 @@ local SettingsConfig = {
 	PADDING             = UDim.new(0, 24),
 	ROW_GAP             = 18,
 
-	TITLE_TEXT          = "Settings",
+	TITLE_TEXT          = L("settings.title", "Settings"),
 	TITLE_FONT          = Enum.Font.GothamBold,
 	TITLE_TEXT_SIZE     = 40,
 	TITLE_COLOR         = Color3.fromRGB(255, 255, 255),
@@ -53,10 +56,10 @@ local SettingsConfig = {
 	LABEL_WIDTH_SCALE   = 0.42,
 
 	LABELS = {
-		SfxVolume  = "Sound effects",
-		MusicVolume = "Music",
-		ReducedVfx = "Reduced effects",
-		Palette    = "Letter colours",
+		SfxVolume  = L("settings.sfx_volume", "Sound effects"),
+		MusicVolume = L("settings.music_volume", "Music"),
+		ReducedVfx = L("settings.reduced_effects", "Reduced effects"),
+		Palette    = L("settings.letter_colours", "Letter colours"),
 	},
 
 	-- Sliders (SFX and music volume)
@@ -82,13 +85,13 @@ local SettingsConfig = {
 	OPTION_ON_TEXT      = Color3.fromRGB(255, 255, 255),
 	OPTION_OFF_COLOR    = Color3.fromRGB(52, 56, 66),
 	OPTION_OFF_TEXT     = Color3.fromRGB(214, 218, 228),
-	TOGGLE_ON_LABEL     = "On",
-	TOGGLE_OFF_LABEL    = "Off",
+	TOGGLE_ON_LABEL     = L("settings.on", "On"),
+	TOGGLE_OFF_LABEL    = L("settings.off", "Off"),
 	TOGGLE_WIDTH        = 120,
 	-- Palette choices in display order; `id` is a Colors.Palette name.
 	PALETTE_OPTIONS = {
-		{ id = "default",       label = "Default" },
-		{ id = "high_contrast", label = "High contrast" },
+		{ id = "default",       label = L("settings.palette_default", "Default") },
+		{ id = "high_contrast", label = L("settings.palette_high_contrast", "High contrast") },
 	},
 	-- Swatch strip under the palette buttons: the three spell colours and
 	-- wild, drawn from the palette so the choice is visible before it is
@@ -97,7 +100,7 @@ local SettingsConfig = {
 	SWATCH_GAP          = 8,
 	SWATCH_CORNER       = UDim.new(0, 6),
 
-	CLOSE_LABEL         = "Done",
+	CLOSE_LABEL         = L("settings.done", "Done"),
 	CLOSE_HEIGHT        = 60,
 	CLOSE_COLOR         = Color3.fromRGB(52, 56, 66),
 	CLOSE_TEXT          = Color3.fromRGB(214, 218, 228),

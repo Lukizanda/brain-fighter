@@ -17,6 +17,7 @@ local BotDuelTipBuilder = require(ReplicatedStorage.Shared.Hud.BotDuelTipBuilder
 local HudConstants = require(ReplicatedStorage.Shared.Hud.HudConstants)
 local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
 local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 
 local player = Players.LocalPlayer
 local remote = ReplicatedStorage.Shared.BotDuel.Remotes.BotDuelLossTip :: RemoteEvent
@@ -37,7 +38,7 @@ remote.OnClientEvent:Connect(function(cause: any)
 	end
 	shown += 1
 	local mine = shown
-	handle:setTip(BotDuelTips.forCause(cause))
+	handle:setTip(Locale.text(BotDuelTips.forCause(cause)))
 	handle:setShown(true)
 	task.delay(GameModeConstants.INTERMISSION_DURATION, function()
 		if shown == mine then

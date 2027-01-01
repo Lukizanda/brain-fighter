@@ -1,5 +1,5 @@
 #!/bin/sh
-# Two checks on the staged files:
+# Three checks on the staged files:
 #   1. Rojo `.meta.json` / `.model.json` files, for the silent-fail traps that have
 #      bitten this repo (children-array in meta, missing className in model, etc).
 #      See tools/validate_rojo_json.py.
@@ -24,6 +24,11 @@ elif command -v python3 >/dev/null 2>&1; then
 fi
 if [ -n "$PYTHON" ]; then
 	"$PYTHON" tools/validate_rojo_json.py --staged || status=1
+	# 3. Player-facing text: every L(key, text) is in Strings.csv, and no raw
+	#    literal reaches a label (packages/localization/FRAMEWORK.md § Guards).
+	if git diff --cached --name-only --quiet -- 'src/*.luau' 'src/shared/Localization/Strings.csv' 'localization.json'; then :; else
+		"$PYTHON" packages/localization/tools/extract.py --config localization.json --check || status=1
+	fi
 else
 	echo "pre-commit: python not found in PATH; skipping Rojo JSON validation" >&2
 fi

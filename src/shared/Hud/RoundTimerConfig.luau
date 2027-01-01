@@ -34,8 +34,8 @@ local RoundTimerConfig = {
 	WAITING_TEXT = L("round.waiting", "Waiting for players..."),
 	WAITING_COLOR = Color3.fromRGB(200, 200, 100),
 
-	COUNTDOWN_FORMAT = "Starting in %d...",
-	COUNTDOWN_SUB_TEXT = "Get ready!",
+	COUNTDOWN_FORMAT = L("round.starting_in", "Starting in {1:int}..."),
+	COUNTDOWN_SUB_TEXT = L("round.get_ready", "Get ready!"),
 	COUNTDOWN_COLOR = Color3.fromRGB(255, 200, 50),
 
 	-- Active: white until the clock is short, amber, then red.
@@ -48,7 +48,7 @@ local RoundTimerConfig = {
 	POST_ROUND_COLOR = Color3.fromRGB(100, 255, 100),
 
 	-- "+N s" beside the strip when time is added.
-	ADDED_FORMAT = "+%d s",
+	ADDED_FORMAT = L("round.time_added", "+{1:int} s"),
 	ADDED_POSITION = UDim2.new(1, 8, 0, 0),
 	ADDED_SIZE = UDim2.new(0, 90, 0, 38),
 	ADDED_TEXT_SIZE = 22,

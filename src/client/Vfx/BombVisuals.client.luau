@@ -49,6 +49,7 @@ local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local CosmeticRing = require(ReplicatedStorage.Shared.Vfx.CosmeticRing)
 local HudConstants = require(ReplicatedStorage.Shared.Hud.HudConstants)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 local Settings = require(ReplicatedStorage.Shared.Settings)
 local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
@@ -179,6 +180,8 @@ stripCorner.Parent = stripFrame
 
 local stripSlots = makeStripLabel(stripFrame, K.LABEL_FONT, K.HUD_SLOTS_HEIGHT_PX, 0)
 local stripNote = makeStripLabel(stripFrame, K.NOTE_FONT, K.HUD_NOTE_HEIGHT_PX, K.HUD_SLOTS_HEIGHT_PX)
+-- The slots hold puzzle letters, which are never translated.
+stripSlots.AutoLocalize = false
 stripGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
 local function updateStrip()
@@ -207,7 +210,7 @@ local function updateStrip()
 	if chosen.broken then
 		stripSlots.Text = string.format(K.BROKEN_SLOTS_FORMAT, text)
 		stripSlots.TextColor3 = K.BROKEN_TEXT_COLOR
-		stripNote.Text = K.BROKEN_NOTE_TEXT
+		stripNote.Text = Locale.text(K.BROKEN_NOTE_TEXT)
 		stripNote.TextColor3 = K.BROKEN_NOTE_COLOR
 	else
 		stripSlots.Text = text
@@ -290,6 +293,7 @@ local function makeLetter(view: PuzzleView, index: number, part: BasePart): Lett
 	border.Parent = bg
 
 	local letter = makeLabel(bg, K.LABEL_FONT, FULL, UDim2.fromScale(0, 0))
+	letter.AutoLocalize = false
 
 	local tag = makeLabel(
 		gui,
@@ -312,6 +316,7 @@ local function makeLetter(view: PuzzleView, index: number, part: BasePart): Lett
 		UDim2.fromScale(K.BADGE_X_SCALE, K.BADGE_Y_SCALE)
 	)
 	badge.AnchorPoint = Vector2.new(CENTRE, CENTRE)
+	badge.AutoLocalize = false
 	badge.BackgroundTransparency = 0
 	badge.BackgroundColor3 = K.BADGE_BG_COLOR
 	badge.TextColor3 = K.BADGE_TEXT_COLOR
@@ -412,6 +417,7 @@ local function makeTimer(view: PuzzleView, centre: Vector3, groundY: number): Ti
 		UDim2.fromOffset(0, 0)
 	)
 	time.TextColor3 = K.COUNTDOWN_COLOR
+	time.AutoLocalize = false
 	local timeScale = Instance.new("UIScale")
 	timeScale.Parent = time
 
@@ -482,10 +488,13 @@ local function updateTimer(view: PuzzleView, centre: Vector3, inReach: boolean, 
 		else 1
 
 	if flashing then
-		timer.note.Text = string.format(K.PENALTY_NOTE_FORMAT, timer.penaltySec)
+		timer.note.Text = Locale.format(
+			K.PENALTY_NOTE_FORMAT,
+			{ string.format(K.PENALTY_SECONDS_FORMAT, timer.penaltySec) }
+		)
 		timer.note.TextColor3 = K.PENALTY_COLOR
 	elseif not inReach then
-		timer.note.Text = K.GET_CLOSER_TEXT
+		timer.note.Text = Locale.text(K.GET_CLOSER_TEXT)
 		timer.note.TextColor3 = K.GET_CLOSER_COLOR
 	else
 		timer.note.Text = ""
@@ -788,7 +797,7 @@ local function updateLetter(view: PuzzleView, letterView: LetterView, scene: Sce
 
 	if isHint then
 		letterView.tag.Visible = true
-		letterView.tag.Text = K.HINT_TEXT
+		letterView.tag.Text = Locale.text(K.HINT_TEXT)
 		letterView.tag.BackgroundColor3 = K.HINT_COLOR
 	else
 		letterView.tag.Visible = false

@@ -7,6 +7,7 @@
 -- what it says are `BotDuelTipGui`'s.
 ----------------------------------------------------------------------
 
+local Locale = require(script.Parent.Parent.Localization.Locale)
 local BotDuelTipConfig = require(script.Parent.BotDuelTipConfig)
 
 export type Handle = {
@@ -52,13 +53,14 @@ function BotDuelTipBuilder.build(): Handle
 	title.Size = UDim2.new(1, 0, 0, BotDuelTipConfig.TITLE_HEIGHT)
 	title.BackgroundTransparency = 1
 	title.Font = BotDuelTipConfig.TITLE_FONT
-	title.Text = BotDuelTipConfig.TITLE_TEXT
+	title.Text = Locale.text(BotDuelTipConfig.TITLE_TEXT)
 	title.TextColor3 = BotDuelTipConfig.TITLE_COLOR
 	title.TextSize = BotDuelTipConfig.TITLE_TEXT_SIZE
 	title.Parent = panel
 
 	local tip = Instance.new("TextLabel")
 	tip.Name = "Tip"
+	tip.Text = ""
 	tip.Position = UDim2.fromOffset(0, BotDuelTipConfig.TITLE_HEIGHT)
 	tip.Size = UDim2.new(1, 0, 1, -BotDuelTipConfig.TITLE_HEIGHT)
 	tip.BackgroundTransparency = 1

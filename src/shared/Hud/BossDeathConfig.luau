@@ -7,10 +7,14 @@
 -- and looks (BossIntroBuilder, BossIntroConfig).
 ----------------------------------------------------------------------
 
+local Locale = require(script.Parent.Parent.Localization.Locale)
+
+local L = Locale.line
+
 local BossDeathConfig = {
 	GUI_NAME = "BossDeathGui",
-	NAME = "VICTORY!",
-	TITLE = "Professor Brain is at a loss for words!",
+	NAME = L("boss.victory", "VICTORY!"),
+	TITLE = L("boss.death_title", "Professor Brain is at a loss for words!"),
 }
 
 return BossDeathConfig

@@ -42,7 +42,8 @@ local BossHudConfig = {
 	PHASE_POSITION = UDim2.new(1, -55, 0, 0),
 	PHASE_COLOR = Color3.fromRGB(255, 180, 60),
 	PHASE_FONT = Enum.Font.GothamBold,
-	PHASE_TEXT_DEFAULT = "Phase I",
+	-- The numeral is one of PHASE_LABELS.
+	PHASE_FORMAT = L("boss.phase", "Phase {1}"),
 
 	BAR_BG_SIZE = UDim2.new(1, -16, 0, 18),
 	BAR_BG_POSITION = UDim2.new(0, 8, 0, 38),
@@ -54,7 +55,7 @@ local BossHudConfig = {
 	SCALE_FORMAT = "×%d",
 	SCALE_POSITION = UDim2.fromScale(AFTER_NAME, 0),
 	SCALE_SIZE = UDim2.new(0, 44, 1, 0),
-	GAIN_FORMAT = "+%d HP",
+	GAIN_FORMAT = L("boss.gain_hp", "+{1:int} HP"),
 	GAIN_POSITION = UDim2.new(AFTER_NAME, 48, 0, 0),
 	GAIN_SIZE = UDim2.new(0, 100, 1, 0),
 	SCALE_COLOR = Color3.fromRGB(255, 214, 90),

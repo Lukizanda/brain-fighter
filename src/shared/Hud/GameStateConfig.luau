@@ -6,6 +6,10 @@
 -- Tunable constants for the end-of-round results overlay.
 ----------------------------------------------------------------------
 
+local Locale = require(script.Parent.Parent.Localization.Locale)
+
+local L = Locale.line
+
 local GameStateConfig = {
 	OVERLAY_COLOR = Color3.fromRGB(0, 0, 0),
 	OVERLAY_SHOWN_TRANSPARENCY = 0.5,
@@ -40,6 +44,7 @@ local GameStateConfig = {
 	NAME_LOCAL_COLOR = Color3.fromRGB(255, 255, 255),
 	NAME_OTHER_COLOR = Color3.fromRGB(220, 220, 225),
 	NAME_TEXT_SIZE = 13,
+	STATS_FORMAT = L("results.stats", "{1:int} K / {2:int} D / {3:int} A"),
 	STATS_TEXT_COLOR = Color3.fromRGB(180, 180, 190),
 	STATS_TEXT_SIZE = 11,
 

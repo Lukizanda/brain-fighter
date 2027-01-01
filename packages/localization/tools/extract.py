@@ -18,8 +18,17 @@ The config is JSON; paths are relative to the config file:
       "csv": "src/shared/Localization/Strings.csv",    the table
       "extensions": [".luau"],                         files to read
       "skipDirs": ["tests", "playtest"],               folder names to skip
-      "pattern": "(?:\\bL|Locale\\.line)\\("           optional: what precedes ("key", "text")
+      "pattern": "(?:\\bL|Locale\\.line)\\(",          optional: what precedes ("key", "text")
+      "lint": {                                        optional: raw text reaching a label
+        "dirs": ["src/shared/Hud", "src/client"],      trees to lint
+        "patterns": ["\\.Text\\s*=\\s*\"(?P<text>...)\""]  what a raw assignment looks like
+      }
     }
+
+With --check (or --lint alone) every line under the lint dirs that assigns a
+string literal with two or more letters to a text property fails, unless the
+code line ends with the comment  -- loc: exempt  (letters, names, digits and
+symbols that must never be translated).
 """
 
 from __future__ import annotations
@@ -33,6 +42,12 @@ import sys
 from pathlib import Path
 
 FIXED_COLUMNS = ["Key", "Source", "Context", "Example"]
+EXEMPT_MARK = "loc: exempt"
+LETTERS = re.compile(r"[A-Za-z].*[A-Za-z]")
+DEFAULT_LINT_PATTERNS = [
+    r'\.Text\s*=\s*"(?P<text>(?:[^"\\]|\\.)*)"',
+    r'\.Text\s*=\s*string\.format\(\s*"(?P<text>(?:[^"\\]|\\.)*)"',
+]
 DEFAULT_CALL_PREFIX = r"(?:\bL|Locale\.line)\("
 ARGUMENTS = r"""\s*"(?P<key>[^"\\]+)"\s*,\s*"(?P<source>(?:[^"\\]|\\.)*)"\s*\)"""
 
@@ -47,6 +62,9 @@ class Config:
         self.skip_dirs = set(raw.get("skipDirs", []))
         self.call = re.compile(raw.get("pattern", DEFAULT_CALL_PREFIX) + ARGUMENTS)
         self.base = base
+        lint = raw.get("lint", {})
+        self.lint_dirs = [base / entry for entry in lint.get("dirs", [])]
+        self.lint_patterns = [re.compile(pattern) for pattern in lint.get("patterns", DEFAULT_LINT_PATTERNS)]
 
 
 def unescape(literal: str) -> str:
@@ -84,6 +102,27 @@ def scan(config: Config) -> dict[str, tuple[str, str]]:
     return found
 
 
+def lint(config: Config) -> list[str]:
+    """Raw string literals with letters assigned to a text property."""
+    problems: list[str] = []
+    for root in config.lint_dirs:
+        for path in sorted(root.rglob("*")):
+            if path.suffix not in config.extensions or not path.is_file():
+                continue
+            if any(part in config.skip_dirs for part in path.relative_to(root).parts):
+                continue
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if EXEMPT_MARK in line:
+                    continue
+                for pattern in config.lint_patterns:
+                    match = pattern.search(line)
+                    if match and LETTERS.search(match.group("text")):
+                        where = f"{path.relative_to(config.base).as_posix()}:{number}"
+                        problems.append(f"{where}: raw text {match.group('text')!r} reaches a label; declare it with L(key, text) or end the line with -- {EXEMPT_MARK}")
+                        break
+    return problems
+
+
 def read_csv(path: Path) -> tuple[list[str], dict[str, dict[str, str]]]:
     if not path.exists():
         return FIXED_COLUMNS[:], {}
@@ -106,9 +145,19 @@ def render(columns: list[str], rows: list[dict[str, str]]) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--config", required=True, type=Path, help="JSON config (see the docstring)")
-    parser.add_argument("--check", action="store_true", help="fail instead of writing when the CSV is stale")
+    parser.add_argument("--check", action="store_true", help="fail instead of writing when the CSV is stale, and lint")
+    parser.add_argument("--lint", action="store_true", help="only lint for raw text reaching labels")
     args = parser.parse_args()
     config = Config(args.config.resolve())
+
+    if args.check or args.lint:
+        problems = lint(config)
+        for problem in problems:
+            print(f"extract: {problem}", file=sys.stderr)
+        if args.lint:
+            return 1 if problems else 0
+        if problems:
+            return 1
 
     found = scan(config)
     columns, existing = read_csv(config.csv)

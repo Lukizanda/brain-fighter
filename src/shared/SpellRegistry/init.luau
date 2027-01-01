@@ -33,6 +33,9 @@ local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SkillTypes = require(ReplicatedStorage.Shared.Skills.SkillTypes)
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
+
+local L = Locale.line
 
 local log = Logger.new("SpellRegistry")
 
@@ -42,7 +45,9 @@ export type Color = Colors.SpellColor
 export type TargetingMode = "auto" | "placement"
 
 export type Spec = {
+	-- The key code looks a spell up by. Players are shown `displayName`.
 	name: string,
+	displayName: Locale.Line,
 	color: Color,
 	tier: number,
 	cost: number,
@@ -238,6 +243,7 @@ local SPELLS: { [Color]: { Spec } } = {
 	red = ({
 		{
 			name = "Firebolt",
+			displayName = L("spell.firebolt", "Firebolt"),
 			color = "red",
 			tier = 1,
 			cost = TIER_COSTS[1],
@@ -263,6 +269,7 @@ local SPELLS: { [Color]: { Spec } } = {
 		},
 		{
 			name = "Flame Cloak",
+			displayName = L("spell.flame_cloak", "Flame Cloak"),
 			color = "red",
 			tier = 2,
 			cost = TIER_COSTS[2],
@@ -283,6 +290,7 @@ local SPELLS: { [Color]: { Spec } } = {
 		},
 		{
 			name = "Inferno",
+			displayName = L("spell.inferno", "Inferno"),
 			color = "red",
 			tier = 3,
 			cost = TIER_COSTS[3],
@@ -302,6 +310,7 @@ local SPELLS: { [Color]: { Spec } } = {
 		},
 		{
 			name = "Volley",
+			displayName = L("spell.volley", "Volley"),
 			color = "red",
 			tier = 4,
 			cost = TIER_COSTS[4],
@@ -327,6 +336,7 @@ local SPELLS: { [Color]: { Spec } } = {
 	green = ({
 		{
 			name = "Mend",
+			displayName = L("spell.mend", "Mend"),
 			color = "green",
 			tier = 1,
 			cost = TIER_COSTS[1],
@@ -341,6 +351,7 @@ local SPELLS: { [Color]: { Spec } } = {
 		},
 		{
 			name = "Stone Wall",
+			displayName = L("spell.stone_wall", "Stone Wall"),
 			color = "green",
 			tier = 2,
 			cost = TIER_COSTS[2],
@@ -364,6 +375,7 @@ local SPELLS: { [Color]: { Spec } } = {
 		},
 		{
 			name = "Pootunia",
+			displayName = L("spell.pootunia", "Pootunia"),
 			color = "green",
 			tier = 3,
 			cost = TIER_COSTS[3],
@@ -395,6 +407,7 @@ local SPELLS: { [Color]: { Spec } } = {
 	blue = ({
 		{
 			name = "Shield",
+			displayName = L("spell.shield", "Shield"),
 			color = "blue",
 			tier = 1,
 			cost = TIER_COSTS[1],
@@ -409,6 +422,7 @@ local SPELLS: { [Color]: { Spec } } = {
 		},
 		{
 			name = "Frost Nip",
+			displayName = L("spell.frost_nip", "Frost Nip"),
 			color = "blue",
 			tier = 2,
 			cost = TIER_COSTS[2],
@@ -422,6 +436,7 @@ local SPELLS: { [Color]: { Spec } } = {
 		},
 		{
 			name = "Blizzard",
+			displayName = L("spell.blizzard", "Blizzard"),
 			color = "blue",
 			tier = 3,
 			cost = TIER_COSTS[3],
@@ -649,6 +664,18 @@ function SpellRegistry.forCaster(spec: Spec, caster: Humanoid | Model): Spec
 	chosen.skill = duelSkill
 	chosen.duelSkill = nil
 	return chosen
+end
+
+-- What players call the spell registered as `name`; nil when no spell is.
+function SpellRegistry.displayNameFor(name: string): Locale.Line?
+	for _, specs in SPELLS do
+		for _, spec in specs do
+			if spec.name == name then
+				return spec.displayName
+			end
+		end
+	end
+	return nil
 end
 
 -- Does casting this spell require an enemy locked in range?

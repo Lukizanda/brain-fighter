@@ -5,7 +5,8 @@
 ----------------------------------------------------------------------
 -- View-only builder for the portal confirm panel and the floating portal
 -- sign. Contains no game logic and knows nothing about arenas or queues —
--- `PortalGui` feeds it strings and wires its signals.
+-- `PortalGui` feeds it text and wires its signals. The panel's setters take a
+-- finished string or a `Locale.Line`, which is translated here.
 --
 -- Why a panel and not a ProximityPrompt: the panel is where the queue
 -- count lives (`0/2 duelling - 1 waiting`), and a prompt has nowhere to
@@ -15,17 +16,21 @@
 local TweenService = game:GetService("TweenService")
 
 local PortalPanelConfig = require(script.Parent.PortalPanelConfig)
+local Locale = require(script.Parent.Parent.Localization.Locale)
+
+-- A string is shown as given (already translated or formatted by the caller).
+export type PanelText = string | Locale.Line
 
 export type PortalPanel = {
 	gui: Frame,
 	confirmed: RBXScriptSignal,
 	cancelled: RBXScriptSignal,
-	setTitle: (self: PortalPanel, text: string) -> (),
-	setStatus: (self: PortalPanel, text: string) -> (),
+	setTitle: (self: PortalPanel, text: PanelText) -> (),
+	setStatus: (self: PortalPanel, text: PanelText) -> (),
 	-- One line each; an empty list hides the row.
 	setNotes: (self: PortalPanel, lines: { string }) -> (),
-	setPrimaryText: (self: PortalPanel, text: string) -> (),
-	setCancelText: (self: PortalPanel, text: string) -> (),
+	setPrimaryText: (self: PortalPanel, text: PanelText) -> (),
+	setCancelText: (self: PortalPanel, text: PanelText) -> (),
 	setAccent: (self: PortalPanel, color: Color3) -> (),
 	setShown: (self: PortalPanel, shown: boolean) -> (),
 	destroy: (self: PortalPanel) -> (),
@@ -38,6 +43,10 @@ export type PortalSign = {
 }
 
 local PortalPanelBuilder = {}
+
+local function resolve(text: PanelText): string
+	return if type(text) == "string" then text else Locale.text(text)
+end
 
 local function makeButton(name: string, fill: Color3, textColor: Color3, text: string, order: number): TextButton
 	local button = Instance.new("TextButton")
@@ -128,11 +137,11 @@ function PortalPanelBuilder.build(): PortalPanel
 	notes.Parent = container
 
 	local primary = makeButton("Primary", PortalPanelConfig.PRIMARY_COLOR,
-		PortalPanelConfig.PRIMARY_TEXT, PortalPanelConfig.PRIMARY_LABEL, PortalPanelConfig.ORDER.PRIMARY)
+		PortalPanelConfig.PRIMARY_TEXT, Locale.text(PortalPanelConfig.PRIMARY_LABEL), PortalPanelConfig.ORDER.PRIMARY)
 	primary.Parent = container
 
 	local cancel = makeButton("Cancel", PortalPanelConfig.CANCEL_COLOR,
-		PortalPanelConfig.CANCEL_TEXT, PortalPanelConfig.CANCEL_LABEL, PortalPanelConfig.ORDER.CANCEL)
+		PortalPanelConfig.CANCEL_TEXT, Locale.text(PortalPanelConfig.CANCEL_LABEL), PortalPanelConfig.ORDER.CANCEL)
 	cancel.Parent = container
 
 	local panel = {} :: PortalPanel
@@ -157,12 +166,12 @@ function PortalPanelBuilder.build(): PortalPanel
 	panel.confirmed = primary.Activated
 	panel.cancelled = cancel.Activated
 
-	function panel:setTitle(text: string)
-		title.Text = text
+	function panel:setTitle(text: PanelText)
+		title.Text = resolve(text)
 	end
 
-	function panel:setStatus(text: string)
-		status.Text = text
+	function panel:setStatus(text: PanelText)
+		status.Text = resolve(text)
 	end
 
 	function panel:setNotes(lines: { string })
@@ -175,12 +184,12 @@ function PortalPanelBuilder.build(): PortalPanel
 		container.Size = PortalPanelConfig.SIZE + UDim2.fromOffset(0, added)
 	end
 
-	function panel:setPrimaryText(text: string)
-		primary.Text = text
+	function panel:setPrimaryText(text: PanelText)
+		primary.Text = resolve(text)
 	end
 
-	function panel:setCancelText(text: string)
-		cancel.Text = text
+	function panel:setCancelText(text: PanelText)
+		cancel.Text = resolve(text)
 	end
 
 	function panel:setAccent(color: Color3)

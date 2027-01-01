@@ -8,6 +8,10 @@
 -- HUD's UIScale at runtime.
 ----------------------------------------------------------------------
 
+local Locale = require(script.Parent.Parent.Localization.Locale)
+
+local L = Locale.line
+
 local DashButtonConfig = {
 	SIZE                = UDim2.fromOffset(180, 180),
 	CORNER_RADIUS       = UDim.new(0.5, 0),
@@ -19,7 +23,7 @@ local DashButtonConfig = {
 	-- How far the ring sits inside the button edge (px). The fill covers the
 	-- gap between the ring and the button edge, giving the inset overlap look.
 	BORDER_INSET        = 12,
-	LABEL_TEXT          = "DASH",
+	LABEL_TEXT          = L("hud.dash", "DASH"),
 	LABEL_COLOR         = Color3.fromRGB(255, 255, 255),
 	LABEL_FONT          = Enum.Font.GothamBold,
 	LABEL_TEXT_SIZE     = 24,

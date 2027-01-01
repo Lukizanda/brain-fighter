@@ -13,6 +13,7 @@
 ----------------------------------------------------------------------
 
 local DeathScreenConfig = require(script.Parent.DeathScreenConfig)
+local Locale = require(script.Parent.Parent.Localization.Locale)
 
 export type DeathScreen = {
 	screenGui: ScreenGui,
@@ -44,7 +45,7 @@ function DeathScreenBuilder.build(): DeathScreen
 	countdown.TextColor3 = DeathScreenConfig.COUNTDOWN_TEXT_COLOR
 	countdown.Font = DeathScreenConfig.COUNTDOWN_FONT
 	countdown.TextSize = DeathScreenConfig.COUNTDOWN_TEXT_SIZE
-	countdown.Text = DeathScreenConfig.ELIMINATED_TEXT
+	countdown.Text = Locale.text(DeathScreenConfig.ELIMINATED_TEXT)
 	countdown.Parent = overlay
 
 	local deathTime: number? = nil
@@ -67,12 +68,12 @@ function DeathScreenBuilder.build(): DeathScreen
 			countdownTask = task.spawn(function()
 				local remaining = respawnTime
 				while remaining > 0 and overlay.Visible do
-					countdown.Text = string.format(DeathScreenConfig.RESPAWN_FORMAT, math.ceil(remaining))
+					countdown.Text = Locale.format(DeathScreenConfig.RESPAWN_FORMAT, { math.ceil(remaining) })
 					task.wait(DeathScreenConfig.TICK_SEC)
 					remaining = respawnTime - (os.clock() - (deathTime :: number))
 				end
 				if overlay.Visible then
-					countdown.Text = DeathScreenConfig.RESPAWN_NOW_TEXT
+					countdown.Text = Locale.text(DeathScreenConfig.RESPAWN_NOW_TEXT)
 				end
 			end)
 		end,

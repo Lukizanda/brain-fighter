@@ -10,6 +10,7 @@
 -- shared dash dispatcher.
 ----------------------------------------------------------------------
 
+local Locale = require(script.Parent.Parent.Localization.Locale)
 local DashButtonConfig = require(script.Parent.DashButtonConfig)
 
 export type DashButton = {
@@ -73,7 +74,7 @@ function DashButtonBuilder.build(): DashButton
 	label.Font = DashButtonConfig.LABEL_FONT
 	label.TextSize = DashButtonConfig.LABEL_TEXT_SIZE
 	label.TextColor3 = DashButtonConfig.LABEL_COLOR
-	label.Text = DashButtonConfig.LABEL_TEXT
+	label.Text = Locale.text(DashButtonConfig.LABEL_TEXT)
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	label.TextYAlignment = Enum.TextYAlignment.Center
 	label.Parent = button

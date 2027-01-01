@@ -10,6 +10,12 @@
 -- (taps them) and BombClientState (the predictions they share).
 ----------------------------------------------------------------------
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
+
+local L = Locale.line
+
 local BombClientConstants = {
 	-- ============================================================
 	-- Client-only instances
@@ -90,7 +96,7 @@ local BombClientConstants = {
 	-- Hint (a small label under the glyph)
 	-- ============================================================
 	HINT_COLOR = Color3.fromRGB(255, 225, 40),
-	HINT_TEXT = "POP",
+	HINT_TEXT = L("bomb.pop", "POP"),
 	TAG_TEXT_COLOR = Color3.fromRGB(0, 0, 0),
 	HINT_BORDER_PX = 8,
 	TAG_HEIGHT_SCALE = 0.34,
@@ -171,10 +177,11 @@ local BombClientConstants = {
 	HATCH_JUMP_EPSILON_SEC = 0.05,
 	PENALTY_FLASH_SEC = 0.8,
 	PENALTY_FLASH_SCALE = 0.45,
-	PENALTY_NOTE_FORMAT = "-%.1fs",
+	PENALTY_NOTE_FORMAT = L("bomb.penalty", "-{1}s"),
+	PENALTY_SECONDS_FORMAT = "%.1f",
 	PENALTY_COLOR = Color3.fromRGB(255, 70, 60),
 	-- Resting and too far from the centre.
-	GET_CLOSER_TEXT = "Get closer!",
+	GET_CLOSER_TEXT = L("bomb.get_closer", "Get closer!"),
 	GET_CLOSER_COLOR = Color3.fromRGB(255, 225, 40),
 
 	-- ============================================================
@@ -194,7 +201,7 @@ local BombClientConstants = {
 	-- The strip once the puzzle has hatched: the word is lost, grey, struck through.
 	BROKEN_TEXT_COLOR = Color3.fromRGB(150, 150, 155),
 	BROKEN_SLOTS_FORMAT = "<s>%s</s>",
-	BROKEN_NOTE_TEXT = "Pop them or hide!",
+	BROKEN_NOTE_TEXT = L("bomb.pop_or_hide", "Pop them or hide!"),
 	BROKEN_NOTE_COLOR = Color3.fromRGB(255, 190, 60),
 	-- Higher than the round timer so a puzzle's strip is never hidden by it.
 	HUD_DISPLAY_ORDER_BOOST = 1,

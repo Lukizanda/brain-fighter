@@ -17,60 +17,68 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
+local Locale = require(script.Parent.Parent.Localization.Locale)
+
+local L = Locale.line
 
 local RoundOutcome = GameModeConstants.RoundOutcome
 
 local RoundOutcomeCopy = {}
 
+-- Titles and sub-lines that more than one outcome shares.
+local ROUND_OVER = L("outcome.round_over", "ROUND OVER")
+local TIMES_UP = L("outcome.times_up", "TIME'S UP")
+local TIE = L("outcome.tie", "It's a tie!")
+
 -- What the card says when the payload carries no outcome (an older
 -- server, or a mode that returned none).
-RoundOutcomeCopy.DEFAULT_TITLE = "ROUND OVER"
-RoundOutcomeCopy.DEFAULT_NO_WINNER = "No winner"
-RoundOutcomeCopy.WINNER_FORMAT = "%s wins!"
-RoundOutcomeCopy.NEXT_ROUND_FORMAT = "Next round in %d..."
-RoundOutcomeCopy.RETURN_TO_HUB_FORMAT = "Back to the lobby in %d..."
+RoundOutcomeCopy.DEFAULT_TITLE = ROUND_OVER
+RoundOutcomeCopy.DEFAULT_NO_WINNER = L("outcome.no_winner", "No winner")
+RoundOutcomeCopy.WINNER_FORMAT = L("outcome.winner", "{1} wins!")
+RoundOutcomeCopy.NEXT_ROUND_FORMAT = L("outcome.next_round", "Next round in {1:int}...")
+RoundOutcomeCopy.RETURN_TO_HUB_FORMAT = L("outcome.return_to_hub", "Back to the lobby in {1:int}...")
 
-local TITLES: { [string]: string } = {
-	[RoundOutcome.BossDefeated] = "BOSS DEFEATED",
-	[RoundOutcome.BossSurvived] = "TIME'S UP",
-	[RoundOutcome.ScoreLimit] = "DUEL OVER",
-	[RoundOutcome.Forfeit] = "RIVAL LEFT",
-	[RoundOutcome.TimeUp] = "TIME'S UP",
-	[RoundOutcome.Draw] = "TIME'S UP",
-	[RoundOutcome.Abandoned] = "ROUND OVER",
+local TITLES: { [string]: Locale.Line } = {
+	[RoundOutcome.BossDefeated] = L("outcome.boss_defeated", "BOSS DEFEATED"),
+	[RoundOutcome.BossSurvived] = TIMES_UP,
+	[RoundOutcome.ScoreLimit] = L("outcome.duel_over", "DUEL OVER"),
+	[RoundOutcome.Forfeit] = L("outcome.rival_left", "RIVAL LEFT"),
+	[RoundOutcome.TimeUp] = TIMES_UP,
+	[RoundOutcome.Draw] = TIMES_UP,
+	[RoundOutcome.Abandoned] = ROUND_OVER,
 }
 
 -- The winner line when nobody is credited. A co-op objective has no
 -- winner by design, so "No winner" would be the wrong word for it.
-local NO_WINNER: { [string]: string } = {
-	[RoundOutcome.BossDefeated] = "You out-spelled the professor!",
-	[RoundOutcome.BossSurvived] = "He's still hungry. Try again!",
+local NO_WINNER: { [string]: Locale.Line } = {
+	[RoundOutcome.BossDefeated] = L("outcome.boss_defeated_line", "You out-spelled the professor!"),
+	[RoundOutcome.BossSurvived] = L("outcome.boss_survived_line", "He's still hungry. Try again!"),
 	-- Both sides of a duel reached the limit at once.
-	[RoundOutcome.ScoreLimit] = "It's a tie!",
-	[RoundOutcome.Draw] = "It's a tie!",
-	[RoundOutcome.Abandoned] = "Everyone left",
+	[RoundOutcome.ScoreLimit] = TIE,
+	[RoundOutcome.Draw] = TIE,
+	[RoundOutcome.Abandoned] = L("outcome.everyone_left", "Everyone left"),
 }
 
 RoundOutcomeCopy.TITLES = TITLES
 RoundOutcomeCopy.NO_WINNER = NO_WINNER
 
 function RoundOutcomeCopy.titleFor(outcome: string?): string
-	return (outcome and TITLES[outcome]) or RoundOutcomeCopy.DEFAULT_TITLE
+	return Locale.text((outcome and TITLES[outcome]) or RoundOutcomeCopy.DEFAULT_TITLE)
 end
 
 -- The intermission countdown under the result.
 function RoundOutcomeCopy.countdownLineFor(returnsToHub: boolean?, seconds: number): string
-	local format = if returnsToHub
+	local line = if returnsToHub
 		then RoundOutcomeCopy.RETURN_TO_HUB_FORMAT
 		else RoundOutcomeCopy.NEXT_ROUND_FORMAT
-	return string.format(format, math.ceil(seconds))
+	return Locale.format(line, { math.ceil(seconds) })
 end
 
 function RoundOutcomeCopy.winnerLineFor(outcome: string?, winnerName: string?): string
 	if winnerName then
-		return string.format(RoundOutcomeCopy.WINNER_FORMAT, winnerName)
+		return Locale.format(RoundOutcomeCopy.WINNER_FORMAT, { winnerName })
 	end
-	return (outcome and NO_WINNER[outcome]) or RoundOutcomeCopy.DEFAULT_NO_WINNER
+	return Locale.text((outcome and NO_WINNER[outcome]) or RoundOutcomeCopy.DEFAULT_NO_WINNER)
 end
 
 return RoundOutcomeCopy

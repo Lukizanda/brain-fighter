@@ -17,6 +17,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService      = game:GetService("TweenService")
 
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 local Defaults = require(ReplicatedStorage.Shared.Hud.MemorizeButtonConfig)
 
 export type Handle = {
@@ -50,7 +51,7 @@ function MemorizeButtonBuilder.build(): Handle
 	button.TextSize = Defaults.TEXT_SIZE
 	button.TextColor3 = Defaults.DISABLED_TEXT_COLOR
 	button.TextStrokeTransparency = Defaults.TEXT_STROKE_TRANSPARENCY
-	button.Text = Defaults.LABEL_DEFAULT
+	button.Text = Locale.text(Defaults.LABEL_DEFAULT)
 	button.AutoButtonColor = false
 	button.Parent = container
 

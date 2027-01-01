@@ -7,6 +7,10 @@
 -- via table merge so individual bars can override color/size.
 ----------------------------------------------------------------------
 
+local Locale = require(script.Parent.Parent.Localization.Locale)
+
+local L = Locale.line
+
 local AttributeBarConfig = {
 	-- Geometry (pixels)
 	BAR_WIDTH = 360,
@@ -56,7 +60,11 @@ local AttributeBarConfig = {
 	SHIELD_STRIP_HEIGHT = 9,
 	SHIELD_TEXT_SIZE = 16,
 	SHIELD_TEXT_LEFT_INSET = 8,
-	SHIELD_NUMERIC_FORMAT = "SHIELD %d",
+	SHIELD_NUMERIC_FORMAT = L("hud.shield", "SHIELD {1:int}"),
+	-- Bar titles by `Config.name`; a name not listed is shown upper-cased.
+	TITLES = {
+		Health = L("hud.health", "HEALTH"),
+	} :: { [string]: Locale.Line },
 	-- The amount jumps to this scale when the shield grows, then settles.
 	SHIELD_POP_SCALE = 1.5,
 	SHIELD_POP_TWEEN = TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out),

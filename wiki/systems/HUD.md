@@ -339,6 +339,16 @@ card and the timer strip ("Back to the lobby in…" / "Next round in…").
 `BossHudBuilder` gained `setFighters` and `pulseGrowth`, and the boss bar moved
 from y = 8 to y = 64, below the strip ([[systems/Boss]] § Client HUD).
 
+## Localization (2027-01-01)
+
+Every player-facing string in a `*Config` is a `Locale.Line` made with
+`L("area.key", "English")`; the Builder shows it through `Locale.text(line)` or
+`Locale.format(line, args)` for lines with a number or name. Labels that show letters,
+digits or player names set `AutoLocalize = false`, which is also the mark the client test
+`Hud/localization_coverage` honours: any other visible text must be a value in
+`Strings.csv` for the current locale. Labels are created with `Text = ""`, never Roblox's
+default "Label". Details, the guards and how to add a line: [[design/localization]].
+
 ## Cross-references
 
 - Pattern → [[concepts/BuilderConfigLayout]]

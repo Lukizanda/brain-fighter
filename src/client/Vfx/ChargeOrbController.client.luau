@@ -35,6 +35,7 @@ local ChargeOrbVfx   = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.Charge
 local Logger         = require(ReplicatedStorage.Shared.Core.Logger)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SpellRegistry  = require(ReplicatedStorage.Shared.SpellRegistry)
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 
 local log = Logger.new("ChargeOrbController")
 
@@ -78,7 +79,7 @@ local function chargeInputsFor(color: string): ChargeOrbVfx.ChargeInputs
 	local ok, count = pcall(SpellRegistry.tierCount, color :: any)
 	if ok and typeof(count) == "number" then
 		for tier = 1, count :: number do
-			tierNames[tier] = SpellRegistry.getSpell(color :: any, tier).name
+			tierNames[tier] = Locale.text(SpellRegistry.getSpell(color :: any, tier).displayName)
 		end
 	else
 		log:warnThrottled("bad_color", 5, string.format("no spells for charge colour %q", color))

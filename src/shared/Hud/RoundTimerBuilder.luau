@@ -86,6 +86,7 @@ function RoundTimerBuilder.build(): RoundTimer
 
 	local addedLabel = Instance.new("TextLabel")
 	addedLabel.Name = "AddedLabel"
+	addedLabel.Text = ""
 	addedLabel.Size = RoundTimerConfig.ADDED_SIZE
 	addedLabel.Position = RoundTimerConfig.ADDED_POSITION
 	addedLabel.BackgroundTransparency = 1
@@ -112,9 +113,9 @@ function RoundTimerBuilder.build(): RoundTimer
 		end,
 
 		showCountdown = function(_self, secondsLeft: number)
-			timerLabel.Text = string.format(RoundTimerConfig.COUNTDOWN_FORMAT, math.ceil(secondsLeft))
+			timerLabel.Text = Locale.format(RoundTimerConfig.COUNTDOWN_FORMAT, { math.ceil(secondsLeft) })
 			timerLabel.TextColor3 = RoundTimerConfig.COUNTDOWN_COLOR
-			subLabel.Text = RoundTimerConfig.COUNTDOWN_SUB_TEXT
+			subLabel.Text = Locale.text(RoundTimerConfig.COUNTDOWN_SUB_TEXT)
 		end,
 
 		showActive = function(_self, secondsLeft: number)
@@ -132,7 +133,7 @@ function RoundTimerBuilder.build(): RoundTimer
 		showTimeAdded = function(_self, seconds: number)
 			addedToken += 1
 			local token = addedToken
-			addedLabel.Text = string.format(RoundTimerConfig.ADDED_FORMAT, seconds)
+			addedLabel.Text = Locale.format(RoundTimerConfig.ADDED_FORMAT, { math.floor(seconds) })
 			addedLabel.Visible = true
 			task.delay(RoundTimerConfig.ADDED_SHOW_SEC, function()
 				if token == addedToken then

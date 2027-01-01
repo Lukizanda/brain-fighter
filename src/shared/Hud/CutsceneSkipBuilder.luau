@@ -49,6 +49,7 @@ function CutsceneSkipBuilder.build(): Handle
 
 	local label = Instance.new("TextLabel")
 	label.Name = "Label"
+	label.Text = ""
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.Position = UDim2.fromScale(0.5, 0.5)
 	label.Size = UDim2.fromScale(0.9, C.TEXT_HEIGHT)

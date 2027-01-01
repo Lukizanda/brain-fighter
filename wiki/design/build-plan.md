@@ -661,21 +661,22 @@ Five batches from [[design/system-audit-2026-12]], each one session ending in a 
 | 4 | Tests and Sim out of ReplicatedStorage (`ServerStorage.Tests`, `ServerStorage.Playtest.Sim`); LevelArt (gym and rock) to `tools/levelart/` with its own project file; selene in rokit and the pre-commit hook; one colour list (`Colors`) and shared helpers (`RejectionLog`, `CharacterRefs`, `makeInert`, `isReducedVfx`, `FizzleSound`, shared analytics sink); constants moved to their owners; DeathHandler per-rig templates, template validation, round-cut-short tells the mode; HUD tween leak, Mind Full below the boss bar, BotDuelTip Builder/Config | Built 2026-12-30. Left: 53 selene warnings, bot-tuning mirror (T13), SkillVisuals tunables, the banner offset unseen in play |
 | 5 | `--!strict` on every production file, luau-lsp type checker (`tools/typecheck.sh`); `enable`/`disable`/`destroy` on every listed controller and service, `ArenaInstancer.stop()`; client test runner (runs read N/N, no skip); VFX audience measured (0.47 remotes/s per bot duel, no change before launch) | Built 2026-12-30, 229/229. Left: the splits of SkillDelivery, VfxConfig, BlockSpawner, BossBombs, DuelBot and the three VFX files, pure core tested first, in a dedicated pre-launch session; 490 pre-existing type errors to burn down |
 
-## Phase 18 — Localization (planned 2027-01-01; awaiting four decisions)
+## Phase 18 — Localization (planned and built 2027-01-01)
 
 Every player-facing line translatable, proven with one test language; the spelling game stays English. Plan, inventory (about 170 keys, 12 of them authored in the place), Roblox facts checked against the docs, the `Localization` system (`Strings.csv` in the repo, synced by Rojo, read through `GetTranslator`), the never-translate list, the coverage guards and the stages are in [[design/localization]].
 
 | Stage | Work | Status |
 |---|---|---|
-| 0 | Plan and the user's decisions: test language, who writes the boss's jokes, spell names and PROFESSOR BRAIN, where translations live | Plan written 2027-01-01; decisions pending |
-| 1 | End-to-end slice: one plain line, one with a number, one speech bubble in the test language | Not started |
-| 2 | Convert the rest in four parallel workers, no two on one file | Not started |
-| 3 | Guards: `extract.py --check` in the hook, `Hud/localization_coverage`, `Unit/localization_fits` | Not started |
-| 4 | Playtest in English and the test language, phone size | Not started |
-| 5 | Wiki, conventions, hand-off | Not started |
+| 0 | Plan and the user's decisions: test language, who writes the boss's jokes, spell names and PROFESSOR BRAIN, where translations live | Done 2027-01-01 (Spanish; jokes by a person; names translated; repo CSV) |
+| 1 | End-to-end slice: one plain line, one with a number, one speech bubble in the test language | Done 2027-01-01 |
+| 2 | Convert the rest in four parallel workers, no two on one file | Done 2027-01-01 (162 keys, Spanish draft column) |
+| 3 | Guards: `extract.py --check` in the hook, `Hud/localization_coverage`, dialogue length per column | Done 2027-01-01 |
+| 4 | Playtest in English and the test language, phone size | English 284/284, Spanish lobby, settings and coverage test; boss fight, practice duel, result card and phone in Spanish still owed |
+| 5 | Wiki, conventions, hand-off | Done 2027-01-01 |
 
 ## Plan changelog
 
+- **2027-01-01** (localization, evening): **Phase 18 built** — every player-facing line in code is an `L(key, English)` line, 162 keys with a Spanish draft; the hook and a client suite refuse new raw text; English 284/284 unchanged. Owed: a boss fight, a practice duel, the result card and a phone in Spanish; a native reader for the Spanish ([[design/localization]]).
 - **2027-01-01** (localization, later): **the reader is a package** — the user asked that the language system drop into the next Roblox game and that the idea transfer to other engines. `packages/localization/` holds the game-agnostic reader, the extractor and `FRAMEWORK.md`; the game keeps a thin adapter ([[design/localization]] § Design).
 - **2027-01-01** (localization): **Phase 18 added, awaiting decisions** — the user asked for the game to be ready for other languages and proven with one test language. Inventory done (about 170 keys), Roblox's localization docs checked, design chosen: keys everywhere, English stays in the configs, a repo CSV synced by Rojo, a client `Locale` reader, letters and names marked never-translate, a hook check and a client suite as the guards. Decided the same day: Spanish, jokes written by a person, spell names and the boss's name translated, translations in the repo ([[design/localization]] § Decisions).
 - **2027-01-01** (Flame Cloak): **Phase 14 stage 8 added; its first stage built the same day** — the user found Fireball too like Firebolt. Their idea replaces it: catch fire, run fast, jump higher, hurt the boss by running through it (two passes a cast), ram a duel rival once. [[design/flame-cloak]]

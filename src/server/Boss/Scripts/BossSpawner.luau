@@ -101,7 +101,7 @@ local function addBillboard(boss: Model)
 	label.TextColor3            = BossConstants.LABEL_TEXT_COLOR
 	label.TextScaled            = true
 	label.Font                  = Enum.Font.GothamBold
-	label.Text                  = BossConstants.LABEL_TEXT
+	label.Text                  = "" -- each client writes the name, in its language (BossPuppet)
 	label.Parent                = bg
 
 	billboard.Parent = head

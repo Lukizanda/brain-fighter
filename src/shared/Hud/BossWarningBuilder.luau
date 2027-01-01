@@ -48,6 +48,7 @@ end
 local function label(name: string, size: UDim2, position: UDim2, font: Enum.Font, parent: GuiObject): TextLabel
 	local text = Instance.new("TextLabel")
 	text.Name = name
+	text.Text = ""
 	text.Size = size
 	text.Position = position
 	text.BackgroundTransparency = 1

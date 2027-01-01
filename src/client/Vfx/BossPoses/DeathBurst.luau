@@ -151,6 +151,7 @@ local function newLetter(anchor: BasePart, color: Color3): (BillboardGui, TextLa
 	label.TextColor3 = color
 	local at = random:NextInteger(1, #C.LETTERS)
 	label.Text = string.sub(C.LETTERS, at, at)
+	label.AutoLocalize = false
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = C.LETTER_STROKE_COLOR
 	stroke.Thickness = C.LETTER_STROKE_THICKNESS

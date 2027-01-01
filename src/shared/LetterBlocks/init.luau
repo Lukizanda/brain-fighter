@@ -377,6 +377,7 @@ local function applyVisualState(block: Model)
 			if label and label:IsA("TextLabel") then
 				-- Wildcards store "*" but read as "★" on the block face.
 				label.Text = Wildcard.toDisplay(letter)
+				label.AutoLocalize = false
 				-- Geometry and colour are set here rather than in the
 				-- template so the glyph and the panel and border that
 				-- frame it stay defined together -- the template lives in

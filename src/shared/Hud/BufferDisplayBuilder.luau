@@ -84,6 +84,7 @@ local function makeTileCell(): (Frame, TextLabel)
 	label.TextColor3 = Defaults.EMPTY_TEXT_COLOR
 	label.TextStrokeTransparency = Defaults.TEXT_STROKE_TRANSPARENCY
 	label.Text = Defaults.EMPTY_TEXT
+	label.AutoLocalize = false
 	label.TextXAlignment = Enum.TextXAlignment.Center
 	label.TextYAlignment = Enum.TextYAlignment.Center
 	label.Parent = cell
@@ -248,6 +249,7 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 		lbl.TextColor3 = Defaults.TEXT_COLOR
 		lbl.TextStrokeTransparency = Defaults.TEXT_STROKE_TRANSPARENCY
 		lbl.Text = labels[fromIdx].Text
+		lbl.AutoLocalize = false
 		lbl.TextXAlignment = Enum.TextXAlignment.Center
 		lbl.TextYAlignment = Enum.TextYAlignment.Center
 		lbl.ZIndex = GHOST_ZINDEX

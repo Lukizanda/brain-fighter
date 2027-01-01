@@ -9,20 +9,27 @@
 -- HudConstants.REFERENCE_HEIGHT.
 ----------------------------------------------------------------------
 
-export type Line = { fromEndSec: number, text: string }
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
+local Locale = require(script.Parent.Parent.Localization.Locale)
+
+local L = Locale.line
+
+export type Caption = { fromEndSec: number, text: Locale.Line }
 
 local BossIntroConfig = {
 	-- One caption at a time, each until the next.
 	STORY = {
-		{ fromEndSec = 8, text = "Shhh... Professor Brain is asleep." },
-		{ fromEndSec = 6.1, text = "He ate every word in the school." },
-		{ fromEndSec = 4.2, text = "Now he's waking up... and he's HUNGRY!" },
-	} :: { Line },
+		{ fromEndSec = 8, text = L("boss.intro.1", "Shhh... Professor Brain is asleep.") },
+		{ fromEndSec = 6.1, text = L("boss.intro.2", "He ate every word in the school.") },
+		{ fromEndSec = 4.2, text = L("boss.intro.3", "Now he's waking up... and he's HUNGRY!") },
+	} :: { Caption },
 	-- With the roar.
-	NAME = "PROFESSOR BRAIN",
-	TITLE = "The Word Eater",
+	NAME = BossConstants.LABEL_TEXT,
+	TITLE = L("boss.title", "The Word Eater"),
 	-- As the players are let go, for this long.
-	TIP = "Spell words to beat him!",
+	TIP = L("boss.tip", "Spell words to beat him!"),
 	TIP_SEC = 3,
 
 	BAR_COLOR = Color3.fromRGB(8, 8, 14),

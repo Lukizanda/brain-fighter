@@ -489,7 +489,12 @@ voice acting and Roblox's `AudioTextToSpeech`, which is rate-limited per
 experience and generates a line on request, so it can come late in a fight.
 
 - **Lines are data.** To add one, edit its list in `BossDialogueConfig.TRIGGERS`
-  (at most 50 characters). Triggers: waking, each attack, ward up, ward broken,
+  as `L("dialogue.<trigger>.<n>", "English")` (at most 50 characters in every
+  language; `Unit/boss_dialogue_rules` checks each column of `Strings.csv`).
+  `BossDialogueRules` hands the picked line through `Locale.text`, so a Spanish
+  player reads the Spanish cell. The boss's name `PROFESSOR BRAIN` is
+  `BossConstants.LABEL_TEXT`, a line too; `BossPuppet.client` writes it on adopt
+  ([[design/localization]]). Triggers: waking, each attack, ward up, ward broken,
   exposed, eating, frozen, low health (25%), about to die (10%).
 - **His voice.** A pompous professor who treats the fight as his class and cannot stop
   eating the lesson; he falls apart as he loses. He talks to the players, one joke a line,

@@ -66,6 +66,7 @@ local TweenService      = game:GetService("TweenService")
 local UserInputService  = game:GetService("UserInputService")
 
 local Defaults      = require(ReplicatedStorage.Shared.Hud.SpellMenuConfig)
+local Locale        = require(ReplicatedStorage.Shared.Localization.Locale)
 local SpellPressRules = require(ReplicatedStorage.Shared.Hud.SpellPressRules)
 local Colors        = require(ReplicatedStorage.Shared.Core.Colors)
 
@@ -497,6 +498,7 @@ function SpellMenuBuilder.build(): Handle
 		numeral.TextStrokeTransparency = Defaults.NUMERAL_STROKE
 		numeral.TextXAlignment = Enum.TextXAlignment.Center
 		numeral.Text = string.format(Defaults.NUMERAL_FORMAT, 0, Defaults.FILL_MAX)
+		numeral.AutoLocalize = false
 		numeral.ZIndex = Z_TEXT
 		numeral.Parent = panel
 
@@ -517,10 +519,12 @@ function SpellMenuBuilder.build(): Handle
 			label.Parent = panel
 			return label
 		end
+		local cancelMark = addCancelText("CancelMark", Defaults.CANCEL_MARK, Defaults.CANCEL_MARK_SIZE,
+			Defaults.CANCEL_MARK_HEIGHT, Defaults.CANCEL_MARK_Y)
+		cancelMark.AutoLocalize = false
 		cancelTexts[color] = {
-			addCancelText("CancelMark", Defaults.CANCEL_MARK, Defaults.CANCEL_MARK_SIZE,
-				Defaults.CANCEL_MARK_HEIGHT, Defaults.CANCEL_MARK_Y),
-			addCancelText("CancelLabel", Defaults.CANCEL_LABEL, Defaults.CANCEL_LABEL_SIZE,
+			cancelMark,
+			addCancelText("CancelLabel", Locale.text(Defaults.CANCEL_LABEL), Defaults.CANCEL_LABEL_SIZE,
 				Defaults.CANCEL_LABEL_HEIGHT, Defaults.CANCEL_LABEL_Y),
 		}
 

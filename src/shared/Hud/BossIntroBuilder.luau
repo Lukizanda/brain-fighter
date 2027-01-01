@@ -13,9 +13,10 @@
 local TweenService = game:GetService("TweenService")
 
 local C = require(script.Parent.BossIntroConfig)
+local Locale = require(script.Parent.Parent.Localization.Locale)
 
 -- What differs from the opening's own.
-export type Options = { guiName: string, name: string, title: string }
+export type Options = { guiName: string, name: Locale.Line, title: Locale.Line }
 
 export type Handle = {
 	screenGui: ScreenGui,
@@ -75,13 +76,13 @@ function BossIntroBuilder.build(options: Options?): Handle
 	local bars = { newBar(screenGui, "TopBar", 0), newBar(screenGui, "BottomBar", 1) }
 	local caption = newText(screenGui, "Caption", C.CAPTION_POSITION, C.CAPTION_SIZE, C.CAPTION_COLOR)
 	local name = newText(screenGui, "BossName", C.NAME_POSITION, C.NAME_SIZE, C.NAME_COLOR)
-	name.Text = if options then options.name else C.NAME
+	name.Text = Locale.text(if options then options.name else C.NAME)
 	local nameScale = Instance.new("UIScale")
 	nameScale.Parent = name
 	local title = newText(screenGui, "BossTitle", C.TITLE_POSITION, C.TITLE_SIZE, C.TITLE_COLOR)
-	title.Text = if options then options.title else C.TITLE
+	title.Text = Locale.text(if options then options.title else C.TITLE)
 	local tip = newText(screenGui, "Tip", C.TIP_POSITION, C.TIP_SIZE, C.TIP_COLOR)
-	tip.Text = C.TIP
+	tip.Text = Locale.text(C.TIP)
 
 	local handle = {} :: Handle
 	handle.screenGui = screenGui

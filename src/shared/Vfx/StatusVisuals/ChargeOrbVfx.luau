@@ -52,6 +52,7 @@ local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local MotePath      = require(ReplicatedStorage.Shared.Vfx.MotePath)
 local VfxConfig     = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 
 -- The gameplay facts this visual needs, handed over by whoever raises the
 -- orb (refactor chunk 10). Both used to be read straight out of
@@ -230,14 +231,14 @@ local LABEL_DISSIPATE_RISE_STUDS = 1.2
 -- Blocked (no line of sight)
 ----------------------------------------------------------------------
 
-local BLOCKED_TEXT = "Can't see them!"
+local BLOCKED_TEXT = Locale.line("charge.blocked", "Can't see them!")
 local BLOCKED_TEXT_COLOR = Color3.fromRGB(255, 110, 100)
 local BLOCKED_ORB_COLOR = Color3.fromRGB(110, 110, 120)
 local BLOCKED_ORB_TRANSPARENCY = 0.6
 
 -- The caster's pointer is away from the button, so letting go would cancel.
 -- Drawn as a blocked orb is, with its own words.
-local CANCEL_TEXT = "Let go to cancel"
+local CANCEL_TEXT = Locale.line("charge.cancel", "Let go to cancel")
 local CANCEL_TEXT_COLOR = Color3.fromRGB(255, 255, 255)
 
 -- The break on a refused release: shards thrown out from where the orb was.
@@ -734,9 +735,9 @@ function ChargeOrbVfx.setTier(character: Model, tier: number, alpha: number?, at
 		local name = spellNameFor(entry, entry.tier)
 		local nameColor = LABEL_TEXT_COLOR
 		if name and entry.cancelling then
-			name, nameColor = CANCEL_TEXT, CANCEL_TEXT_COLOR
+			name, nameColor = Locale.text(CANCEL_TEXT), CANCEL_TEXT_COLOR
 		elseif name and entry.blocked then
-			name, nameColor = BLOCKED_TEXT, BLOCKED_TEXT_COLOR
+			name, nameColor = Locale.text(BLOCKED_TEXT), BLOCKED_TEXT_COLOR
 		end
 		if name then
 			buildLabel(entry, character)
@@ -849,7 +850,7 @@ function ChargeOrbVfx.showBlocked(character: Model, keepLiveOrb: boolean?)
 	text.BackgroundTransparency = 1
 	text.Font = LABEL_FONT
 	text.TextScaled = true
-	text.Text = BLOCKED_TEXT
+	text.Text = Locale.text(BLOCKED_TEXT)
 	text.TextColor3 = BLOCKED_TEXT_COLOR
 	text.TextStrokeColor3 = LABEL_STROKE_COLOR
 	text.TextStrokeTransparency = LABEL_STROKE_TRANSPARENCY

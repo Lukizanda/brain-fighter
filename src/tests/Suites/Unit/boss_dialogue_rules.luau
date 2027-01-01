@@ -22,6 +22,7 @@ local SOMETIMES = "frozen"
 local DRAWS = 1000
 local NEAR = 0.05
 local LATER_SEC = 1000
+local DIALOGUE_KEY_PREFIX = "dialogue."
 
 return {
 	name = "boss_dialogue_rules",
@@ -39,6 +40,20 @@ return {
 			for _, line in trigger.lines do
 				local chars = utf8.len(line.source) or math.huge
 				check(chars > 0 and chars <= C.MAX_LINE_CHARS, `{name}: "{line.source}" is empty or too long`)
+			end
+		end
+
+		-- Every language keeps the limit, not just English (wiki/design/localization.md).
+		local strings = ReplicatedStorage.Shared.Localization:FindFirstChild("Strings")
+		check(strings ~= nil and strings:IsA("LocalizationTable"), "Strings table missing")
+		if strings and strings:IsA("LocalizationTable") then
+			for _, entry in strings:GetEntries() do
+				if string.sub(entry.Key, 1, #DIALOGUE_KEY_PREFIX) == DIALOGUE_KEY_PREFIX then
+					for locale, value in entry.Values do
+						local chars = utf8.len(value) or math.huge
+						check(value == "" or chars <= C.MAX_LINE_CHARS, `{entry.Key} [{locale}]: "{value}" is too long`)
+					end
+				end
 			end
 		end
 

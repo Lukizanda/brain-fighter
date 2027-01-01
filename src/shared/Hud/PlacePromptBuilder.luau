@@ -8,6 +8,7 @@
 -- shows.
 ----------------------------------------------------------------------
 
+local Locale = require(script.Parent.Parent.Localization.Locale)
 local PlacePromptConfig = require(script.Parent.PlacePromptConfig)
 
 export type Handle = {
@@ -59,6 +60,7 @@ function PlacePromptBuilder.build(): Handle
 	cancel.BorderSizePixel = 0
 	cancel.Font = PlacePromptConfig.FONT
 	cancel.Text = PlacePromptConfig.CANCEL_TEXT
+	cancel.AutoLocalize = false
 	cancel.TextColor3 = PlacePromptConfig.READY_COLOR
 	cancel.TextSize = PlacePromptConfig.TEXT_SIZE
 	cancel.Parent = panel
@@ -69,7 +71,7 @@ function PlacePromptBuilder.build(): Handle
 	handle.cancelled = cancel.Activated :: any
 
 	function handle:setValid(valid: boolean)
-		label.Text = if valid then PlacePromptConfig.READY_TEXT else PlacePromptConfig.BLOCKED_TEXT
+		label.Text = Locale.text(if valid then PlacePromptConfig.READY_TEXT else PlacePromptConfig.BLOCKED_TEXT)
 		label.TextColor3 = if valid then PlacePromptConfig.READY_COLOR else PlacePromptConfig.BLOCKED_COLOR
 	end
 

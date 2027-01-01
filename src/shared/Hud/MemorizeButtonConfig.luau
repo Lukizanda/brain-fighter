@@ -6,6 +6,10 @@
 -- Default styling for the Memorize action button.
 ----------------------------------------------------------------------
 
+local Locale = require(script.Parent.Parent.Localization.Locale)
+
+local L = Locale.line
+
 local MemorizeButtonConfig = {
 	WIDTH  = 310,
 	HEIGHT = 100,
@@ -30,7 +34,7 @@ local MemorizeButtonConfig = {
 	TEXT_SIZE = 32,
 	TEXT_STROKE_TRANSPARENCY = 0.5,
 
-	LABEL_DEFAULT = "ABSORB",
+	LABEL_DEFAULT = L("hud.absorb", "ABSORB"),
 
 	-- Valid-word effects (scale breathe + pulsing stroke)
 	VALID_SCALE_MAX          = 1.04,

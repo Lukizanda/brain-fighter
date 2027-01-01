@@ -90,6 +90,8 @@ function NameplateBuilder.build(anchor: BasePart): Nameplate
 	nameLabel.TextStrokeColor3 = NameplateConfig.NAME_STROKE_COLOR
 	nameLabel.TextStrokeTransparency = NameplateConfig.NAME_STROKE_TRANSPARENCY
 	nameLabel.Text = ""
+	-- A player's name is never translated.
+	nameLabel.AutoLocalize = false
 	nameLabel.Parent = billboard
 
 	local track = Instance.new("Frame")
@@ -177,6 +179,7 @@ function NameplateBuilder.build(anchor: BasePart): Nameplate
 			then NameplateConfig.DAMAGE_COLOR
 			else NameplateConfig.HEAL_COLOR
 		label.TextStrokeTransparency = NameplateConfig.DAMAGE_STROKE_TRANSPARENCY
+		label.AutoLocalize = false
 		label.Text = string.format(
 			if isDamage then NameplateConfig.DAMAGE_FORMAT else NameplateConfig.HEAL_FORMAT,
 			magnitude

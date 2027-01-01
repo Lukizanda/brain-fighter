@@ -27,10 +27,13 @@ local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
 local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local Lobby = require(ReplicatedStorage.Shared.Lobby)
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 local Modes = require(ReplicatedStorage.Shared.GameMode.Modes)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local PortalPanelBuilder = require(ReplicatedStorage.Shared.Hud.PortalPanelBuilder)
+local PortalPanelConfig = require(ReplicatedStorage.Shared.Hud.PortalPanelConfig)
 local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
+local WorldText = require(ReplicatedStorage.Shared.Localization.WorldText)
 
 local log = Logger.new("PortalGui")
 
@@ -85,7 +88,8 @@ end
 
 local function labelOf(portal: BasePart): string
 	local label = portal:GetAttribute(ATTR.ModeLabel)
-	return type(label) == "string" and label or portal.Name
+	-- The attribute is a WorldText key; anything else is shown as written.
+	return type(label) == "string" and WorldText.textFor(label) or portal.Name
 end
 
 -- "2/2 playing - 1 waiting" for a capped portal, "3 playing" for an
@@ -98,13 +102,13 @@ local function countsTextFor(portal: BasePart): string
 
 	local head: string
 	if capacity > 0 then
-		head = string.format("%d/%d playing", occupancy, capacity)
+		head = Locale.format(PortalPanelConfig.PLAYING_OF_TEXT, { occupancy, capacity })
 	else
-		head = string.format("%d playing", occupancy)
+		head = Locale.format(PortalPanelConfig.PLAYING_TEXT, { occupancy })
 	end
 
 	if waiting > 0 then
-		return string.format("%s - %d waiting", head, waiting)
+		return Locale.format(PortalPanelConfig.WAITING_TEXT, { head, tostring(waiting) })
 	end
 	return head
 end
@@ -162,11 +166,11 @@ local dismissedPortal: BasePart? = nil
 -- say the arena is being prepared: the player may be in a duel queue.
 local startedPortal: BasePart? = nil
 -- The server's last refusal, shown in place of the counts until it expires.
-local refusal: { portal: BasePart, text: string, expiresAt: number }? = nil
+local refusal: { portal: BasePart, text: Locale.Line, expiresAt: number }? = nil
 
 local function statusFor(portal: BasePart): string
 	if refusal and refusal.portal == portal and os.clock() < refusal.expiresAt then
-		return refusal.text
+		return Locale.text(refusal.text)
 	end
 	return countsTextFor(portal)
 end
@@ -176,7 +180,14 @@ local NO_NOTES: { string } = {}
 local function notesFor(portal: BasePart): { string }
 	local modeKey = portal:GetAttribute(ATTR.TargetMode)
 	local mode = if type(modeKey) == "string" then Modes.find(modeKey) else nil
-	return if mode and mode.getConfig().isDuel then Lobby.DuelNotes else NO_NOTES
+	if not (mode and mode.getConfig().isDuel) then
+		return NO_NOTES
+	end
+	local notes = {}
+	for _, line in Lobby.DuelNotes do
+		table.insert(notes, Locale.text(line))
+	end
+	return notes
 end
 
 local function isInstanced(portal: BasePart): boolean
@@ -205,13 +216,15 @@ local function refreshPanel()
 
 	if isInstanced(portal) then
 		local preparing = startedPortal == portal and isQueuedHere()
-		panel:setPrimaryText(preparing and "Preparing..." or "Start")
+		panel:setPrimaryText(if preparing then PortalPanelConfig.PREPARING_LABEL else PortalPanelConfig.START_LABEL)
 	elseif targetArenaId == "" then
-		panel:setPrimaryText(isQueuedHere() and "Leave queue" or "Join queue")
+		panel:setPrimaryText(
+			if isQueuedHere() then PortalPanelConfig.LEAVE_QUEUE_LABEL else PortalPanelConfig.JOIN_QUEUE_LABEL
+		)
 	elseif targetArenaId == Arena.LOBBY_ID then
-		panel:setPrimaryText("Back to Lobby")
+		panel:setPrimaryText(PortalPanelConfig.BACK_TO_LOBBY_LABEL)
 	else
-		panel:setPrimaryText("Enter")
+		panel:setPrimaryText(PortalPanelConfig.PRIMARY_LABEL)
 	end
 
 	panel:setAccent(portal.Color)

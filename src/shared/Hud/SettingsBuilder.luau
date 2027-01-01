@@ -26,6 +26,7 @@ local UserInputService = game:GetService("UserInputService")
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local Settings = require(ReplicatedStorage.Shared.Settings)
 local SettingsConfig = require(script.Parent.SettingsConfig)
+local Locale = require(script.Parent.Parent.Localization.Locale)
 
 export type Panel = {
 	gui: Frame,
@@ -124,6 +125,7 @@ local function makeVolumeSlider(
 	valueLabel.TextSize = SettingsConfig.SLIDER_VALUE_TEXT_SIZE
 	valueLabel.TextColor3 = SettingsConfig.SLIDER_VALUE_COLOR
 	valueLabel.TextXAlignment = Enum.TextXAlignment.Right
+	valueLabel.AutoLocalize = false -- digits only
 	valueLabel.Parent = control
 
 	-- A TextButton so it takes mouse and touch input on every platform.
@@ -228,6 +230,7 @@ function SettingsBuilder.buildGear(): Gear
 	button.TextSize = SettingsConfig.GEAR_TEXT_SIZE
 	button.TextColor3 = SettingsConfig.GEAR_TEXT_COLOR
 	button.Text = SettingsConfig.GEAR_TEXT
+	button.AutoLocalize = false -- a symbol
 	button.LayoutOrder = SettingsConfig.GEAR_LAYOUT_ORDER
 
 	local corner = Instance.new("UICorner")
@@ -287,7 +290,7 @@ function SettingsBuilder.build(): Panel
 	title.Font = SettingsConfig.TITLE_FONT
 	title.TextSize = SettingsConfig.TITLE_TEXT_SIZE
 	title.TextColor3 = SettingsConfig.TITLE_COLOR
-	title.Text = SettingsConfig.TITLE_TEXT
+	title.Text = Locale.text(SettingsConfig.TITLE_TEXT)
 	title.LayoutOrder = SettingsConfig.ORDER.TITLE
 	title.Parent = container
 
@@ -302,14 +305,14 @@ function SettingsBuilder.build(): Panel
 	-- Volume sliders
 	----------------------------------------------------------------
 	local paintSfxVolume = makeVolumeSlider(
-		makeRow(container, "SfxRow", SettingsConfig.LABELS.SfxVolume, SettingsConfig.ORDER.SFX),
+		makeRow(container, "SfxRow", Locale.text(SettingsConfig.LABELS.SfxVolume), SettingsConfig.ORDER.SFX),
 		connections,
 		function(volume: number)
 			sfxEvent:Fire(volume)
 		end
 	)
 	local paintMusicVolume = makeVolumeSlider(
-		makeRow(container, "MusicRow", SettingsConfig.LABELS.MusicVolume, SettingsConfig.ORDER.MUSIC),
+		makeRow(container, "MusicRow", Locale.text(SettingsConfig.LABELS.MusicVolume), SettingsConfig.ORDER.MUSIC),
 		connections,
 		function(volume: number)
 			musicEvent:Fire(volume)
@@ -319,9 +322,9 @@ function SettingsBuilder.build(): Panel
 	----------------------------------------------------------------
 	-- Reduced effects toggle
 	----------------------------------------------------------------
-	local reducedControl = makeRow(container, "ReducedRow", SettingsConfig.LABELS.ReducedVfx, SettingsConfig.ORDER.REDUCED)
+	local reducedControl = makeRow(container, "ReducedRow", Locale.text(SettingsConfig.LABELS.ReducedVfx), SettingsConfig.ORDER.REDUCED)
 
-	local toggle = makeOptionButton("Toggle", SettingsConfig.TOGGLE_OFF_LABEL, 1)
+	local toggle = makeOptionButton("Toggle", Locale.text(SettingsConfig.TOGGLE_OFF_LABEL), 1)
 	toggle.AnchorPoint = Vector2.new(0, 0.5)
 	toggle.Position = UDim2.new(0, 0, 0.5, 0)
 	toggle.Parent = reducedControl
@@ -330,7 +333,7 @@ function SettingsBuilder.build(): Panel
 
 	local function paintReduced(enabled: boolean)
 		reducedOn = enabled
-		toggle.Text = if enabled then SettingsConfig.TOGGLE_ON_LABEL else SettingsConfig.TOGGLE_OFF_LABEL
+		toggle.Text = Locale.text(if enabled then SettingsConfig.TOGGLE_ON_LABEL else SettingsConfig.TOGGLE_OFF_LABEL)
 		paintOption(toggle, enabled)
 	end
 
@@ -341,7 +344,7 @@ function SettingsBuilder.build(): Panel
 	----------------------------------------------------------------
 	-- Palette choice + swatches
 	----------------------------------------------------------------
-	local paletteControl = makeRow(container, "PaletteRow", SettingsConfig.LABELS.Palette, SettingsConfig.ORDER.PALETTE)
+	local paletteControl = makeRow(container, "PaletteRow", Locale.text(SettingsConfig.LABELS.Palette), SettingsConfig.ORDER.PALETTE)
 
 	local paletteLayout = Instance.new("UIListLayout")
 	paletteLayout.FillDirection = Enum.FillDirection.Horizontal
@@ -352,7 +355,7 @@ function SettingsBuilder.build(): Panel
 
 	local paletteButtons: { [string]: TextButton } = {}
 	for i, option in SettingsConfig.PALETTE_OPTIONS do
-		local button = makeOptionButton("Palette_" .. option.id, option.label, i)
+		local button = makeOptionButton("Palette_" .. option.id, Locale.text(option.label), i)
 		button.Size = UDim2.new(0, 0, 0, SettingsConfig.OPTION_HEIGHT)
 		button.AutomaticSize = Enum.AutomaticSize.X
 		local buttonPadding = Instance.new("UIPadding")
@@ -416,7 +419,7 @@ function SettingsBuilder.build(): Panel
 	close.Font = SettingsConfig.OPTION_FONT
 	close.TextSize = SettingsConfig.OPTION_TEXT_SIZE
 	close.TextColor3 = SettingsConfig.CLOSE_TEXT
-	close.Text = SettingsConfig.CLOSE_LABEL
+	close.Text = Locale.text(SettingsConfig.CLOSE_LABEL)
 	close.LayoutOrder = SettingsConfig.ORDER.CLOSE
 	close.Parent = container
 

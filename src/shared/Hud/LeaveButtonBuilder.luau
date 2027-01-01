@@ -7,6 +7,7 @@
 ----------------------------------------------------------------------
 
 local LeaveButtonConfig = require(script.Parent.LeaveButtonConfig)
+local Locale = require(script.Parent.Parent.Localization.Locale)
 
 export type LeaveButton = {
 	gui: TextButton,
@@ -27,7 +28,7 @@ function LeaveButtonBuilder.build(): LeaveButton
 	button.Font = LeaveButtonConfig.FONT
 	button.TextSize = LeaveButtonConfig.TEXT_SIZE
 	button.TextColor3 = LeaveButtonConfig.TEXT_COLOR
-	button.Text = LeaveButtonConfig.TEXT
+	button.Text = Locale.text(LeaveButtonConfig.TEXT)
 	button.LayoutOrder = LeaveButtonConfig.LAYOUT_ORDER
 
 	local corner = Instance.new("UICorner")

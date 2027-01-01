@@ -9,6 +9,7 @@
 ----------------------------------------------------------------------
 
 local ScoreboardConfig = require(script.Parent.ScoreboardConfig)
+local Locale = require(script.Parent.Parent.Localization.Locale)
 
 export type ScoreEntry = {
 	kills: number,
@@ -69,7 +70,7 @@ function ScoreboardBuilder.build(): Scoreboard
 	title.Name = "Title"
 	title.Size = UDim2.new(1, 0, 0, 30)
 	title.BackgroundTransparency = 1
-	title.Text = ScoreboardConfig.TITLE_TEXT
+	title.Text = Locale.text(ScoreboardConfig.TITLE_TEXT)
 	title.TextColor3 = ScoreboardConfig.TITLE_COLOR
 	title.TextSize = ScoreboardConfig.TITLE_TEXT_SIZE
 	title.Font = ScoreboardConfig.TITLE_FONT
@@ -91,7 +92,7 @@ function ScoreboardBuilder.build(): Scoreboard
 		label.Size = UDim2.new(ScoreboardConfig.COLUMN_WIDTHS[i], 0, 1, 0)
 		label.Position = UDim2.new(xOffset, 0, 0, 0)
 		label.BackgroundTransparency = 1
-		label.Text = headerText
+		label.Text = Locale.text(headerText)
 		label.TextColor3 = ScoreboardConfig.HEADER_TEXT_COLOR
 		label.TextSize = ScoreboardConfig.HEADER_TEXT_SIZE
 		label.Font = ScoreboardConfig.HEADER_FONT
@@ -154,6 +155,8 @@ function ScoreboardBuilder.build(): Scoreboard
 				label.Position = UDim2.new(x, 0, 0, 0)
 				label.BackgroundTransparency = 1
 				label.Text = value
+				-- Names and digits.
+				label.AutoLocalize = false
 				label.TextColor3 = textColor
 				label.TextSize = ScoreboardConfig.ROW_TEXT_SIZE
 				label.Font = i == 1 and ScoreboardConfig.ROW_NAME_FONT or ScoreboardConfig.ROW_VALUE_FONT

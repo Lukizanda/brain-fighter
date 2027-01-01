@@ -1,42 +1,163 @@
 Key,Source,Context,Example,es-es
+bomb.get_closer,Get closer!,,,¡Acércate!
+bomb.penalty,-{1}s,,,-{1}s
+bomb.pop,POP,,,PULSA
+bomb.pop_or_hide,Pop them or hide!,,,¡Reviéntalas o escóndete!
+boss.death_title,Professor Brain is at a loss for words!,,,¡El Profesor Cerebro se ha quedado sin palabras!
+boss.gain_hp,+{1:int} HP,,,+{1:int} PV
+boss.intro.1,Shhh... Professor Brain is asleep.,,,Shhh... El Profesor Cerebro está dormido.
+boss.intro.2,He ate every word in the school.,,,Se comió todas las palabras del colegio.
+boss.intro.3,Now he's waking up... and he's HUNGRY!,,,Ahora se despierta... ¡y tiene HAMBRE!
+boss.name,PROFESSOR BRAIN,,,PROFESOR CEREBRO
+boss.phase,Phase {1},,,Fase {1}
+boss.tip,Spell words to beat him!,,,¡Deletrea palabras para vencerlo!
+boss.title,The Word Eater,,,El Comepalabras
+boss.victory,VICTORY!,,,¡VICTORIA!
 boss.ward_last_letter,SHIELDED! Pop the last letter,,,¡ESCUDO! Revienta la última letra
 boss.ward_letters,SHIELDED! Pop the {1:int} letters,,,¡ESCUDO! Revienta las {1:int} letras
-dialogue.about_to_die.1,"Okay, okay! You ALL get an A!",,,
-dialogue.about_to_die.2,No fair! You studied!,,,
-dialogue.about_to_die.3,I can't... think of... a good... word...,,,
-dialogue.bomb_lob.1,POP QUIZ!,,,
-dialogue.bomb_lob.2,Oops. I burped up a word!,,,
-dialogue.bomb_lob.3,NOBODY gets this one right!,,,
-dialogue.eating.1,Mine.,,,
-dialogue.eating.2,Crunchy! Needs more vowels.,,,
-dialogue.eating.3,"You weren't using that, were you?",,,
-dialogue.eating.4,"You snooze, I chew!",,,
-dialogue.exposed.1,Don't hit me. I'm on my break.,,,
-dialogue.exposed.2,Why are there two of you?,,,
-dialogue.exposed.3,Uh-oh. What's the word for dizzy?,,,
-dialogue.eye_laser.1,Eye see you!,,,
-dialogue.eye_laser.2,No running in the gym!,,,
-dialogue.eye_laser.3,"Look into my eyes. No, really!",,,
-dialogue.frozen.1,B-b-brain f-f-freeze!,,,
-dialogue.frozen.2,W-w-who opened a w-w-window?,,,
-dialogue.frozen.3,N-n-no snow days! N-n-NEVER!,,,
-dialogue.ground_slam.1,SIT DOWN!,,,
-dialogue.ground_slam.2,QUIET in the gym!,,,
-dialogue.ground_slam.3,Make room! I'm a heavy reader!,,,
-dialogue.leap_slam.1,Gym class! My favorite!,,,
-dialogue.leap_slam.2,I'm cutting in line!,,,
-dialogue.leap_slam.3,Nobody caught me?!,,,
-dialogue.low_health.1,I have a headache. I AM a headache!,,,
-dialogue.low_health.2,I'm forgetting words! Like... um...,,,
-dialogue.low_health.3,Who taught you to spell? ...Was it ME?,,,
+charge.blocked,Can't see them!,,,¡No lo veo!
+charge.cancel,Let go to cancel,,,Suelta para cancelar
+cutscene.skip,Skip,,,Saltar
+cutscene.skip_key,{1} [{2}],,,{1} [{2}]
+cutscene.skip_tally,{1} ({2}/{3}),,,{1} ({2}/{3})
+cutscene.waiting,Waiting,,,Esperando
+death.back_in,Back in {1:int}...,,,Vuelves en {1:int}...
+death.eliminated,Eliminated,,,Eliminado
+death.respawn_now,Here you go!,,,¡Aquí tienes!
+dialogue.about_to_die.1,"Okay, okay! You ALL get an A!",,,"¡Vale, vale! ¡TODOS tenéis un diez!"
+dialogue.about_to_die.2,No fair! You studied!,,,¡No vale! ¡Habéis estudiado!
+dialogue.about_to_die.3,I can't... think of... a good... word...,,,No... se me ocurre... ninguna... palabra...
+dialogue.bomb_lob.1,POP QUIZ!,,,¡EXAMEN SORPRESA!
+dialogue.bomb_lob.2,Oops. I burped up a word!,,,Uy. Se me ha escapado una palabra.
+dialogue.bomb_lob.3,NOBODY gets this one right!,,,¡NADIE acierta esta!
+dialogue.eating.1,Mine.,,,Mía.
+dialogue.eating.2,Crunchy! Needs more vowels.,,,¡Crujiente! Le faltan vocales.
+dialogue.eating.3,"You weren't using that, were you?",,,"No la estabas usando, ¿verdad?"
+dialogue.eating.4,"You snooze, I chew!",,,"¡Quien se duerme, no come!"
+dialogue.exposed.1,Don't hit me. I'm on my break.,,,No me pegues. Estoy de descanso.
+dialogue.exposed.2,Why are there two of you?,,,¿Por qué hay dos de vosotros?
+dialogue.exposed.3,Uh-oh. What's the word for dizzy?,,,"Ay... ¿cómo se dice ""mareado""?"
+dialogue.eye_laser.1,Eye see you!,,,¡Os tengo en el ojo!
+dialogue.eye_laser.2,No running in the gym!,,,¡No se corre en el gimnasio!
+dialogue.eye_laser.3,"Look into my eyes. No, really!",,,Miradme a los ojos. ¡En serio!
+dialogue.frozen.1,B-b-brain f-f-freeze!,,,¡C-c-cerebro c-c-congelado!
+dialogue.frozen.2,W-w-who opened a w-w-window?,,,¿Q-q-quién ha abierto la v-v-ventana?
+dialogue.frozen.3,N-n-no snow days! N-n-NEVER!,,,¡N-n-nada de vacaciones por n-n-nieve!
+dialogue.ground_slam.1,SIT DOWN!,,,¡SENTAOS!
+dialogue.ground_slam.2,QUIET in the gym!,,,¡SILENCIO en el gimnasio!
+dialogue.ground_slam.3,Make room! I'm a heavy reader!,,,¡Haced sitio! ¡Soy un lector de peso!
+dialogue.leap_slam.1,Gym class! My favorite!,,,¡Gimnasia! ¡Mi favorita!
+dialogue.leap_slam.2,I'm cutting in line!,,,¡Me estoy colando!
+dialogue.leap_slam.3,Nobody caught me?!,,,¿Nadie me ha cogido?
+dialogue.low_health.1,I have a headache. I AM a headache!,,,Me duele la cabeza. ¡SOY una cabeza!
+dialogue.low_health.2,I'm forgetting words! Like... um...,,,¡Se me olvidan palabras! Como... eh...
+dialogue.low_health.3,Who taught you to spell? ...Was it ME?,,,¿Quién os enseñó a deletrear? ¿...Fui YO?
 dialogue.waking.1,Who woke me up? Detention! ALL of you!,,,¿Quién me despertó? ¡Castigados! ¡TODOS!
 dialogue.waking.2,I smell letters. Is it lunch?,,,Huelo letras. ¿Ya es la hora de comer?
 dialogue.waking.3,BURP! Pardon me. That was a long word.,,,¡BURP! Perdón. Esa palabra era muy larga.
 dialogue.waking.4,"Good morning, class. I ate your homework.",,,"Buenos días, clase. Me comí sus deberes."
-dialogue.ward_broken.1,I was going to EAT those!,,,
-dialogue.ward_broken.2,Who did that? WHO DID THAT?,,,
-dialogue.ward_broken.3,That's going on your report card!,,,
-dialogue.ward_up.1,Don't pop my letters! They're my dessert!,,,
-dialogue.ward_up.2,Don't pop these. I mean it. DON'T.,,,
-dialogue.ward_up.3,Ha! Can't touch me! ...Don't touch those.,,,
+dialogue.ward_broken.1,I was going to EAT those!,,,¡Me las iba a COMER!
+dialogue.ward_broken.2,Who did that? WHO DID THAT?,,,¿Quién ha sido? ¿QUIÉN HA SIDO?
+dialogue.ward_broken.3,That's going on your report card!,,,¡Esto va a vuestro boletín de notas!
+dialogue.ward_up.1,Don't pop my letters! They're my dessert!,,,¡No reventéis mis letras! ¡Son mi postre!
+dialogue.ward_up.2,Don't pop these. I mean it. DON'T.,,,No las reventéis. Lo digo en serio. NO.
+dialogue.ward_up.3,Ha! Can't touch me! ...Don't touch those.,,,¡Ja! ¡No me tocáis! ...No toquéis esas.
+door.back_to_lobby,Back to Lobby,,,Volver al vestíbulo
+door.boss,Boss Fight,,,Jefe final
+door.duel,Duel,,,Duelo
+door.practice,Practice Duel,,,Duelo de práctica
+duel.notes_title,In duels:,,,En los duelos:
+duel.red_glow,Red glow? Inferno is coming!,,,¿Brillo rojo? ¡Viene el Infierno!
+duel.shield_pushes,Shield pushes rivals back.,,,El Escudo empuja a los rivales.
+duel.spells_harder,Spells hit harder.,,,Los hechizos pegan más fuerte.
+duel.stone_wall_charges,Stone Wall charges at your rival.,,,El Muro de piedra embiste a tu rival.
+hud.absorb,ABSORB,,,ABSORBER
+hud.dash,DASH,,,CORRER
+hud.health,HEALTH,,,VIDA
+hud.mind_full,MIND FULL! Press {1},,,¡MENTE LLENA! Pulsa {1}
+hud.shield,SHIELD {1:int},,,ESCUDO {1:int}
+killfeed.cause,[{1}],,,[{1}]
+killfeed.environment,Environment,,,Entorno
+killfeed.oops,[Oops!],,,[¡Ups!]
+killfeed.unknown,Unknown,,,Desconocido
+leave.button,Leave,,,Salir
+leave.confirm_leave,Leave,,,Salir
+leave.confirm_status,You will go back to the lobby.,,,Volverás al vestíbulo.
+leave.confirm_title,Leave the fight?,,,¿Dejar la pelea?
+leave.keep_fighting,Keep fighting,,,Seguir peleando
+lobby.arena_still_closing,Your last arena is still closing. Try again.,,,Tu última arena aún se está cerrando. Inténtalo otra vez.
+lobby.arena_unavailable,Couldn't open an arena. Try again.,,,No se pudo abrir una arena. Inténtalo otra vez.
+lobby.preparing_arena,Preparing your arena...,,,Preparando tu arena...
+outcome.boss_defeated,BOSS DEFEATED,,,JEFE DERROTADO
+outcome.boss_defeated_line,You out-spelled the professor!,,,¡Habéis deletreado mejor que el profesor!
+outcome.boss_survived_line,He's still hungry. Try again!,,,Sigue con hambre. ¡Inténtalo otra vez!
+outcome.duel_over,DUEL OVER,,,FIN DEL DUELO
+outcome.everyone_left,Everyone left,,,Todos se han ido
+outcome.next_round,Next round in {1:int}...,,,Siguiente ronda en {1:int}...
+outcome.no_winner,No winner,,,Sin ganador
+outcome.return_to_hub,Back to the lobby in {1:int}...,,,Vuelta al vestíbulo en {1:int}...
+outcome.rival_left,RIVAL LEFT,,,EL RIVAL SE FUE
+outcome.round_over,ROUND OVER,,,FIN DE LA RONDA
+outcome.tie,It's a tie!,,,¡Empate!
+outcome.times_up,TIME'S UP,,,SE ACABÓ EL TIEMPO
+outcome.winner,{1} wins!,,,¡Gana {1}!
+place.blocked,No room here,,,Aquí no cabe
+place.ready,Tap to place,,,Toca para colocar
+portal.back_to_lobby,Back to Lobby,,,Volver al vestíbulo
+portal.enter,Enter,,,Entrar
+portal.join_queue,Join queue,,,Ponerse en la cola
+portal.leave_queue,Leave queue,,,Salir de la cola
+portal.not_now,Not now,,,Ahora no
+portal.playing,{1:int} playing,,,{1:int} jugando
+portal.playing_of,{1:int}/{2:int} playing,,,{1:int}/{2:int} jugando
+portal.preparing,Preparing...,,,Preparando...
+portal.start,Start,,,Empezar
+portal.waiting,{1} - {2} waiting,,,{1} - {2} esperando
+results.stats,{1:int} K / {2:int} D / {3:int} A,,,{1:int} B / {2:int} M / {3:int} A
+round.get_ready,Get ready!,,,¡Preparaos!
+round.starting_in,Starting in {1:int}...,,,Empieza en {1:int}...
+round.time_added,+{1:int} s,,,+{1:int} s
 round.waiting,Waiting for players...,,,Esperando jugadores...
+scoreboard.assists,Assists,,,Asistencias
+scoreboard.deaths,Deaths,,,Muertes
+scoreboard.kd,K/D,,,B/M
+scoreboard.kills,Kills,,,Bajas
+scoreboard.player,Player,,,Jugador
+scoreboard.title,SCOREBOARD,,,MARCADOR
+settings.done,Done,,,Listo
+settings.letter_colours,Letter colours,,,Colores de las letras
+settings.music_volume,Music,,,Música
+settings.off,Off,,,No
+settings.on,On,,,Sí
+settings.palette_default,Default,,,Normal
+settings.palette_high_contrast,High contrast,,,Alto contraste
+settings.reduced_effects,Reduced effects,,,Menos efectos
+settings.sfx_volume,Sound effects,,,Efectos de sonido
+settings.title,Settings,,,Ajustes
+sign.back_to_lobby,BACK TO THE LOBBY,,,VUELTA AL VESTÍBULO
+sign.mistakes_free,Mistakes are free in here!,,,¡Aquí equivocarse es gratis!
+sign.practice_room,PRACTICE ROOM,,,SALA DE PRÁCTICAS
+sign.tip,TIP,,,CONSEJO
+sign.tip_orb,"Watch for the charge orb, then get behind cover",,,Vigila la esfera de carga y ponte a cubierto
+sign.tip_sight,Out of sight? Inferno and Frost Nip can't hit you,,,¿Fuera de su vista? El Infierno y el Mordisco helado no te alcanzan
+spell.blizzard,Blizzard,,,Ventisca
+spell.firebolt,Firebolt,,,Dardo de fuego
+spell.flame_cloak,Flame Cloak,,,Capa de llamas
+spell.frost_nip,Frost Nip,,,Mordisco helado
+spell.inferno,Inferno,,,Infierno
+spell.mend,Mend,,,Cura
+spell.pootunia,Pootunia,,,Pootunia
+spell.shield,Shield,,,Escudo
+spell.stone_wall,Stone Wall,,,Muro de piedra
+spell.volley,Volley,,,Ráfaga
+spell_menu.cancel,"LET GO
+TO CANCEL",,,"SUELTA PARA
+CANCELAR"
+tip.blizzard,Walls don't stop a Blizzard. Walk out of the ring!,,,Los muros no paran la Ventisca. ¡Sal del círculo!
+tip.default,See the orb? Hide! Then spell your next word behind cover.,,,¿Ves la esfera? ¡Escóndete! Luego deletrea a cubierto.
+tip.firebolt,Walls stop Firebolts. Keep moving and use cover!,,,Los muros paran el Dardo de fuego. ¡Muévete y cúbrete!
+tip.frost_nip,"Frost Nip can't hit what it can't see. Hide, or tap blue to Shield.",,,"El Mordisco helado no alcanza lo que no ve. Escóndete, o toca azul para el Escudo."
+tip.inferno,"Red glow? Inferno is coming! Hide, or tap blue twice to Shield.",,,"¿Brillo rojo? ¡Viene el Infierno! Escóndete, o toca azul dos veces para el Escudo."
+tip.pootunia,"Pootunia's stink bombs fly over walls. Tap it, then shoot it!",,,Las bombas de Pootunia pasan por encima de los muros. ¡Tócala y dispárale!
+tip.stone_wall,Wall shaking? Get off the orange lane! Two Firebolts break it.,,,¿Tiembla el muro? ¡Sal del carril naranja! Dos Dardos de fuego lo rompen.
+tip.title,TIP,,,CONSEJO

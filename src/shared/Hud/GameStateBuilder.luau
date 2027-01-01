@@ -13,6 +13,7 @@ local TweenService = game:GetService("TweenService")
 
 local GameStateConfig = require(script.Parent.GameStateConfig)
 local RoundOutcomeCopy = require(script.Parent.RoundOutcomeCopy)
+local Locale = require(script.Parent.Parent.Localization.Locale)
 
 export type ScoreEntry = {
 	kills: number,
@@ -81,7 +82,7 @@ function GameStateBuilder.build(): GameState
 	local roundOverLabel = Instance.new("TextLabel")
 	roundOverLabel.Size = UDim2.new(1, 0, 0, 30)
 	roundOverLabel.BackgroundTransparency = 1
-	roundOverLabel.Text = RoundOutcomeCopy.DEFAULT_TITLE
+	roundOverLabel.Text = RoundOutcomeCopy.titleFor(nil)
 	roundOverLabel.TextColor3 = GameStateConfig.ROUND_OVER_COLOR
 	roundOverLabel.TextSize = GameStateConfig.ROUND_OVER_TEXT_SIZE
 	roundOverLabel.Font = Enum.Font.GothamBold
@@ -154,6 +155,7 @@ function GameStateBuilder.build(): GameState
 			rankLabel.Size = UDim2.new(0.1, 0, 1, 0)
 			rankLabel.BackgroundTransparency = 1
 			rankLabel.Text = "#" .. rank
+			rankLabel.AutoLocalize = false
 			rankLabel.TextColor3 = rank == 1 and GameStateConfig.RANK_FIRST_COLOR or GameStateConfig.RANK_OTHER_COLOR
 			rankLabel.TextSize = GameStateConfig.RANK_TEXT_SIZE
 			rankLabel.Font = Enum.Font.GothamBold
@@ -164,6 +166,7 @@ function GameStateBuilder.build(): GameState
 			nameLabel.Position = UDim2.new(0.1, 0, 0, 0)
 			nameLabel.BackgroundTransparency = 1
 			nameLabel.Text = data.playerName
+			nameLabel.AutoLocalize = false
 			nameLabel.TextColor3 = isLocal and GameStateConfig.NAME_LOCAL_COLOR or GameStateConfig.NAME_OTHER_COLOR
 			nameLabel.TextSize = GameStateConfig.NAME_TEXT_SIZE
 			nameLabel.Font = Enum.Font.GothamBold
@@ -174,7 +177,7 @@ function GameStateBuilder.build(): GameState
 			statsLabel.Size = UDim2.new(0.4, 0, 1, 0)
 			statsLabel.Position = UDim2.new(0.6, 0, 0, 0)
 			statsLabel.BackgroundTransparency = 1
-			statsLabel.Text = string.format("%d K / %d D / %d A", data.kills, data.deaths, data.assists)
+			statsLabel.Text = Locale.format(GameStateConfig.STATS_FORMAT, { data.kills, data.deaths, data.assists })
 			statsLabel.TextColor3 = GameStateConfig.STATS_TEXT_COLOR
 			statsLabel.TextSize = GameStateConfig.STATS_TEXT_SIZE
 			statsLabel.Font = Enum.Font.Gotham
@@ -204,6 +207,8 @@ function GameStateBuilder.build(): GameState
 		setOutcome = function(_self: GameState, outcome: string?, winnerName: string?)
 			roundOverLabel.Text = RoundOutcomeCopy.titleFor(outcome)
 			winnerLabel.Text = RoundOutcomeCopy.winnerLineFor(outcome, winnerName)
+			-- A line naming a player is never auto-translated.
+			winnerLabel.AutoLocalize = winnerName == nil
 		end,
 		setNextRoundText = function(_self: GameState, text: string)
 			nextRoundLabel.Text = text

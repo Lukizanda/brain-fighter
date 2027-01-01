@@ -6,6 +6,10 @@
 -- Default styling for the MindFull warning overlay.
 ----------------------------------------------------------------------
 
+local Locale = require(script.Parent.Parent.Localization.Locale)
+
+local L = Locale.line
+
 local MindFullIndicatorConfig = {
 	WIDTH = 260,
 	HEIGHT = 30,
@@ -14,7 +18,8 @@ local MindFullIndicatorConfig = {
 	BACKGROUND_COLOR = Color3.fromRGB(220, 60, 60),
 	BACKGROUND_TRANSPARENCY = 0.15,
 
-	TEXT = "MIND FULL! Press ABSORB",
+	-- {1} is the Memorize button's own word.
+	TEXT = L("hud.mind_full", "MIND FULL! Press {1}"),
 	FONT = Enum.Font.GothamBold,
 	TEXT_SIZE = 13,
 	TEXT_COLOR = Color3.fromRGB(255, 255, 255),

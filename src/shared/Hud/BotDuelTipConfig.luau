@@ -7,6 +7,10 @@
 -- HudConstants.REFERENCE_HEIGHT, like the rest of the HUD.
 ----------------------------------------------------------------------
 
+local Locale = require(script.Parent.Parent.Localization.Locale)
+
+local L = Locale.line
+
 local BotDuelTipConfig = {
 	-- Under the round-over card.
 	PANEL_SIZE = UDim2.fromOffset(620, 110),
@@ -17,7 +21,7 @@ local BotDuelTipConfig = {
 	CORNER_RADIUS = UDim.new(0, 10),
 	PADDING = UDim.new(0, 14),
 
-	TITLE_TEXT = "TIP",
+	TITLE_TEXT = L("tip.title", "TIP"),
 	TITLE_HEIGHT = 24,
 	TITLE_FONT = Enum.Font.GothamBold,
 	TITLE_COLOR = Color3.fromRGB(255, 205, 90),

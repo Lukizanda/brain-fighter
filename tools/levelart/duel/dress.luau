@@ -38,7 +38,7 @@ local ORIGINAL = {
 	SpawnPad_East = { mat = "Metal", color = "465b46", t = 0, size = V3(6, 1, 6), collide = true, at = { V3(30, 1.5, 0) }, tag = "PvPArenaSpawn" },
 	LobbyReturnPad = {
 		mat = "Metal", color = "2b5793", t = 0, size = V3(14, 1, 14), collide = true, at = { V3(0, 1.5, 30) }, tag = "ModePortal",
-		attrs = { TargetArenaId = "Lobby", ModeLabel = "Back to Lobby" },
+		attrs = { TargetArenaId = "Lobby", ModeLabel = "door.back_to_lobby" },
 	},
 	ReturnGlow = { mat = "Neon", color = "57a8ff", t = 0, size = V3(12, 10, 1), collide = false, at = { V3(0, 7, 36) } },
 	BlockSpawnVolume = {

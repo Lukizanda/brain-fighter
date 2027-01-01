@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SpellExecutor = require(ReplicatedStorage.Shared.SpellExecutor)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 local SkillBuffs = require(ReplicatedStorage.Shared.Skills.SkillBuffs)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 
@@ -104,6 +105,7 @@ local function makeSpec(kind: string, params: { [string]: any }, name: string?):
 	end
 	return {
 		name          = specName,
+		displayName   = Locale.line("spell.test", specName),
 		color         = "red" :: any,
 		tier          = 1,
 		cost          = 10,

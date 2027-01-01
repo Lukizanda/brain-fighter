@@ -28,6 +28,7 @@ local Logger            = require(ReplicatedStorage.Shared.Core.Logger)
 local HudLayoutManager  = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local SpellMenuBuilder  = require(ReplicatedStorage.Shared.Hud.SpellMenuBuilder)
 local Colors            = require(ReplicatedStorage.Shared.Core.Colors)
+local Locale            = require(ReplicatedStorage.Shared.Localization.Locale)
 local SpellRegistry     = require(ReplicatedStorage.Shared.SpellRegistry)
 local ChargeOrbVfx      = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.ChargeOrbVfx)
 local FizzleSound       = require(script.Parent.Parent.FizzleSound)
@@ -80,7 +81,7 @@ local chargingCharacter: Model? = nil
 local function chargeInputsFor(color: string): ChargeOrbVfx.ChargeInputs
 	local tierNames: { string } = {}
 	for tier = 1, SpellRegistry.tierCount(color :: SpellRegistry.Color) do
-		tierNames[tier] = SpellRegistry.getSpell(color :: SpellRegistry.Color, tier).name
+		tierNames[tier] = Locale.text(SpellRegistry.getSpell(color :: SpellRegistry.Color, tier).displayName)
 	end
 	return { topTier = SpellRegistry.NUM_TIERS, tierNames = tierNames }
 end

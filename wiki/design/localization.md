@@ -8,8 +8,11 @@ updated: 2027-01-01
 
 A player whose Roblox language is not English reads menus, warnings, tips, results and
 Professor Brain's lines in their language. The spelling game stays English. English players
-see no change. **Status: decided 2027-01-01; stage 1 (the slice) is built and its Studio
-checks pass, its playtest is pending.**
+see no change. **Status: built 2027-01-01. Every player-facing line in code is an `L(...)` line (162 keys,
+every one with a Spanish draft); the guards are in the hook and the client suite; Spanish seen in
+the lobby, the settings panel and the coverage test, English unchanged (284/284). Still owed:
+a boss fight, a practice duel and the result card seen in Spanish, a phone-size check, and the
+Spanish column read by a native speaker.**
 
 Companion pages: [[systems/HUD]] (Builder + Config), [[systems/Boss]] § Dialogue,
 [[systems/Lobby]], [[design/bot-duel]]. The line-by-line copy review that preceded this plan
@@ -96,9 +99,9 @@ placeholder), `list` (one of several lines), `place` (authored in the Studio pla
 
 | Where | Lines (review #) | Notes |
 |---|---|---|
-| `Workspace.Lobby.Portal_*.Pad` attribute `ModeLabel` | Boss Fight, Duel, Practice Duel (#99–101) | Read by `PortalGui`. Plan: the attribute becomes a **key** (`door.boss`, `door.duel`, `door.practice`) and the client translates it. `LobbyService` logs it, which is fine. `tools/levelart/duel/dress.luau` and `lobby/layout.luau` write the attribute and change with it. |
+| `Workspace.Lobby.Portal_*.Pad` attribute `ModeLabel` | Boss Fight, Duel, Practice Duel (#99–101) | Read by `PortalGui`. Plan: the attribute becomes a **key** (`door.boss`, `door.duel`, `door.practice`, `door.back`) and the client translates it through `WorldText`. `LobbyService` logs it, which is fine. `tools/levelart/duel/dress.luau` writes the attribute and now writes the key (`lobby/layout.luau` never did; the lobby pads were set by hand in the place). |
 | `Workspace.DuelPads.*.LobbyReturnPad`, `ServerStorage.ArenaTemplates.BotDuel.Pads.LobbyReturnPad`, `DevContent.DefaultArena` | Back to Lobby (#103) | Same treatment. |
-| `ServerStorage.ArenaTemplates.BotDuel.Dressing.Signs.*` (4 boards, 9 labels) and `Doorway.Lintel` | PRACTICE ROOM ×2, Mistakes are free in here! ×2, TIP ×2, two tips, BACK TO THE LOBBY (#125–129) | `SurfaceGui` text in a server-cloned template: whatever the server clones, every client sees. Plan: a `LocalizeSign` tag on the label plus a `LocKey` attribute; a small client controller sets `Text` from the key for tagged labels (`CollectionService`). The English stays in the place as the fallback. `tools/levelart/botduel/arena.luau` writes these labels, so it sets the tag and attribute too. |
+| `ServerStorage.ArenaTemplates.BotDuel.Dressing.Signs.*` (4 boards, 9 labels) and `Doorway.Lintel` | PRACTICE ROOM ×2, Mistakes are free in here! ×2, TIP ×2, two tips, BACK TO THE LOBBY (#125–129) | `SurfaceGui` text in a server-cloned template: whatever the server clones, every client sees. Plan: a `LocalizeSign` tag on the label plus a `LocKey` attribute; a small client controller sets `Text` from the key for tagged labels (`CollectionService`). The English stays in the place as the fallback. No disk script writes these labels (`tools/levelart/botduel/arena.luau` does not); the tag `LocalizedText` and `LocKey` were set by hand in the place, saved as version 933. `LocalizedSigns.client` translates them through `Shared/Localization/WorldText`. |
 
 Also in `ServerStorage` but never seen by players: `DevContent.LevelArtShowcase` signs (about 130 labels), `PREVIEW_BotDuel`, `BotDuel_Backup_*`, `AIWorldData` markers, `Spawner.Templates` "Blaster". Left alone.
 
@@ -120,7 +123,7 @@ and the mark the coverage test reads (§ Stage 3).
 | Speech bubbles | 38 |
 | Spell display names | 9 |
 | Place-authored (door labels and signs) | 12 |
-| **Total keys** | **about 170** |
+| **Total keys** | **about 170 planned; 162 in `Strings.csv`** |
 
 ## Design
 
@@ -231,10 +234,10 @@ every column; a new `Unit/localization_fits` measures each translation of the Ro
 |---|---|---|---|
 | 0 | This plan; decisions 1–4 | parent session | approved |
 | 1 | **Slice:** `Localization` folder, `Locale`, `Strings.csv` with three rows (Waiting for players..., the ward line with `{1:int}`, one waking bubble), `extract.py` without `--check`; `RoundTimerBuilder`, `BossHudBuilder` and `BossDialogueBuilder` read through `Locale`; proves the four unknowns; one playtest with the Player Emulator on the test language, screenshots of all three | parent session | the user sees the three lines in the test language and in English |
-| 2 | **Convert,** in parallel, no two workers on one file. A: `Hud/Boss*` configs and builders (after the other session's `BossWarningConfig` lands). B: round flow (`RoundOutcomeCopy`, `RoundTimer*`, `DeathScreen*`, `GameState*`, `Scoreboard*`, `KillFeed*`). C: lobby and menus (`PortalGui` literals into `PortalPanelConfig`, `Lobby/init`, `LeaveButton*`, `Settings*`, door `ModeLabel` keys, the level-art writers). D: casting and practice (`MindFull*`, `Memorize*`, `Dash*`, `PlacePrompt*`, `SpellMenu*`, `AttributeBar*`, `ChargeOrbVfx` locals, `BombClientConstants`, `BotDuelTips`, `SpellRegistry.displayKey`, sign tag controller). E: the test-language column, written by the parent from the extracted CSV, dialogue lines by hand. `AutoLocalize = false` on every never-translate label goes with whichever worker owns the Builder | four sonnet subagents + parent | `extract.py --check` clean, suites green |
-| 3 | **Guards:** `--check` in the hook, `Hud/localization_coverage`, `Unit/localization_fits`, dialogue test over every column | one subagent | a deliberately added raw literal fails the hook and the suite |
-| 4 | **Playtest:** lobby, boss fight, practice duel, result card in English and the test language; Player Emulator phone size; the Room table checked; list of lines that did not fit or could not be translated well | parent session, playtest lock | report to the user |
-| 5 | **Wiki and hand-off:** this page's § How to add, [[systems/HUD]], [[systems/Boss]], [[systems/Lobby]], `docs/agents/luau-conventions.md` one rule ("player-facing text is an `L(...)` line"), build-plan, log | parent session | committed |
+| 2 | **Convert,** in parallel, no two workers on one file. A: `Hud/Boss*` configs and builders (after the other session's `BossWarningConfig` lands). B: round flow (`RoundOutcomeCopy`, `RoundTimer*`, `DeathScreen*`, `GameState*`, `Scoreboard*`, `KillFeed*`). C: lobby and menus (`PortalGui` literals into `PortalPanelConfig`, `Lobby/init`, `LeaveButton*`, `Settings*`, door `ModeLabel` keys, the level-art writers). D: casting and practice (`MindFull*`, `Memorize*`, `Dash*`, `PlacePrompt*`, `SpellMenu*`, `AttributeBar*`, `ChargeOrbVfx` locals, `BombClientConstants`, `BotDuelTips`, `SpellRegistry.displayKey`, sign tag controller). E: the test-language column, written by the parent from the extracted CSV, dialogue lines by hand. `AutoLocalize = false` on every never-translate label goes with whichever worker owns the Builder | four sonnet subagents + parent | `extract.py --check` clean, suites green. **Done 2027-01-01.** Notes: `BossWarningConfig` stays English-only until the other session's copy lands; only the Brain boss carries a translated label (the Wizard type is unused); `PanelText` in `PortalPanelConfig` takes a string or a Line; `AttributeBarConfig.TITLES` maps attribute to Line; `BombClientConstants.PENALTY_SECONDS_FORMAT` formats the number before the `bomb.penalty` line |
+| 3 | **Guards:** `--check` in the hook, `Hud/localization_coverage`, `Unit/localization_fits`, dialogue test over every column | one subagent | a deliberately added raw literal fails the hook and the suite. **Done 2027-01-01:** the hook runs `--check` (raw-text lint over the HUD, client, lobby and bot-duel trees plus CSV staleness) when Luau or the CSV is staged; `Hud/localization_coverage` fails on any visible text that is neither `AutoLocalize = false` nor a table value for the current locale; `Unit/boss_dialogue_rules` checks every locale column's length. `localization_fits` was folded into the coverage test |
+| 4 | **Playtest:** lobby, boss fight, practice duel, result card in English and the test language; Player Emulator phone size; the Room table checked; list of lines that did not fit or could not be translated well | parent session, playtest lock | report to the user. **Partly done 2027-01-01:** English 284/284, Spanish Hud suite 3/3 with the coverage test, lobby and settings seen in Spanish. Not seen: boss fight, practice duel, result card in Spanish; a phone. No line over 50 chars; none untranslatable |
+| 5 | **Wiki and hand-off:** this page's § How to add, [[systems/HUD]], [[systems/Boss]], [[systems/Lobby]], `docs/agents/luau-conventions.md` one rule ("player-facing text is an `L(...)` line"), build-plan, log | parent session | committed. **Done 2027-01-01** |
 
 About four sessions of work. Stage 1 is a half day; stage 2 is the bulk.
 

@@ -21,6 +21,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 local Defaults = require(ReplicatedStorage.Shared.Hud.AttributeBarConfig)
 
 export type Config = {
@@ -126,7 +127,8 @@ function AttributeBarBuilder.build(config: Config): Handle
 		labelText.TextStrokeTransparency = Defaults.LABEL_STROKE_TRANSPARENCY
 		labelText.TextXAlignment = Enum.TextXAlignment.Left
 		labelText.TextYAlignment = Enum.TextYAlignment.Bottom
-		labelText.Text = string.upper(config.name)
+		local title = Defaults.TITLES[config.name]
+		labelText.Text = if title then Locale.text(title) else string.upper(config.name)
 		labelText.Parent = container
 	end
 
@@ -145,6 +147,7 @@ function AttributeBarBuilder.build(config: Config): Handle
 		numeric.TextYAlignment = Enum.TextYAlignment.Center
 		numeric.ZIndex = fill.ZIndex + 1
 		numeric.Text = Defaults.NUMERIC_PLACEHOLDER
+		numeric.AutoLocalize = false
 		numeric.Parent = track
 		numericText = numeric
 	end
@@ -231,7 +234,7 @@ function AttributeBarBuilder.build(config: Config): Handle
 		lastShield = amount
 		shieldStrip.Visible = amount > 0
 		shieldText.Visible = amount > 0
-		shieldText.Text = string.format(Defaults.SHIELD_NUMERIC_FORMAT, math.ceil(amount))
+		shieldText.Text = Locale.format(Defaults.SHIELD_NUMERIC_FORMAT, { math.ceil(amount) })
 		TweenService:Create(shieldStrip, Defaults.FILL_TWEEN, {
 			Size = UDim2.new(math.clamp(amount / lastMax, 0, 1), 0, 0, Defaults.SHIELD_STRIP_HEIGHT),
 		}):Play()

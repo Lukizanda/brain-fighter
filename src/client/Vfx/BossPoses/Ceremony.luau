@@ -278,6 +278,7 @@ local function newSnore(root: BasePart): BillboardGui
 	label.Size = UDim2.fromScale(1, 1)
 	label.Font = Enum.Font.FredokaOne
 	label.Text = C.SNORE_TEXT
+	label.AutoLocalize = false
 	label.TextScaled = true
 	label.TextColor3 = C.SNORE_COLOR
 	label.TextStrokeTransparency = C.SNORE_STROKE_TRANSPARENCY

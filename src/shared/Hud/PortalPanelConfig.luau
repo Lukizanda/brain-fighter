@@ -8,6 +8,9 @@
 -- and scaled by the HUD's UIScale at runtime.
 ----------------------------------------------------------------------
 
+local Locale = require(script.Parent.Parent.Localization.Locale)
+local L = Locale.line
+
 local PortalPanelConfig = {
 	----------------------------------------------------------------------
 	-- Panel
@@ -50,10 +53,24 @@ local PortalPanelConfig = {
 
 	PRIMARY_COLOR       = Color3.fromRGB(216, 128, 52),
 	PRIMARY_TEXT        = Color3.fromRGB(255, 255, 255),
-	PRIMARY_LABEL       = "Enter", -- replaced per-portal via setPrimaryText
+	PRIMARY_LABEL       = L("portal.enter", "Enter"), -- replaced per-portal via setPrimaryText
 	CANCEL_COLOR        = Color3.fromRGB(52, 56, 66),
 	CANCEL_TEXT         = Color3.fromRGB(214, 218, 228),
-	CANCEL_LABEL        = "Not now",
+	CANCEL_LABEL        = L("portal.not_now", "Not now"),
+
+	-- The primary button, by what pressing it does. `PRIMARY_LABEL` above is
+	-- the plain "Enter".
+	PREPARING_LABEL     = L("portal.preparing", "Preparing..."),
+	START_LABEL         = L("portal.start", "Start"),
+	JOIN_QUEUE_LABEL    = L("portal.join_queue", "Join queue"),
+	LEAVE_QUEUE_LABEL   = L("portal.leave_queue", "Leave queue"),
+	BACK_TO_LOBBY_LABEL = L("portal.back_to_lobby", "Back to Lobby"),
+
+	-- Head counts, on the sign and the panel status.
+	PLAYING_OF_TEXT     = L("portal.playing_of", "{1:int}/{2:int} playing"),
+	PLAYING_TEXT        = L("portal.playing", "{1:int} playing"),
+	-- {1} is one of the two lines above, so both parameters are strings.
+	WAITING_TEXT        = L("portal.waiting", "{1} - {2} waiting"),
 
 	-- Top-to-bottom order inside the panel's UIListLayout.
 	ORDER = {

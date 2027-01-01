@@ -66,7 +66,7 @@ function BossHudBuilder.build(): BossHud
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left
 	nameLabel.TextScaled = true
 	nameLabel.Font = BossHudConfig.NAME_FONT
-	nameLabel.Text = BossHudConfig.NAME_TEXT
+	nameLabel.Text = Locale.text(BossHudConfig.NAME_TEXT)
 	nameLabel.Parent = topRow
 
 	local phaseLabel = Instance.new("TextLabel")
@@ -78,13 +78,14 @@ function BossHudBuilder.build(): BossHud
 	phaseLabel.TextXAlignment = Enum.TextXAlignment.Right
 	phaseLabel.TextScaled = true
 	phaseLabel.Font = BossHudConfig.PHASE_FONT
-	phaseLabel.Text = BossHudConfig.PHASE_TEXT_DEFAULT
+	phaseLabel.Text = Locale.format(BossHudConfig.PHASE_FORMAT, { BossHudConfig.PHASE_LABELS[1] })
 	phaseLabel.Visible = false -- hidden by default; toggled by the coordinator's debug hotkey
 	phaseLabel.Parent = topRow
 
 	local function scaleText(name: string, position: UDim2, size: UDim2): TextLabel
 		local label = Instance.new("TextLabel")
 		label.Name = name
+		label.Text = ""
 		label.Position = position
 		label.Size = size
 		label.BackgroundTransparency = 1
@@ -97,6 +98,7 @@ function BossHudBuilder.build(): BossHud
 		return label
 	end
 	local scaleLabel = scaleText("ScaleLabel", BossHudConfig.SCALE_POSITION, BossHudConfig.SCALE_SIZE)
+	scaleLabel.AutoLocalize = false -- a sign and digits
 	local gainLabel = scaleText("GainLabel", BossHudConfig.GAIN_POSITION, BossHudConfig.GAIN_SIZE)
 	local gainToken = 0
 
@@ -143,7 +145,7 @@ function BossHudBuilder.build(): BossHud
 		end,
 		setPhase = function(_self, phaseIndex: number)
 			local label = BossHudConfig.PHASE_LABELS[phaseIndex] or tostring(phaseIndex)
-			phaseLabel.Text = "Phase " .. label
+			phaseLabel.Text = Locale.format(BossHudConfig.PHASE_FORMAT, { label })
 		end,
 		setShown = function(_self, shown: boolean)
 			container.Visible = shown
@@ -155,7 +157,7 @@ function BossHudBuilder.build(): BossHud
 		pulseGrowth = function(_self, addedHealth: number)
 			gainToken += 1
 			local token = gainToken
-			gainLabel.Text = string.format(BossHudConfig.GAIN_FORMAT, math.floor(addedHealth))
+			gainLabel.Text = Locale.format(BossHudConfig.GAIN_FORMAT, { math.floor(addedHealth) })
 			gainLabel.Visible = true
 			showWard()
 			TweenService:Create(barFill, BossHudConfig.PULSE_TWEEN, {

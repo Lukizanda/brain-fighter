@@ -8,7 +8,8 @@
 -- only writes the body's Motor6D.Transform values, the lobes' mesh Scale,
 -- the core light and synapse beams, and everything BrainDress builds (the
 -- folds, face, cap and outline this client adds to the server's skeleton), and
--- the health bar's StudsOffsetWorldSpace, which keeps it over a leaping body.
+-- the health bar's StudsOffsetWorldSpace, which keeps it over a leaping body,
+-- and its name text, which is in this player's language.
 -- None of that replicates, so the motion costs nothing on the network and
 -- cannot fight the server.
 --
@@ -44,6 +45,7 @@ local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
 local BrainBody = require(ReplicatedStorage.Shared.Boss.BrainBody)
 local BrainDress = require(script.Parent.BrainDress)
 local C = require(ReplicatedStorage.Shared.Boss.BossPuppetConstants)
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local InfernoVfx = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.InfernoVfx)
 local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
@@ -235,6 +237,10 @@ local function track(model: Model)
 	end
 
 	local label = root:FindFirstChild(BossConstants.LABEL_NAME)
+	local nameText = label and label:FindFirstChildWhichIsA("TextLabel", true)
+	if nameText then
+		nameText.Text = Locale.text(BossConstants.LABEL_TEXT)
+	end
 	local puppet: Puppet = {
 		model = model,
 		humanoid = humanoid,

@@ -27,6 +27,7 @@ local CutsceneSkipConstants = require(ReplicatedStorage.Shared.Boss.CutsceneSkip
 local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
 local BossIntroBuilder = require(ReplicatedStorage.Shared.Hud.BossIntroBuilder)
 local BossIntroConfig = require(ReplicatedStorage.Shared.Hud.BossIntroConfig)
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 local HudConstants = require(ReplicatedStorage.Shared.Hud.HudConstants)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local C = require(script.Parent.BossIntroConstants)
@@ -126,7 +127,7 @@ local function captionAt(left: number): string
 	local text = ""
 	for _, line in BossIntroConfig.STORY do
 		if left <= line.fromEndSec then
-			text = line.text
+			text = Locale.text(line.text)
 		end
 	end
 	return text

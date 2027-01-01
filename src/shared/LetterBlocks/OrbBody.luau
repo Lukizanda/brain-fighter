@@ -135,6 +135,7 @@ local function buildGlyph(body: BasePart)
 	label.BackgroundTransparency = 1
 	label.FontFace = C.FONT
 	label.TextScaled = true
+	label.AutoLocalize = false
 	label.Parent = gui
 
 	local stroke = Instance.new("UIStroke")

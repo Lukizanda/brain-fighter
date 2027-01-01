@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local C = require(ReplicatedStorage.Shared.Hud.CutsceneSkipConfig)
 local CutsceneSkipBuilder = require(ReplicatedStorage.Shared.Hud.CutsceneSkipBuilder)
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 
 export type Skip = {
 	-- Is there still something worth skipping?
@@ -64,14 +65,17 @@ local function textFor(skip: Skip): string
 		votes, needed = skip.tally()
 	end
 	local isShared = needed > 1
+	local function withTally(words: string): string
+		return Locale.format(C.TALLY_FORMAT, { words, tostring(votes), tostring(needed) })
+	end
 	if isPressed then
-		return if isShared then string.format(C.TALLY_FORMAT, C.WAITING_TEXT, votes, needed) else C.TEXT
+		return if isShared then withTally(Locale.text(C.WAITING_TEXT)) else Locale.text(C.TEXT)
 	end
-	local text = C.TEXT
+	local text = Locale.text(C.TEXT)
 	if UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse then
-		text = string.format(C.KEY_FORMAT, text, UserInputService:GetStringForKeyCode(C.KEY))
+		text = Locale.format(C.KEY_FORMAT, { text, UserInputService:GetStringForKeyCode(C.KEY) })
 	end
-	return if isShared and votes > 0 then string.format(C.TALLY_FORMAT, text, votes, needed) else text
+	return if isShared and votes > 0 then withTally(text) else text
 end
 
 local function press()

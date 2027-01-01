@@ -13,6 +13,12 @@
 -- no type spec to consult at the point it needs them.
 ----------------------------------------------------------------------
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
+
+local L = Locale.line
+
 -- A placeholder part welded onto a boss built from the plain Patroller rig.
 export type RigPartSpec = {
 	name: string,
@@ -47,7 +53,7 @@ local BossConstants = {
 	LABEL_SIZE_OFFSET_ROOT = Vector2.new(0, 0.5),
 	LABEL_SIZE = UDim2.fromOffset(220, 55),
 	LABEL_NAME = "BossLabel",
-	LABEL_TEXT = "PROFESSOR BRAIN",
+	LABEL_TEXT = L("boss.name", "PROFESSOR BRAIN"),
 	LABEL_TEXT_COLOR = Color3.new(1, 1, 1),
 	LABEL_BACKGROUND_COLOR = Color3.fromRGB(120, 0, 0),
 	LABEL_BACKGROUND_TRANSPARENCY = 0.25,

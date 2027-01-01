@@ -15,6 +15,11 @@
 -- See `wiki/design/lobby.md` § Mode selection UX.
 ----------------------------------------------------------------------
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
+local L = Locale.line
+
 local Lobby = {}
 
 -- Carried by the portal pad BaseParts authored in stage 4b.
@@ -86,9 +91,9 @@ Lobby.Refusal = {
 	Unavailable = "Unavailable",
 }
 Lobby.RefusalText = {
-	[Lobby.Refusal.Preparing] = "Preparing your arena...",
-	[Lobby.Refusal.StillClosing] = "Your last arena is still closing. Try again.",
-	[Lobby.Refusal.Unavailable] = "Couldn't open an arena. Try again.",
+	[Lobby.Refusal.Preparing] = L("lobby.preparing_arena", "Preparing your arena..."),
+	[Lobby.Refusal.StillClosing] = L("lobby.arena_still_closing", "Your last arena is still closing. Try again."),
+	[Lobby.Refusal.Unavailable] = L("lobby.arena_unavailable", "Couldn't open an arena. Try again."),
 }
 Lobby.REFUSAL_SHOW_SEC = 3
 
@@ -96,11 +101,11 @@ Lobby.REFUSAL_SHOW_SEC = 3
 -- one (approved by the user, 2027-01-01). Each line has to stay true of the
 -- spells: wiki/design/pvp-spells.md § Panel text.
 Lobby.DuelNotes = {
-	"In duels:",
-	"Spells hit harder.",
-	"Shield pushes rivals back.",
-	"Stone Wall charges at your rival.",
-	"Red glow? Inferno is coming!",
+	L("duel.notes_title", "In duels:"),
+	L("duel.spells_harder", "Spells hit harder."),
+	L("duel.shield_pushes", "Shield pushes rivals back."),
+	L("duel.stone_wall_charges", "Stone Wall charges at your rival."),
+	L("duel.red_glow", "Red glow? Inferno is coming!"),
 }
 
 export type Action = "join" | "cancel"

@@ -8,6 +8,9 @@
 ----------------------------------------------------------------------
 
 local BossIntroConfig = require(script.Parent.BossIntroConfig)
+local Locale = require(script.Parent.Parent.Localization.Locale)
+
+local L = Locale.line
 
 return {
 	-- Not at once: players are still clicking letters when the boss dies.
@@ -16,12 +19,12 @@ return {
 	KEY = Enum.KeyCode.X,
 	GAMEPAD_KEY = Enum.KeyCode.ButtonX,
 
-	TEXT = "Skip",
+	TEXT = L("cutscene.skip", "Skip"),
 	-- With a keyboard: the text, then the key.
-	KEY_FORMAT = "%s [%s]",
+	KEY_FORMAT = L("cutscene.skip_key", "{1} [{2}]"),
 	-- With friends there: the text, then how many have asked, of how many.
-	TALLY_FORMAT = "%s (%d/%d)",
-	WAITING_TEXT = "Waiting",
+	TALLY_FORMAT = L("cutscene.skip_tally", "{1} ({2}/{3})"),
+	WAITING_TEXT = L("cutscene.waiting", "Waiting"),
 
 	-- In the top bar, on the right: clear of Roblox's own buttons, the captions
 	-- and a phone's jump button.

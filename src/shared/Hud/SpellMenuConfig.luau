@@ -14,6 +14,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local EnergyReservoirs = require(ReplicatedStorage.Shared.EnergyReservoirs)
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
+
+local L = Locale.line
 
 local SpellMenuConfig = {
 	-- Matches DashButtonConfig.SIZE, which is the circle sitting directly
@@ -231,7 +234,7 @@ local SpellMenuConfig = {
 	CANCEL_MARK_SIZE   = 72,
 	CANCEL_MARK_HEIGHT = 72,
 	CANCEL_MARK_Y      = 0.32, -- centre, as a share of the disc
-	CANCEL_LABEL        = "LET GO\nTO CANCEL",
+	CANCEL_LABEL        = L("spell_menu.cancel", "LET GO\nTO CANCEL"),
 	CANCEL_LABEL_SIZE   = 26,
 	CANCEL_LABEL_HEIGHT = 56,
 	CANCEL_LABEL_Y      = 0.68,

@@ -14,8 +14,11 @@
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local KillFeedConfig = require(script.Parent.KillFeedConfig)
+local Locale = require(script.Parent.Parent.Localization.Locale)
+local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 
 export type KillFeedEntryData = {
 	killerId: number?,
@@ -71,6 +74,19 @@ local function buildLabel(text: string, color: Color3, font: Enum.Font, textSize
 		label.TextStrokeColor3 = Color3.new(0, 0, 0)
 		label.TextStrokeTransparency = 0.5
 	end
+	return label
+end
+
+-- A spell arrives as its registry name; any other cause is shown as sent.
+local function causeNameFor(cause: string): string
+	local spellName = SpellRegistry.displayNameFor(cause)
+	return if spellName then Locale.text(spellName) else cause
+end
+
+-- Player names are never translated.
+local function buildNameLabel(name: string, color: Color3, isLocalPlayer: boolean): TextLabel
+	local label = buildLabel(name, color, KillFeedConfig.NAME_FONT, KillFeedConfig.NAME_TEXT_SIZE, isLocalPlayer)
+	label.AutoLocalize = false
 	return label
 end
 
@@ -131,9 +147,11 @@ function KillFeedBuilder.build(): KillFeed
 		addEntry = function(_self: KillFeed, entryData: KillFeedEntryData, localUserId: number)
 			local killerId = entryData.killerId or 0
 			local victimId = entryData.victimId or 0
-			local killerName = entryData.killerName or KillFeedConfig.ENVIRONMENT_LABEL
-			local victimName = entryData.victimName or "Unknown"
-			local weaponName = entryData.weaponName or "Unknown"
+			local killerName = entryData.killerName or Locale.text(KillFeedConfig.ENVIRONMENT_LABEL)
+			local victimName = entryData.victimName or Locale.text(KillFeedConfig.UNKNOWN_LABEL)
+			local weaponName = if entryData.weaponName
+				then causeNameFor(entryData.weaponName)
+				else Locale.text(KillFeedConfig.UNKNOWN_LABEL)
 
 			-- Suicide / self-elim: server emits killerId == victimId. Render as
 			-- environment-style so the line doesn't read "Player [Sword] Player".
@@ -175,15 +193,17 @@ function KillFeedBuilder.build(): KillFeed
 
 			if not isEnvKill then
 				local killerColor = nameColorForUserId(killerId, entryData.killerTeamColor)
-				add(buildLabel(killerName, killerColor, KillFeedConfig.NAME_FONT, KillFeedConfig.NAME_TEXT_SIZE, killerId == localUserId))
+				add(buildNameLabel(killerName, killerColor, killerId == localUserId))
 			end
 
 			-- Weapon / cause text: e.g. "[Rifle]" or "[Fall]" for env kills.
-			local causeText = isSelfElim and "[Oops!]" or string.format("[%s]", weaponName)
+			local causeText = if isSelfElim
+				then Locale.text(KillFeedConfig.SELF_ELIM_TEXT)
+				else Locale.format(KillFeedConfig.CAUSE_FORMAT, { weaponName })
 			add(buildLabel(causeText, KillFeedConfig.WEAPON_TEXT_COLOR, KillFeedConfig.WEAPON_FONT, KillFeedConfig.WEAPON_TEXT_SIZE, false))
 
 			local victimColor = nameColorForUserId(victimId, entryData.victimTeamColor)
-			add(buildLabel(victimName, victimColor, KillFeedConfig.NAME_FONT, KillFeedConfig.NAME_TEXT_SIZE, victimId == localUserId))
+			add(buildNameLabel(victimName, victimColor, victimId == localUserId))
 
 			entry.Parent = container
 			table.insert(activeEntries, entry)

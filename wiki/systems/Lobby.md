@@ -176,8 +176,14 @@ the server is a bug or a forgery, not a UX moment.
   `3 playing`.
 - `Waiting` = queue length.
 
-`PortalGui.countsTextFor` renders `"%d/%d playing"` or `"%d playing"`, appending
-`" - %d waiting"` when the queue is non-empty. The zero case still prints —
+`PortalGui.countsTextFor` renders the `portal.playing_of`, `portal.playing` and
+`portal.waiting` lines from `PortalPanelConfig` ("{1:int}/{2:int} playing", "{1:int} playing",
+"{1} - {2} waiting") through `Locale.format`, appending the waiting
+part when the queue is non-empty. Since 2027-01-01 a pad's `ModeLabel` attribute is
+a **key** (`door.boss`, `door.duel`, `door.practice`, `door.back`)
+that `Shared/Localization/WorldText` turns into text; `LocalizedSigns.client` does the
+same for any label tagged `LocalizedText` with a `LocKey` attribute (the bot-duel signs).
+Refusal and duel-note copy in `Lobby/init` are `L(...)` lines ([[design/localization]]). The zero case still prints —
 a portal with no numbers reads as broken when nobody else is on.
 
 ## The client: PortalGui

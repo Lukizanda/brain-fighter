@@ -7,9 +7,13 @@
 -- values are authored at HudConstants.REFERENCE_HEIGHT.
 ----------------------------------------------------------------------
 
+local Locale = require(script.Parent.Parent.Localization.Locale)
+
+local L = Locale.line
+
 local PlacePromptConfig = {
-	READY_TEXT = "Tap to place",
-	BLOCKED_TEXT = "No room here",
+	READY_TEXT = L("place.ready", "Tap to place"),
+	BLOCKED_TEXT = L("place.blocked", "No room here"),
 	CANCEL_TEXT = "X",
 
 	-- Between the character and the letters.

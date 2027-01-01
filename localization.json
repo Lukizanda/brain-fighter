@@ -2,5 +2,8 @@
   "src": ["src"],
   "csv": "src/shared/Localization/Strings.csv",
   "extensions": [".luau"],
-  "skipDirs": ["tests", "tests_client", "playtest", "testharness"]
+  "skipDirs": ["tests", "tests_client", "playtest", "testharness"],
+  "lint": {
+    "dirs": ["src/shared/Hud", "src/client", "src/shared/Vfx/StatusVisuals", "src/shared/Lobby", "src/shared/BotDuel"]
+  }
 }

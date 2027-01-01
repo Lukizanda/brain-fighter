@@ -272,6 +272,7 @@ local function showGlyph(w: Watched)
 		label.TextScaled = true
 		label.Font = Enum.Font.GothamBlack
 		label.Text = Wildcard.toDisplay(letter)
+		label.AutoLocalize = false
 		label.TextColor3 = tint
 		label.TextTransparency = Glyph.TEXT_TRANSPARENCY
 		label.Parent = gui
