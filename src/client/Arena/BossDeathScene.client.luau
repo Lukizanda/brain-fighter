@@ -47,6 +47,8 @@ type Show = {
 	zoom: number,
 	burst: boolean,
 	carded: boolean,
+	-- Whether the camera flies back to the player; nil until it is time to.
+	returning: boolean?,
 }
 
 local player = Players.LocalPlayer
@@ -151,6 +153,12 @@ local function stop()
 	log:info("The player has their view back")
 end
 
+-- Near enough, and facing closely enough the same way, not to be a whip.
+local function canFlyTo(view: CFrame, own: CFrame): boolean
+	return (own.Position - view.Position).Magnitude < C.RETURN_MAX_STUDS
+		and math.deg(view.LookVector:Angle(own.LookVector)) < C.RETURN_MAX_TURN_DEG
+end
+
 local function step()
 	local current = show
 	if not current then
@@ -166,10 +174,19 @@ local function step()
 	local view = CutsceneStage.clearOfWalls(shotView(current.frame, t), target, CutsceneStage.arenaParams(current.boss))
 		+ jolt(t)
 	local left = DeathConstants.END_SEC - t
-	local root = playerRoot()
-	if root and left < C.RETURN_SEC then
-		local own = CutsceneStage.behindPlayer(root, current.look, current.zoom)
-		if (own.Position - view.Position).Magnitude < C.RETURN_MAX_STUDS then
+	if left < C.RETURN_SEC then
+		local root = playerRoot()
+		local own = root and CutsceneStage.behindPlayer(root, current.look, current.zoom)
+		-- Settled once: a flight begun part-way would jump.
+		if current.returning == nil then
+			local flies = own ~= nil and canFlyTo(view, own)
+			current.returning = flies
+			if flies then
+				gui:setNameShown(false)
+				gui:setBars(false)
+			end
+		end
+		if own and current.returning then
 			view = view:Lerp(own, CutsceneStage.ease(1 - left / C.RETURN_SEC))
 		end
 	end
@@ -210,6 +227,7 @@ local function consider(boss: Model)
 		zoom = CutsceneStage.playerZoom(),
 		burst = false,
 		carded = false,
+		returning = nil,
 	}
 	gui:setBars(true)
 	CutsceneStage.begin(scene)

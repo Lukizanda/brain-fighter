@@ -22,9 +22,6 @@ local BossIntroConstants = {
 		-- The sleeper, from a distance.
 		{ fromEndSec = math.huge, from = Vector3.new(19, 9, -33), to = Vector3.new(12, 6, -27),
 			lookFrom = Vector3.new(0, 1, 0), lookTo = Vector3.new(0, 1, 0) },
-		-- Round to its other side.
-		{ fromEndSec = 6.1, from = Vector3.new(-19, 3, -17), to = Vector3.new(-13, 2, -20),
-			lookFrom = Vector3.new(0, 0, 0), lookTo = Vector3.new(0, 0, 0) },
 		-- In on the shut eyes, which open.
 		{ fromEndSec = 4.2, from = Vector3.new(4, 2, -22), to = Vector3.new(1.5, 1, -17),
 			lookFrom = Vector3.new(0, 0, 0), lookTo = Vector3.new(0, 0, 0) },

@@ -11,7 +11,7 @@
 -- the intermission and asserts the player is back in their home session
 -- with the attributes to match, and the test roster is empty.
 --
--- Slow by construction: PVE_COUNTDOWN_SEC + INTERMISSION_DURATION plus a
+-- Slow by construction: PVE_COUNTDOWN_SEC + PVE_VICTORY_INTERMISSION_SEC plus a
 -- few ticks. The alternative — shortening the intermission for tests —
 -- would test a different round than the one players get.
 ----------------------------------------------------------------------
@@ -31,9 +31,9 @@ local RoundState = GameModeConstants.RoundState
 local TEST_ARENA = "Stage5TestHome"
 local ROUND_START_TIMEOUT_SEC = GameModeConstants.PVE_COUNTDOWN_SEC + 5
 local ROUND_END_TIMEOUT_SEC = 3
--- The PostRound wait counts down INTERMISSION_DURATION one second at a
+-- The PostRound wait counts down PVE_VICTORY_INTERMISSION_SEC one second at a
 -- time, then the hook runs and the loop re-enters WaitingForPlayers.
-local INTERMISSION_TIMEOUT_SEC = GameModeConstants.INTERMISSION_DURATION + 5
+local INTERMISSION_TIMEOUT_SEC = GameModeConstants.PVE_VICTORY_INTERMISSION_SEC + 5
 local POLL_SEC = 0.1
 
 type Snapshot = {

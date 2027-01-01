@@ -44,6 +44,7 @@ Supersedes [[systems/BossAdapter]] (Phase 3 static Model). The old `src/server/B
 | File | Purpose |
 |---|---|
 | `src/client/UI/BossWarningGui.client.luau` | The card, sound and pointer for each coming attack (§ Attack warnings) |
+| `src/client/UI/BossDialogueGui.client.luau` | The speech bubble (§ Dialogue) |
 | `src/client/Arena/BossDeathScene.client.luau` | The death cutscene: camera and victory card (§ Death) |
 | `src/client/Arena/CutsceneStage.luau` | The camera and HUD while a cutscene has them, and giving both back |
 | `src/client/Arena/BossIntro.client.luau` | The entrance cutscene: camera, story captions, name card (§ Entrance) |
@@ -356,6 +357,8 @@ players spent behind cover: all four spawn pads have the boss's spot blocked fro
   `BossService` ends it; the round ends it itself after `OPENING_MAX_SEC` (15).
 - **HUD.** `HudGate.setCutscene` hides the arena HUD, and `BossIntro` also switches off the
   shared HudGui ([[concepts/HudGate]] § Cutscenes).
+- **Shots.** The first holds 3.8 s; the side shot at 6.1 s was cut on 2027-01-01, as too
+  fast.
 - **Respawns** (of the boss) have no entrance: it drops in and fights at once, as does a
   boss type with no `entranceDelaySec`.
 - **Cancel.** The entrance is the cycle's one pending step, so `RoundEnded` cancels it
@@ -395,10 +398,35 @@ that will not come. A bomb taken back is owed: it comes at the next ranged slot.
 
 **Why not longer rests.** A solved bomb's energy is most of a beginner's damage and the
 round is timed. In the fight simulator this pacing takes the Novice from 79% wins to 65%;
-a 7 s rest after a bomb cost far more and was dropped. A 330 s round brings it back to 80%.
+a 7 s rest after a bomb cost far more and was dropped. The round went from 300 s to 330
+to make up for it (the user's choice, 2027-01-01): 80%.
 
 Tests: `boss_attack_pacing` (Arena), `attack_warning` (client Boss). Measured on a client:
 rests 4.5, 5.5 and 4.0 s, warnings 1.47, 1.17 and 1.77 s. **Not verified:** a phone.
+
+## Dialogue (2027-01-01)
+
+Professor Brain talks in a speech bubble. Bubbles plus a mumble were chosen over
+voice acting and Roblox's `AudioTextToSpeech`, which is rate-limited per
+experience and generates a line on request, so it can come late in a fight.
+
+- **Lines are data.** To add one, edit its list in `BossDialogueConfig.TRIGGERS`
+  (at most 50 characters). Triggers: waking, each attack, ward up, ward broken,
+  exposed, eating, frozen, low health (25%), about to die (10%).
+- **Client only.** `BossDialogueGui` reads the attributes the server already
+  writes on the boss; `BossDialogueRules` picks the line; `BossDialogueBuilder`
+  draws it. The server has no part in it.
+- **Everyone reads the same line.** The pick is seeded from a replicated time, not
+  from the client's own dice. A late joiner can differ until the next line.
+- **Talk comes last.** An attack warning silences him at once; attack lines come as
+  the attack lands, 35% of the time. Small lines need 12 s of quiet, big ones 1 s.
+  The cutscenes hide the bubble (`HudGate`).
+- **Placement.** It takes the spot around him that covers the fewest letters and
+  least HUD, or the screen edge nearest him when he is out of view. It takes no taps.
+- **Testing.** A stand-in boss given a fresh `BossDiedAt` starts the real death cutscene,
+  which then holds the camera into the next test. Date the death in the past.
+- **Mumble.** `MUMBLE_SOUND_IDS`, or `mumbleSoundIds` on a trigger. Empty until the
+  voice is picked and uploaded, so he speaks in silence.
 
 ## Death (2027-01-01)
 
@@ -409,13 +437,21 @@ boss's `BossDiedAt` (server time), so the team sees one death together.
 
 | After the last hit | What happens |
 |---|---|
-| 0 s | HUD away, camera on the boss as it takes the hit. Players cannot be hurt |
+| 0 s | HUD away, one hard cut to the boss as it takes the hit. Players cannot be hurt |
 | 0.25 s | Players held (`HOLD_AFTER_SEC`) |
-| to 1.2 s | It reels, cap and neurons trailing |
-| to 2.9 s | It swells in heaves, golden rays break out, then it squeezes small |
-| 2.9 s | It bursts into letters and its cap flies off (`BURST_AT_SEC`) |
-| 3.4 s | "VICTORY!" card |
-| 5.4 s | View and controls back, result card (`END_SEC`) |
+| to 1.85 s | It reels and sags, cap and neurons trailing |
+| 1.85, 2.55, 3.1 s | Three heaves, golden rays break out |
+| 3.5 s | It squeezes small |
+| 3.8 s | It bursts into letters and its cap flies off (`BURST_AT_SEC`). The same shot is thrown back, no cut |
+| 4.6 s | "VICTORY!" card |
+| 6.6 s | Card and bars go; the camera glides back over 1 s |
+| 7.6 s | View and controls back, result card (`END_SEC`) |
+| about 11 s | Hub |
+
+Re-cut 2027-01-01, after the user found the transitions too fast: three shots became two
+that join, so the opening cut is the only one. A player more than 90 studs away
+(`RETURN_MAX_STUDS`) or facing more than 100° off the shot (`RETURN_MAX_TURN_DEG`) gets one
+cut at the end instead of the glide.
 
 - **Who owns what.** `Scripts/BossDeath` pins the corpse, stamps the time, protects and
   holds the players. `BossPoses/DeathMotion` moves the body, `DeathBurst` draws the rays and
@@ -423,7 +459,7 @@ boss's `BossDiedAt` (server time), so the team sees one death together.
 - **`CutsceneStage`** has the camera and HUD for this and for the entrance, one scene at a
   time. A step that throws ends its scene. On release it also points the camera at the
   current character: Roblox does not follow one that spawned while a script had the camera.
-- **The round** stays in PostRound 8 s instead of 5 after a boss defeat
+- **The round** stays in PostRound 10 s instead of 5 after a boss defeat
   ([[systems/GameMode]] § RoundManager).
 - **The corpse** goes 1 s after the burst, or when the next round starts.
 - **Reduced effects:** no flash or camera jolt, fewer letters.
@@ -627,7 +663,7 @@ are unsimulated starting values.
   `applyDamage.rescale`; the bar's fill does not move. Ward floor follows
   (`BossWard.onMaxHealthChanged`).
 - **Time is per new fighter, once:** `max(15, floor(45 × health fraction))` s,
-  at most 120 a round, never leaving more than 300 on the clock. Below 10%
+  at most 120 a round, never leaving more than 330 on the clock. Below 10%
   health a joiner adds nothing and does not count.
 - `BossPuppet` flinches on a drop in health **fraction**, so a rescale does not
   read as a hit; `PlaytestRecorder` reads max health live.

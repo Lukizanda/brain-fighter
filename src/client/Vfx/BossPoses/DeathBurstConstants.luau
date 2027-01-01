@@ -18,16 +18,17 @@ export type Cue = { at: number, effectId: string }
 local DeathBurstConstants = {
 	-- Sounds already in the game, at the boss. The laser's charge-up is a
 	-- rising whine; here it climbs into the burst.
+	-- In order of time. The charge is 1.2 s long and peaks at the burst.
 	CUES = {
 		{ at = 0, effectId = "boss_ward_break" },
 		{ at = HEAVES[1] - 0.2, effectId = "boss_entrance_start" },
 		{ at = HEAVES[1] + 0.1, effectId = "block_pop_red" },
-		{ at = HEAVES[2] - 0.2, effectId = "boss_laser_charge" },
+		{ at = BURST - 1.2, effectId = "boss_laser_charge" },
 		{ at = HEAVES[2] + 0.1, effectId = "block_pop_green" },
 		{ at = HEAVES[3] + 0.1, effectId = "block_pop_blue" },
 		{ at = BURST, effectId = "aoe_boss_groundslam" },
 		{ at = BURST + 0.03, effectId = "wall_break" },
-		{ at = BURST + 0.7, effectId = "scramble_defuse" },
+		{ at = BURST + 1, effectId = "scramble_defuse" },
 	} :: { Cue },
 	-- A cue, leak or burst further in the past than this is skipped: a client
 	-- that arrives late sees the rest, not everything at once.
@@ -96,7 +97,7 @@ local DeathBurstConstants = {
 	-- ── The burst ──────────────────────────────────────────────
 	FLASH_COLOR = Color3.fromRGB(255, 240, 190),
 	FLASH_DIAMETER_START = 7,
-	FLASH_DIAMETER_END = 38,
+	FLASH_DIAMETER_END = 28,
 	FLASH_SEC = 0.32,
 	LIGHT_BRIGHTNESS = 9,
 	LIGHT_RANGE = 60,

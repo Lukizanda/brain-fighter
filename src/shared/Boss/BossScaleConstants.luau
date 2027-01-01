@@ -21,8 +21,9 @@ local BossScaleConstants = {
 	TIME_PER_JOIN_FULL_SEC = 45,
 	MIN_TIME_PER_JOIN_SEC = 15,
 	MAX_TIME_ADDED_PER_ROUND_SEC = 120,
-	-- Added time never leaves more than this on the clock.
-	MAX_ROUND_SEC_LEFT = 300,
+	-- Added time never leaves more than this on the clock: a whole round
+	-- (GameModeConstants.PVE_ROUND_TIME_LIMIT_SEC).
+	MAX_ROUND_SEC_LEFT = 330,
 	-- Equal slices of boss health that analytics reports a scale under.
 	HEALTH_BANDS = 4,
 }

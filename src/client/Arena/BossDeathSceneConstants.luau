@@ -24,19 +24,18 @@ export type Shot = {
 }
 
 local BossDeathSceneConstants = {
+	-- One take: the burst shot starts where the first one ends, so the cut to
+	-- the boss is the only one.
 	SHOTS = {
-		-- Close as the last hit lands.
-		{ fromSec = 0, from = Vector3.new(10, 3, -17), to = Vector3.new(9, 3, -16),
-			lookFrom = Vector3.new(0, 3, 0), lookTo = Vector3.new(0, 1.5, 0) },
-		-- From the other side, creeping in as it swells.
-		{ fromSec = 0.5, from = Vector3.new(-13, 1, -23), to = Vector3.new(-5, 1, -24),
+		-- Creeping in from the last hit as it reels, then swells.
+		{ fromSec = 0, from = Vector3.new(-13, 1, -26), to = Vector3.new(-5, 1, -24),
 			lookFrom = Vector3.new(0, 1, 0), lookTo = Vector3.new(0, 5, 0) },
 		-- Blown back by the burst, up to where the cap flies.
-		{ fromSec = BURST, from = Vector3.new(0, -2, -33), to = Vector3.new(3, 2, -46),
-			lookFrom = Vector3.new(0, 4, 0), lookTo = Vector3.new(0, 6, 0), isThrown = true },
+		{ fromSec = BURST, from = Vector3.new(-5, 1, -24), to = Vector3.new(3, 2, -46),
+			lookFrom = Vector3.new(0, 5, 0), lookTo = Vector3.new(0, 6, 0), isThrown = true },
 	} :: { Shot },
 	-- How fast a thrown camera settles.
-	THROWN_POWER = 4,
+	THROWN_POWER = 3,
 
 	-- The shots are turned round the boss until nothing stands in the way:
 	-- these are tried in order, in degrees.
@@ -59,13 +58,16 @@ local BossDeathSceneConstants = {
 		releaseSec = 0.55,
 	},
 
-	CARD_AT_SEC = BURST + 0.5,
-	-- The last stretch: from the shot to behind the player.
-	RETURN_SEC = 0.6,
-	-- A player farther than this from the last shot gets their view in one cut.
+	CARD_AT_SEC = BURST + 0.8,
+	-- The last stretch: the card and bars go, then from the shot to behind the
+	-- player.
+	RETURN_SEC = 1,
+	-- A player farther than this from the last shot, or looking this far off its
+	-- direction, gets their view in one cut at the end.
 	RETURN_MAX_STUDS = 90,
+	RETURN_MAX_TURN_DEG = 100,
 	-- With less than this left there is nothing worth taking the view for.
-	MIN_LEFT_SEC = 1.2,
+	MIN_LEFT_SEC = 2.5,
 }
 
 return BossDeathSceneConstants

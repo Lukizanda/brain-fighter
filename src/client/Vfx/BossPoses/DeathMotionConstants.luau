@@ -11,9 +11,9 @@ local DeathConstants = require(game:GetService("ReplicatedStorage").Shared.Boss.
 
 local BURST = DeathConstants.BURST_AT_SEC
 -- It swells in three heaves, each bigger than the last.
-local HEAVE_1, HEAVE_2, HEAVE_3 = 1.4, 1.9, 2.3
+local HEAVE_1, HEAVE_2, HEAVE_3 = 1.85, 2.55, 3.1
 -- Then everything is sucked in.
-local SQUEEZE = BURST - 0.24
+local SQUEEZE = BURST - 0.3
 
 local rad = math.rad
 
@@ -26,12 +26,12 @@ local DeathMotionConstants = {
 	-- Hangs for a beat, is knocked up, drops, sags lower with each sway, then
 	-- is lifted by its own swelling.
 	LIFT = {
-		{ at = 0.05, value = 0 },
-		{ at = 0.17, value = 1.4 },
-		{ at = 0.48, value = -2.1 },
-		{ at = 0.72, value = -1.2 },
-		{ at = 1.02, value = -2.7 },
-		{ at = 1.2, value = -2.3 },
+		{ at = 0.12, value = 0 },
+		{ at = 0.26, value = 1.4 },
+		{ at = 0.64, value = -2.1 },
+		{ at = 0.95, value = -1.2 },
+		{ at = 1.35, value = -2.7 },
+		{ at = 1.58, value = -2.3 },
 		{ at = HEAVE_1, value = -2.8 },
 		{ at = HEAVE_1 + 0.16, value = -0.9 },
 		{ at = HEAVE_2 - 0.1, value = -1.5 },
@@ -43,8 +43,8 @@ local DeathMotionConstants = {
 	},
 	-- Share bigger all round.
 	SWELL = {
-		{ at = 0.05, value = 0 },
-		{ at = 0.5, value = 0.03 },
+		{ at = 0.12, value = 0 },
+		{ at = 0.66, value = 0.03 },
 		{ at = HEAVE_1 - 0.1, value = -0.1 },
 		{ at = HEAVE_1 + 0.14, value = 0.17 },
 		{ at = HEAVE_2 - 0.08, value = 0.09 },
@@ -56,11 +56,11 @@ local DeathMotionConstants = {
 	},
 	-- Fraction flatter (negative = stretched).
 	SQUASH = {
-		{ at = 0.05, value = 0 },
-		{ at = 0.16, value = -0.2 },
-		{ at = 0.5, value = 0.24 },
-		{ at = 0.74, value = -0.07 },
-		{ at = 1.05, value = 0.16 },
+		{ at = 0.12, value = 0 },
+		{ at = 0.25, value = -0.2 },
+		{ at = 0.66, value = 0.24 },
+		{ at = 0.98, value = -0.07 },
+		{ at = 1.39, value = 0.16 },
 		{ at = HEAVE_1, value = 0.2 },
 		{ at = HEAVE_1 + 0.16, value = -0.08 },
 		{ at = HEAVE_2 - 0.05, value = 0.1 },
@@ -71,10 +71,10 @@ local DeathMotionConstants = {
 	},
 	-- Thrown back by the hit, then rocking, slower and deeper.
 	PITCH = {
-		{ at = 0.05, value = 0 },
-		{ at = 0.2, value = rad(24) },
-		{ at = 0.58, value = rad(-15) },
-		{ at = 0.95, value = rad(4) },
+		{ at = 0.12, value = 0 },
+		{ at = 0.3, value = rad(24) },
+		{ at = 0.77, value = rad(-15) },
+		{ at = 1.25, value = rad(4) },
 		{ at = HEAVE_1 - 0.05, value = rad(-17) },
 		{ at = HEAVE_1 + 0.2, value = rad(6) },
 		{ at = HEAVE_2, value = rad(-6) },
@@ -85,27 +85,27 @@ local DeathMotionConstants = {
 	},
 	-- Reels from side to side.
 	ROLL = {
-		{ at = 0.05, value = 0 },
-		{ at = 0.24, value = rad(-7) },
-		{ at = 0.66, value = rad(13) },
-		{ at = 1.1, value = rad(-15) },
+		{ at = 0.12, value = 0 },
+		{ at = 0.35, value = rad(-7) },
+		{ at = 0.87, value = rad(13) },
+		{ at = 1.45, value = rad(-15) },
 		{ at = HEAVE_1 + 0.12, value = rad(8) },
 		{ at = HEAVE_2 + 0.1, value = rad(-6) },
 		{ at = HEAVE_3 + 0.15, value = rad(4) },
 		{ at = BURST, value = 0 },
 	},
 	YAW = {
-		{ at = 0.05, value = 0 },
-		{ at = 0.22, value = rad(14) },
-		{ at = 0.72, value = rad(-20) },
-		{ at = 1.2, value = rad(13) },
+		{ at = 0.12, value = 0 },
+		{ at = 0.32, value = rad(14) },
+		{ at = 0.95, value = rad(-20) },
+		{ at = 1.58, value = rad(13) },
 		{ at = HEAVE_2, value = rad(-4) },
 		{ at = HEAVE_3, value = 0 },
 	},
 	LOBE_OPEN = {
-		{ at = 0.06, value = 0 },
-		{ at = 0.2, value = rad(13) },
-		{ at = 0.55, value = rad(2) },
+		{ at = 0.13, value = 0 },
+		{ at = 0.3, value = rad(13) },
+		{ at = 0.73, value = rad(2) },
 		{ at = HEAVE_1, value = rad(0) },
 		{ at = HEAVE_1 + 0.16, value = rad(13) },
 		{ at = HEAVE_2, value = rad(6) },
@@ -117,9 +117,9 @@ local DeathMotionConstants = {
 	},
 	-- 1 = shut. Heavy lids, wide open at the first heave, screwed shut last.
 	LIDS = {
-		{ at = 0.5, value = 0 },
-		{ at = 0.85, value = 0.5 },
-		{ at = 1, value = 0.3 },
+		{ at = 0.66, value = 0 },
+		{ at = 1.12, value = 0.5 },
+		{ at = 1.32, value = 0.3 },
 		{ at = HEAVE_1 - 0.08, value = 0.75 },
 		{ at = HEAVE_1 + 0.12, value = 0 },
 		{ at = SQUEEZE, value = 0 },
@@ -128,9 +128,9 @@ local DeathMotionConstants = {
 	-- Flickers out, then blazes up through the cracks.
 	CORE_LIGHT = {
 		{ at = 0, value = 1 },
-		{ at = 0.15, value = 3.5 },
-		{ at = 0.5, value = 0.5 },
-		{ at = 0.7, value = 0.9 },
+		{ at = 0.24, value = 3.5 },
+		{ at = 0.66, value = 0.5 },
+		{ at = 0.92, value = 0.9 },
 		{ at = HEAVE_1, value = 0.2 },
 		{ at = HEAVE_1 + 0.16, value = 3 },
 		{ at = HEAVE_2, value = 1.5 },
@@ -163,8 +163,8 @@ local DeathMotionConstants = {
 	STRAIN_ROLL_SHARE = 0.6,
 
 	NEURON_RADIUS = {
-		{ at = 0.05, value = 1 },
-		{ at = 0.25, value = 1.4 },
+		{ at = 0.12, value = 1 },
+		{ at = 0.36, value = 1.4 },
 		{ at = HEAVE_1, value = 0.75 },
 		{ at = HEAVE_3 + 0.2, value = 1.35 },
 		{ at = SQUEEZE, value = 1.35 },
@@ -180,8 +180,8 @@ local DeathMotionConstants = {
 	-- The eyes roll round while it reels: how wide, how fast, and how far in
 	-- front of it the point they follow is.
 	DIZZY = {
-		{ at = 0.15, value = 0 },
-		{ at = 0.4, value = 1 },
+		{ at = 0.24, value = 0 },
+		{ at = 0.54, value = 1 },
 		{ at = HEAVE_1 - 0.1, value = 1 },
 		{ at = HEAVE_1 + 0.1, value = 0 },
 	},

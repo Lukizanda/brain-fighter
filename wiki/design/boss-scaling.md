@@ -1,7 +1,7 @@
 ---
 type: design
 description: Boss scaling, join vote and rewards (2026-12-24) — boss health and time grow as players join, a short vote admits late joiners, larger winning teams earn badges. Damage must first be measured against a fixed base of 1,500, because spells deal a share of max health. The user's six decisions; stages 1 and 2 are built (2026-12-24), no group fight played or simulated. The join vote was cut and four badges chosen on 2026-12-25.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Boss Scaling, Join Vote and Rewards
@@ -43,7 +43,7 @@ The full list is [[design/build-plan]] § Pick up here. For this page:
 ## Seen and not seen
 
 One client with a stand-in second fighter: health 750/1500 → 1312/2625, the ward
-floor moved, "×2" and "+1125 HP", "+10 s" (capped at 300), the timer and boss
+floor moved, "×2" and "+1125 HP", "+10 s" (capped at 300 then, 330 now), the timer and boss
 bar clear of each other, and the bar's fill correct after a fix (0.8 at
 2100/2625). **One client could not show:** a real second player popping and
 hitting, what each client sees at once, leaving and rejoining, a late joiner's
@@ -93,13 +93,13 @@ rest.
 | Current health on a raise | The same fraction of the new max | The bar does not move |
 | Spell damage | Share of the 1,500 base | Inferno 480 at every size |
 | Time added per joiner | `max(15, 45 × boss fraction left)` s | +45 s at full, +22 s at half |
-| Time limits | Never above 300 s left, at most +120 s a round, once per player | — |
+| Time limits | Never above 330 s left (300 until the round grew, 2027-01-01), at most +120 s a round, once per player | — |
 | Letter refill delay | `max(1, 3 − 0.4 × (n − 1))` s | 3 / 2.6 / 1.8 / 1 |
 | Boss attack cooldown | `× max(0.55, 1 − 0.1 × (n − 1))` | 4 / 3.6 / 2.8 / 2.2 s in phase 1 |
 | Ward letters | `min(8, 4 + (n − 1))`, read when the ward goes up | 4 / 5 / 7 / 8 |
 
 A fight that **starts** with N players uses the same health formula and the
-normal 300 s. There is no cap on the health formula: at the planned 20-seat
+normal 330 s. There is no cap on the health formula: at the planned 20-seat
 server ([[design/no-wait]]) a full arena would be 22,875.
 
 ### The plan's worked cases
@@ -183,7 +183,7 @@ panel reads "Asking the fighters… 6".
 
 - **Told at once**, and pointed at something to do: a bot duel or hub practice.
   They are never told who voted or how.
-- **It can be long.** A round is up to 300 s and time can be added (+120 s a
+- **It can be long.** A round is up to 330 s and time can be added (+120 s a
   round), then the intermission and countdown.
 - **This conflicts with [[design/no-wait]].** The user accepted it, including
   the risk of a group that always refuses.
@@ -280,7 +280,7 @@ message.
 |---|---|
 | A joiner acts once, then leaves or idles, and the boss stays big | **None beyond the act-first rule** (accepted with decision 1). Watch it in group playtests |
 | Alts act once to inflate the boss against a host | The same, plus the vote below 90% |
-| Join-leave cycling for time | Once per player, +120 s a round, never above 300 s left |
+| Join-leave cycling for time | Once per player, +120 s a round, never above 330 s left |
 | Friends lend time and leave, for a solo win | Possible, up to +120 s; pays solo credit only, never Lone Speller |
 | Alts used to raise team size | Each needs 150 damage or 3 valid words |
 | A group refuses everyone | **Accepted** (decision 3) |

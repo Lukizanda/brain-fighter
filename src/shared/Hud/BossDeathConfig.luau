@@ -10,7 +10,7 @@
 local BossDeathConfig = {
 	GUI_NAME = "BossDeathGui",
 	NAME = "VICTORY!",
-	TITLE = "Professor Brain is beaten. The words are free!",
+	TITLE = "Professor Brain is at a loss for words!",
 }
 
 return BossDeathConfig

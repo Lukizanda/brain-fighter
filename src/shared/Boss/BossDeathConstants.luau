@@ -14,7 +14,7 @@
 ----------------------------------------------------------------------
 
 -- When it bursts.
-local BURST_AT_SEC = 2.9
+local BURST_AT_SEC = 3.8
 
 local BossDeathConstants = {
 	-- On the boss. Only a boss with an animated body gets it, so its presence
@@ -23,7 +23,7 @@ local BossDeathConstants = {
 
 	BURST_AT_SEC = BURST_AT_SEC,
 	-- The cutscene is over and players may move.
-	END_SEC = 5.4,
+	END_SEC = 7.6,
 
 	-- The corpse stays past the burst, for a client that hears of it late.
 	-- The body is out of sight by then and its debris outlives it.
