@@ -24,44 +24,44 @@ cutscene.waiting,Waiting,,,Esperando
 death.back_in,Back in {1:int}...,,,Vuelves en {1:int}...
 death.eliminated,Eliminated,,,Eliminado
 death.respawn_now,Here you go!,,,¡Aquí tienes!
-dialogue.about_to_die.1,"Okay, okay! You ALL get an A!",,,"¡Vale, vale! ¡TODOS tenéis un diez!"
-dialogue.about_to_die.2,No fair! You studied!,,,¡No vale! ¡Habéis estudiado!
-dialogue.about_to_die.3,I can't... think of... a good... word...,,,No... se me ocurre... ninguna... palabra...
+dialogue.about_to_die.1,"Okay, okay! You ALL get an A!",,,"¡Vale, vale! ¡Sobresaliente para TODOS!"
+dialogue.about_to_die.2,No fair! You studied!,,,¡Tramposos! ¡Habéis estudiado!
+dialogue.about_to_die.3,I can't... think of... a good... word...,,,No... me sale... ninguna... palabra...
 dialogue.bomb_lob.1,POP QUIZ!,,,¡EXAMEN SORPRESA!
-dialogue.bomb_lob.2,Oops. I burped up a word!,,,Uy. Se me ha escapado una palabra.
-dialogue.bomb_lob.3,NOBODY gets this one right!,,,¡NADIE acierta esta!
+dialogue.bomb_lob.2,Oops. I burped up a word!,,,Uy. He eructado una palabra entera.
+dialogue.bomb_lob.3,NOBODY gets this one right!,,,¡Esta no la acierta NADIE!
 dialogue.eating.1,Mine.,,,Mía.
 dialogue.eating.2,Crunchy! Needs more vowels.,,,¡Crujiente! Le faltan vocales.
-dialogue.eating.3,"You weren't using that, were you?",,,"No la estabas usando, ¿verdad?"
-dialogue.eating.4,"You snooze, I chew!",,,"¡Quien se duerme, no come!"
-dialogue.exposed.1,Don't hit me. I'm on my break.,,,No me pegues. Estoy de descanso.
-dialogue.exposed.2,Why are there two of you?,,,¿Por qué hay dos de vosotros?
-dialogue.exposed.3,Uh-oh. What's the word for dizzy?,,,"Ay... ¿cómo se dice ""mareado""?"
-dialogue.eye_laser.1,Eye see you!,,,¡Os tengo en el ojo!
-dialogue.eye_laser.2,No running in the gym!,,,¡No se corre en el gimnasio!
-dialogue.eye_laser.3,"Look into my eyes. No, really!",,,Miradme a los ojos. ¡En serio!
-dialogue.frozen.1,B-b-brain f-f-freeze!,,,¡C-c-cerebro c-c-congelado!
+dialogue.eating.3,"You weren't using that, were you?",,,"No la estabais usando, ¿no?"
+dialogue.eating.4,"You snooze, I chew!",,,"¡Al que se duerme, me lo meriendo!"
+dialogue.exposed.1,Don't hit me. I'm on my break.,,,No me peguéis. Estoy en el recreo.
+dialogue.exposed.2,Why are there two of you?,,,¿Desde cuándo sois el doble de alumnos?
+dialogue.exposed.3,Uh-oh. What's the word for dizzy?,,,"Ay... ¿cómo se escribía ""mareado""?"
+dialogue.eye_laser.1,Eye see you!,,,¡Ojo con lo que hacéis!
+dialogue.eye_laser.2,No running in the gym!,,,¡Prohibido correr en el gimnasio!
+dialogue.eye_laser.3,"Look into my eyes. No, really!",,,Miradme a los ojos. ¡Va en serio!
+dialogue.frozen.1,B-b-brain f-f-freeze!,,,¡Se me ha h-h-helado el c-c-cerebro!
 dialogue.frozen.2,W-w-who opened a w-w-window?,,,¿Q-q-quién ha abierto la v-v-ventana?
-dialogue.frozen.3,N-n-no snow days! N-n-NEVER!,,,¡N-n-nada de vacaciones por n-n-nieve!
+dialogue.frozen.3,N-n-no snow days! N-n-NEVER!,,,¡N-n-nadie se libra de c-c-clase por nieve!
 dialogue.ground_slam.1,SIT DOWN!,,,¡SENTAOS!
 dialogue.ground_slam.2,QUIET in the gym!,,,¡SILENCIO en el gimnasio!
-dialogue.ground_slam.3,Make room! I'm a heavy reader!,,,¡Haced sitio! ¡Soy un lector de peso!
-dialogue.leap_slam.1,Gym class! My favorite!,,,¡Gimnasia! ¡Mi favorita!
-dialogue.leap_slam.2,I'm cutting in line!,,,¡Me estoy colando!
-dialogue.leap_slam.3,Nobody caught me?!,,,¿Nadie me ha cogido?
-dialogue.low_health.1,I have a headache. I AM a headache!,,,Me duele la cabeza. ¡SOY una cabeza!
-dialogue.low_health.2,I'm forgetting words! Like... um...,,,¡Se me olvidan palabras! Como... eh...
-dialogue.low_health.3,Who taught you to spell? ...Was it ME?,,,¿Quién os enseñó a deletrear? ¿...Fui YO?
-dialogue.waking.1,Who woke me up? Detention! ALL of you!,,,¿Quién me despertó? ¡Castigados! ¡TODOS!
-dialogue.waking.2,I smell letters. Is it lunch?,,,Huelo letras. ¿Ya es la hora de comer?
-dialogue.waking.3,BURP! Pardon me. That was a long word.,,,¡BURP! Perdón. Esa palabra era muy larga.
-dialogue.waking.4,"Good morning, class. I ate your homework.",,,"Buenos días, clase. Me comí sus deberes."
-dialogue.ward_broken.1,I was going to EAT those!,,,¡Me las iba a COMER!
+dialogue.ground_slam.3,Make room! I'm a heavy reader!,,,¡Apartaos! ¡Soy un lector de peso!
+dialogue.leap_slam.1,Gym class! My favorite!,,,¡Educación Física! ¡Mi asignatura favorita!
+dialogue.leap_slam.2,I'm cutting in line!,,,"¡Me cuelo, que soy el profe!"
+dialogue.leap_slam.3,Nobody caught me?!,,,¿Y nadie me ha cogido al vuelo?
+dialogue.low_health.1,I have a headache. I AM a headache!,,,Me duele la cabeza. ¡Y yo SOY la cabeza!
+dialogue.low_health.2,I'm forgetting words! Like... um...,,,¡Se me olvidan las palabras! Como... eh...
+dialogue.low_health.3,Who taught you to spell? ...Was it ME?,,,¿Quién os enseñó a escribir así? ¿...YO?
+dialogue.waking.1,Who woke me up? Detention! ALL of you!,,,¿Quién me ha despertado? ¡Castigados TODOS!
+dialogue.waking.2,I smell letters. Is it lunch?,,,Huelo letras. ¿Ya es la hora del bocadillo?
+dialogue.waking.3,BURP! Pardon me. That was a long word.,,,¡BURRRP! Perdón. Era una palabra muy larga.
+dialogue.waking.4,"Good morning, class. I ate your homework.",,,"Buenos días, clase. Me comí vuestros deberes."
+dialogue.ward_broken.1,I was going to EAT those!,,,¡Esas me las iba a COMER!
 dialogue.ward_broken.2,Who did that? WHO DID THAT?,,,¿Quién ha sido? ¿QUIÉN HA SIDO?
-dialogue.ward_broken.3,That's going on your report card!,,,¡Esto va a vuestro boletín de notas!
-dialogue.ward_up.1,Don't pop my letters! They're my dessert!,,,¡No reventéis mis letras! ¡Son mi postre!
-dialogue.ward_up.2,Don't pop these. I mean it. DON'T.,,,No las reventéis. Lo digo en serio. NO.
-dialogue.ward_up.3,Ha! Can't touch me! ...Don't touch those.,,,¡Ja! ¡No me tocáis! ...No toquéis esas.
+dialogue.ward_broken.3,That's going on your report card!,,,¡Esto os lo apunto en las notas!
+dialogue.ward_up.1,Don't pop my letters! They're my dessert!,,,¡No reventéis mis letras! ¡Son el postre!
+dialogue.ward_up.2,Don't pop these. I mean it. DON'T.,,,No las reventéis. Lo digo en serio. QUE NO.
+dialogue.ward_up.3,Ha! Can't touch me! ...Don't touch those.,,,¡Ja! ¡A mí no me tocáis! ...Ni a esas tampoco.
 door.back_to_lobby,Back to Lobby,,,Volver al vestíbulo
 door.boss,Boss Fight,,,Jefe final
 door.duel,Duel,,,Duelo

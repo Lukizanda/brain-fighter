@@ -12,7 +12,7 @@ see no change. **Status: built 2027-01-01. Every player-facing line in code is a
 every one with a Spanish draft); the guards are in the hook and the client suite; Spanish seen in
 the lobby, the settings panel and the coverage test, English unchanged (284/284). Still owed:
 a boss fight, a practice duel and the result card seen in Spanish, a phone-size check, and the
-Spanish column read by a native speaker.**
+Spanish column read by a native speaker. The 38 jokes had a second pass the same evening, written as Spanish school humour (recreo, bocadillo, sobresaliente, "me lo meriendo") rather than translated, all under 50 characters.**
 
 Companion pages: [[systems/HUD]] (Builder + Config), [[systems/Boss]] § Dialogue,
 [[systems/Lobby]], [[design/bot-duel]]. The line-by-line copy review that preceded this plan
