@@ -39,7 +39,9 @@ local KeyConstants = {
 	FILL_COLOR = Color3.fromRGB(255, 205, 60),
 	OUTLINE_TRANSPARENCY = 0,
 	FILL_TRANSPARENCY_FAR = 0.9,
-	FILL_TRANSPARENCY_NEAR = 0.45,
+	-- No stronger: the fill covers the whole orb, and at 0.45 a red one read
+	-- as orange. The colour says which mana the letter gives.
+	FILL_TRANSPARENCY_NEAR = 0.75,
 	FILL_TRANSPARENCY_NO_REACH = 1,
 	-- How often the near/far look is refreshed.
 	REFRESH_SEC = 0.2,

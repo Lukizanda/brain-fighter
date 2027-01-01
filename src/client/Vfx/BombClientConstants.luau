@@ -216,7 +216,7 @@ local BombClientConstants = {
 	-- Higher than the round timer so a puzzle's strip is never hidden by it.
 	HUD_DISPLAY_ORDER_BOOST = 1,
 
-	LABEL_FONT = Enum.Font.GothamBlack,
+	LABEL_FONT = HudTheme.FONT.DISPLAY,
 	NOTE_FONT = HudTheme.FONT.DISPLAY,
 }
 

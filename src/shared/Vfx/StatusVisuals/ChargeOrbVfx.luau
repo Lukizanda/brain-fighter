@@ -53,6 +53,7 @@ local MotePath      = require(ReplicatedStorage.Shared.Vfx.MotePath)
 local VfxConfig     = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
+local HudTheme = require(ReplicatedStorage.Shared.Hud.HudTheme)
 
 -- The gameplay facts this visual needs, handed over by whoever raises the
 -- orb (refactor chunk 10). Both used to be read straight out of
@@ -206,10 +207,10 @@ local LABEL_GAP_STUDS = 0.9
 -- *that* you are charging and roughly how big, not exactly what.
 local LABEL_MAX_DISTANCE_STUDS = 120
 
--- Heavier than the HUD's GothamBold, because this one sits over an
+-- The HUD's heavy display face, because this one sits over an
 -- arbitrary 3D scene instead of a flat panel and has no background to
 -- separate it. Stroke does the rest.
-local LABEL_FONT = Enum.Font.GothamBlack
+local LABEL_FONT = HudTheme.FONT.DISPLAY
 local LABEL_TEXT_COLOR = Color3.fromRGB(255, 255, 255)
 local LABEL_STROKE_COLOR = Color3.fromRGB(12, 10, 18)
 local LABEL_STROKE_TRANSPARENCY = 0.1

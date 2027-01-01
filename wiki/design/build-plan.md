@@ -686,8 +686,11 @@ The HUD is programmer art: ten dark greys, eight corner radii, two type voices, 
 | 3 | Cards and modals: results, death, scoreboard, bot duel tip, settings, portal panel, place prompt, leave (a door icon, the user's pick) | Built 2027-01-02; all seen in a playtest except the Tab scoreboard, the place prompt and the bot duel tip |
 | 4 | World-anchored and cutscene: nameplates, portal signs, speech bubble and intro on the theme, kill feed | Built 2027-01-02; nameplates and kill feed not yet seen in a fight between two players |
 | 5 | Phone pass in the Device Simulator, captures on the gym wall and the duel floor, Spanish widths, the user's look | Phone (736 x 414) fits with the door clear of the mana circles; suites 286/286. Left: a human duel, the Spanish widths in the new font, a tablet, the user's look |
+| 6 | Letter orbs restyled to match: ink rim, Fredoka One, the glow kept; bomb, wall and charge letters on the same face ([[systems/LetterBlock]] § The Toy Box restyle) | Built 2027-01-02 from the user's pick of three; suites 287/287, seen in the lobby, a boss fight and the phone simulator. Left: a duel, a real phone, O against Q at range |
 
 ## Plan changelog
+
+- **2027-01-02** (letter orbs): **Phase 19 stage 6 added and built** — the user asked whether the letter orbs should change with the UI and picked the glow ball from three variants: an ink rim in place of the halo and the HUD's font, same size and tap area ([[systems/LetterBlock]] § The Toy Box restyle).
 
 - **2027-01-02** (UI): **Phase 19 added and started** — the user asked for the programmer-art UI to reach the standard of the top Roblox games and picked, from three mockups, Toy Box with the gym-scoreboard accent for the timer and duel score; Fredoka One is an engine font so nothing is baked; the centre of the screen stays clear for the letter blocks ([[design/ui-visual-direction]]).
 - **2027-01-01** (localization, evening): **Phase 18 built** — every player-facing line in code is an `L(key, English)` line, 162 keys with a Spanish draft; the hook and a client suite refuse new raw text; English 284/284 unchanged. Owed: a boss fight, a practice duel, the result card and a phone in Spanish; a native reader for the Spanish ([[design/localization]]).

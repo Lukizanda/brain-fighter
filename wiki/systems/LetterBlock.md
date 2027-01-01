@@ -1,7 +1,7 @@
 ---
 type: system
-description: Floating letter prefab — since 2026-12-30 a small glass orb with one camera-facing letter; the earlier tumbling cube is still there behind GameConfig.BLOCK_STYLE. Spawn API, color tints, CollectionService tag for the animator, and the spawn-in intro.
-updated: 2026-12-31
+description: Floating letter prefab — since 2026-12-30 a small glowing orb with one camera-facing letter, restyled 2027-01-02 to match the Toy Box UI (ink rim, Fredoka One); the earlier tumbling cube is still there behind GameConfig.BLOCK_STYLE. Spawn API, color tints, CollectionService tag for the animator, and the spawn-in intro.
+updated: 2027-01-02
 ---
 
 # LetterBlock
@@ -18,11 +18,11 @@ The user found the cubes jarring and too big on screen. A block is now a sphere,
 
 | Part | In the arena | Job |
 |---|---|---|
-| `Cube` (kept name, now a ball) | 3.6 studs, clear Glass | the shell; the animator, tow tether and tests find a block's body by this name |
-| `Core` | 2.85 studs, Neon | carries the mana colour |
-| `Halo` | 4.1 studs, ForceField | thin energy rim; also keeps the colour visible under a gate key's gold tint |
+| `Cube` (kept name, now a ball) | 3.6 studs, clear Glass (0.55) | the shell; the animator, tow tether and tests find a block's body by this name |
+| `Core` | 3.2 studs, Neon | carries the mana colour |
+| `Rim` (BillboardGui) | 4.1 studs, a flat disc in HUD ink through the ball's middle | the outline every HUD piece has; the ball hides all but its edge |
 | `Hitbox` | 5.1 studs, invisible | takes the raycast, and is what `tumbleDiameter()` reports, so orbs may stand 5.1 studs apart where cubes needed 10.4 |
-| `Glyph` (BillboardGui) | one letter and a painted shine | always upright, so N/Z and M/W cannot be confused |
+| `Glyph` (BillboardGui) | one white Fredoka One letter with an ink stroke, and one hard-edged shine | always upright, so N/Z and M/W cannot be confused |
 | `Mana` motes | from the glass, near white to tint | rate and size still follow the letter's value |
 
 **What we learned building it:**
@@ -32,7 +32,22 @@ The user found the cubes jarring and too big on screen. A block is now a sphere,
 - A see-through shell without a solid core washes out on the gym's cream walls. Glass also hides particles behind it, hence the motes' `ZOffset`.
 - The letter grows with distance (0.78 of its box within 30 studs, 1.1 past 90). At the near size throughout, letters were hard to read at 125 studs.
 
-**Checked:** a reader who had not seen the answers named 54 of 54 letters and colours at about 65 and 125 studs, unsure of six at the far one (Q, G, D, J, I, ★). The high-contrast palette, hover, gate-key and spore looks were checked by screenshot. The shell, core and halo cost about 15 draw calls in one lobby view (91 against 76). Phase3 suite 31/31. **Not checked:** a boss fight, a duel, a phone, and the spawn-in fade of the new layers.
+**Checked:** a reader who had not seen the answers named 54 of 54 letters and colours at about 65 and 125 studs, unsure of six at the far one (Q, G, D, J, I, ★). (This paragraph is about the 2026-12-30 look.) The high-contrast palette, hover, gate-key and spore looks were checked by screenshot. The shell, core and halo cost about 15 draw calls in one lobby view (91 against 76). Phase3 suite 31/31. **Not checked:** a boss fight, a duel, a phone, and the spawn-in fade of the new layers.
+
+### The Toy Box restyle (2027-01-02)
+
+With the HUD rebuilt as Toy Box ([[design/ui-visual-direction]]), the orb was the odd one out: Gotham letter, tinted outline, soft halo. From captures of today's orb and three variants beside it, near and at 124 studs, the user picked **B, the glow ball**: same size, same hitbox, the glowing core kept, the ForceField halo replaced by an ink rim, and the letter in Fredoka One. Font and ink come from `HudTheme`, so the orb and the buffer tile it becomes stay the same letter.
+
+Turned down: **A, a solid glossy ball**, because red and gold go dull in the gym's shade (only Neon ignores the light); **C, an ink plate behind the letter** like the tile's, because it leaves only a ring of mana colour, the same fault a plate had on 2026-12-30.
+
+- **The rim is an ellipse.** Away from screen centre a ball looks stretched outward, so a round disc let the ball stick out of its rim. `OrbBody.rimShape` gives the exact outline and `faceCamera` fits the disc to it, writing only when it moved. Test `orb_rim_fits_ball`.
+- **An inside-out sphere does not work as an outline.** A `SpecialMesh` of type Sphere with a negative scale still draws its outside and hides the ball.
+- **Every round Frame is one draw call per orb.** 40 orbs on screen: 166 draw calls before, 204 now (+1 each, the rim), triangles 91k before, 57k now (no halo). A second highlight dot would have cost 40 more, so there is one.
+- **Fredoka One against Gotham Heavy:** about as readable at 65 and 124 studs. Weakest is Q, whose tail is smaller, so far away it is closer to an O.
+- **Gate keys:** the halo used to show the colour around a key's gold fill. Without it a red key in reach read as orange, so `KeyConstants.FILL_TRANSPARENCY_NEAR` went from 0.45 to 0.75.
+- Bomb letters, the letter on a cracked wall and the charge label moved to the same face.
+
+**Checked 2027-01-02:** full suite 287/287; lobby on desktop and an iPhone in the Device Simulator; a boss fight with its gate keys; the high-contrast palette; popping into the buffer. The arena haze mutes far orbs, the old look as much as the new. **Not checked:** a duel, a real phone, the restyled bomb and wall letters in play, a blind reading test of Q and O.
 
 ## Anatomy (cube)
 

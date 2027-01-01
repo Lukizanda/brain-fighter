@@ -53,6 +53,7 @@ local TweenService = game:GetService("TweenService")
 local BreakableWallConstants = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants)
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
 local FossilConstants = require(ReplicatedStorage.Shared.BlockSpawner.FossilConstants)
+local HudTheme = require(ReplicatedStorage.Shared.Hud.HudTheme)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Settings = require(ReplicatedStorage.Shared.Settings)
 local SkillVisuals = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
@@ -270,7 +271,7 @@ local function showGlyph(w: Watched)
 		local side = math.min(faceWidth, faceHeight) * Glyph.SIZE_FRACTION * Glyph.PIXELS_PER_STUD
 		label.Size = UDim2.fromOffset(side, side)
 		label.TextScaled = true
-		label.Font = Enum.Font.GothamBlack
+		label.Font = HudTheme.FONT.DISPLAY
 		label.Text = Wildcard.toDisplay(letter)
 		label.AutoLocalize = false
 		label.TextColor3 = tint
