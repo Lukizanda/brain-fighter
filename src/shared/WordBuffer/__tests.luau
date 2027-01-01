@@ -52,13 +52,19 @@ local function runTests(): boolean
 	RunService.Heartbeat:Wait()
 	assert(changes == 3, `expected 3 change fires, got {changes}`)
 
-	-- reorder(1, 3): move F to end → ["L"-red, "A"-green, "F"-red] → "LAF"
+	-- reorder(1, 3): F and A trade places, L stays in slot 2 → "ALF"
 	b:reorder(1, 3)
-	assert(b:asWord() == "LAF", `reorder result should be "LAF", got "{b:asWord()}"`)
+	assert(b:asWord() == "ALF", `reorder result should be "ALF", got "{b:asWord()}"`)
+	assert(b:tiles()[1].color == "green", "a swapped tile should carry its color")
+	assert(b:tiles()[3].color == "red", "a swapped tile should carry its color")
 
-	-- remove(2): drop A → ["L"-red, "F"-red] → "LF"
+	-- Same in the other direction: back to "FLA"
+	b:reorder(3, 1)
+	assert(b:asWord() == "FLA", `reverse reorder should be "FLA", got "{b:asWord()}"`)
+
+	-- remove(2): drop L → ["F"-red, "A"-green] → "FA"
 	b:remove(2)
-	assert(b:asWord() == "LF", `remove result should be "LF", got "{b:asWord()}"`)
+	assert(b:asWord() == "FA", `remove result should be "FA", got "{b:asWord()}"`)
 	assert(b:size() == 2, "size should be 2 after remove")
 
 	b:clear()

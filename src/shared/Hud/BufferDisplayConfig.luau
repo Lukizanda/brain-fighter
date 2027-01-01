@@ -51,7 +51,7 @@ local BufferDisplayConfig = {
 	VALID_WORD_STROKE_THICKNESS = 2,
 	VALID_WORD_STROKE_PULSE     = TweenInfo.new(0.60, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 
-	-- Interaction (Phase 4.7 drag-to-reorder / tap-to-swap)
+	-- Interaction (Phase 4.7 drag-to-swap / tap-to-swap)
 	DRAG_THRESHOLD_PX         = 8,
 	GHOST_TRANSPARENCY        = 0.45,
 	GHOST_ZINDEX              = 20,

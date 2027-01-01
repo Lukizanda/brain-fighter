@@ -1,7 +1,7 @@
 ---
 type: system
-description: 12-slot color-tagged word buffer — pure-Luau state container for the word being spelled. Append-on-shot, drag-to-reorder, double-tap-to-destroy. Drains on Memorize.
-updated: 2026-12-30
+description: 12-slot color-tagged word buffer — pure-Luau state container for the word being spelled. Append-on-shot, drag-or-tap-to-swap, double-tap-to-destroy. Drains on Memorize.
+updated: 2027-01-01
 ---
 
 # WordBuffer
@@ -25,7 +25,7 @@ Capacity is **12 tiles** (`DEFAULT_CAP`), wide enough for any word a curated K-1
 | `:append(letter, color)` | `(string, "red" \| "green" \| "blue" \| "wild") -> boolean` | Returns `false` if full or color invalid. Fires `.changed` on success. `"wild"` is the [[systems/Wildcard]] tile. |
 | `:remove(index)` | `(number) -> ()` | 1-based. Out-of-range = warn + no-op. Subsequent tiles shift down. |
 | `:removeLastMatching(letter, color)` | `(string, color) -> boolean` | Removes the most recent tile with that letter **and** color; `false` if none. Fires `.changed` on success. The rollback for an optimistic append the server rejected (`BlockTapController.onRejected`). |
-| `:reorder(fromIdx, toIdx)` | `(number, number) -> ()` | 1-based on both sides. Out-of-range = warn + no-op. `from == to` is a no-op (no fire). |
+| `:reorder(fromIdx, toIdx)` | `(number, number) -> ()` | Swaps the two tiles in place; no other tile moves (since 2027-01-01, before that it was remove-and-insert). 1-based on both sides. Out-of-range = warn + no-op. `from == to` is a no-op (no fire). |
 | `:clear()` | `() -> ()` | Empties all slots. Fires `.changed` only if there was something to clear. |
 | `:asWord()` | `() -> string` | Concatenates letters in order, uppercased. Empty buffer → `""`. A wildcard tile contributes its raw `*`, so this may be a **pattern** (`"D*G"`) rather than a word — pass it through `Dictionary.resolve`. |
 | `:colorBag()` | `() -> {[color]: number}` | Tile counts per color. Colors with 0 tiles **do not appear** as keys. |
@@ -38,7 +38,7 @@ Capacity is **12 tiles** (`DEFAULT_CAP`), wide enough for any word a curated K-1
 ## Semantics
 
 - **Append-on-shot, append-only.** The buffer is filled by [[systems/BlockShoot]] consuming letter-blocks. Tiles cannot be inserted at arbitrary positions — they always land at the end.
-- **Drag-to-reorder, double-tap-to-destroy.** The HUD (see [[systems/HUD]] / `wiki/design/hud.mockup.html`) is the only consumer that exposes these gestures. The module just provides `:reorder` and `:remove` as the underlying primitives. A drag belongs to the pointer that started it (2026-12-30): a second finger cannot move, drop or tap the held tile, and a drag the system cancels puts the tile back. The rule is the pure `shared/Hud/BufferDragRules` (test `buffer_drag_rules`), which `BufferDisplayBuilder` acts on.
+- **Drag-or-tap-to-swap, double-tap-to-destroy.** Dragging a tile onto another, or tapping one then the other, trades their places. The HUD (see [[systems/HUD]] / `wiki/design/hud.mockup.html`) is the only consumer that exposes these gestures. The module just provides `:reorder` and `:remove` as the underlying primitives. A drag belongs to the pointer that started it (2026-12-30): a second finger cannot move, drop or tap the held tile, and a drag the system cancels puts the tile back. The rule is the pure `shared/Hud/BufferDragRules` (test `buffer_drag_rules`), which `BufferDisplayBuilder` acts on.
 - **Buffer-full blocks shooting.** When `:isFull()`, the shoot pipeline should reject the hit with diegetic feedback (fizzle / "mind full" indicator); see [[systems/MindFullManager]]. The buffer itself just returns `false` from `:append` — feedback is the caller's job.
 - **Per-color split happens elsewhere.** `:colorBag()` is informational. The actual energy split lives in [[systems/EnergyEconomy]] (`splitByColor(tiles)`), which the MemorizeAction calls with `buffer:tiles()`.
 - **`"wild"` is a tile color, not a reservoir color.** The buffer accepts it like any other; only [[systems/EnergyEconomy]] knows it means "spread this value across all three reservoirs". `:colorBag()` will report a `wild` count.
@@ -48,7 +48,7 @@ Capacity is **12 tiles** (`DEFAULT_CAP`), wide enough for any word a curated K-1
 
 - [[systems/MemorizeAction]] — reads `asWord()` for dictionary lookup, reads `tiles()` for color-split, calls `clear()` on valid commit.
 - [[systems/MindFullManager]] — subscribes to `.changed` to flip the "mind full" HUD indicator when `isFull()` flips.
-- HUD: BufferDisplay — subscribes to `.changed`, reads `tiles()` for tile rendering, wires the drag-to-reorder + double-tap-to-destroy gestures to `:reorder` / `:remove`.
+- HUD: BufferDisplay — subscribes to `.changed`, reads `tiles()` for tile rendering, wires the swap + double-tap-to-destroy gestures to `:reorder` / `:remove`.
 - [[systems/BlockShoot]] — `BlockTapController` calls `:append(letter, color)` optimistically on each tap, and `:removeLastMatching` if the server rejects the pop.
 
 ## Test

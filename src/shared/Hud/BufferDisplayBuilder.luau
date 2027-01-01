@@ -8,8 +8,8 @@
 -- Interaction (when onReorder is provided):
 --   Tap-to-swap  — tap a tile to select (gold border); tap another to
 --                  swap positions; tap same tile or empty slot cancels.
---   Drag-to-reorder — drag a tile; semi-transparent ghost follows the
---                  cursor; dropping over a target tile reorders them.
+--   Drag-to-swap — drag a tile; semi-transparent ghost follows the
+--                  cursor; dropping over a target tile swaps the two.
 --   Both modes work on mouse and touch; drop triggers a snap-flash.
 --
 -- Returned handle:
@@ -324,7 +324,7 @@ function BufferDisplayBuilder.build(options: BuildOptions?): Handle
 			if targetIdx and targetIdx ~= fromIdx and currentTiles[fromIdx] and onReorder then
 				onReorder(fromIdx, targetIdx)
 				snapFlash(targetIdx)
-				log:info(string.format("Drag reorder %d → %d", fromIdx, targetIdx))
+				log:info(string.format("Drag swap %d → %d", fromIdx, targetIdx))
 			end
 		else
 			-- ── Tap path ─────────────────────────────────────────

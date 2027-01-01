@@ -1,7 +1,7 @@
 ---
 type: design
 description: Canonical core loop — tap letter blocks, spell words in a 12-slot buffer, cast color-typed spells that drain per-color energy reservoirs to defeat the level monster
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Gameplay Loop
@@ -17,7 +17,7 @@ The full cycle, as drawn in [`./gameplay-loop.excalidraw`](./gameplay-loop.excal
 1. **Aim** — player points at a floating letter block; a hover outline shows whether a tap will land. (There is no reticle or weapon since Phase 5.7, [[design/tap-to-pop]].)
 2. **Pop** — a click or tap on a block in reach despawns it; the spawner queues a replacement.
 3. **Buffer** — the popped letter appends to the 12-slot word buffer. Each tile remembers the **color** of the block it came from.
-4. **Arrange** — player drags buffer tiles into the order they want and double-clicks/taps to destroy unwanted letters. The buffer is the only place words are constructed.
+4. **Arrange** — player swaps buffer tiles (drag one onto another, or tap both) into the order they want and double-clicks/taps to destroy unwanted letters. The buffer is the only place words are constructed.
 5. **Memorize** — the explicit commit button (icon-only, e.g. ✨) validates the buffered word against the dictionary. **Valid** → the word's energy transmutes into the matching per-color reservoirs and the buffer clears. **Invalid** → the button shakes, the buffer flashes red, and the buffer is **cleared anyway** — the letters are consumed, so a bad commit costs the collected tiles and the player must re-collect. *No spell fires from this action* — committing and casting are now separate. (Revised from an earlier "preserve on invalid" rule; see Memorize section below.)
 6. **Energy** — on a valid Memorize, `word_energy = Σ letter_values × length_multiplier`. Mixed-color words are allowed; energy is **split value-weighted by tile color** — each tile contributes its own `letter_value × length_multiplier` to *its* color's reservoir. Sum across colors equals whole-word energy. Every block is red, green or blue except the gold ★ wildcard, whose value is spread across all three reservoirs ([[systems/Wildcard]]). Energy persists across words, so the player can Memorize multiple words to stockpile before casting.
 7. **Cast** — the player spends energy by **pressing and holding** a color reservoir. The charge starts at T1 (so a quick tap is a Firebolt) and climbs through the tiers that colour can afford — Firebolt T1·5 at 0 s, Fireball T2·10 at 1 s, Inferno T3·20 at 3 s — stopping dead at the affordability ceiling. Release over the panel fires the tier you reached; release outside cancels. Casting drains *exactly the tier cost*, not the whole bar, and **nothing is drained until release**, so a cancelled hold costs nothing. See [[systems/ChargeCast]].
@@ -31,7 +31,7 @@ Pacing tension — slow spelling vs urgent combat — is the central design risk
 
 ### Buffer & input
 
-- **12 slots, append-on-shot, drag-to-reorder, double-click/tap to destroy, explicit Cast.** *Why:* 12 covers any word a curated K-12 dictionary realistically contains while still bounding hoarding. Direct tile manipulation is more tactile and kid-legible than a "backspace" verb; double-tap-to-destroy reads as "I don't want this" without teaching a new vocabulary.
+- **12 slots, append-on-shot, drag-or-tap-to-swap, double-click/tap to destroy, explicit Cast.** *Why:* 12 covers any word a curated K-12 dictionary realistically contains while still bounding hoarding. Direct tile manipulation is more tactile and kid-legible than a "backspace" verb; double-tap-to-destroy reads as "I don't want this" without teaching a new vocabulary.
 - **Buffer-full blocks shooting.** *Why:* diegetic — the wizard's mind is at capacity. The player must destroy a letter or cast a spell to free room. Failed shots need clear feedback (fizzle, greyed crosshair, "mind full" indicator) so the input rejection is legible and not mistaken for input lag.
 - **Touch/mouse first, minimal keyboard.** *Why:* Roblox audience skews mobile. Keyboard exists only for the unavoidable hotkeys (Cast, possibly color/tier pick). Anything that *requires* a key combo is broken on phone.
 

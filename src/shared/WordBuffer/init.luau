@@ -8,7 +8,7 @@
 -- the color of the letter-block it came from so MemorizeAction can
 -- split energy value-weighted across the three color reservoirs.
 --
--- Append-on-shot, drag-to-reorder, double-tap-to-destroy semantics —
+-- Append-on-shot, drag-or-tap-to-swap, double-tap-to-destroy semantics —
 -- this module owns the data; the HUD owns presentation.
 --
 -- See also: wiki/systems/WordBuffer.md
@@ -127,6 +127,7 @@ function WordBuffer:removeLastMatching(letter: string, color: Color): boolean
 	return false
 end
 
+-- Exchange two tiles in place. Every other tile keeps its slot.
 function WordBuffer:reorder(fromIdx: number, toIdx: number)
 	local n = #self._tiles
 	if fromIdx < FIRST_INDEX or fromIdx > n or toIdx < FIRST_INDEX or toIdx > n then
@@ -138,8 +139,8 @@ function WordBuffer:reorder(fromIdx: number, toIdx: number)
 	if fromIdx == toIdx then
 		return
 	end
-	local tile = table.remove(self._tiles, fromIdx)
-	table.insert(self._tiles, toIdx, tile)
+	local tiles = self._tiles
+	tiles[fromIdx], tiles[toIdx] = tiles[toIdx], tiles[fromIdx]
 	self._changedSignal:Fire()
 end
 
