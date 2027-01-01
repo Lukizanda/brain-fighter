@@ -202,10 +202,11 @@ end
 -- why not. The caster has moved since their client judged it, so the reach is
 -- a little longer here.
 function SpellCastValidation.checkSpot(spec: SpellRegistry.Spec, caster: Model, spot: any): (Vector3?, string?)
-	if not spec.placeAheadStuds or not validateVector3(spot) then
+	local reach = if spec.placeNearStuds then PlaceSpot.pickReach(spec.placeNearStuds) else spec.placeAheadStuds
+	if not reach or not validateVector3(spot) then
 		return nil, SkillConstants.NO_ROOM_REFUSAL_REASON
 	end
-	return PlaceSpot.find(caster, spot, spec.placeAheadStuds + SpellCastConstants.SPOT_REACH_SLACK_STUDS)
+	return PlaceSpot.find(caster, spot, reach + SpellCastConstants.SPOT_REACH_SLACK_STUDS)
 end
 
 -- The tier a ChargeState payload names: a whole number from 0 (not yet T1, or

@@ -35,6 +35,9 @@ return {
 		HEALTH = "_plantHealth",
 		-- Stamp of the latest shot; may be up to WINDUP_SEC ahead.
 		SHOT_AT = "_plantShotAt",
+		-- Vector3: where its seed is thrown from, when its caster has no hand
+		-- to be seen.
+		THROWN_FROM = "_plantThrownFrom",
 	},
 
 	-- One bomb, then its cloud: an anchored part on the floor where it will
@@ -96,6 +99,29 @@ return {
 	-- The plant's life. What it is made of, and how tall, is in
 	-- client/Vfx/PootuniaBody.
 	----------------------------------------------------------------------
+	-- First its caster throws a seed, which each client draws from when it
+	-- hears of the plant. It leaves the hand as the arm comes up, and lands this
+	-- long after...
+	SEED_SEC = 0.4,
+	-- ...but never later than this after the cast, or the plant would still be
+	-- opening as it winds up for its first bomb.
+	SEED_LANDS_BY_SEC = 0.75,
+	SEED_SCALE = 1.6,
+	-- The top of its arc over the straight line.
+	SEED_RISE_STUDS = 3.5,
+	SEED_TUMBLES = 1.5,
+	SEED_TRAIL_COLOR = Color3.fromRGB(150, 220, 110),
+	SEED_TRAIL_WIDTH_STUDS = 0.9,
+	SEED_TRAIL_SEC = 0.2,
+	-- Roblox's own R15 tool slash, from where the arm hangs to where it is up in
+	-- front (0.2 to 0.5 s into it): an underarm toss. The hand lets go
+	-- THROW_RELEASE_SEC after the start, 0.47 s into the animation.
+	THROW_ANIMATION_ID = "rbxassetid://522635514",
+	THROW_FROM_SEC = 0.2,
+	THROW_SPEED = 1.5,
+	THROW_RELEASE_SEC = 0.18,
+	THROW_FADE_SEC = 0.05,
+
 	-- The bulb pushes up out of the floor, the roots grab, the tip pops open.
 	-- Each starts before the last has finished.
 	RISE_SEC = 0.5,

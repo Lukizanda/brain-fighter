@@ -3,7 +3,7 @@
 ----------------------------------------------------------------------
 -- PootuniaRig
 ----------------------------------------------------------------------
--- Builds a Pootunia's parts, and the baby onion it lobs, from PootuniaBody and
+-- Builds a Pootunia's parts, its seed and the baby onion it lobs, from PootuniaBody and
 -- puts them where a Pose says. It knows shapes, not time: PootuniaVfx and
 -- PootuniaBombVfx work out the pose each frame. Every part is anchored and
 -- inert, so nothing here can block a ray, a player or a tap.
@@ -343,24 +343,9 @@ function PootuniaRig.new(isRival: boolean, name: string): Rig
 	}
 end
 
-function PootuniaRig.newBaby(isRival: boolean, name: string): Baby
-	local palette = isRivalPalette(isRival)
-	local model = Instance.new("Model")
-	model.Name = name
-
-	local parts: { BasePart } = {}
-	local pieces: { Body.Piece } = {}
-	local turns: { CFrame } = {}
+-- Something small in the air, out of pieces each turned about its middle.
+local function thrown(model: Model, parts: { BasePart }, pieces: { Body.Piece }, turns: { CFrame }): Baby
 	local cframes: { CFrame } = {}
-	for index = 1, Body.BABY_LAYER_COUNT do
-		table.insert(parts, round("Baby", shade(palette.skin, index), model))
-		table.insert(pieces, Body.BABY_LAYER)
-		table.insert(turns, turnOf(index, Body.BABY_LAYER_COUNT))
-	end
-	table.insert(parts, round("BabyTip", palette.bloom, model))
-	table.insert(pieces, Body.BABY_TIP)
-	table.insert(turns, CFrame.identity)
-
 	return {
 		model = model,
 		pose = function(at: CFrame, scale: number)
@@ -377,6 +362,38 @@ function PootuniaRig.newBaby(isRival: boolean, name: string): Baby
 			model:Destroy()
 		end,
 	}
+end
+
+function PootuniaRig.newBaby(isRival: boolean, name: string): Baby
+	local palette = isRivalPalette(isRival)
+	local model = Instance.new("Model")
+	model.Name = name
+
+	local parts: { BasePart } = {}
+	local pieces: { Body.Piece } = {}
+	local turns: { CFrame } = {}
+	for index = 1, Body.BABY_LAYER_COUNT do
+		table.insert(parts, round("Baby", shade(palette.skin, index), model))
+		table.insert(pieces, Body.BABY_LAYER)
+		table.insert(turns, turnOf(index, Body.BABY_LAYER_COUNT))
+	end
+	table.insert(parts, round("BabyTip", palette.bloom, model))
+	table.insert(pieces, Body.BABY_TIP)
+	table.insert(turns, CFrame.identity)
+	return thrown(model, parts, pieces, turns)
+end
+
+-- The seed a plant grows from.
+function PootuniaRig.newSeed(isRival: boolean, name: string): Baby
+	local palette = isRivalPalette(isRival)
+	local model = Instance.new("Model")
+	model.Name = name
+	return thrown(
+		model,
+		{ round("Seed", palette.root, model), round("SeedShoot", palette.leaf, model) },
+		{ Body.SEED, Body.SEED_SHOOT },
+		{ CFrame.identity, CFrame.identity }
+	)
 end
 
 return PootuniaRig

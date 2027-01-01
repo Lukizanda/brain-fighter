@@ -1,16 +1,18 @@
 --!strict
 
 ----------------------------------------------------------------------
--- pootunia_placed — a plant goes where its caster put it
+-- pootunia_placed — a plant goes to the spot its cast carries
 ----------------------------------------------------------------------
 -- Real casts through CastPipeline with a spot, one arena each. A spot that
--- will not do costs nothing and plants nothing.
+-- will not do costs nothing and plants nothing. Then the spot the client picks
+-- (PlaceSpot.pick): clear, in front, off to one side, and one the cast takes.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local C = require(ReplicatedStorage.Shared.Vfx.PootuniaConstants)
+local PlaceSpot = require(ReplicatedStorage.Shared.Skills.PlaceSpot)
 local Pootunia = require(ReplicatedStorage.Shared.Skills.Pootunia)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
@@ -18,8 +20,9 @@ local plantFixture = require(ServerStorage.Tests.Helpers.plantFixture)
 
 local ORIGIN = Vector3.new(-900, 900, 2600)
 local FOOT = Vector3.new(0, -plantFixture.ROOT_HEIGHT, 0)
+-- As far as the spell's own pick goes.
 local SPEC = SpellRegistry.getSpell("green", 3)
-local AHEAD = Vector3.new(0, 0, SPEC.placeAheadStuds or 0)
+local AHEAD = Vector3.new(0, 0, PlaceSpot.pickReach(SPEC.placeNearStuds or 0))
 local CABINET = Vector3.new(12, 8, 4)
 local WALL = Vector3.new(40, 30, 1)
 local NEAR = 0.1
@@ -47,6 +50,61 @@ local CASES: { Case } = {
 	{ name = "nowhere", spot = Vector3.new(0 / 0, 0, 0), refusal = NO_ROOM },
 }
 
+local HEADING = Vector3.zAxis
+local NEAR_STUDS = SPEC.placeNearStuds or 0
+local PLANT_RADIUS = C.BODY_SIZE.X / 2
+-- Right, for someone looking along HEADING.
+local RIGHT = HEADING:Cross(Vector3.yAxis)
+
+type Pick = {
+	name: string,
+	blocks: { { size: Vector3, at: Vector3 } },
+	-- Somebody standing here, from the caster's root.
+	rigAt: Vector3?,
+	good: (offset: Vector3) -> boolean,
+	what: string,
+}
+
+local function isAhead(offset: Vector3): boolean
+	return offset:Dot(HEADING) > 0
+end
+
+local PICKS: { Pick } = {
+	{
+		name = "pick in the open",
+		blocks = {},
+		good = function(offset: Vector3): boolean
+			return isAhead(offset) and offset:Dot(RIGHT) > PLANT_RADIUS and offset.Magnitude < SPEC.skill.deliveryParams.healRadiusStuds
+		end,
+		what = "ahead to the right, inside the heal",
+	},
+	{
+		name = "pick with a wall on the right",
+		blocks = { { size = Vector3.new(1, 30, 40), at = RIGHT * 4 + Vector3.new(0, 15, 0) + FOOT } },
+		good = function(offset: Vector3): boolean
+			return isAhead(offset) and offset:Dot(RIGHT) < 0
+		end,
+		what = "ahead to the left",
+	},
+	{
+		name = "pick beside somebody",
+		blocks = {},
+		rigAt = CFrame.Angles(0, -math.rad(40), 0) * (HEADING * NEAR_STUDS),
+		good = function(offset: Vector3): boolean
+			return isAhead(offset) and offset:Dot(RIGHT) < 0
+		end,
+		what = "ahead to the left",
+	},
+	{
+		name = "pick with a wall ahead",
+		blocks = { { size = Vector3.new(60, 30, 1), at = HEADING * 2 + Vector3.new(0, 15, 0) + FOOT } },
+		good = function(offset: Vector3): boolean
+			return not isAhead(offset)
+		end,
+		what = "behind",
+	},
+}
+
 type Ctx = { stage: plantFixture.Stage?, problems: { string } }
 
 return {
@@ -69,6 +127,20 @@ return {
 			if case.block then
 				stage:block(case.block.size, lane.at + case.block.at)
 			end
+		end
+		for _, pick in PICKS do
+			local lane = stage:lane(pick.name, "PvPDuel")
+			for _, block in pick.blocks do
+				stage:block(block.size, lane.at + block.at)
+			end
+			if pick.rigAt then
+				lane.rival.root.Position = lane.at + pick.rigAt
+			end
+		end
+		local boxed = stage:lane("boxed in", "PvPDuel")
+		for _, side in { Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis } do
+			local wide = Vector3.new(1, 30, 1) + Vector3.new(math.abs(side.Z), 0, math.abs(side.X)) * 8
+			stage:block(wide, boxed.at + side * 3 + Vector3.new(0, 15, 0) + FOOT)
 		end
 		local noSpot = stage:lane("no spot", "PvPDuel")
 		task.wait(plantFixture.SETTLE_SEC)
@@ -94,6 +166,20 @@ return {
 			end
 		end
 
+		for _, pick in PICKS do
+			local lane = stage.lanes[pick.name]
+			local spot = PlaceSpot.pick(lane.caster.model, HEADING, NEAR_STUDS)
+			if not spot then
+				check(false, pick.name .. ": found none")
+				continue
+			end
+			local offset = spot - (lane.at + FOOT)
+			check(pick.good(offset), `{pick.name}: {offset} is not {pick.what}`)
+			local ok, reason = stage:cast(lane.caster, "green", 3, spot :: any)
+			check(ok, `{pick.name}: the cast refused it, {reason}`)
+		end
+		check(PlaceSpot.pick(boxed.caster.model, HEADING, NEAR_STUDS) == nil, "boxed in: found a spot")
+
 		-- Whoever is named instead of a spot counts for nothing.
 		check(stage:cast(noSpot.caster, "green", 3, noSpot.rival.model), "no spot: refused")
 		local plant = Pootunia.plantOf(noSpot.caster.model)
@@ -110,6 +196,6 @@ return {
 		if #ctx.problems > 0 then
 			return false, table.concat(ctx.problems, "; ")
 		end
-		return true, "stands where it was put; a spot that will not do costs nothing"
+		return true, "stands where its cast says; a bad spot costs nothing; the picked spot is clear and in front"
 	end,
 }

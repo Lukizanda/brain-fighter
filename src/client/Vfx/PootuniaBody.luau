@@ -115,4 +115,11 @@ return {
 	BABY_LAYER_COUNT = 6,
 	BABY_LAYER = { out = 0.36, up = -0.2, size = Vector3.new(1.1, 1.7, 1.1), tiltDeg = -20 } :: Piece,
 	BABY_TIP = { out = 0, up = 0.5, size = Vector3.new(0.75, 1.6, 0.75), tiltDeg = 0 } :: Piece,
+
+	----------------------------------------------------------------------
+	-- The seed it grows from, posed about its middle. In the root's colour, with
+	-- a green shoot, so that it is never taken for a bomb.
+	----------------------------------------------------------------------
+	SEED = { out = 0, up = 0, size = Vector3.new(0.95, 1.35, 0.95), tiltDeg = 0 } :: Piece,
+	SEED_SHOOT = { out = 0, up = 0.8, size = Vector3.new(0.3, 0.8, 0.3), tiltDeg = 0 } :: Piece,
 }

@@ -1,7 +1,7 @@
 ---
 type: system
 description: Server relay for client-initiated spell casts. Applies effects server-side because client Humanoid.Health writes don't replicate for server-owned rigs. Hardened in 5.4; affordability is checked and, since 2026-09-08, enforced by the validated-memorize ledger.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # SpellCastService
@@ -27,7 +27,7 @@ It exists because a client-side `Humanoid.Health` write does not replicate to th
 
 `target` is legitimately `nil` for self-buffs and placement spells (Phase 5.2). A self-buff has to land on the server because `applyDamage` reads the shield pool there; Stone Wall has to spawn there because a client-side Part can't block the server-owned boss. `SpellRegistry.needsEnemyTarget(spec)` decides which spells may omit it — never branch on colour, since blue Shield is a self-buff while the rest of blue demands an enemy.
 
-A spell with `placeAheadStuds` takes a Vector3 as its target: the spot (`SpellCastValidation.checkSpot`). Every other spell that needs no enemy still ignores its target.
+A spell with `placeAheadStuds` or `placeNearStuds` takes a Vector3 as its target: the spot (`SpellCastValidation.checkSpot`). Every other spell that needs no enemy still ignores its target.
 
 ## Refusal replies (2026-12-30)
 

@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 14 plan (2026-12-25; decided by the user; stages 0, 1, 1b and 1c built, no person has played them; stage 2 on hold since 2026-12-30) — one spell set, with higher damage and a few duel variants in PvP. One defeat wins, target 60–90 s. Inferno is held to 50 so nobody wins by saving for it; Shield gains a shockwave; Stasis is short and cannot chain; Inferno and Stasis warn the player they are aimed at. Holds the rule, the numbers, how a variant is expressed in code, seven stages and what is unverified.
-updated: 2026-12-31
+updated: 2027-01-01
 ---
 
 # Duel Spells
@@ -416,13 +416,17 @@ The name is the user's (2026-12-31).
 - **A higher arc (user, 2026-12-31).** The bomb tops out about 24 studs over the floor
   (was 20). Lamps in the duel room hung at 21; since the bigger arena they are at
   about 34, clear of it.
-- **You choose where it goes (user, 2026-12-31).** Letting go of the charge does not cast:
-  a marker lies on the floor 16 studs ahead, white where the plant can stand and red where
-  it cannot, and a tap anywhere on the screen plants it there. Look and walk to aim. The
-  director's rules: mana is spent on the tap; the X on the prompt or charging another spell
-  gives up for free; letters cannot be popped meanwhile; no time limit; behind a cabinet
-  is allowed, inside one or through a wall is not. 16 studs is outside the 8 stud heal, so
-  planting forward and healing beside it is a choice.
+- **It finds its own place (user, 2027-01-01).** Choosing the spot was too much to do in a
+  fight, so the marker and the tap of 2026-12-31 are gone for this spell (Stone Wall keeps
+  them). Letting go casts at once, on a clear spot the client picks. The director's numbers:
+  7 studs out, 40 degrees to the right of the camera's heading, so it hides neither the
+  caster nor the rival; then the left, wider, farther (10.5 and 14), and behind last. With
+  nothing clear it grows where the caster stands. 7 studs is inside the 8 stud heal, so it
+  heals its caster from the start; at 16 they had to walk to it.
+- **It grows from a thrown seed (user, 2027-01-01).** It used to appear with nothing to say
+  who made it. The caster tosses a seed underarm and the plant comes up where it lands,
+  about 0.6 s after the cast. Only the picture waits: the heal, the hit box and the bomb
+  clock still run from the cast. The bot's seed flies but its arm does not move.
 - The whole bulb is the hit box and the tap area.
 - **Sounds:** twelve in use for this and Blizzard, uploaded and approved by Roblox
   (2026-12-31). Shot, hurt and destroyed were remade as a toot, an air leak and a

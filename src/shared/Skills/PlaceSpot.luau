@@ -3,8 +3,8 @@
 ----------------------------------------------------------------------
 -- PlaceSpot
 ----------------------------------------------------------------------
--- May a plant or a wall be put at this spot? The one rule for the marker its caster
--- sees and for the server's check of the spot they send, so the two cannot
+-- May a plant or a wall be put at this spot? The one rule for the marker a wall's
+-- caster sees, for the spot `pick` finds a plant, and for the server's check of the spot they send, so the two cannot
 -- disagree on anything but where the caster has got to since.
 --
 -- A spot is good when it is near enough, on a floor about level with the
@@ -44,6 +44,17 @@ local CLUTTER_STUDS = 0.5
 local CLEAR_RADIUS_STUDS = 2.5
 local CLEAR_HEIGHT_STUDS = 3
 local CLEAR_RAYS = 8
+
+-- What `pick` tries, best first, in degrees off the way the player looks: a
+-- little to one side, where it hides neither its caster nor whom they fight,
+-- and behind them only when nothing else will do, as it is then in the
+-- camera's way.
+local FRONT_DEG = { 40, -40, 70, -70, 0 }
+local BACK_DEG = { 110, -110, 150, -150, 180 }
+-- How far out, in shares of the distance asked for.
+local PICK_SHARES = { 1, 1.5, 2 }
+-- Room between a plant's middle and the side of somebody's root.
+local RIG_GAP_STUDS = 4
 
 local PlaceSpot = {}
 
@@ -102,6 +113,48 @@ function PlaceSpot.find(source: Model, point: Vector3, reachStuds: number): (Vec
 		return nil, SkillConstants.NO_ROOM_REFUSAL_REASON
 	end
 	return floor, nil
+end
+
+-- The farthest `pick` goes for this distance.
+function PlaceSpot.pickReach(nearStuds: number): number
+	return nearStuds * PICK_SHARES[#PICK_SHARES]
+end
+
+-- The best clear spot round `source`, about `nearStuds` out, for someone
+-- looking along `heading`; nil when there is none.
+function PlaceSpot.pick(source: Model, heading: Vector3, nearStuds: number): Vector3?
+	local root = CharacterRefs.rootOf(source)
+	local flat = Vector3.new(heading.X, 0, heading.Z)
+	if not root or flat.Magnitude == 0 then
+		return nil
+	end
+	local rigs = Hittables.collect(Players:GetPlayers(), Hittables.arenaOfSource(source))
+	local function isTaken(spot: Vector3): boolean
+		for _, h in rigs do
+			local offset = h.hrp.Position - spot
+			local room = RIG_GAP_STUDS + math.max(h.hrp.Size.X, h.hrp.Size.Z) / 2
+			if h.model ~= source and Vector3.new(offset.X, 0, offset.Z).Magnitude < room then
+				return true
+			end
+		end
+		return false
+	end
+
+	local facing = CFrame.lookAlong(root.Position, flat.Unit)
+	local reach = PlaceSpot.pickReach(nearStuds) + 1
+	for _, side in { FRONT_DEG, BACK_DEG } do
+		for _, share in PICK_SHARES do
+			for _, degrees in side do
+				-- Negative turns go to the right.
+				local out = CFrame.Angles(0, -math.rad(degrees), 0) * CFrame.new(0, 0, -nearStuds * share)
+				local spot = PlaceSpot.find(source, (facing * out).Position, reach)
+				if spot and not isTaken(spot) then
+					return spot
+				end
+			end
+		end
+	end
+	return nil
 end
 
 return PlaceSpot

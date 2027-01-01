@@ -39,6 +39,8 @@ local log = Logger.new("Pootunia")
 
 local MODEL_NAME = "PootuniaPlant"
 local ROOT_NAME = "HumanoidRootPart"
+-- From a caster's root, about where their right hand throws.
+local HAND_OFFSET = Vector3.new(1.5, 1, -1)
 -- The floor is looked for below the caster, from their root down.
 local GROUND_PROBE_STUDS = 60
 -- A body counts as beside the plant from this far below its foot to this far
@@ -183,6 +185,7 @@ function Pootunia.launch(skill: SkillTypes.SkillSpec, ctx: SkillTypes.DeliveryCt
 	marker:SetAttribute(C.Attribute.PLANTED_AT, serverNow)
 	marker:SetAttribute(C.Attribute.ENDS_AT, serverNow + durationSec)
 	marker:SetAttribute(C.Attribute.HEALTH, 1)
+	marker:SetAttribute(C.Attribute.THROWN_FROM, from:PointToWorldSpace(HAND_OFFSET))
 	local aimedAt = Instance.new("ObjectValue")
 	aimedAt.Name = C.TARGET_VALUE_NAME
 	aimedAt.Parent = marker

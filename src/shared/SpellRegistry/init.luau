@@ -58,6 +58,10 @@ export type Spec = {
 	-- The cast then carries a spot (client/SpellPlacing), and without one it
 	-- goes where the caster stands.
 	placeAheadStuds: number?,
+	-- Set for a spell that finds its own clear spot about this far from its
+	-- caster (PlaceSpot.pick). Their client picks it and the cast carries it;
+	-- without one it goes where the caster stands.
+	placeNearStuds: number?,
 	skill: SkillTypes.SkillSpec,
 	-- What the spell does when its caster is in a duel; nil when it does the
 	-- same everywhere. Read it through `forCaster`.
@@ -147,13 +151,13 @@ local SHIELD_TAP_SEC = 4
 local MEND_HEAL_FRAC = 0.15
 
 -- Pootunia (user, 2026-12-31, wiki/design/pvp-spells.md § Pootunia): a plant
--- where the caster stands that lobs bombs at their opponent and heals those
+-- beside the caster that lobs bombs at their opponent and heals those
 -- beside it, 3 health a second for each player, so about 50 over its life.
 local POOTUNIA_DURATION_SEC = 16
 local POOTUNIA_HEAL_RADIUS_STUDS = 8
--- Past the heal's edge, and far enough that the caster's own back does not hide
--- the marker.
-local POOTUNIA_PLACE_AHEAD_STUDS = 16
+-- Inside the heal, so its caster is healed without having to walk to it, and
+-- clear of them by more than its own width.
+local POOTUNIA_PLACE_NEAR_STUDS = 7
 local POOTUNIA_HEAL_TICK_SEC = 0.5
 local POOTUNIA_HEAL_PER_SEC_FRAC = 0.03
 -- In a duel the rival can destroy it. Hits take their duel share of a
@@ -378,7 +382,7 @@ local SPELLS: { [Color]: { Spec } } = {
 			cost = TIER_COSTS[3],
 			targetingMode = "auto",
 			selfTarget = true,
-			placeAheadStuds = POOTUNIA_PLACE_AHEAD_STUDS,
+			placeNearStuds = POOTUNIA_PLACE_NEAR_STUDS,
 			skill = {
 				name = "Pootunia",
 				delivery = "plant",

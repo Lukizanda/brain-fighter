@@ -16,6 +16,8 @@
 --       breaks with "Blocked". While charging, the orb dims to say so.
 --   2c. A spell its player puts down (`placeAheadStuds`) stops here until they
 --       tap: SpellPlacing asks where and comes back with the spot.
+--       One that finds its own place (`placeNearStuds`) gets the best clear spot
+--       round the caster here, and goes on.
 --   3. CastAction.castSpecific — validates, drains the client reservoir,
 --      runs the predicted executor pass and fires `SpellResolved`.
 --   4. Relay every accepted cast over SpellCastServer. The server is the
@@ -38,6 +40,7 @@ local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local AutoTarget = require(ReplicatedStorage.Shared.Skills.AutoTarget)
 local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
+local PlaceSpot = require(ReplicatedStorage.Shared.Skills.PlaceSpot)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SpellExecutor = require(ReplicatedStorage.Shared.SpellExecutor)
 local ChargeOrbVfx = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.ChargeOrbVfx)
@@ -109,6 +112,15 @@ local function castSpell(color: string, tier: number, spot: Vector3?, atOnce: bo
 		})
 		log:info(string.format("placing %s", spec.name))
 		return { ok = false, name = spec.name, placing = true }
+	end
+
+	if spec.placeNearStuds and not spot then
+		local camera = workspace.CurrentCamera
+		local heading = if camera then camera.CFrame.LookVector else character:GetPivot().LookVector
+		spot = PlaceSpot.pick(character, heading, spec.placeNearStuds)
+		if not spot then
+			log:info(string.format("%s: no clear spot, so it goes where the caster stands", spec.name))
+		end
 	end
 
 	local target: Model? = nil

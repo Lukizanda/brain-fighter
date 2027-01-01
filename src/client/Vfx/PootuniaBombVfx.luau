@@ -21,6 +21,7 @@ local CosmeticRing = require(ReplicatedStorage.Shared.Vfx.CosmeticRing)
 local Settings = require(ReplicatedStorage.Shared.Settings)
 
 local PootuniaRig = require(script.Parent.PootuniaRig)
+local addFlightTrail = require(script.Parent.addFlightTrail)
 local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 local playVfxAt = require(script.Parent.playVfxAt)
 
@@ -50,29 +51,6 @@ function PootuniaBombVfx.pathAt(from: Vector3, to: Vector3, t: number): Vector3
 		from.Z + (to.Z - from.Z) * along
 	)
 	return line + Vector3.yAxis * (4 * C.BOMB_RISE_STUDS * t * (1 - t))
-end
-
-local function addTrail(model: Model)
-	local body = model:FindFirstChildWhichIsA("BasePart")
-	if not body then
-		return
-	end
-	local ends: { Attachment } = {}
-	for _, side in { 0.5, -0.5 } do
-		local attachment = Instance.new("Attachment")
-		attachment.Position = Vector3.xAxis * (side * C.BOMB_TRAIL_WIDTH_STUDS)
-		attachment.Parent = body
-		table.insert(ends, attachment)
-	end
-	local trail = Instance.new("Trail")
-	trail.Attachment0 = ends[1]
-	trail.Attachment1 = ends[2]
-	trail.Color = ColorSequence.new(C.BOMB_TRAIL_COLOR)
-	trail.Transparency = NumberSequence.new(0.35, 1)
-	trail.Lifetime = C.BOMB_TRAIL_SEC
-	trail.LightInfluence = 0
-	trail.FaceCamera = true
-	trail.Parent = body
 end
 
 -- The gas over the circle at `ground`, already as thick as it gets.
@@ -195,9 +173,8 @@ function PootuniaBombVfx.draw(marker: BasePart, isRival: boolean): Drawing?
 			baby.model.Parent = workspace
 		end
 		if not trailed then
-			-- Once it is in place, or the trail starts at the world's middle.
 			trailed = true
-			addTrail(baby.model)
+			addFlightTrail(baby.model, C.BOMB_TRAIL_COLOR, C.BOMB_TRAIL_WIDTH_STUDS, C.BOMB_TRAIL_SEC)
 		end
 		return true
 	end

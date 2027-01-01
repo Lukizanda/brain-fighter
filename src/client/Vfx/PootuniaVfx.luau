@@ -15,11 +15,14 @@
 --              HEAL_RADIUS  studs (8)
 --              PLANTED_AT, ENDS_AT   GetServerTimeNow() stamps
 --              HEALTH       1 at first; write the share left on every hit
+--              THROWN_FROM  where the seed leaves a caster who is no player
 --              SHOT_AT      on every shot, the moment the bomb leaves; write
 --                           it WINDUP_SEC ahead, every time, or the
 --                           swell and squash before it are cut short
 --            Child ObjectValue C.TARGET_VALUE_NAME: the Model or part it aims
 --            at, changed as it picks another. Without one it keeps its facing.
+--   Seed     drawn from the cast until it lands (PootuniaSeedVfx); the plant comes
+--            up then. The server's plant is there from PLANTED_AT.
 --   Bomb     one more anchored, invisible part per shot, on the floor where it
 --            will land, tag C.BOMB_TAG, with C.BombAttribute set before it is
 --            parented (FROM is C.TIP_HEIGHT_STUDS over the plant's marker,
@@ -54,6 +57,7 @@ local CosmeticRing = require(ReplicatedStorage.Shared.Vfx.CosmeticRing)
 
 local Body = require(script.Parent.PootuniaBody)
 local PootuniaRig = require(script.Parent.PootuniaRig)
+local PootuniaSeedVfx = require(script.Parent.PootuniaSeedVfx)
 local playVfxAt = require(script.Parent.playVfxAt)
 
 local MODEL_NAME = "PootuniaVfx"
@@ -227,7 +231,26 @@ function PootuniaVfx.draw(marker: BasePart, isRival: boolean): Drawing?
 	local tipAt = floor * CFrame.new(0, Body.TIP_HEIGHT, 0)
 
 	local rig = PootuniaRig.new(isRival, MODEL_NAME)
-	rig.model.Parent = workspace
+
+	-- When it comes up: as its seed lands, or when it was planted for someone
+	-- who hears of it too late to see one.
+	local sproutAt = plantedAt
+	local seed: PootuniaSeedVfx.Seed? = nil
+	local seenAt = workspace:GetServerTimeNow()
+	local landsAt = math.min(seenAt + C.THROW_RELEASE_SEC + C.SEED_SEC, plantedAt + C.SEED_LANDS_BY_SEC)
+	if seenAt + C.THROW_RELEASE_SEC < landsAt then
+		local thrownFrom = marker:GetAttribute(C.Attribute.THROWN_FROM)
+		seed = PootuniaSeedVfx.throw(
+			numberOn(marker, C.Attribute.OWNER_ID),
+			if typeof(thrownFrom) == "Vector3" then thrownFrom else nil,
+			marker.Position,
+			landsAt,
+			isRival
+		)
+		if seed then
+			sproutAt = landsAt
+		end
+	end
 
 	local ring: CosmeticRing.Ring? = nil
 	local ringSize = Vector3.zero
@@ -262,7 +285,7 @@ function PootuniaVfx.draw(marker: BasePart, isRival: boolean): Drawing?
 	local puffed = seenShot ~= nil and workspace:GetServerTimeNow() - seenShot > C.SHOT_NEWS_SEC
 	local tooted = puffed
 	local sprouted = false
-	local nextScentAt = plantedAt + C.OPEN_FROM_SEC
+	local nextScentAt = sproutAt + C.OPEN_FROM_SEC
 	local nextLeakAt = 0
 	local ending: Ending? = nil
 	local endingAt = 0
@@ -423,6 +446,13 @@ function PootuniaVfx.draw(marker: BasePart, isRival: boolean): Drawing?
 		end
 	end
 
+	local function dropSeed()
+		if seed then
+			seed.destroy()
+			seed = nil
+		end
+	end
+
 	local function step(now: number, dt: number): boolean
 		if not ending then
 			readHealth(now)
@@ -430,9 +460,17 @@ function PootuniaVfx.draw(marker: BasePart, isRival: boolean): Drawing?
 		if not ending and now >= endsAt then
 			finish("wilt", now)
 		end
+		if now < sproutAt then
+			if seed and not ending then
+				seed.step(now)
+			end
+			return not ending
+		end
 		if not sprouted then
 			sprouted = true
-			if now - plantedAt < C.SHOT_NEWS_SEC then
+			dropSeed()
+			rig.model.Parent = workspace
+			if now - sproutAt < C.SHOT_NEWS_SEC then
 				playVfxAt(C.Vfx.SPROUT, floor)
 			end
 		end
@@ -444,7 +482,7 @@ function PootuniaVfx.draw(marker: BasePart, isRival: boolean): Drawing?
 		if not ending then
 			turn(dt)
 		end
-		local age = now - plantedAt
+		local age = now - sproutAt
 		local shot = readShot(now)
 		-- A killed plant swells from where it was; it does not sag first.
 		local wantedHealth = if ending == "burst" then shownHealth else health
@@ -591,6 +629,7 @@ function PootuniaVfx.draw(marker: BasePart, isRival: boolean): Drawing?
 			if ring then
 				ring.destroy()
 			end
+			dropSeed()
 			rig.destroy()
 		end,
 	}

@@ -56,7 +56,7 @@ end
 -- A spell that needs no enemy (a self-buff, a placement) ignores a supplied
 -- target: its own client never sends one, and applying it there would shield
 -- or heal whoever was named. A spell its player puts down
--- (`placeAheadStuds`) takes a spot as its target, judged by PlaceSpot; with
+-- (`placeAheadStuds`) or whose client finds it a place (`placeNearStuds`) takes a spot as its target, judged by PlaceSpot; with
 -- none it goes where the caster stands.
 --
 -- Returns (true) once applied. Otherwise (false, reason, quiet, debited,
@@ -93,7 +93,7 @@ function CastPipeline.cast(
 	local needsTarget = SpellRegistry.needsEnemyTarget(spec)
 	local spot: any = nil
 	if not needsTarget then
-		if spec.placeAheadStuds and typeof(target) == "Vector3" then
+		if (spec.placeAheadStuds or spec.placeNearStuds) and typeof(target) == "Vector3" then
 			spot = target
 		end
 		target = nil

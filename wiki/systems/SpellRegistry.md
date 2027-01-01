@@ -1,7 +1,7 @@
 ---
 type: system
 description: Pure-Luau config layer for the spell roster (R/G/B × T1–T3; T4 parked 2026-09-23) — name, color, tier, cost, targeting mode, skill:SkillSpec. Single source of truth consumed by SpellExecutor and the cast-menu HUD.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # SpellRegistry
@@ -55,7 +55,8 @@ export type Spec = {
   cost: number,         -- equals TIER_COSTS[tier] by design (drain == threshold)
   targetingMode: TargetingMode,
   selfTarget: boolean?,         -- resolves on the caster (Mend, Shield, Pootunia)
-  placeAheadStuds: number?,     -- its player puts it down, this far ahead (Pootunia 16, Stone Wall 12)
+  placeAheadStuds: number?,     -- its player puts it down, this far ahead (Stone Wall 12)
+  placeNearStuds: number?,      -- finds its own clear spot, about this far out (Pootunia 7)
   skill: SkillTypes.SkillSpec,  -- delivery + onImpact effects
 }
 ```

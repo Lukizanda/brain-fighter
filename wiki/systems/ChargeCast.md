@@ -1,7 +1,7 @@
 ---
 type: system
 description: Phase 5.8 — hold-to-charge tier selection. Press a colour panel and the charge climbs through the tiers you can afford; release fires what you reached. Mana is reserved, never drained, until release, so cancelling is free. The panels are circles that fill from the centre with concentric tier rings, and a character orb makes the windup a PvP tell.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # ChargeCast
@@ -65,7 +65,7 @@ This does **not** pop the block behind the HUD. [[systems/BlockShoot]]'s `BlockT
 
 ## Placing a spell (2026-12-31)
 
-A spell with `placeAheadStuds` (Pootunia 16, Stone Wall 12) is not cast on release.
+A spell with `placeAheadStuds` (Stone Wall, 12) is not cast on release.
 
 1. `SpellCastController` answers the menu with `placing`, and `client/SpellPlacing` starts.
    The orb ends as for a cancel, without the fizzle.
@@ -78,7 +78,13 @@ A spell with `placeAheadStuds` (Pootunia 16, Stone Wall 12) is not cast on relea
    spot is refused before the debit.
 
 It also ends when another charge starts, the player dies or the arena changes. A
-script skips it with `RequestCast(color, tier, true)`: the plant goes where the caster stands.
+script skips it with `RequestCast(color, tier, true)`.
+
+**A spell with `placeNearStuds` (Pootunia, 7; since 2027-01-01) finds its own place.** It is
+cast on release: `PlaceSpot.pick` tries spots round the caster, best first by the camera's
+heading, and the first that is clear goes along as the target. None clear: no target, and the
+server plants it where the caster stands. The server checks the spot as in step 4, and its
+hold runs out like any other spell's.
 
 ## Files
 
