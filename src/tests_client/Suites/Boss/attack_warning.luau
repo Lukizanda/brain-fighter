@@ -97,6 +97,11 @@ return {
 			local title = (card:FindFirstChild("Title") :: TextLabel).Text
 			assert(not titles[title], attack .. " is called the same as another attack")
 			titles[title] = true
+			-- A sound may wait for the body: the bomb's for its first gulp.
+			local spec = BossWarningConfig.ATTACKS[attack].sound
+			assert(spec, attack .. " has no sound")
+			task.wait(spec.beats[1])
+			frames()
 			local sound = playing()
 			assert(sound, attack .. " makes no sound")
 			assert(not sounds[sound.SoundId], attack .. " sounds the same as another attack")

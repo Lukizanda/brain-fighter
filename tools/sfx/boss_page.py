@@ -119,14 +119,18 @@ def measure() -> None:
     for take in takes:
         z, g, m = (load("boss_cues", take, c) for c in cues.WARNING_IDS)
         print(f"  {take}: {alike(z, g):.2f} {alike(g, m):.2f} {alike(z, m):.2f}")
-    print("\nstrain: level (dB) at each heave, the dip before it, and the last 40 ms")
+    print("\nstrain: level (dB) at each heave, the dip before it, and the end")
     for take in takes:
         x = load("boss_cues", take, "boss_death_strain")
         env = metrics.envelope_db(np.concatenate([x, np.zeros(SAMPLE_RATE // 2)]))
         at = lambda t: float(np.max(env[int(t / metrics.WINDOW_SEC):int(t / metrics.WINDOW_SEC) + 4]))  # noqa: E731
         heaves = [round(at(h + 0.1), 1) for h in (cues.H1, cues.H2, cues.H3)]
         print(f"  {take}: {heaves}, dips {[round(at(h - 0.08), 1) for h in (cues.H2, cues.H3)]}, "
-              f"ends {len(x) / SAMPLE_RATE:.2f} of {cues.STRAIN_SEC:.2f} s")
+              f"last 0.1 s {at(cues.STRAIN_SEC - 0.1):.1f}, ends {len(x) / SAMPLE_RATE:.2f} of {cues.STRAIN_SEC:.2f} s")
+    print("\nscene: level (dB under the burst) every 0.1 s from the last hit to the burst")
+    for take in takes:
+        env = metrics.envelope_db(load("boss_cues", take, "demo_boss_death"), 0.1)
+        print(f"  {take}: " + " ".join(f"{v - env.max():.0f}" for v in env[1:int(cues.BURST_AT / 0.1) + 2]))
     print("\nvoice clips: sec, median pitch, pitch start -> end, centroid, over music")
     for take in takes:
         for name in talk.CLIPS:

@@ -59,6 +59,11 @@ local BossDeathSceneConstants = {
 	},
 
 	CARD_AT_SEC = BURST + 0.8,
+	-- The victory sting: a reward, so it is heard the same from anywhere.
+	STING_NAME = "BossDeathSting",
+	STING_VOLUME = 0.5,
+	-- Not for a client that arrives this long after the card.
+	STING_LATE_SEC = 0.4,
 	-- The last stretch: the card and bars go, then from the shot to behind the
 	-- player.
 	RETURN_SEC = 1,

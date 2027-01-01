@@ -901,6 +901,215 @@
       "game_hook": "VfxConfig SFX.bossLaserEnd",
       "sha256": "e4206b104493b57a8ce1935f360eb82296b14f91b813a9efd7d9381693c8e66b",
       "assetId": 74407109911207
+    },
+    {
+      "cue": "boss_warn_laser",
+      "lane": "boss_cues",
+      "kit": "b",
+      "name": "BF_Boss_Warn_Laser",
+      "chosen": "2027-01-01",
+      "plays_when": "The EYE LASER warning card appears (take B, the boss's voice with sparks; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossWarnLaser, BossWarningConfig",
+      "sha256": "9807f0e72c8c4bfa1537bb96badc9190d0fe062bb5594b8e30738eb1ad114600",
+      "assetId": 124264060282939
+    },
+    {
+      "cue": "boss_warn_bomb",
+      "lane": "boss_cues",
+      "kit": "b",
+      "name": "BF_Boss_Warn_Bomb",
+      "chosen": "2027-01-01",
+      "plays_when": "Each gulp of the WORD BOMB warning (take B, a swallow with the boss's voice; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossWarnBomb, BossWarningConfig",
+      "sha256": "cd5d2b66e9c009397c00cde5fb6982e7c2810697bce6e1fda205103941fc1fdd",
+      "assetId": 76421656581265
+    },
+    {
+      "cue": "boss_warn_slam",
+      "lane": "boss_cues",
+      "kit": "a",
+      "name": "BF_Boss_Warn_Slam",
+      "chosen": "2027-01-01",
+      "plays_when": "The GROUND SLAM warning card appears (take A, the floor cracks; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossWarnSlam, BossWarningConfig",
+      "sha256": "7c604c7e5e0f913a6e116a7121dfb638e8d0793c8f0fca8d232e695ec66546e7",
+      "assetId": 132851784078180
+    },
+    {
+      "cue": "boss_death_groan",
+      "lane": "boss_cues",
+      "kit": "a",
+      "name": "BF_Boss_Death_Groan",
+      "chosen": "2027-01-01",
+      "plays_when": "The boss reels after the last hit (take A, woozy; the user picked the whole death A by ear, 2027-01-01, not this row on its own).",
+      "game_hook": "VfxConfig SFX.bossDeathGroan",
+      "sha256": "1ad6d7a2c6f29e0fea13c8da3480e5ac0462b76ee2dbfa1d367c37e15ab3a969",
+      "assetId": 102229103840865
+    },
+    {
+      "cue": "boss_death_strain",
+      "lane": "boss_cues",
+      "kit": "a",
+      "name": "BF_Boss_Death_Strain",
+      "chosen": "2027-01-01",
+      "plays_when": "The boss swells in three heaves (take A, through its teeth; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossDeathStrain",
+      "sha256": "14c2497ba1821ea764c89a691f9678c8670692b02f0c5dc55c8c3f2d77c0b77e",
+      "assetId": 110482895836128
+    },
+    {
+      "cue": "boss_death_burst",
+      "lane": "boss_cues",
+      "kit": "a",
+      "name": "BF_Boss_Death_Burst",
+      "chosen": "2027-01-01",
+      "plays_when": "The boss bursts into letters (take A, wet splat; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossDeathBurst",
+      "sha256": "3e957f2348acf88f6b0ae575eedf398c2f8b3bc981298ea02153fcf6758cbf14",
+      "assetId": 91420721110893
+    },
+    {
+      "cue": "boss_death_cap",
+      "lane": "boss_cues",
+      "kit": "a",
+      "name": "BF_Boss_Death_Cap",
+      "chosen": "2027-01-01",
+      "plays_when": "The boss's cap lands (take A, soft flop; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossDeathCap",
+      "sha256": "60b6c78b32233b94def774d3af2569f59ebe6a163f2a190ebb18e1a20edfc65f",
+      "assetId": 91026394502482
+    },
+    {
+      "cue": "boss_death_sting",
+      "lane": "boss_cues",
+      "kit": "c",
+      "name": "BF_Boss_Death_Sting",
+      "chosen": "2027-01-01",
+      "plays_when": "The VICTORY card (take C, wooden tune; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossDeathSting",
+      "sha256": "5db0848cd4b7487f35a92fdf4e0130fd322e6e0392c93cb6fc7c9b531ee05088",
+      "assetId": 132785230512992
+    },
+    {
+      "cue": "boss_talk_smug_1",
+      "lane": "boss_talk",
+      "kit": "a",
+      "name": "BF_Boss_Talk_Smug_1",
+      "chosen": "2027-01-01",
+      "plays_when": "A smug speech bubble opens (voice A, deep grumbler; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossTalkSmug1, BossDialogueConfig",
+      "sha256": "248146b7cae6a17dce1f9ae02ba4d4888c9b2190a1253d09f40edff101282f28",
+      "assetId": 92796445500320
+    },
+    {
+      "cue": "boss_talk_smug_2",
+      "lane": "boss_talk",
+      "kit": "a",
+      "name": "BF_Boss_Talk_Smug_2",
+      "chosen": "2027-01-01",
+      "plays_when": "A smug speech bubble opens (voice A, deep grumbler; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossTalkSmug2, BossDialogueConfig",
+      "sha256": "09800a43467d5449be66dcac80b3227fc9dcc14007334be0aa129875e7027aaa",
+      "assetId": 136609189441902
+    },
+    {
+      "cue": "boss_talk_smug_3",
+      "lane": "boss_talk",
+      "kit": "a",
+      "name": "BF_Boss_Talk_Smug_3",
+      "chosen": "2027-01-01",
+      "plays_when": "A smug speech bubble opens (voice A, deep grumbler; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossTalkSmug3, BossDialogueConfig",
+      "sha256": "b2343cd74ee1f72814a2753361bd2166e81c5f79050ef659dd42a67ef88afb6d",
+      "assetId": 74119988383130
+    },
+    {
+      "cue": "boss_talk_angry_1",
+      "lane": "boss_talk",
+      "kit": "a",
+      "name": "BF_Boss_Talk_Angry_1",
+      "chosen": "2027-01-01",
+      "plays_when": "A angry speech bubble opens (voice A, deep grumbler; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossTalkAngry1, BossDialogueConfig",
+      "sha256": "decf974b673614ebc0cd65ae574b7069f6c2c77cfc3916d9f030332223ee07b5",
+      "assetId": 125457463340335
+    },
+    {
+      "cue": "boss_talk_angry_2",
+      "lane": "boss_talk",
+      "kit": "a",
+      "name": "BF_Boss_Talk_Angry_2",
+      "chosen": "2027-01-01",
+      "plays_when": "A angry speech bubble opens (voice A, deep grumbler; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossTalkAngry2, BossDialogueConfig",
+      "sha256": "7954bc6787afc47713af4727f68f4dbf26d5f42663cdbdc1c6f6683b4bb6a594",
+      "assetId": 75551752604993
+    },
+    {
+      "cue": "boss_talk_angry_3",
+      "lane": "boss_talk",
+      "kit": "a",
+      "name": "BF_Boss_Talk_Angry_3",
+      "chosen": "2027-01-01",
+      "plays_when": "A angry speech bubble opens (voice A, deep grumbler; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossTalkAngry3, BossDialogueConfig",
+      "sha256": "4efd9e29dc208330f981fae833a79a8e66ada0b339b21d444dd584a4cbc6d725",
+      "assetId": 110804288434143
+    },
+    {
+      "cue": "boss_talk_surprised_1",
+      "lane": "boss_talk",
+      "kit": "a",
+      "name": "BF_Boss_Talk_Surprised_1",
+      "chosen": "2027-01-01",
+      "plays_when": "A surprised speech bubble opens (voice A, deep grumbler; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossTalkSurprised1, BossDialogueConfig",
+      "sha256": "13b415a61acccb40dfe00bb8a1e8bf280b3a600a441b2642cb248ce4e2858ccd",
+      "assetId": 130340980751652
+    },
+    {
+      "cue": "boss_talk_surprised_2",
+      "lane": "boss_talk",
+      "kit": "a",
+      "name": "BF_Boss_Talk_Surprised_2",
+      "chosen": "2027-01-01",
+      "plays_when": "A surprised speech bubble opens (voice A, deep grumbler; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossTalkSurprised2, BossDialogueConfig",
+      "sha256": "8a2379533aa39967623bca892eccd3fc07bbebb093f649f6e49be7847ec1c775",
+      "assetId": 113576234696372
+    },
+    {
+      "cue": "boss_talk_hurt_1",
+      "lane": "boss_talk",
+      "kit": "a",
+      "name": "BF_Boss_Talk_Hurt_1",
+      "chosen": "2027-01-01",
+      "plays_when": "A hurt speech bubble opens (voice A, deep grumbler; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossTalkHurt1, BossDialogueConfig",
+      "sha256": "d6c434c3daabfe8705ff36d8a9c6eceeb41ee31262da5577e97ef73c4da9ed54",
+      "assetId": 103890387075443
+    },
+    {
+      "cue": "boss_talk_hurt_2",
+      "lane": "boss_talk",
+      "kit": "a",
+      "name": "BF_Boss_Talk_Hurt_2",
+      "chosen": "2027-01-01",
+      "plays_when": "A hurt speech bubble opens (voice A, deep grumbler; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossTalkHurt2, BossDialogueConfig",
+      "sha256": "6cd4877ebdfc8b2ec226235905018ec277dbbf706e7c73af02dce7f76e75e0e0",
+      "assetId": 120272602133387
+    },
+    {
+      "cue": "boss_talk_hurt_3",
+      "lane": "boss_talk",
+      "kit": "a",
+      "name": "BF_Boss_Talk_Hurt_3",
+      "chosen": "2027-01-01",
+      "plays_when": "A hurt speech bubble opens (voice A, deep grumbler; picked by the user by ear, 2027-01-01).",
+      "game_hook": "VfxConfig SFX.bossTalkHurt3, BossDialogueConfig",
+      "sha256": "f6ab63636f87badf69958fd50cedf585fe46da8e6011449ab25b8b9e4c0733c4",
+      "assetId": 136685255059668
     }
   ]
 }

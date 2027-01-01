@@ -17,6 +17,7 @@
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local SoundService = game:GetService("SoundService")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local BossDeathConfig = require(ReplicatedStorage.Shared.Hud.BossDeathConfig)
@@ -27,6 +28,7 @@ local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local ScreenImpact = require(ReplicatedStorage.Shared.Vfx.ScreenImpact)
 local Settings = require(ReplicatedStorage.Shared.Settings)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
+local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local C = require(script.Parent.BossDeathSceneConstants)
 local CutsceneStage = require(script.Parent.CutsceneStage)
 
@@ -58,6 +60,12 @@ local gui = BossIntroBuilder.build({
 	title = BossDeathConfig.TITLE,
 })
 gui.screenGui.DisplayOrder = HudConstants.LAYERS.Cutscene
+-- Made once and kept: a new Sound is silent while it loads.
+local sting = Instance.new("Sound")
+sting.Name = C.STING_NAME
+sting.SoundId = VfxConfig.SFX.bossDeathSting
+sting.Volume = C.STING_VOLUME
+sting.Parent = SoundService
 gui.screenGui.Parent = player:WaitForChild("PlayerGui")
 
 local connections: { RBXScriptConnection } = {}
@@ -201,6 +209,9 @@ local function step()
 	if t >= C.CARD_AT_SEC and not current.carded then
 		current.carded = true
 		gui:popName()
+		if t < C.CARD_AT_SEC + C.STING_LATE_SEC then
+			sting:Play()
+		end
 	end
 end
 
@@ -282,6 +293,7 @@ local function destroy()
 		unwatch(boss)
 	end
 	stop()
+	sting:Destroy()
 	gui:destroy()
 end
 

@@ -233,9 +233,8 @@ local function newSounds(root: BasePart): { [string]: Sound }
 			end
 		end
 	end
-	add(C.MUMBLE_SOUND_IDS)
 	for _, trigger in C.TRIGGERS do
-		add(trigger.mumbleSoundIds or {})
+		add(trigger.mumbleSoundIds)
 	end
 	return sounds
 end
@@ -428,7 +427,7 @@ end
 ----------------------------------------------------------------------
 
 local function mumble(current: Talk, line: BossDialogueRules.Line)
-	local ids = C.TRIGGERS[line.trigger].mumbleSoundIds or C.MUMBLE_SOUND_IDS
+	local ids = C.TRIGGERS[line.trigger].mumbleSoundIds
 	if #ids == 0 then
 		return
 	end

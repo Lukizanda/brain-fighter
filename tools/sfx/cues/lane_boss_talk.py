@@ -332,5 +332,5 @@ CUES = {
     for take in VOICES
 }
 
-# Nobody has picked yet.
-CHOSEN: dict = {}
+# The user picked voice A by ear, 2027-01-01.
+CHOSEN = {f"boss_talk_{name}": "a" for name in CLIPS}

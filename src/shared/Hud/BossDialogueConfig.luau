@@ -17,6 +17,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
+local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local BossIntroConfig = require(script.Parent.BossIntroConfig)
 
 export type Trigger = {
@@ -31,9 +32,16 @@ export type Trigger = {
 	-- it is too late to say.
 	waitSec: number,
 	lines: { string },
-	-- Sounds for this trigger instead of MUMBLE_SOUND_IDS.
-	mumbleSoundIds: { string }?,
+	-- How he sounds saying it: one of these is picked for each line. Empty =
+	-- in silence.
+	mumbleSoundIds: { string },
 }
+
+local SFX = VfxConfig.SFX
+local SMUG = { SFX.bossTalkSmug1, SFX.bossTalkSmug2, SFX.bossTalkSmug3 }
+local ANGRY = { SFX.bossTalkAngry1, SFX.bossTalkAngry2, SFX.bossTalkAngry3 }
+local SURPRISED = { SFX.bossTalkSurprised1, SFX.bossTalkSurprised2 }
+local HURT = { SFX.bossTalkHurt1, SFX.bossTalkHurt2, SFX.bossTalkHurt3 }
 
 local BIG_PRIORITY = 3
 -- The opening's tip fades before he speaks.
@@ -41,7 +49,7 @@ local AFTER_TIP_SEC = 0.3
 
 -- An attack's line comes as the attack does, once its warning is gone.
 local function attackTrigger(lines: { string }): Trigger
-	return { priority = 1, chance = 0.35, delaySec = 0.3, waitSec = 1, lines = lines }
+	return { priority = 1, chance = 0.35, delaySec = 0.3, waitSec = 1, lines = lines, mumbleSoundIds = SMUG }
 end
 
 local triggers: { [string]: Trigger } = {
@@ -51,6 +59,7 @@ local triggers: { [string]: Trigger } = {
 		chance = 1,
 		delaySec = BossIntroConfig.TIP_SEC + AFTER_TIP_SEC,
 		waitSec = 4,
+		mumbleSoundIds = SURPRISED,
 		lines = {
 			"Who woke me up? I was dreaming of dictionaries!",
 			"Is it lunch time? I smell fresh letters!",
@@ -81,6 +90,7 @@ local triggers: { [string]: Trigger } = {
 		chance = 1,
 		delaySec = 0.4,
 		waitSec = 3,
+		mumbleSoundIds = SMUG,
 		lines = {
 			"Don't pop my letters! They're my dessert!",
 			"My lunch box is LOCKED. No snacks for you!",
@@ -92,6 +102,7 @@ local triggers: { [string]: Trigger } = {
 		chance = 1,
 		delaySec = 0.2,
 		waitSec = 2,
+		mumbleSoundIds = ANGRY,
 		lines = {
 			"Hey! Those were my leftovers!",
 			"My letters! I was saving those!",
@@ -104,6 +115,7 @@ local triggers: { [string]: Trigger } = {
 		chance = 0.5,
 		delaySec = 0.1,
 		waitSec = 0.5,
+		mumbleSoundIds = HURT,
 		lines = {
 			"Ouch... I bit off more than I can spell!",
 			"Ugh... I have a spelling ache.",
@@ -116,6 +128,7 @@ local triggers: { [string]: Trigger } = {
 		chance = 0.3,
 		delaySec = 0.3,
 		waitSec = 1,
+		mumbleSoundIds = SMUG,
 		lines = {
 			"Mmm... alphabet soup!",
 			"Crunchy! Needs more vowels.",
@@ -128,6 +141,7 @@ local triggers: { [string]: Trigger } = {
 		chance = 0.6,
 		delaySec = 0.2,
 		waitSec = 1,
+		mumbleSoundIds = SURPRISED,
 		lines = {
 			"B-b-brain f-f-freeze!",
 			"Who ordered the i-i-ice cream?",
@@ -140,6 +154,7 @@ local triggers: { [string]: Trigger } = {
 		chance = 1,
 		delaySec = 0.2,
 		waitSec = 6,
+		mumbleSoundIds = ANGRY,
 		lines = {
 			"Stop! You're giving me a headache!",
 			"I'm losing my words! And my lunch!",
@@ -151,6 +166,7 @@ local triggers: { [string]: Trigger } = {
 		chance = 1,
 		delaySec = 0,
 		waitSec = 4,
+		mumbleSoundIds = HURT,
 		lines = {
 			"THE END? I hate that page!",
 			"No fair! You studied!",
@@ -187,9 +203,6 @@ local BossDialogueConfig = {
 	MAX_LINE_CHARS = 50,
 
 	-- ── Mumble ─────────────────────────────────────────────────
-	-- "rbxassetid://..." of each short mumble; one is picked for each line.
-	-- Empty = he speaks in silence.
-	MUMBLE_SOUND_IDS = {} :: { string },
 	MUMBLE_VOLUME = 1,
 	-- Each line is said a little higher or lower.
 	MUMBLE_SPEED_MIN = 0.92,

@@ -39,17 +39,18 @@ TAKES = [
 # --- Game timings (read 2027-01-01) -------------------------------------------
 GULP_BEATS = (0.0, 0.45)      # BossWarningConfig BombLob beats: one file, played twice
 # Seconds after the last hit (BossDeathConstants, DeathMotionConstants).
-HEAVES_AT = (1.4, 1.9, 2.3)
-SQUEEZE_AT = 2.66
-BURST_AT = 2.9
-CARD_AT = 3.4
-# The cap is thrown up at 62 studs/s under gravity 78 from about 13 studs over
-# its resting height (an estimate: the boss's size in the game decides it).
-CAP_LANDS_AT = BURST_AT + (62.0 + np.sqrt(62.0 ** 2 + 2 * 78.0 * 13.0)) / 78.0
-SCENE_SEC = 5.4
+HEAVES_AT = (1.85, 2.55, 3.1)
+SQUEEZE_AT = 3.5
+BURST_AT = 3.8
+CARD_AT = 4.6
+# The cap is thrown up at 62 studs/s under gravity 78 from about 15 studs over
+# its resting height: hover 7, cap board 9.2 above the root, lift 1, less the
+# 1 it rests at, and some for the squeezed body. 13 to 17 studs moves this 0.03 s.
+CAP_LANDS_AT = BURST_AT + (62.0 + np.sqrt(62.0 ** 2 + 2 * 78.0 * 15.0)) / 78.0
+SCENE_SEC = 7.6
 
 GROAN_AT = 0.15
-STRAIN_AT = 1.3
+STRAIN_AT = 1.65              # under the end of the groan, which fades until about 1.9
 STRAIN_SEC = BURST_AT - STRAIN_AT
 FLUTTER_SEC = 0.36            # take C's cap is heard this long before it lands
 
@@ -184,48 +185,48 @@ def slam_pounds() -> np.ndarray:
 
 
 # =============================================================================
-# Death 1: the dizzy groan. Sways with the body: back 0.2, forward 0.58,
-# back 0.95, forward 1.35.
+# Death 1: the dizzy groan. Sways with the body: back 0.3, forward 0.77,
+# back 1.25, forward 1.8, and is still sounding when the strain comes in.
 # =============================================================================
 
 def groan_woozy() -> np.ndarray:
     """A: a round 'oo-wah-oo-uhh' that swings up and down, each swing lower."""
-    script = [Syl("w", "oo", "a", 0.24, (3.0, 9.0)), Syl("w", "a", "oo", 0.27, (8.0, 0.0), 0.95),
-              Syl("w", "oo", "o", 0.25, (0.0, 4.0), 0.85), Syl("", "o", "uh", 0.3, (4.0, -7.0), 0.75)]
-    return boss.finish(boss.mix_chip(1.2, talk.spoken(talk.VOICES["b"], Mood(lift=-3.0, shake=0.5, breath=0.05),
+    script = [Syl("w", "oo", "a", 0.38, (3.0, 9.0)), Syl("w", "a", "oo", 0.43, (8.0, 0.0), 0.95),
+              Syl("w", "oo", "o", 0.42, (0.0, 4.0), 0.85), Syl("", "o", "uh", 0.53, (4.0, -7.0), 0.75)]
+    return boss.finish(boss.mix_chip(1.85, talk.spoken(talk.VOICES["b"], Mood(lift=-3.0, shake=0.5, breath=0.05),
                                                       script, seed=7310)), 1.2)
 
 
 def groan_heavy() -> np.ndarray:
     """B: a deep, hoarse growl sinking, with its breath running out."""
-    script = [Syl("g", "u", "o", 0.34, (7.0, 3.0)), Syl("r", "er", "o", 0.3, (2.0, 0.0), 0.85),
-              Syl("h", "u", "uh", 0.4, (1.0, -6.0), 0.7)]
+    script = [Syl("g", "u", "o", 0.46, (7.0, 3.0)), Syl("r", "er", "o", 0.41, (2.0, 0.0), 0.85),
+              Syl("h", "u", "uh", 0.54, (1.0, -6.0), 0.7)]
     voice = talk.spoken(talk.VOICES["a"], Mood(rough=0.35, breath=0.14, growl=0.35, drive=2.4), script, seed=7320)
-    return boss.finish(boss.mix_chip(1.25, voice), 1.3)
+    return boss.finish(boss.mix_chip(1.85, voice), 1.3)
 
 
 def groan_gargle() -> np.ndarray:
     """C: a wet 'blub-blub-uhh', the voice drowning in bubbles."""
-    script = [Syl("b", "u", "oo", 0.17, (7.0, 4.0)), Syl("b", "u", "oo", 0.17, (3.0, 1.0), 0.9),
-              Syl("b", "o", "oo", 0.19, (1.0, -1.0), 0.85), Syl("b", "uh", "oo", 0.38, (0.0, -7.0), 0.75)]
+    script = [Syl("b", "u", "oo", 0.3, (7.0, 4.0)), Syl("b", "u", "oo", 0.3, (3.0, 1.0), 0.9),
+              Syl("b", "o", "oo", 0.33, (1.0, -1.0), 0.85), Syl("b", "uh", "oo", 0.61, (0.0, -7.0), 0.75)]
     voice = talk.spoken(talk.VOICES["c"], Mood(shake=0.8, breath=0.05), script, seed=7330)
-    return boss.finish(boss.mix_chip(1.2, voice), 1.2)
+    return boss.finish(boss.mix_chip(1.85, voice), 1.2)
 
 
 # =============================================================================
 # Death 2: the strain. Three heaves, each higher and louder, a dip before
-# each; the squeeze sucks it in; a breath of silence; the burst.
+# each; then the charge and the squeeze drive it up to its loudest and highest,
+# which the burst cuts off. No silence before the burst (coordinator, 2027-01-01).
 # =============================================================================
 
 H1, H2, H3 = (at - STRAIN_AT for at in HEAVES_AT)
 SQUEEZE = SQUEEZE_AT - STRAIN_AT
-GAP_SEC = 0.05
-STOP = STRAIN_SEC - GAP_SEC
-HEAVE_LEVELS = [(0, 0.06), (H1, 0.16), (H1 + 0.14, 0.55), (H2 - 0.06, 0.26), (H2 + 0.14, 0.72), (H3 - 0.05, 0.42),
-                (H3 + 0.16, 1.0), (SQUEEZE, 0.95), (STOP - 0.02, 0.6), (STOP, 0.0)]
+STOP = STRAIN_SEC
+HEAVE_LEVELS = [(0, 0.28), (H1, 0.25), (H1 + 0.14, 0.45), (H2 - 0.08, 0.28), (H2 + 0.15, 0.66), (H3 - 0.05, 0.42),
+                (H3 + 0.18, 0.76), (SQUEEZE, 0.8), (STOP, 1.0)]
 # The same steps as a climb, 0 to 1, then a last jump as it is squeezed.
 HEAVE_CLIMB = [(0, 0.0), (H1, 0.02), (H1 + 0.14, 0.3), (H2 - 0.06, 0.24), (H2 + 0.14, 0.58), (H3 - 0.05, 0.5),
-               (H3 + 0.16, 0.85), (SQUEEZE, 0.9), (STOP, 1.25)]
+               (H3 + 0.18, 0.85), (SQUEEZE, 0.92), (STOP, 1.25)]
 
 
 def _climb(low: float, high: float) -> np.ndarray:
@@ -497,23 +498,23 @@ SHEET = [
          "Plays the moment the GROUND SLAM card appears, 1 s before it lands. A: the floor cracks and stones shake "
          "loose. B: the boss heaves itself up with a rising growl. C: two heavy thumps."),
     _cue("demo_boss_death", "THE WHOLE DEATH, timed to the cutscene", DEATH,
-         "Dizzy groan, swelling strain, burst at 2.9 s, victory sting at 3.4 s, its cap lands at about 4.7 s. "
+         "Dizzy groan, swelling strain, burst at 3.8 s, victory sting at 4.6 s, its cap lands at about 5.6 s. "
          "A: cartoon voice, wet splat, brass. B: heavy and hoarse, big boom, bells. "
          "C: gargling, stretched rubber, a pop, wooden tune.", demo=True),
     _cue("boss_death_groan", "Death 1: dizzy groan", DEATH,
          "As it reels, 0.15 s after the last hit. A: a woozy 'oo-wah-oo-uhh'. B: a deep hoarse growl sinking. "
          "C: wet 'blub-blub-uhh'."),
     _cue("boss_death_strain", "Death 2: strain as it swells", DEATH,
-         "From 1.3 s, in three pushes, stopping just before the burst. A: holding it in through its teeth. "
+         "From 1.65 s, in three pushes, climbing right into the burst. A: holding it in through its teeth. "
          "B: huge pressure, air and rumble. C: rubber stretched too far."),
     _cue("boss_death_burst", "Death 3: the burst, letters scatter", DEATH,
-         "At 2.9 s. A: a fat wet splat, a shower of letters. B: the biggest boom, heavy lumps, fewer letters. "
+         "At 3.8 s. A: a fat wet splat, a shower of letters. B: the biggest boom, heavy lumps, fewer letters. "
          "C: a balloon pop, a spray of jelly, the most letters."),
     _cue("boss_death_cap", "Death 4: its cap lands", DEATH,
-         "At about 4.7 s. A: one soft flop. B: a firmer pat, then the tassel slides off. "
+         "At about 5.6 s. A: one soft flop. B: a firmer pat, then the tassel slides off. "
          "C: flutters down first, then pats."),
     _cue("boss_death_sting", "Death 5: victory sting", DEATH,
-         "At 3.4 s, as the victory card appears. A: a small brass fanfare. B: bells running up to a chord. "
+         "At 4.6 s, as the victory card appears. A: a small brass fanfare. B: bells running up to a chord. "
          "C: a cheeky wooden tune."),
 ]
 
@@ -527,5 +528,9 @@ CUES = {
     for take in ("a", "b", "c")
 }
 
-# Nobody has picked yet.
-CHOSEN: dict = {}
+# The user's picks by ear, 2027-01-01. The groan came with the whole death A.
+CHOSEN = {
+    "boss_warn_laser": "b", "boss_warn_bomb": "b", "boss_warn_slam": "a",
+    "boss_death_groan": "a", "boss_death_strain": "a", "boss_death_burst": "a",
+    "boss_death_cap": "a", "boss_death_sting": "c",
+}

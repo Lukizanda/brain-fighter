@@ -1,7 +1,7 @@
 ---
 type: design
 description: Sound direction — a 16-bit console RPG heard as a physical world; world sounds are noise-led and real, only the player's own progress is musical, and nothing gets busy. Every decision cites the user's words.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Audio Direction
@@ -48,6 +48,8 @@ These are decided. Each points at the chosen sound in `tools/sfx/chosen.json`.
 - **The boss's arrival is an approaching earthquake.** *From:* "none of they sound rumble-ly or bass-y, let's try something more like an approaching earth quake?"
 - **Eating is a crunch and a gulp.** *From:* "can i get a gulp an crunch sound?"
 - **Shields and wards are texture, not a hum.** Air pressed outward, a glassy surface forming, a faint shimmer while held. *Director's ruling in review (2026-11-28), not yet heard by the user:* the lane's first shield was a steady low tone, which is what "lawn mower" warned against.
+- **The boss is a cartoon, and talks (user, 2027-01-01).** The user picked the woozy, toothy, splatting death over the heavy, hoarse one, and a deep grumbling gibberish voice (lane `boss_talk`, voice A) over a nasal professor and a gargle. That voice also warns of the laser and the bomb; the slam keeps a physical warning, the floor cracking. *Learned:* the director suggested the heavier death and the most separable warnings from measurements, and the user chose character instead.
+- **The victory sting is the cheeky wooden tune (user, 2027-01-01)**, over a brass fanfare and bells.
 - **The boss's laser is a beam with electricity in it (user, 2026-12-31).** *From:* "can we try something more electrical or beamy for the SFX?", then "i think the beam+electric combi works". Take F for charge, fire, hum and end; where it lands, a cutting torch (burn H).
 - **Green spells twinkle (user, 2026-12-04).** *From:* "the green spell sounds need more work, can we try to make it more distinct? give it more of a magical twinkle sound, like chimes or bells". This overrules the director's ruling of 2026-11-28 that healing is physical with any chime far underneath, which the user had not heard. Green is support, so its bells sit on the key; attacks still never use a reward ingredient (rule 5). Chosen 2026-12-04, by ear, for all three green casts including Stone Wall: one bell on the start, then twinkles through the whole cast and a little past it (`lane_green.py`, take `shimmer`).
 - **A spell's colour is heard in its first moment (user, 2026-11-28).** *From:* "there is no real audio differentiated between the red, blue, and green spells. The player can't tell the difference, and use that as additional information in the game?" Every cast and hit of a colour opens with that colour's signature and leans to its register: red a spark and low whump, blue two glass ticks, green the bell. Red, blue and the hits are director's picks on the user's go-ahead of 2026-12-17 ("we can tweak as we play test"), unheard.

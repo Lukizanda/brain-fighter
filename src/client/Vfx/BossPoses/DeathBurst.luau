@@ -360,11 +360,16 @@ local function throwCap(body: { BasePart }, floorY: number)
 		sizes[i] = piece.part.Size
 	end
 	cap.Parent = fxFolder()
+	local landed = false
 	launch({
 		age = 0,
 		step = function(age: number, dt: number): boolean
 			fall(flight, floorY, C.CAP_REST_HEIGHT, dt)
 			local k = math.min(age / airSec, 1)
+			if k >= 1 and not landed then
+				landed = true
+				DeathBurst.playSound("boss_death_cap", flight.position)
+			end
 			-- After landing it rocks on its rim with each bounce.
 			local rock = if k >= 1 and not flight.resting then math.sin((age - airSec) * C.CAP_ROCK_RATE) * C.CAP_ROCK_RADIANS else 0
 			local at = CFrame.new(flight.position)

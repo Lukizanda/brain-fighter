@@ -16,19 +16,20 @@ local HEAVES = MotionConstants.HEAVES
 export type Cue = { at: number, effectId: string }
 
 local DeathBurstConstants = {
-	-- Sounds already in the game, at the boss. The laser's charge-up is a
-	-- rising whine; here it climbs into the burst.
-	-- In order of time. The charge is 1.2 s long and peaks at the burst.
+	-- What is heard and seen at the boss, in order of time. The strain is
+	-- 2.15 s long, rises with each heave and peaks at the burst. The cap's
+	-- landing has its own sound (DeathBurst), and so has the card (BossDeathScene).
 	CUES = {
-		{ at = 0, effectId = "boss_ward_break" },
-		{ at = HEAVES[1] - 0.2, effectId = "boss_entrance_start" },
-		{ at = HEAVES[1] + 0.1, effectId = "block_pop_red" },
-		{ at = BURST - 1.2, effectId = "boss_laser_charge" },
-		{ at = HEAVES[2] + 0.1, effectId = "block_pop_green" },
-		{ at = HEAVES[3] + 0.1, effectId = "block_pop_blue" },
-		{ at = BURST, effectId = "aoe_boss_groundslam" },
-		{ at = BURST + 0.03, effectId = "wall_break" },
-		{ at = BURST + 1, effectId = "scramble_defuse" },
+		{ at = 0, effectId = "boss_death_hit" },
+		{ at = 0.15, effectId = "boss_death_groan" },
+		{ at = BURST - 2.15, effectId = "boss_death_strain" },
+		{ at = HEAVES[1] - 0.2, effectId = "wall_rise_dust" },
+		{ at = HEAVES[1] + 0.1, effectId = "boss_death_leak_red" },
+		{ at = HEAVES[2] + 0.1, effectId = "boss_death_leak_green" },
+		{ at = HEAVES[3] + 0.1, effectId = "boss_death_leak_blue" },
+		{ at = BURST, effectId = "boss_death_burst" },
+		{ at = BURST + 0.03, effectId = "boss_death_debris" },
+		{ at = BURST + 1, effectId = "boss_death_glow" },
 	} :: { Cue },
 	-- A cue, leak or burst further in the past than this is skipped: a client
 	-- that arrives late sees the rest, not everything at once.

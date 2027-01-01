@@ -182,6 +182,13 @@ Part projectiles in spread. Each is `CanCollide = false` with a `LinearVelocity`
 
 0.8 s windup delay, then AOE within `radius=22` studs. The skill has `maxSelectRange = 18` (named `minRange` until 2026-11-17, although it was always an upper bound), and `AttackPrep` only offers it when the target is at or inside 18 studs (`dist <= maxSelectRange`), so at longer range the boss picks FireballVolley. Spawns a flat Cylinder shockwave visual (Neon yellow, Debris 0.5 s). All humanoids in radius take damage and receive a knockup. `attackComplete` set via `ctx.onComplete` after total cycle. Brain's tuning: `onImpact = [{kind="damage", amount=25}, {kind="knockup", force=60}]` — multi-effect composition. `deliveryParams.cosmeticEffectId = "aoe_boss_groundslam"` (added 2026-08-04) gives the shockwave its sound (its own synthesized `SFX.bossGroundSlam` since 2026-11-28) — was previously silent.
 
+**Almost never seen (investigated 2027-01-01).** It is picked only with a player within 18
+studs (`maxSelectRange`), while the boss stops walking at 70 (`stopRange`), letters pop from
+200 and spells reach 150, so nothing brings a player that close. In one real round: 0 of 23
+attacks with the bots at 47 to 69 studs, 3 of 6 with a character placed at 12. Simulated, 1%
+to 10% of fights have one. The attack itself works. What to do about it is the user's
+decision, still open.
+
 ## Client HUD
 
 `BossHudGui` owns **its own ScreenGui** (DisplayOrder 15, `IgnoreGuiInset = true`), positioned flush at the top where the round timer used to sit. It was moved off HudLayoutManager's TopCenter region — see `wiki/log.md`. Hidden until a boss spawns; [[concepts/HudGate]] gates it as `ArenaOnly` via `.Enabled`.
@@ -381,7 +388,9 @@ player who is busy spelling or looking the other way.
 - **Card** under the boss bar: icon, name, what to do, and a bar that empties until the
   attack lands. It moves below the scramble strip while that shows.
 - **Sound** of its own per attack, the same from anywhere in the arena, on the SFX volume.
-  The sounds are borrowed (`BossWarningConfig.ATTACKS`); none was made for this.
+  Made for this and picked by the user (2027-01-01): his voice hissing for the laser, his
+  voice in a swallow for the bomb, the floor cracking for the slam. The swallow plays at 0.3
+  and 0.87 s, on the body's two gulps (`Telegraph`).
 - **Pointer** near the screen's edge when the boss is out of view.
 - **The slam's danger circle** is full size from the start, drawn by `BossPoses/Telegraph`
   instead of broadcast, so it goes when the slam is taken back.
@@ -425,8 +434,8 @@ experience and generates a line on request, so it can come late in a fight.
   least HUD, or the screen edge nearest him when he is out of view. It takes no taps.
 - **Testing.** A stand-in boss given a fresh `BossDiedAt` starts the real death cutscene,
   which then holds the camera into the next test. Date the death in the past.
-- **Mumble.** `MUMBLE_SOUND_IDS`, or `mumbleSoundIds` on a trigger. Empty until the
-  voice is picked and uploaded, so he speaks in silence.
+- **Mumble.** A short gibberish clip opens each line, from the boss. Each trigger has a mood
+  (`mumbleSoundIds`: smug, angry, surprised or hurt), 11 clips in all.
 
 ## Death (2027-01-01)
 
@@ -468,8 +477,13 @@ cut at the end instead of the glide.
 Tests: `boss_death_is_watched` (Arena), `pve_victory_gets_longer` (Multiplayer),
 `death_is_one_motion`, `cutscene_gives_camera_back` (client Boss). Seen on a client in six
 real rounds: mid-laser, with live bombs, with the ward up, in the head start, with the
-player dead, and leaving half-way. **Not verified:** two clients, a phone, how the borrowed
-sounds sound.
+player dead, and leaving half-way. **Not verified:** two clients, a phone.
+
+**Sound** (2027-01-01). Groan 0.15 s, strain 1.65 s, burst 3.8 s, all from
+`DeathBurstConstants.CUES`; the cap plays its own as it lands (about 5.6 s). The sting is the
+card's, in `BossDeathScene`, and not positional. The looks borrowed from other effects are
+kept as silent copies (`boss_death_hit`, `_leak_*`, `_debris`, `_glow`), so only the mix the
+user chose is heard.
 
 ## Hunger (Phase 8 stage 9; letter pull since 2026-11-14)
 

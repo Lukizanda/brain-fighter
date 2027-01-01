@@ -54,13 +54,12 @@ local attacks: { [string]: AttackWarning } = {
 		advice = "Run or hide!",
 		adviceNotTarget = "Stay out of the beam!",
 		color = Color3.fromRGB(255, 60, 40),
-		-- The loud end of the charge, as a zap. The whole charge follows at
-		-- the boss.
+		-- His voice, hissing upward. The charge itself is at the boss.
 		sound = {
-			soundId = SFX.bossLaserCharge,
-			volume = 1.3,
-			speed = 1.25,
-			startSec = 0.75,
+			soundId = SFX.bossWarnLaser,
+			volume = 1,
+			speed = 1,
+			startSec = 0,
 			beats = { 0 },
 		},
 	},
@@ -69,13 +68,14 @@ local attacks: { [string]: AttackWarning } = {
 		title = "WORD BOMB",
 		advice = "Get ready to spell it!",
 		color = Color3.fromRGB(180, 100, 240),
-		-- PLACEHOLDER: the bomb's hatch, lower, once for each gulp of the body.
+		-- Once for each gulp of the body (Telegraph), which peak at 0.35 and
+		-- 0.92 s; the swallow takes 0.05 s to get going.
 		sound = {
-			soundId = SFX.scrambleHatch,
+			soundId = SFX.bossWarnBomb,
 			volume = 1,
-			speed = 0.7,
+			speed = 1,
 			startSec = 0,
-			beats = { 0, 0.45 },
+			beats = { 0.3, 0.87 },
 		},
 	},
 	[BossConstants.GROUND_SLAM_ATTACK] = {
@@ -83,13 +83,13 @@ local attacks: { [string]: AttackWarning } = {
 		title = "GROUND SLAM",
 		advice = "Get away from the boss!",
 		color = Color3.fromRGB(255, 150, 40),
-		-- PLACEHOLDER: cracking stone, over the boss's own rising growl.
+		-- The floor cracks, over the boss's own rising growl.
 		sound = {
-			soundId = SFX.wallCrack,
-			volume = 2.5,
-			speed = 0.8,
+			soundId = SFX.bossWarnSlam,
+			volume = 1,
+			speed = 1,
 			startSec = 0,
-			beats = { 0, 0.2 },
+			beats = { 0 },
 		},
 	},
 	[BossConstants.VOLLEY_ATTACK] = {

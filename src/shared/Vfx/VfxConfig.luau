@@ -305,6 +305,28 @@ VfxConfig.SFX = {
 	bossLaserLoop     = "rbxassetid://79219635870837",
 	bossLaserBurn     = "rbxassetid://136074496746535", -- where the beam lands
 	bossLaserEnd      = "rbxassetid://74407109911207",
+	-- The warning as an attack is coming (HUD, BossWarningConfig).
+	bossWarnLaser        = "rbxassetid://124264060282939",
+	bossWarnBomb         = "rbxassetid://76421656581265",
+	bossWarnSlam         = "rbxassetid://132851784078180",
+	-- Its death. The sting is the victory card's.
+	bossDeathGroan       = "rbxassetid://102229103840865",
+	bossDeathStrain      = "rbxassetid://110482895836128",
+	bossDeathBurst       = "rbxassetid://91420721110893",
+	bossDeathCap         = "rbxassetid://91026394502482",
+	bossDeathSting       = "rbxassetid://132785230512992",
+	-- Its mumble as a speech bubble opens, by mood (BossDialogueConfig).
+	bossTalkSmug1        = "rbxassetid://92796445500320",
+	bossTalkSmug2        = "rbxassetid://136609189441902",
+	bossTalkSmug3        = "rbxassetid://74119988383130",
+	bossTalkAngry1       = "rbxassetid://125457463340335",
+	bossTalkAngry2       = "rbxassetid://75551752604993",
+	bossTalkAngry3       = "rbxassetid://110804288434143",
+	bossTalkSurprised1   = "rbxassetid://130340980751652",
+	bossTalkSurprised2   = "rbxassetid://113576234696372",
+	bossTalkHurt1        = "rbxassetid://103890387075443",
+	bossTalkHurt2        = "rbxassetid://120272602133387",
+	bossTalkHurt3        = "rbxassetid://136685255059668",
 
 	-- Scramble puzzle.
 	scrambleLand   = "rbxassetid://140483683990822",
@@ -1226,6 +1248,12 @@ local function withSound(base: EffectSpec, sound: SoundSpec, totalDurationSec: n
 	return copy
 end
 
+local function withoutSound(base: EffectSpec): EffectSpec
+	local copy = table.clone(base)
+	copy.sound = nil
+	return copy
+end
+
 local function soundOnly(sound: SoundSpec, anchor: any): EffectSpec
 	return { sound = sound, totalDurationSec = 0.1, anchor = anchor }
 end
@@ -1270,6 +1298,20 @@ EFFECTS.boss_slam_rise      = soundOnly(arenaSound(SFX.bossSlamRise, 0.9), "cast
 EFFECTS.boss_laser_charge   = soundOnly(arenaSound(SFX.bossLaserCharge, 0.9), "caster")
 EFFECTS.boss_laser_fire     = soundOnly(arenaSound(SFX.bossLaserFire, 1.0), "caster")
 EFFECTS.boss_laser_end      = soundOnly(arenaSound(SFX.bossLaserEnd, 0.8), "caster")
+
+-- Its death, in the client's Ceremony pose layer. The levels are those of the
+-- mix the user chose by ear (2027-01-01): the burst on top, the rest under it.
+EFFECTS.boss_death_groan    = soundOnly(arenaSound(SFX.bossDeathGroan, 0.35), "worldPosition")
+EFFECTS.boss_death_strain   = soundOnly(arenaSound(SFX.bossDeathStrain, 0.45), "worldPosition")
+EFFECTS.boss_death_burst    = soundOnly(arenaSound(SFX.bossDeathBurst, 1.0), "worldPosition")
+EFFECTS.boss_death_cap      = soundOnly(arenaSound(SFX.bossDeathCap, 0.45), "worldPosition")
+-- What is seen with them: borrowed looks, silent, so nothing muddies that mix.
+EFFECTS.boss_death_hit        = withoutSound(EFFECTS.impact_wall)
+EFFECTS.boss_death_leak_red   = withoutSound(EFFECTS.block_pop_red)
+EFFECTS.boss_death_leak_green = withoutSound(EFFECTS.block_pop_green)
+EFFECTS.boss_death_leak_blue  = withoutSound(EFFECTS.block_pop_blue)
+EFFECTS.boss_death_debris     = withoutSound(EFFECTS.wall_break)
+EFFECTS.boss_death_glow       = withoutSound(EFFECTS.plain_heal)
 
 -- Scramble puzzle.
 EFFECTS.scramble_land   = withSound(EFFECTS.impact_wall, scrambleSound(SFX.scrambleLand, 0.9))
