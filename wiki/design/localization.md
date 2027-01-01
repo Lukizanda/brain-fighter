@@ -125,25 +125,34 @@ and the mark the coverage test reads (§ Stage 3).
 ## Design
 
 A new small system, **Localization**, owns the table, the translator and the key format.
-Nothing else reads `LocalizationService`.
+Nothing else reads `LocalizationService`. Since 2027-01-01 (the user's ask) it is split into a
+**game-agnostic package** and a **thin adapter**, so the same code drops into the next Roblox game
+and the idea carries to another engine. The rules, engine by engine, are in
+`packages/localization/FRAMEWORK.md`; the install steps in `packages/localization/README.md`.
 
 ```
-src/shared/Localization/
-  init.meta.json            Folder
-  Strings.csv               Key,Source,Context,Example,es-es   → ReplicatedStorage.Shared.Localization.Strings (LocalizationTable)
-  Locale.luau               the one reader
-  LocaleKeys.luau           (optional) the key constants, generated
-tools/localization/
-  extract.py                reads every L("key", "English") in src/, rewrites Key+Source+Context in Strings.csv, keeps every locale column; --check fails if code and CSV disagree
+packages/localization/                 the package: no Brain Fighter dependency
+  roblox/init.luau                     Localization.new({ table, localeId, log }) → { line, text, format, localeId }
+  tools/extract.py                     reads every L("key", "English") under the trees in a JSON config,
+                                       rewrites Key+Source in the CSV, keeps every locale column; --check for the hook
+  FRAMEWORK.md, README.md              the rules that transfer, and how to install in a game
+localization.json                      this game's extractor config (trees, CSV, skipped test folders)
+src/shared/Localization/               this game's adapter and table
+  Locale.luau                          Localization.new with our table, Logger, the Studio LocaleOverride, English on the server
+  Strings.csv                          Key,Source,Context,Example,es-es → ReplicatedStorage.Shared.Localization.Strings
 ```
+
+Rojo maps the package to `ReplicatedStorage.Packages.Localization`. Game code never requires the
+package directly; it requires `Shared.Localization.Locale` and uses `L`, `Locale.text`,
+`Locale.format`.
 
 - **English stays where it is.** A config line becomes
   `WAITING_TEXT = L("round.waiting", "Waiting for players...")`. The English in code is the
-  source; `extract.py` copies it into the CSV. The user's approved wording does not move and does
+  source; `extract.py` (run as `python packages/localization/tools/extract.py --config localization.json`) copies it into the CSV. The user's approved wording does not move and does
   not change. Roblox placeholders replace `%d`/`%s`: `L("boss.ward", "SHIELDED! Pop the {1:int} letters")`,
   used as `Locale.format(BossHudConfig.WARD, { lettersLeft })`.
-- **`Locale` (client).** On require it waits for the table, reads `LocalizationService.RobloxLocaleId`,
-  and holds `table:GetTranslator(locale)`. `L(key, english)` returns a `Line` record
+- **`Locale` (client).** The adapter waits for the table, reads `LocalizationService.RobloxLocaleId`
+  (or the Studio-only `LocaleOverride` attribute), and the package holds `table:GetTranslator(locale)`. `L(key, english)` returns a `Line` record
   `{ key, source }`; `Locale.text(line)` and `Locale.format(line, args)` call `FormatByKey` in a
   `pcall` and fall back to the English. On the **server** both return the English: the server
   writes no player-visible text after this phase except logs. Language changes mid-session are not
@@ -178,7 +187,7 @@ Labels tight on width, and the fix each gets if the test language does not fit:
 
 Two guards, so a new player-facing line that cannot be translated fails before it ships:
 
-1. **On disk, in the pre-commit hook:** `tools/localization/extract.py --check` on staged
+1. **On disk, in the pre-commit hook:** `packages/localization/tools/extract.py --config localization.json --check` on staged
    files under `src/`. It fails when (a) a `.Text =` assignment in a Builder or client UI file is
    given a string literal with two or more letters that is not a `Line`, digits, or a marked
    exempt (`-- loc: exempt`), (b) an `L(...)` key is missing from the CSV or its Source differs,
@@ -249,7 +258,7 @@ About four sessions of work. Stage 1 is a half day; stage 2 is the bulk.
 1. In the owning Config, write `FOO = L("area.foo", "The English line")`. Numbers and names are
    `{1:int}` / `{1}` placeholders, never `%d`.
 2. In the Builder, `label.Text = Locale.text(Config.FOO)` or `Locale.format(Config.FOO, { n })`.
-3. Run `python tools/localization/extract.py` to add the row to `Strings.csv`, then fill the
+3. Run `python packages/localization/tools/extract.py --config localization.json` to add the row to `Strings.csv`, then fill the
    translation columns (or leave a cell blank: that player sees English).
 4. If the text must stay English (letters, names, digits), set `label.AutoLocalize = false` and, if
    it is a literal, end the line with `-- loc: exempt`.

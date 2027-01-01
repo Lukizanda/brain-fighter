@@ -15,6 +15,12 @@
       },
       "ClientTests": {
         "$path": "src/tests_client"
+      },
+      "Packages": {
+        "$className": "Folder",
+        "Localization": {
+          "$path": "packages/localization/roblox"
+        }
       }
     },
 

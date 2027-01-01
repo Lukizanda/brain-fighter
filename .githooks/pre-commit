@@ -29,7 +29,7 @@ else
 fi
 
 staged_luau() {
-	git diff --cached --name-only -z --diff-filter=ACMR -- 'src/*.luau' 'tools/levelart/*.luau'
+	git diff --cached --name-only -z --diff-filter=ACMR -- 'src/*.luau' 'tools/levelart/*.luau' 'packages/*.luau'
 }
 if [ -n "$(staged_luau | tr '\0' '\n')" ]; then
 	# `--version` and not `command -v`: a rokit shim can exist without the tool.

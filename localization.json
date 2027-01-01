@@ -1,0 +1,6 @@
+{
+  "src": ["src"],
+  "csv": "src/shared/Localization/Strings.csv",
+  "extensions": [".luau"],
+  "skipDirs": ["tests", "tests_client", "playtest", "testharness"]
+}
