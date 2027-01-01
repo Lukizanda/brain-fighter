@@ -13,7 +13,7 @@
 -- affordable tier matches the expected pick. If the cost table
 -- changes, the thresholds and expected spells need to move too.
 --
--- Projectile vs instant: Firebolt (T1) and Fireball (T2) are projectile
+-- Projectile vs instant: Firebolt (T1) is a projectile
 -- delivery. The dummy in these tests sits parented to
 -- `script` (not workspace), so a launched projectile never finds a
 -- collidable target — the cast still returns ok=true (delivery
@@ -217,7 +217,7 @@ function M.run()
 
 	-- 7. The charge stops dead at the affordability ceiling. red=12 affords
 	-- T1 (5) and T2 (10) but not T3 (20), so an arbitrarily long hold tops
-	-- out at Fireball. This is the case the HUD's ceiling pulse marks.
+	-- out at Flame Cloak. This is the case the HUD's ceiling pulse marks.
 	do
 		local r = EnergyReservoirs.new()
 		r:add("red", 12)
@@ -225,7 +225,7 @@ function M.run()
 		assert(spec ~= nil, "charge red=12 long hold: should resolve")
 		local s = spec :: { name: string, tier: number }
 		assert(s.tier == 2, `charge red=12 long hold: tier should clamp at 2, got {s.tier}`)
-		assert(s.name == "Fireball", `charge red=12 long hold: name should be "Fireball", got "{s.name}"`)
+		assert(s.name == "Flame Cloak", `charge red=12 long hold: name should be "Flame Cloak", got "{s.name}"`)
 		r:destroy()
 	end
 

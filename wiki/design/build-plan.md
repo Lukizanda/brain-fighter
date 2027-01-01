@@ -619,7 +619,7 @@ One spell set, with higher damage and a few variants when the enemy is a duelist
 | 5 | Shield's shockwave (15 studs since the blue swap) | Built 2027-01-01; no person has played it |
 | 6 | Bot raises Shield, loss tips, portal panel text | Built 2027-01-01; no person has played it |
 | 7 | Tuning, then the two-client duel | Next |
-| 8 | Flame Cloak replaces Fireball, in duels and the boss fight ([[design/flame-cloak]]) | Designed 2027-01-01, not built; build before tuning (stage 7), which it changes |
+| 8 | Flame Cloak replaces Fireball, in duels and the boss fight ([[design/flame-cloak]]) | Stage 1 and the duel ram built 2027-01-01; cover, Pootunia, the bot, look and sound, and the simulator are left. Finish before tuning (stage 7), which it changes |
 
 ## Phase 15 — Spell VFX overhaul (decided 2026-12-25; stages 0 and 1 built)
 
@@ -663,7 +663,7 @@ Five batches from [[design/system-audit-2026-12]], each one session ending in a 
 
 ## Plan changelog
 
-- **2027-01-01** (Flame Cloak): **Phase 14 stage 8 added, not built** — the user found Fireball too like Firebolt. Their idea replaces it: catch fire, run fast, jump higher, hurt the boss by running through it (two passes a cast), ram a duel rival once. [[design/flame-cloak]]
+- **2027-01-01** (Flame Cloak): **Phase 14 stage 8 added; its first stage built the same day** — the user found Fireball too like Firebolt. Their idea replaces it: catch fire, run fast, jump higher, hurt the boss by running through it (two passes a cast), ram a duel rival once. [[design/flame-cloak]]
 - **2026-12-31** (bot duel): **the arena is twice as big and a duel opens face to face** — the user's playtest: too small, and "spawning into an empty room by myself". Layout "Face-Off", both held for the countdown, the bot runs for cover at GO. Saved, not published. Open: the user's playtest, duel length in the bigger room. [[design/bot-duel]] § The bigger arena
 - **2026-12-30** (camera): **the camera no longer clips** — the user's playtest found it inside walls and under the floor. The stock occlusion step is replaced, level art in the way goes see-through, zoom is capped at 40. 231/231. Open: the user's feel check, a phone. [[systems/Camera]]
 - **2026-12-30** (audit, batch 5): **Phase 17 batch 5 built** — strict everywhere with a real type checker, a teardown for every controller and service, the first client test run, the VFX audience measured and left alone. 229/229 with no skip. The big splits stay for a dedicated session before launch ([[design/system-audit-2026-12]] § Status batch 5).

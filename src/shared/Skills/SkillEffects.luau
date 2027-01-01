@@ -66,9 +66,9 @@ local function sourcePlayerFrom(source: any): Player?
 	return if model then Players:GetPlayerFromCharacter(model) else nil
 end
 
--- Per-Humanoid record of what is holding a rig's walk speed down: a freeze,
--- a chill, or both at once. One record for the two, because they share one
--- property: `applyWalkSpeed` below is the only writer of WalkSpeed while a
+-- Per-Humanoid record of what is changing a rig's walk speed: a freeze, a
+-- chill, a Flame Cloak's boost, or several at once. One record for them all,
+-- because they share one property: `applyWalkSpeed` below is the only writer of WalkSpeed while a
 -- record exists, so whichever ends first cannot restore the full speed
 -- under the other.
 --
@@ -79,6 +79,8 @@ type Hold = {
 	originalSpeed: number,
 	frozenUntil: number?,
 	chilledUntil: number?,
+	-- Faster and higher, until `endBoost`. Its owner keeps the time.
+	boost: { speedFactor: number, originalJumpHeight: number }?,
 	conns: { RBXScriptConnection },
 }
 local _holds: { [Humanoid]: Hold } = {}
@@ -137,6 +139,9 @@ end
 -- The speed the rig's current statuses leave it. A freeze beats a chill.
 local function applyWalkSpeed(h: Humanoid, hold: Hold)
 	local base = baseWalkSpeedOf(h) or hold.originalSpeed
+	if hold.boost then
+		base *= hold.boost.speedFactor
+	end
 	if hold.frozenUntil then
 		h.WalkSpeed = 0
 	elseif hold.chilledUntil then
@@ -172,7 +177,7 @@ local function release(h: Humanoid, freeze: boolean, chill: boolean, restoreSpee
 	if restoreSpeed and h.Parent then
 		applyWalkSpeed(h, hold)
 	end
-	if not hold.frozenUntil and not hold.chilledUntil then
+	if not hold.frozenUntil and not hold.chilledUntil and not hold.boost then
 		_holds[h] = nil
 		for _, conn in hold.conns do
 			conn:Disconnect()
@@ -190,6 +195,7 @@ local function holdFor(h: Humanoid): Hold
 	local hold: Hold = { originalSpeed = baseWalkSpeedOf(h) or h.WalkSpeed, conns = {} }
 	_holds[h] = hold
 	hold.conns = CharacterRefs.onGone(h, function()
+		hold.boost = nil
 		release(h, true, true, false)
 	end)
 	return hold
@@ -520,6 +526,28 @@ function SkillEffects.refusesFreeze(target: any): boolean
 	local h = CharacterRefs.humanoidOf(target)
 	local immuneUntil = h and _freezeImmuneUntil[h]
 	return immuneUntil ~= nil and os.clock() < immuneUntil and not SkillEffects.isFrozen(h)
+end
+
+-- Runs `speedFactor` times as fast and jumps `jumpHeightStuds` high until
+-- `endBoost`. A slow or a freeze still takes its share. Flame Cloak only, which
+-- owns when it ends; death and despawn end it here.
+function SkillEffects.boost(target: any, speedFactor: number, jumpHeightStuds: number)
+	local h = CharacterRefs.humanoidOf(target)
+	if not h or h.Health <= 0 then return end
+	local hold = holdFor(h)
+	local original = if hold.boost then hold.boost.originalJumpHeight else h.JumpHeight
+	hold.boost = { speedFactor = speedFactor, originalJumpHeight = original }
+	h.JumpHeight = jumpHeightStuds
+	applyWalkSpeed(h, hold)
+end
+
+function SkillEffects.endBoost(target: any)
+	local h = CharacterRefs.humanoidOf(target)
+	local hold = h and _holds[h]
+	if not h or not hold or not hold.boost then return end
+	h.JumpHeight = hold.boost.originalJumpHeight
+	hold.boost = nil
+	release(h, false, false, true)
 end
 
 -- The caster of a red spell thaws: the freeze, the chill and the damage

@@ -61,6 +61,10 @@ local CHILL_WALK_SPEED_FACTOR = 0.5
 -- value is simply there when they arrive.
 local BURNING_ATTRIBUTE = "_burning"
 
+-- Set on a rig while it wears a Flame Cloak (Skills/FlameCloak writes it).
+-- Not BURNING_ATTRIBUTE: that one means an Inferno hit it.
+local CLOAKED_ATTRIBUTE = "_cloaked"
+
 -- The speed a rig walks at when nothing is holding it still: what its
 -- spawner authored, kept current by whatever owns that number afterwards
 -- (BossController rewrites it on every phase change).
@@ -264,6 +268,7 @@ return {
 	DAMAGE_IMPACT_COLOR = DAMAGE_IMPACT_COLOR,
 	CHILL_WALK_SPEED_FACTOR = CHILL_WALK_SPEED_FACTOR,
 	BURNING_ATTRIBUTE  = BURNING_ATTRIBUTE,
+	CLOAKED_ATTRIBUTE  = CLOAKED_ATTRIBUTE,
 	BASE_WALK_SPEED_ATTRIBUTE = BASE_WALK_SPEED_ATTRIBUTE,
 	CHARGE_COLOR_ATTR  = CHARGE_COLOR_ATTR,
 	CHARGE_TIER_ATTR   = CHARGE_TIER_ATTR,

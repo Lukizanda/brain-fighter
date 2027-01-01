@@ -108,12 +108,14 @@ cancelled.
   the human's storm after its reaction delay (2026-12-31).
 - **Pootunia (2026-12-31):** at 60 health or less it plants its own, keeping its green for
   it instead of a Charging Wall, and stays beside it under 85. It notices the human's
-  plant, and each bomb coming down on it, by the persona's `reactChance`: one Fireball
-  for the plant, a walk out of the circle for the bomb. A cloud it stands in it always
+  plant, and each bomb coming down on it, by the persona's `reactChance`: Firebolts
+  for the plant (one Fireball until 2027-01-01), a walk out of the circle for the bomb. A cloud it stands in it always
   notices, and it does not walk into one by itself (`BotMovement.avoid`): it used to
   leave a circle in time and stroll back into the cloud. The same goes for the circle of
   a bomb it is leaving, before it lands. In the one duel watched it took
   about two minutes to plant.
+- **Flame Cloak (2027-01-01):** the bot never casts it yet (`DuelBot`); its red goes to
+  Firebolt and Inferno ([[design/flame-cloak]] stage 3).
 - **Windup:** real hold times for T2 and T3 plus 0.5 s at full charge
   (`FULL_CHARGE_SHOW_SEC`, so the right spell name is read), a 0.8 s windup for
   T1.

@@ -69,7 +69,7 @@ export type DeliveryCtx = {
 	onComplete: (() -> ())?, -- called when the delivery fully resolves (async attacks)
 }
 
-export type DeliveryKind = "instant" | "projectile" | "aoe" | "world_spawn" | "charging_wall" | "storm" | "plant"
+export type DeliveryKind = "instant" | "projectile" | "aoe" | "world_spawn" | "charging_wall" | "storm" | "plant" | "cloak"
 	| "eye_laser" -- boss only: run by Boss/Scripts/BossEyeLaser, not by SkillDelivery
 
 export type SkillSpec = {

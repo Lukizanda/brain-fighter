@@ -16,7 +16,7 @@ local brainFixture = require(ServerStorage.Tests.Helpers.botBrainFixture)
 
 local ARENA = "BT_spare"
 -- What the Average persona casts first.
-local WANTED = { color = "red", tier = 2 }
+local WANTED = { color = "red", tier = 3 }
 
 type Ctx = {
 	player: Player?,

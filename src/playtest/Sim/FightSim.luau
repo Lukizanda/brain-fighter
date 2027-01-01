@@ -1199,6 +1199,13 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 
 	-- Player: casting ---------------------------------------------------
 	local function spellReaches(spec: any): boolean
+		-- Flame Cloak: a boss near enough to run to and back from in time. The
+		-- run itself is not simulated; the cast lands one pass (landSpell).
+		if spec.skill.delivery == "cloak" then
+			local params = spec.skill.deliveryParams
+			return b.spawned and b.hp > 0 and not b.warded
+				and hdist(p.pos, b.pos) <= PLAYER_WALK_SPEED * params.speedFactor * params.durationSec / 2
+		end
 		if not SpellRegistry.needsEnemyTarget(spec) then
 			return true
 		end

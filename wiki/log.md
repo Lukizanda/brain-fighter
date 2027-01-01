@@ -2701,3 +2701,11 @@ The user reviewed all 129 lines. Professor Brain is now a pompous teacher who ca
 ## [2027-01-01] decision | Flame Cloak will replace Fireball
 
 The user found Fireball too similar to Firebolt and proposed a spell that sets the caster on fire, speeds them up, lets them jump higher and hurts the boss as they run through it. Decided: two passes a cast, one 40-damage ram in duels. New page [[design/flame-cloak]]; pointers in design/build-plan (Phase 14 stage 8), design/pvp-spells and the index. No code changed.
+
+## [2027-01-01] ingest | The word bomb slams like the boss does
+
+The user found the word bomb floaty. It now flies the leap's path (fast launch, short hang, straight drop) in the same 1.5 s. The shape moved out of `LeapPath` into `shared/Core/SlamPath`, which both use. New page [[concepts/HeavyArcs]] records why even arcs float and how to tune a thrown object. Test: `word_bomb_drops_like_a_slam`.
+
+## [2027-01-01] ingest | Flame Cloak stage 1 built, Fireball gone
+
+Red tier 2 is now Flame Cloak: double speed, a 12-stud jump, 10% for each run through the boss (two at most), pushed out if it ends inside, one 40-damage ram in duels. New `cloak` delivery owned by `Skills/FlameCloak`. Suite 282/282 and one live boss check. The bot does not cast it, it does not wear cover, and its flames are a placeholder. Updated design/flame-cloak, build-plan, pvp-spells, gameplay-loop, systems/SpellRegistry, SkillPipeline, BotDuel, BreakableWalls, ChargeCast, Health.

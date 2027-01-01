@@ -1,13 +1,14 @@
 ---
 type: design
-description: Plan (2027-01-01, decided by the user, not built) for Flame Cloak, the red tier 2 spell that replaces Fireball. The caster catches fire, runs at double speed, jumps higher and hurts the boss by running through it, or rams a duel rival once. Holds the decisions, starting numbers, owners, stages and risks.
+description: Plan (2027-01-01, decided by the user; stage 1 built) for Flame Cloak, the red tier 2 spell that replaces Fireball. The caster catches fire, runs at double speed, jumps higher and hurts the boss by running through it, or rams a duel rival once. Holds the decisions, starting numbers, owners, stages and risks.
 updated: 2027-01-01
 ---
 
 # Flame Cloak
 
 Replaces Fireball as red's 10-mana spell. Companion to [[design/pvp-spells]] and
-[[systems/SpellRegistry]]. **Status: designed, nothing built.**
+[[systems/SpellRegistry]]. **Status: stage 1 is built,
+and so is the duel ram from stage 2. Stages 2 to 5 are left.**
 
 ## Why
 
@@ -78,14 +79,45 @@ behind their own screen, more at double speed.
 
 | Stage | Work | Test |
 |---|---|---|
-| 1 | Speed and jump boost and their end, the boss passes, forcing out; Fireball leaves the roster | Two passes hurt, a third does not; staying inside counts once; ending inside puts the caster outside on floor; speed and jump are restored after chill, freeze, melt and death |
-| 2 | The duel ram, cover and Pootunia | 40 once, then it ends; 15 through one Shield tap; cover loses 2; a plant dies |
+| 1 (built) | Speed and jump boost and their end, the boss passes, forcing out; Fireball leaves the roster | Two passes hurt, a third does not; staying inside counts once; ending inside puts the caster outside on floor; speed and jump are restored after chill, freeze, melt and death |
+| 2 (ram built) | The duel ram, cover and Pootunia | 40 once, then it ends; 15 through one Shield tap; cover loses 2; a plant dies |
 | 3 | The bot casts it and answers it; its tips stop naming Fireball | It rams a real player; it shields or moves off when rammed |
 | 4 | Look and sound: flames, pass hit, ram hit, charge orb | The user's review; new sounds need the user's yes before upload |
 | 5 | Simulator before and after, then a playtest | Win rates close to today's |
 
 Fireball's projectile and impact looks may be shared with the boss's attacks: check
 before deleting them.
+
+## As built (stage 1, 2027-01-01)
+
+- `Skills/FlameCloak` owns one cast, behind the `cloak` delivery. Body sizes and
+  margins are in `FlameCloakConstants`; damage, speed and times in `SpellRegistry`.
+- **Passes** are counted for each body. The path between two server frames is tested
+  against an upright drum, so a fast runner cannot skip over it. Coming 1 stud clear
+  ends a pass. Casting again while still inside does not buy another hit.
+- **Speed and jump** are `SkillEffects.boost` and `endBoost`.
+- **Pass-through:** the boss's root and torso do collide at runtime, so
+  `NoCollisionConstraint`s join the two rigs while it burns and 1 s after.
+- **Forced out** by `Shove.deliver`. The server sees a player slightly behind, so it
+  also asks where they will be 0.1 s later. Without that, a live runner who had just
+  entered was left in the boss.
+- **Ends** with its time, the ram, death, or the round (`SpellTeardown`).
+- **Look:** a placeholder. `InfernoVfxController` draws Inferno's flames for the
+  `_cloaked` attribute, without the screen punch.
+- **The bot never casts it yet**, nor do the scripted players. The bot answers a
+  Pootunia with Firebolts, so one shot no longer kills it. Duel tips name Firebolt.
+- **Cover is not worn by it yet.** `SPELL_WALL_DAMAGE` still lists Fireball, for the
+  wall tests, until stage 2.
+
+| Checked | How |
+|---|---|
+| Passes, the ram, the push out, speed and jump restored | `Suites/Skills/flame_cloak`; full suite 282/282 |
+| Two runs took 150 each from a 1500-health boss; staying inside took 150 once, then pushed the player out; 32 studs/s and 12 studs on, 16 and 7.2 after | One live player, real boss |
+
+**Not checked:** the 0.1 s lead on a live player (test only), a jump over the real
+boss, two players, a phone, a Pootunia run through, the simulator's win rates. The
+first full run failed three boss and NPC tests that do not touch this code; the
+second passed them, and the cause was not looked into.
 
 ## Risks
 

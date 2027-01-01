@@ -76,6 +76,10 @@ the volley fails a test instead of quietly thinning every wall.
 
 ## Spell damage: destructible cover (2026-12-25)
 
+**Fireball left the game 2027-01-01.** Until Flame Cloak wears cover
+([[design/flame-cloak]] stage 2), a cabinet takes four Firebolts, 20 mana. The
+Fireball figures below are the original reasoning.
+
 The user asked for the bot duel's cabinets to break and grow back. Three
 Fireballs was suggested; the builder's arithmetic made it two, for the user to
 judge in play.
@@ -100,7 +104,7 @@ judge in play.
   their art is now `Deco_<n>` children (`Dressing.CoverArt` is gone;
   `tools/levelart/botduel/cover.luau`).
 - Tests (`Suites/Arena/`): `wall_spell_damage_rules`,
-  `wall_cover_takes_real_fireballs`, `wall_regen_keeps_its_clearance`,
+  `wall_cover_takes_real_shots`, `wall_regen_keeps_its_clearance`,
   `wall_sight_follows_state`, `wall_cover_per_arena`,
   `bot_duel_cover_is_authored`, `bot_duel_cover_blocks_sight`. A human duel
   template copied from this one needs the last two to check it too.

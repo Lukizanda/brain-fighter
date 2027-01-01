@@ -5,7 +5,8 @@
 ----------------------------------------------------------------------
 -- Real casts at real plants, one arena each.
 --
---   destroyed   one Fireball, two Firebolts, or any other attack spell; its
+--   destroyed   two Firebolts, or one of any other attack that
+--               lands on it; its
 --               last health is on the marker before the plant goes
 --   untouched   its own caster's shots
 --   cover       a boss's shot stops on it, costs it one health whatever it
@@ -35,7 +36,7 @@ local roundEndedEvent = ServerScriptService.Server.GameMode.Events.RoundEnded ::
 
 local ORIGIN = Vector3.new(-900, 900, 1500)
 local DUEL, BOSS = "PvPDuel", "PvEBoss"
--- Out of a Fireball's splash.
+-- Out of the way of the shots at the plant.
 local ASIDE = Vector3.new(20, 0, 0)
 local PLANT_HEALTH = 25
 -- Behind its plant, as the boss sees it.
@@ -65,7 +66,7 @@ return {
 		local stage = plantFixture.open(ORIGIN)
 		ctx.stage = stage
 		local DUEL_LANES = {
-			"fireball", "firebolts", "inferno", "frost", "blizzard", "wall", "own", "replaced",
+			"firebolts", "inferno", "frost", "blizzard", "wall", "own", "replaced",
 			"dies", "gone", "leaves", "round", "closes",
 		}
 		for _, name in DUEL_LANES do
@@ -102,7 +103,6 @@ return {
 		end
 
 		-- Destroyed.
-		rivalCasts("fireball", "red", 2)
 		rivalCasts("firebolts", "red", 1)
 		rivalCasts("inferno", "red", 3)
 		rivalCasts("frost", "blue", 2)
@@ -118,10 +118,10 @@ return {
 		check(Pootunia.plantOf(lanes.inferno.caster.model) == nil, "a dead plant still counts as standing")
 
 		-- Not by its own caster, whose shot goes over it at the rival.
-		check(stage:cast(lanes.own.caster, "red", 2, lanes.own.rival.model), "the caster's own Fireball was refused")
+		check(stage:cast(lanes.own.caster, "red", 1, lanes.own.rival.model), "the caster's own Firebolt was refused")
 
 		-- Cover from a boss, whose shot is at the caster behind it.
-		local bossShot = SpellRegistry.getSpell("red", 2).skill
+		local bossShot = SpellRegistry.getSpell("red", 1).skill
 		SkillDelivery.deliver(bossShot, {
 			origin = lanes.boss.rival.root.CFrame, source = lanes.boss.rival.model, target = lanes.boss.caster.model, mode = "authoritative",
 		} :: any)
@@ -137,14 +137,13 @@ return {
 		check(stormAt and (stormAt - floor).Magnitude < 1, "the storm is at " .. tostring(stormAt))
 
 		task.wait(SHOT_SEC)
-		check(healthOf("fireball") <= 0, "one Fireball left it at " .. healthOf("fireball"))
 		check(math.abs(healthOf("firebolts") - (PLANT_HEALTH - ONE_FIREBOLT)) < SLACK, "one Firebolt left it at " .. healthOf("firebolts"))
 		check(healthOf("frost") <= 0, "Frost Nip left it at " .. healthOf("frost"))
 		check(healthOf("own") == PLANT_HEALTH, "its own caster's shot hurt it")
 		check(lanes.own.rival.humanoid.Health < 100, "the shot over the plant hit nobody")
 		check(healthOf("boss") == PLANT_HEALTH - Plants.BOSS_HIT.amount, "a boss's shot left it at " .. healthOf("boss"))
 		check(lanes.boss.caster.humanoid.Health == lanes.boss.caster.humanoid.MaxHealth, "a boss's shot went through the plant")
-		check(plants.fireball.Parent == nil and plants.inferno.Parent == nil, "a destroyed plant is still in the world")
+		check(plants.frost.Parent == nil and plants.inferno.Parent == nil, "a destroyed plant is still in the world")
 		rivalCasts("firebolts", "red", 1)
 
 		-- Ended by the rest, at once.

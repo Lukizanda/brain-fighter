@@ -47,7 +47,8 @@ export type Spec = {
 	tier: number,
 	cost: number,
 	targetingMode: TargetingMode,
-	-- True for spells that resolve on the caster (Mend, Shield, Pootunia).
+	-- True for spells that resolve on the caster (Mend, Shield, Pootunia, Flame
+	-- Cloak).
 	-- The cast UI used to infer this from color — "green means self" — which
 	-- broke the moment a self-buff shipped in another school (blue Shield),
 	-- since blue spells demand an enemy in range and pass that enemy as the
@@ -108,9 +109,8 @@ local AUTO_TARGET_RANGE_STUDS = 150
 -- tiers are the cost table's business, not this constant's.
 local MANA_FLOW_PER_SEC = 5
 
--- Red projectile tuning (Firebolt T1, Fireball T2). Inferno (T3) is
--- instant and the parked Volley (T4) has its own params block; their
--- tuning lives in the spec literals below.
+-- Firebolt (T1) tuning. The parked Volley (T4) has its own params block in
+-- its spec literal below.
 local FIREBOLT_SPEED = 80
 local FIREBOLT_LIFETIME_SEC = 1.5
 local FIREBOLT_PROXIMITY_RADIUS = 3
@@ -118,13 +118,17 @@ local FIREBOLT_SIZE = 0.5
 local FIREBOLT_DAMAGE_FRAC = 0.07
 local FIREBOLT_COLOR = Color3.fromRGB(255, 140, 40)
 
-local FIREBALL_SPEED = 55
-local FIREBALL_LIFETIME_SEC = 2.0
-local FIREBALL_PROXIMITY_RADIUS = 3
-local FIREBALL_SIZE = 1.0
-local FIREBALL_IMPACT_RADIUS = 7
-local FIREBALL_DAMAGE_FRAC = 0.16
-local FIREBALL_COLOR = Color3.fromRGB(255, 90, 30)
+-- Flame Cloak (user, 2027-01-01, wiki/design/flame-cloak.md): its caster runs
+-- at double speed and jumps higher (12 studs, normally 7.2), and hurts the boss
+-- by running through it, up to twice a cast.
+local FLAME_CLOAK_DURATION_SEC = 5
+local FLAME_CLOAK_SPEED_FACTOR = 2
+local FLAME_CLOAK_JUMP_STUDS = 12
+local FLAME_CLOAK_PASSES = 2
+local FLAME_CLOAK_DAMAGE_FRAC = 0.10
+-- In a duel it is one ram, and shorter: a chase has to end.
+local FLAME_CLOAK_DUEL_DURATION_SEC = 3
+local FLAME_CLOAK_DUEL_PASSES = 1
 
 -- Inferno (T3) tuning. The damage fraction is the spell's entire payload
 -- and lands on the cast frame; the burn that follows is cosmetic — see
@@ -138,7 +142,7 @@ local INFERNO_BURN_SEC = 3.0
 -- Damage in a duel, as a share of the duelist's 100 health. Inferno is held
 -- to half so that saving for it is not the best plan: it cannot be dodged.
 local FIREBOLT_DUEL_DAMAGE_FRAC = 0.175
-local FIREBALL_DUEL_DAMAGE_FRAC = 0.40
+local FLAME_CLOAK_DUEL_DAMAGE_FRAC = 0.40
 local INFERNO_DUEL_DAMAGE_FRAC = 0.50
 local FROST_NIP_DUEL_DAMAGE_FRAC = 0.25
 
@@ -193,7 +197,7 @@ local STONE_WALL_COLOR = Color3.fromRGB(120, 118, 110)
 
 -- Stone Wall in a duel: the Charging Wall (user, 2026-12-26,
 -- wiki/design/pvp-spells.md). A wall a thinking rival could wait out or walk
--- around now slams at them. 25 is under Fireball's 40 for the same mana,
+-- around now slams at them. 25 is under Flame Cloak's 40 for the same mana,
 -- because the caster also gets the cover.
 local CHARGING_WALL_DAMAGE_FRAC = 0.25
 local CHARGING_WALL_PLACE_STUDS = STONE_WALL_PLACE_STUDS
@@ -203,7 +207,7 @@ local CHARGING_WALL_STAND_SEC = 2
 local CHARGING_WALL_SHAKE_SEC = 0.6
 local CHARGING_WALL_SPEED = 40
 local CHARGING_WALL_TRAVEL_STUDS = 70
--- In BreakableWallConstants.SPELL_WALL_DAMAGE points: one Fireball.
+-- In BreakableWallConstants.SPELL_WALL_DAMAGE points: two Firebolts.
 local CHARGING_WALL_HEALTH = 2
 
 -- Frost Nip slows a duelist and freezes a boss or NPC, for this long either
@@ -258,44 +262,23 @@ local SPELLS: { [Color]: { Spec } } = {
 			},
 		},
 		{
-			name = "Fireball",
+			name = "Flame Cloak",
 			color = "red",
 			tier = 2,
 			cost = TIER_COSTS[2],
 			targetingMode = "auto",
+			selfTarget = true,
 			skill = {
-				name = "Fireball",
-				delivery = "projectile",
+				name = "Flame Cloak",
+				delivery = "cloak",
 				deliveryParams = {
-					count = 1,
-					speed = FIREBALL_SPEED,
-					spreadDegrees = 0,
-					lifetimeSec = FIREBALL_LIFETIME_SEC,
-					proximityRadius = FIREBALL_PROXIMITY_RADIUS,
-					size = FIREBALL_SIZE,
-					color = FIREBALL_COLOR,
-					staggerSec = 0,
-					trackTarget = true,
-					impactRadius = FIREBALL_IMPACT_RADIUS,
-					-- No neon ground disc (2026-08-09). The blast reads as
-					-- an explosion on its own now that it draws Inferno's
-					-- fire, and the disc under it read as a separate flat
-					-- decal laid on the floor rather than as part of the
-					-- same event. `impactColor` is gone with it — it only
-					-- ever tinted the ring. What is genuinely lost is exact
-					-- radius legibility; the fire is sized to imply the
-					-- 7 studs instead of drawing them.
-					impactRing = false,
-					cosmeticEffectId = "projectile_red_t2",
-					-- Heavier splash burst than the shared impact_damage a
-					-- T1 Firebolt uses, so the 7-stud blast reads as bigger
-					-- than a single-target poke. Since 2026-08-09 it draws
-					-- the same flipbook fire layers as Inferno's eruption,
-					-- scaled down and burning out inside ~1.2 s — Fireball
-					-- has no burn status to hand off to.
-					impactEffectId = "impact_damage_t2",
+					durationSec = FLAME_CLOAK_DURATION_SEC,
+					speedFactor = FLAME_CLOAK_SPEED_FACTOR,
+					jumpHeightStuds = FLAME_CLOAK_JUMP_STUDS,
+					maxPasses = FLAME_CLOAK_PASSES,
 				},
-				onImpact = { { kind = "damage", fractionOfMaxHP = FIREBALL_DAMAGE_FRAC } },
+				-- One pass through a body.
+				onImpact = { { kind = "damage", fractionOfMaxHP = FLAME_CLOAK_DAMAGE_FRAC } },
 			},
 		},
 		{
@@ -530,7 +513,7 @@ do
 	duelPlant.deliveryParams.bombImpact = { { kind = "damage", fractionOfMaxHP = POOTUNIA_BOMB_DUEL_DAMAGE_FRAC } }
 	duelPlant.deliveryParams.cloudImpact = { { kind = "damage", fractionOfMaxHP = POOTUNIA_CLOUD_DUEL_DAMAGE_FRAC } }
 	pootunia.duelSkill = duelPlant
-	local firebolt, fireball, inferno = SPELLS.red[1], SPELLS.red[2], SPELLS.red[3]
+	local firebolt, flameCloak, inferno = SPELLS.red[1], SPELLS.red[2], SPELLS.red[3]
 	local blue = SPELLS.blue
 	local shield, frostNip, blizzard = blue[1], blue[2], blue[3]
 	local duelShield = table.clone(shield.skill)
@@ -543,7 +526,12 @@ do
 	} :: SkillTypes.EffectSpec)
 	shield.duelSkill = duelShield
 	firebolt.duelSkill = wearingShields(withDamage(firebolt.skill, FIREBOLT_DUEL_DAMAGE_FRAC))
-	fireball.duelSkill = wearingShields(withDamage(fireball.skill, FIREBALL_DUEL_DAMAGE_FRAC))
+	local ram = withDamage(flameCloak.skill, FLAME_CLOAK_DUEL_DAMAGE_FRAC)
+	ram.deliveryParams = table.clone(flameCloak.skill.deliveryParams)
+	ram.deliveryParams.durationSec = FLAME_CLOAK_DUEL_DURATION_SEC
+	ram.deliveryParams.maxPasses = FLAME_CLOAK_DUEL_PASSES
+	ram.deliveryParams.endsOnHit = true
+	flameCloak.duelSkill = ram
 	inferno.duelSkill = withDamage(inferno.skill, INFERNO_DUEL_DAMAGE_FRAC)
 	-- A Shield up in time stops the slow too (user, 2026-12-29).
 	frostNip.duelSkill = shieldStops(withDamage(frostNip.skill, FROST_NIP_DUEL_DAMAGE_FRAC), "chill")

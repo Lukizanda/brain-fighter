@@ -107,10 +107,11 @@ BotDuelConstants.WALL_INTERVAL_SEC = 15
 -- Its Blizzard, cast only when the persona has nothing and the human is out of
 -- sight: a storm needs no line and drives them out.
 BotDuelConstants.STORM_SHOT = { color = "blue", tier = 3 }
--- Its answer to the human's Pootunia: one Fireball, which destroys it. Each
+-- Its answer to the human's Pootunia: one Firebolt, which hurts it but leaves
+-- it standing (one Fireball destroyed it, until Flame Cloak replaced that). Each
 -- plant is noticed or not by the persona's `reactChance`, once, and it does
 -- not bother with one that has less than this left.
-BotDuelConstants.PLANT_SHOT = { color = "red", tier = 2 }
+BotDuelConstants.PLANT_SHOT = { color = "red", tier = 1 }
 BotDuelConstants.PLANT_SHOT_MIN_LEFT_SEC = 4
 -- At or below this health it keeps its green for a Pootunia instead of a
 -- Charging Wall.
@@ -140,7 +141,7 @@ BotDuelConstants.SHIELD_AGAINST = { color = "red", tier = 3 }
 -- Two taps absorb 50 of the 75 an Inferno does to the handicapped bot. Their
 -- price is also the blue its Frost Nips leave banked.
 BotDuelConstants.SHIELD_TAPS = 2
--- A red charge this old is more than a Fireball, which is held for 1 s.
+-- A red charge this old is more than a Flame Cloak, which is held for 1 s.
 BotDuelConstants.SHIELD_NOTICE_SEC = 1.5
 -- How long before an Inferno could land it taps, at the earliest. Covers a
 -- release that reaches the server early.

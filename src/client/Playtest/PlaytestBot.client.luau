@@ -340,6 +340,10 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 	-- Whether a spell can land now: affordable and, for an attack, a boss in
 	-- reach with a clear line. Mirrors FightSim.spellReaches.
 	local function spellReaches(spec: any, char: Model, root: BasePart): boolean
+		-- This bot does not run at the boss, so a Flame Cloak would be wasted.
+		if spec.skill.delivery == "cloak" then
+			return false
+		end
 		if not SpellRegistry.needsEnemyTarget(spec) then
 			return true
 		end

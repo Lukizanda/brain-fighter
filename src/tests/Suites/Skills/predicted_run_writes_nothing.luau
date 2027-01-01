@@ -29,7 +29,7 @@
 --
 -- Covers: instant damage and its `_burning` render flag (Inferno), freeze
 -- + its `_frozen` render flag (Frost Nip), the shield pool (Shield), and
--- projectile Part creation (Fireball).
+-- projectile Part creation (Firebolt).
 --
 -- Since the 2026-09 refactor (chunk 4) spell damage no longer writes
 -- Health itself; it goes through the sink HealthService injects, which
@@ -144,8 +144,8 @@ local function runTrial(mode: string, ctx: Ctx): Snapshot
 	SpellExecutor.cast(SpellRegistry.getSpell("blue", 2), casterHum, targetHum, run)
 	-- Shield (blue T1): self-cast, grants the absorb pool on the caster.
 	SpellExecutor.cast(SpellRegistry.getSpell("blue", 1), casterHum, nil, run)
-	-- Fireball (red T2): projectile — does it put a Part in the world?
-	SpellExecutor.cast(SpellRegistry.getSpell("red", 2), casterHum, targetHum, run)
+	-- Firebolt (red T1): projectile — does it put a Part in the world?
+	SpellExecutor.cast(SpellRegistry.getSpell("red", 1), casterHum, targetHum, run)
 
 	task.wait(SETTLE_SEC)
 	conn:Disconnect()

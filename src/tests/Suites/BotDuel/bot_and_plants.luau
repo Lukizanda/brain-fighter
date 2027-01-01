@@ -4,7 +4,7 @@
 -- bot_and_plants — the bot with its own Pootunia, and with the human's
 ----------------------------------------------------------------------
 -- Hurt, it plants one, once, and stays beside it. At the human's plant it
--- shoots one Fireball: only when it noticed the plant, can pay, has a line
+-- shoots one Firebolt: only when it noticed the plant, can pay, has a line
 -- and there is time left on it. It walks out from under a bomb it noticed, and
 -- stands under one it did not.
 ----------------------------------------------------------------------
@@ -60,7 +60,7 @@ return {
 		local botId = opened.duel.combatant.UserId
 		local energy = brainFixture.energy()
 		local green = SpellRegistry.getSpell("green", 3)
-		local fireball = SpellRegistry.getSpell("red", 2)
+		local firebolt = SpellRegistry.getSpell("red", 1)
 		brainFixture.waitUnprotected(player)
 		local character = player.Character
 		if not character then
@@ -123,10 +123,10 @@ return {
 		brain._seenPlant = nil
 		brain:_watchPlant(body, START)
 		persona.reactChance = realChance
-		local mana = { red = fireball.cost, green = 0, blue = 0 }
+		local mana = { red = firebolt.cost, green = 0, blue = 0 }
 		check(not brain:_wantsPlant(body, mana, START), "it reacts at once")
 		check(brain:_wantsPlant(body, mana, LATER), "it leaves the human's plant alone")
-		check(not brain:_wantsPlant(body, { red = fireball.cost - 1, green = 0, blue = 0 }, LATER), "it wants a shot it cannot pay for")
+		check(not brain:_wantsPlant(body, { red = firebolt.cost - 1, green = 0, blue = 0 }, LATER), "it wants a shot it cannot pay for")
 		local middle = (body.root.Position + plant:GetPivot().Position) / 2 - duelFixture.ORIGIN
 		local wall = duelFixture.wall(opened.duel, WALL_SIZE, middle)
 		task.wait()
@@ -134,12 +134,13 @@ return {
 		wall:Destroy()
 		task.wait()
 
-		-- The caster steps out of the splash.
+		-- The caster steps out of the way.
 		character:PivotTo(character:GetPivot() + Vector3.new(0, 0, -FAR_STUDS))
-		energy.devSetCeiling(botId, "red", fireball.cost)
-		check(brain:cast(body, "red", 2, LATER, plant), "its Fireball at the plant was refused")
+		energy.devSetCeiling(botId, "red", firebolt.cost)
+		check(brain:cast(body, "red", 1, LATER, plant), "its Firebolt at the plant was refused")
 		task.wait(FLIGHT_SEC)
-		check(Pootunia.plantOf(character) == nil, "its Fireball did not destroy the plant")
+		local plantHumanoid = plant:FindFirstChildOfClass("Humanoid")
+		check(plantHumanoid and plantHumanoid.Health < plantHumanoid.MaxHealth, "its Firebolt did not hurt the plant")
 
 		-- Its bombs, at a bot that stands thinking, so only a bomb moves it.
 		energy.devSetCeiling(player.UserId, "green", green.cost)

@@ -53,12 +53,12 @@ end
 
 local cases: { { any } } = {
 	{
-		"getSpell red T2 = Fireball (cost 10, auto)",
+		"getSpell red T2 = Flame Cloak (cost 10, auto)",
 		function()
 			local s = SpellRegistry.getSpell("red", 2)
-			expectEq(s.name, "Fireball", "Fireball.name")
-			expectEq(s.cost, 10, "Fireball.cost")
-			expectEq(s.targetingMode, "auto", "Fireball.targetingMode")
+			expectEq(s.name, "Flame Cloak", "Flame Cloak.name")
+			expectEq(s.cost, 10, "Flame Cloak.cost")
+			expectEq(s.targetingMode, "auto", "Flame Cloak.targetingMode")
 		end,
 	},
 	{
@@ -97,12 +97,12 @@ local cases: { { any } } = {
 		end,
 	},
 	{
-		"listAffordable red 10 -> [Firebolt, Fireball] (tier-ascending)",
+		"listAffordable red 10 -> [Firebolt, Flame Cloak] (tier-ascending)",
 		function()
 			local r = SpellRegistry.listAffordableSpells("red", 10)
 			expectLen(r, 2, "red@10 length")
 			expectEq(r[1].name, "Firebolt", "red@10[1].name")
-			expectEq(r[2].name, "Fireball", "red@10[2].name")
+			expectEq(r[2].name, "Flame Cloak", "red@10[2].name")
 		end,
 	},
 	{
@@ -111,7 +111,7 @@ local cases: { { any } } = {
 			local r = SpellRegistry.listAffordableSpells("red", 20)
 			expectLen(r, 3, "red@20 length")
 			expectEq(r[1].name, "Firebolt", "red@20[1].name")
-			expectEq(r[2].name, "Fireball", "red@20[2].name")
+			expectEq(r[2].name, "Flame Cloak", "red@20[2].name")
 			expectEq(r[3].name, "Inferno", "red@20[3].name")
 		end,
 	},

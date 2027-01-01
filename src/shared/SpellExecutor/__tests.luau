@@ -41,7 +41,7 @@ local function frostNipFreezeSec(): number
 	end
 	error("Frost Nip chill entry not found in registry")
 end
--- Fireball projectile test geometry: the tagged target sits this far
+-- Firebolt projectile test geometry: the tagged target sits this far
 -- from the caster, high above the map so death zones, NPCs, and the
 -- boss can't interfere with the flight path or splash.
 local PROJECTILE_TARGET_DISTANCE = 10
@@ -119,7 +119,7 @@ end
 
 local cases: { { any } } = {
 	{
-		"damage 16% (Fireball) projectile hits tagged target, 100 -> 84",
+		"damage 7% (Firebolt) projectile hits tagged target, 100 -> 93",
 		function()
 			-- Projectile delivery skips the caster, aims at the target's
 			-- HumanoidRootPart, and only detects models carrying a
@@ -139,18 +139,18 @@ local cases: { { any } } = {
 				return model, humanoid
 			end
 
-			local casterModel, casterHumanoid = makeRig("FireballTestCaster", 0)
-			local targetModel, targetHumanoid = makeRig("FireballTestTarget", PROJECTILE_TARGET_DISTANCE)
+			local casterModel, casterHumanoid = makeRig("FireboltTestCaster", 0)
+			local targetModel, targetHumanoid = makeRig("FireboltTestTarget", PROJECTILE_TARGET_DISTANCE)
 			CollectionService:AddTag(targetModel, "Damageable")
 
-			local res = SpellExecutor.cast(SpellRegistry.getSpell("red", 2), casterHumanoid, targetHumanoid, { mode = "authoritative" })
+			local res = SpellExecutor.cast(SpellRegistry.getSpell("red", 1), casterHumanoid, targetHumanoid, { mode = "authoritative" })
 			expectEq(res.ok, true, "ok")
 
 			local deadline = os.clock() + PROJECTILE_HIT_TIMEOUT_SEC
-			while targetHumanoid.Health > 84 + HEALTH_TOLERANCE and os.clock() < deadline do
+			while targetHumanoid.Health > 93 + HEALTH_TOLERANCE and os.clock() < deadline do
 				task.wait(PROJECTILE_HIT_POLL_SEC)
 			end
-			expectNear(targetHumanoid.Health, 84, HEALTH_TOLERANCE, "Health after Fireball impact")
+			expectNear(targetHumanoid.Health, 93, HEALTH_TOLERANCE, "Health after Firebolt impact")
 
 			casterModel:Destroy()
 			targetModel:Destroy()

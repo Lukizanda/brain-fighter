@@ -309,6 +309,12 @@ local function isChargingWall(spec: any): boolean
 	return spec.skill.delivery == "charging_wall"
 end
 
+-- Flame Cloak. The bot does not know how to run at anyone yet, so it never
+-- casts it (wiki/design/flame-cloak.md stage 3).
+local function isCloak(spec: any): boolean
+	return spec.skill.delivery == "cloak"
+end
+
 -- Blizzard: it needs no line of sight.
 local function isStorm(spec: any): boolean
 	return spec.skill.delivery == "storm"
@@ -384,6 +390,9 @@ end
 -- May the bot cast this now: reach, sight and the fairness rules. Says
 -- nothing about the price.
 function DuelBot.may(self: DuelBot, spec: any, body: Body, now: number): boolean
+	if isCloak(spec) then
+		return false
+	end
 	if isChargingWall(spec) and now - self._lastWallAt < C.WALL_INTERVAL_SEC then
 		return false
 	end
@@ -505,7 +514,7 @@ function DuelBot.choose(self: DuelBot, body: Body, now: number, ignoreRules: boo
 			return false
 		end
 		if ignoreRules then
-			return self:_iceWait(spec, now) <= C.DECIDE_WAIT_SEC
+			return not isCloak(spec) and self:_iceWait(spec, now) <= C.DECIDE_WAIT_SEC
 		end
 		return self:may(spec, body, now)
 	end

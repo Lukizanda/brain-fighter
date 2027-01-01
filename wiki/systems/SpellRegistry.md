@@ -35,11 +35,11 @@ local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 -- Spec lookup. Errors on invalid color or tier (so callers can't
 -- silently pull nil and propagate into the executor).
 local spec = SpellRegistry.getSpell("red", 2)
--- spec.name == "Fireball", spec.cost == 10, spec.targetingMode == "auto"
+-- spec.name == "Flame Cloak", spec.cost == 10, spec.selfTarget == true
 
 -- Affordable list for a single color reservoir, sorted by tier ascending.
 local options = SpellRegistry.listAffordableSpells("red", 35)
--- → { Firebolt, Fireball, Inferno }  (T4 is parked; there is no fourth entry)
+-- → { Firebolt, Flame Cloak, Inferno }  (T4 is parked; there is no fourth entry)
 ```
 
 ## Spec shape
@@ -54,7 +54,7 @@ export type Spec = {
   tier: number,         -- 1 | 2 | 3  (4 while T4 is parked is not reachable)
   cost: number,         -- equals TIER_COSTS[tier] by design (drain == threshold)
   targetingMode: TargetingMode,
-  selfTarget: boolean?,         -- resolves on the caster (Mend, Shield, Pootunia)
+  selfTarget: boolean?,         -- resolves on the caster (Mend, Shield, Pootunia, Flame Cloak)
   placeAheadStuds: number?,     -- its player puts it down, this far ahead (Stone Wall 12)
   placeNearStuds: number?,      -- finds its own clear spot, about this far out (Pootunia 7)
   skill: SkillTypes.SkillSpec,  -- delivery + onImpact effects
@@ -89,7 +89,7 @@ Declared as `TIER_COSTS = { 5, 10, 20, 40 }` in `init.luau`; the fourth rung is 
 | Color | Tier | Name | Targeting | Delivery | onImpact |
 |---|---|---|---|---|---|
 | Red | T1 | Firebolt | `auto` | `projectile` | `damage fractionOfMaxHP=0.07` |
-| Red | T2 | Fireball | `auto` | `projectile` | `damage fractionOfMaxHP=0.16` |
+| Red | T2 | Flame Cloak (replaced Fireball 2027-01-01) | self | `cloak` | `damage fractionOfMaxHP=0.10` for each pass, two at most |
 | Red | T3 | Inferno | `auto` | `instant` | `damage fractionOfMaxHP=0.32 + burn durationSec=3` |
 | ~~Red~~ | ~~T4~~ | ~~Volley~~ | — | — | **parked** — spec still in the file, trimmed out of the roster |
 | Green | T1 | Mend | self | `instant` | `heal fractionOfMaxHP=0.15` |
@@ -111,11 +111,12 @@ These numbers are first-prototype starting points. Tuning is expected — see [[
 ## Duel versions (2026-12-25)
 
 A spell may carry `duelSkill`, what it does when cast in a duel. Today only
-damage differs: Firebolt 17.5%, Fireball 40%, Inferno 50%, Frost Nip 25%
-([[design/pvp-spells]]); everything else is shared.
+damage differs: Firebolt 17.5%, Inferno 50%, Frost Nip 25%
+([[design/pvp-spells]]); everything else is shared. Flame Cloak's version is one
+40% ram that ends it, and lasts 3 s instead of 5 ([[design/flame-cloak]]).
 
-Firebolt and Fireball also carry `shellTakesDamage` (`wearingShields`): they
-spend their damage on a shield instead of the flat 5 (2026-12-26).
+Firebolt also carries `shellTakesDamage` (`wearingShields`): it
+spends its damage on a shield instead of the flat 5 (2026-12-26).
 
 Since 2026-12-26 Stone Wall changes more than damage: its duel version is the
 Charging Wall, a `charging_wall` delivery that hits for 25% (tunables

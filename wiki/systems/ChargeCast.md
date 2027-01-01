@@ -204,7 +204,7 @@ The bot's charges go through the same path. Numbers: `ChargeWarningConstants`.
 
 ## The name label
 
-A `BillboardGui` over the orb naming the spell **this release would fire right now** — `Firebolt`, then `Fireball`, then `Inferno` as the charge climbs. It pops in from zero scale on every crossing (`Back, Out`, which is the spring) and dissipates upward on release.
+A `BillboardGui` over the orb naming the spell **this release would fire right now** — `Firebolt`, then `Flame Cloak`, then `Inferno` as the charge climbs. It pops in from zero scale on every crossing (`Back, Out`, which is the spring) and dissipates upward on release.
 
 This is where the spell name went when the panels became circles. Putting it on the orb rather than back on the HUD does two things the panel could not: it lands where the player is already looking mid-charge instead of in the corner they are pressing, and **an opponent reads it too**. That second one is free — the name for each tier of the charging colour is handed to `ChargeOrbVfx.start` as part of `ChargeInputs` (chunk 10; it used to query `SpellRegistry` from inside the visual), and `ChargeOrbController` already drives `setTier` off the replicated attributes, so the remote path needed no new wiring at all.
 
@@ -301,7 +301,7 @@ Those captures were taken at **0.72 / 0.88**, where a dead panel was near-invisi
 | Hold red = 40 to ceiling | `"Volley"`, GothamBlack, TextScaled, `UIScale` settled at 1.0, `MaxDistance` 120, `AlwaysOnTop` false; **1** label in the world |
 | Label tracks the orb's growth | `StudsOffsetWorldSpace.Y` = 5.196 = `ORB_HEIGHT_STUDS` 2.6 + live radius 1.70 + `LABEL_GAP_STUDS` 0.9 |
 | Release over the panel | red **40 → 0** (T4 Volley), label / orb / motes all 0 after the dissipate |
-| Hold red = 10, ceiling T2 | `"Fireball"` — the name follows the *reached* tier, not the roster maximum |
+| Hold red = 10, ceiling T2 | `"Flame Cloak"` — the name follows the *reached* tier, not the roster maximum |
 | Release off-panel | red **10 → 10**, label gone, nothing cast |
 | Leak sweep, 12 start→tier→release/stop cycles | labels 0, orbs 0, motes 0, emitters 0 |
 

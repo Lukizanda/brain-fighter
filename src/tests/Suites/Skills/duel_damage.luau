@@ -11,6 +11,8 @@
 -- No spell may take a full-health duelist or bot to 0. One pair does, and is
 -- named below so that a second one fails the test.
 --
+-- Flame Cloak, which has to be run into someone, is in `flame_cloak`.
+--
 -- Targets have the damage base of a duelist but ten times the health, so a
 -- lethal hit is still measured whole.
 ----------------------------------------------------------------------
@@ -34,7 +36,7 @@ local ACTOR_ID = -2000021
 -- Its own spot, well above the shipped arenas.
 local ORIGIN = Vector3.new(400, 900, 0)
 local TARGET_OFFSET = Vector3.new(0, 0, 40)
--- Wider than Fireball's splash.
+-- Wider than a shot can stray.
 local LANE_STUDS = 30
 local SETTLE_SEC = 0.2
 -- Longer than any shot here flies.
@@ -49,7 +51,6 @@ type Spell = { name: string, color: string, tier: number, duel: number, boss: nu
 
 local SPELLS: { Spell } = {
 	{ name = "Firebolt", color = "red", tier = 1, duel = 17.5, boss = 7 },
-	{ name = "Fireball", color = "red", tier = 2, duel = 40, boss = 16 },
 	{ name = "Inferno", color = "red", tier = 3, duel = 50, boss = 32 },
 	{ name = "Frost Nip", color = "blue", tier = 2, duel = 25, boss = 10 },
 }

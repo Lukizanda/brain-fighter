@@ -130,7 +130,7 @@ and read as one combined number; for a practice target that is the honest
 total, and a damage-over-time spell still shows its individual ticks.
 
 Damage is a **share of the target's damage basis** (`fractionOfMaxHP` — Firebolt
-7%, Fireball 16%, Inferno 32%; the basis is max HP on everything but the boss,
+7%, Flame Cloak 10% a pass, Inferno 32%; the basis is max HP on everything but the boss,
 § Damage basis and rescale), so the number is only meaningful against it. The dummy has no `maxHealth` attribute, which lands it on
 `DEFAULT_MAX_HEALTH` — the same 100 a player gets — so what you read off the
 dummy is exactly what a player would take.

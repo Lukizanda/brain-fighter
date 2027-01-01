@@ -3,7 +3,7 @@
 ----------------------------------------------------------------------
 -- impact_effect_choice — which impact effects each spell draws
 ----------------------------------------------------------------------
--- The `damage` impacts are fire, and their tiers are Fireball and Inferno.
+-- The `damage` impacts are fire, and their tiers are Flame Cloak's pass and Inferno.
 -- Only red draws them; Frost Nip, at tier 2, must show its ice alone. Boss
 -- skills carry no colour or tier and keep the plain one.
 --
@@ -36,7 +36,6 @@ local STORM: { [string]: string } = {
 -- The shots name theirs.
 local SHOTS: { [string]: string } = {
 	["Firebolt"] = "impact_damage",
-	["Fireball"] = "impact_damage_t2",
 }
 
 type Ctx = { made: { Instance }, problems: { string }, realSpawn: any }

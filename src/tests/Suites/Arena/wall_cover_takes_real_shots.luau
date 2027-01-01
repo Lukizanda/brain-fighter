@@ -1,9 +1,9 @@
 --!strict
 
 ----------------------------------------------------------------------
--- wall_cover_takes_real_fireballs
+-- wall_cover_takes_real_shots
 ----------------------------------------------------------------------
--- The whole path, with nothing fired by hand: a duelist's Fireballs, sent
+-- The whole path, with nothing fired by hand: a duelist's Firebolts, sent
 -- through SkillDelivery, stop on cover and break it at the second hit; the
 -- third flies through the gap and hits the piece behind.
 ----------------------------------------------------------------------
@@ -17,12 +17,12 @@ local SpellRegistry = require(ReplicatedStorage.Shared.SpellRegistry)
 local breakableWallFixture = require(ServerStorage.Tests.Helpers.breakableWallFixture)
 
 local TEST_ARENA = "BreakableWallTestFireballs"
-local FIREBALL_TIER = 2
-local MAX_HEALTH = 4
+local SHOT_TIER = 1
+local MAX_HEALTH = 2
 local WALL_GAP_STUDS = 15
 local MUZZLE_BACK_STUDS = 15
 local AIM_BEYOND_STUDS = 60
--- 30 studs at Fireball's 55 studs/s, and slack.
+-- 30 studs at Firebolt's 80 studs/s, and slack.
 local FLIGHT_WAIT_SEC = 1.2
 
 type Ctx = {
@@ -31,7 +31,7 @@ type Ctx = {
 }
 
 return {
-	name = "wall_cover_takes_real_fireballs",
+	name = "wall_cover_takes_real_shots",
 
 	setup = function(ctx: Ctx)
 		ctx.bwFixture = breakableWallFixture.new(TEST_ARENA)
@@ -45,7 +45,7 @@ return {
 		local duelist = fixture:duelist()
 		fixture:settle()
 
-		local skill = SpellRegistry.getSpell("red", FIREBALL_TIER).skill
+		local skill = SpellRegistry.getSpell("red", SHOT_TIER).skill
 		local origin = front.CFrame * CFrame.new(0, 0, MUZZLE_BACK_STUDS)
 		local target = (front.CFrame * CFrame.new(0, 0, -AIM_BEYOND_STUDS)).Position
 		local function shoot()
@@ -61,7 +61,7 @@ return {
 		local perShot = C.SPELL_WALL_DAMAGE[skill.name]
 		shoot()
 		if fixture:healthOf(front) ~= MAX_HEALTH - perShot then
-			ctx.bwFailure = "after one Fireball the cover's health is " .. tostring(fixture:healthOf(front))
+			ctx.bwFailure = "after one Firebolt the cover's health is " .. tostring(fixture:healthOf(front))
 			return
 		end
 		shoot()
@@ -72,7 +72,7 @@ return {
 		end
 		shoot()
 		if fixture:healthOf(back) ~= MAX_HEALTH - perShot then
-			ctx.bwFailure = "the third Fireball did not pass the gap: back health " .. tostring(fixture:healthOf(back))
+			ctx.bwFailure = "the third Firebolt did not pass the gap: back health " .. tostring(fixture:healthOf(back))
 		end
 	end,
 

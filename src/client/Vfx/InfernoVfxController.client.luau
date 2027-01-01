@@ -4,7 +4,8 @@
 -- InfernoVfxController
 ----------------------------------------------------------------------
 -- Sets rigs alight and puts them out, driven purely by the `_burning`
--- character attribute, plus the screen-space punch on the frame a rig
+-- character attribute (an Inferno hit it) and `_cloaked` (it wears a Flame
+-- Cloak; the same flames until that has a look of its own), plus the screen-space punch on the frame a rig
 -- catches fire.
 --
 -- Sibling of FreezeVfxController: same watcher, same tag coverage (Inferno
@@ -36,14 +37,21 @@ local VfxConfig      = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local log = Logger.new("InfernoVfxController")
 
 local BURNING_ATTRIBUTE = SkillConstants.BURNING_ATTRIBUTE
+local CLOAKED_ATTRIBUTE = SkillConstants.CLOAKED_ATTRIBUTE
 
 -- Which rigs this client currently has alight. The edge flag: the
 -- attribute signal fires on any write, including one that does not change
 -- the value.
 local _lit: { [Model]: boolean } = {}
+-- And which of them an Inferno set alight.
+local _hit: { [Model]: boolean } = {}
 
 local function isBurning(rig: Model): boolean
 	return rig:GetAttribute(BURNING_ATTRIBUTE) == true
+end
+
+local function isAlight(rig: Model): boolean
+	return isBurning(rig) or rig:GetAttribute(CLOAKED_ATTRIBUTE) == true
 end
 
 -- Linear falloff from the camera to VfxConfig.FIRE.screenFalloffStuds.
@@ -66,20 +74,24 @@ end
 
 local watcher = CharacterAttributeWatcher.new({
 	label              = "InfernoVfxController",
-	attributes         = { BURNING_ATTRIBUTE },
+	attributes         = { BURNING_ATTRIBUTE, CLOAKED_ATTRIBUTE },
 	includeTaggedRigs  = true,
 	includeLocalPlayer = true,
 
 	handlers = {
 		onRefresh = function(rig: Model, humanoid: Humanoid, initial: boolean)
 			local burning = isBurning(rig)
-			if burning == (_lit[rig] == true) then return end
-			_lit[rig] = burning
+			-- The one line that makes this controller differ from Freeze's. An
+			-- Inferno's alone: putting on a cloak is no blow.
+			if burning and not _hit[rig] and not initial then punchScreen(rig) end
+			_hit[rig] = burning
 
-			if burning then
+			local alight = isAlight(rig)
+			if alight == (_lit[rig] == true) then return end
+			_lit[rig] = alight
+
+			if alight then
 				InfernoVfx.start(humanoid)
-				-- The one line that makes this controller differ from Freeze's.
-				if not initial then punchScreen(rig) end
 			else
 				InfernoVfx.stop(humanoid)
 			end
@@ -90,6 +102,7 @@ local watcher = CharacterAttributeWatcher.new({
 		-- global, so both still need taking off by hand.
 		onDetach = function(rig: Model, humanoid: Humanoid)
 			_lit[rig] = nil
+			_hit[rig] = nil
 			InfernoVfx.stop(humanoid)
 		end,
 
@@ -116,6 +129,7 @@ script.Destroying:Connect(function()
 	localCharacterRemoving:Disconnect()
 	watcher:destroy()
 	table.clear(_lit)
+	table.clear(_hit)
 	ScreenImpact.clear()
 end)
 

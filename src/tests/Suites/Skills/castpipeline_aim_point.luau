@@ -6,7 +6,7 @@
 -- `CastPipeline.cast` takes an optional `aimPoint` (the duel bot's aim
 -- error). For a projectile with no `predictedBy`, the shot flies to that
 -- point while every check still runs against the target:
---   * a few studs off → the splash still hits, credited to the caster;
+--   * a stud or two off → the shot still hits, credited to the caster;
 --   * far off → nothing is hit and the mana is still spent.
 -- A player's cast, and an instant spell, ignore it.
 ----------------------------------------------------------------------
@@ -23,15 +23,15 @@ local EnergyLedger   = require(ServerScriptService.Server.Economy.EnergyLedger)
 
 local ACTOR_ID = -2000003
 local COLOR = "red"
--- Fireball: a splash projectile, so a near miss still lands.
-local SPLASH_TIER = 2
+-- Firebolt: it hits within 3 studs, so a near miss still lands.
+local SHOT_TIER = 1
 -- Inferno: instant.
 local INSTANT_TIER = 3
 local START_HEALTH = 100
 -- Its own spot, well above the shipped arenas, with nothing in between.
 local ORIGIN = Vector3.new(0, 800, 0)
 local TARGET_OFFSET = Vector3.new(0, 0, 30)
-local NEAR_ERROR = Vector3.new(3, 0, 0)
+local NEAR_ERROR = Vector3.new(1.5, 0, 0)
 local FAR_ERROR = Vector3.new(15, 0, 0)
 -- Long enough into the flight for the shot to exist with its velocity set.
 local LAUNCH_SEC = 0.1
@@ -131,7 +131,7 @@ local function castOnce(ctx: Ctx, tier: number, aimError: Vector3, predictedBy: 
 		sourceModel = sourceModel,
 		heading = heading,
 	}
-	-- Gone before the next case, so no splash reaches two targets.
+	-- Gone before the next case, so no shot meets two targets.
 	target:Destroy()
 	return result
 end
@@ -154,10 +154,10 @@ return {
 
 	run = function(ctx: Ctx)
 		ctx.caster = makeRig(ctx, "AimPointCaster", ORIGIN)
-		ctx.near = castOnce(ctx, SPLASH_TIER, NEAR_ERROR, nil)
-		ctx.far = castOnce(ctx, SPLASH_TIER, FAR_ERROR, nil)
+		ctx.near = castOnce(ctx, SHOT_TIER, NEAR_ERROR, nil)
+		ctx.far = castOnce(ctx, SHOT_TIER, FAR_ERROR, nil)
 		if ctx.player then
-			ctx.byPlayer = castOnce(ctx, SPLASH_TIER, FAR_ERROR, ctx.player)
+			ctx.byPlayer = castOnce(ctx, SHOT_TIER, FAR_ERROR, ctx.player)
 		end
 		ctx.instant = castOnce(ctx, INSTANT_TIER, FAR_ERROR, nil)
 	end,

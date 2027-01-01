@@ -1,7 +1,7 @@
 ---
 type: index
 description: Catalog of every Brain Fighter wiki page, grouped by category. Updated on every ingest.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Wiki Index
@@ -33,7 +33,7 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[design/no-wait]] — Phase 12 (2026-12-24, **stages 1–2 built, unplayed with two clients**): the "start playing without waiting" criterion, a file:line audit of every wait, a seven-stage plan and the user's decisions (wait in the hub, shared boss, 20-seat servers)
 - [[design/boss-scaling]] — Phase 13 (2026-12-24, **stages 1–2 built; the join vote was cut 2026-12-25 and badges became four; rewards not built**): boss health and time scale as players join (damage first measured against a fixed 1,500), a join vote, team-size badges, and the user's six decisions
 - [[design/pvp-spells]] — Phase 14 (2026-12-25, **stages 0–2 built; Blizzard and Pootunia since 2026-12-31, unplayed**): how spells differ in duels, the Charging Wall included. One spell set, higher duel damage with Inferno held to 50, one defeat wins (target 60–90 s), variants for Shield (with a shockwave) and Frost Nip, new top spells Blizzard and Pootunia, tap to target; an on-screen warning for Inferno; the rule, the code seam and seven stages
-- [[design/flame-cloak]] — plan (2027-01-01, **decided, not built**): Flame Cloak replaces Fireball. The caster catches fire, runs at double speed, jumps higher and hurts the boss by running through it, or rams a duel rival once; numbers, owners, five stages, risks
+- [[design/flame-cloak]] — plan (2027-01-01, **stage 1 and the duel ram built**): Flame Cloak replaces Fireball. The caster catches fire, runs at double speed, jumps higher and hurts the boss by running through it, or rams a duel rival once; numbers, owners, five stages, risks
 - [[design/spell-vfx]] — Phase 15 (2026-12-25, **first pass of all three schools built; seen on the capture stage only**): the spell VFX overhaul. Audit in the gym (effects wash out, green and blue share one sparkle, impacts are specks), the "chunky toy magic" direction with a target per spell, the capture stage, solid pieces in the effect engine, one effects file per school, the five new sounds it needs, team and stages
 - [[design/music]] — Phase 16 (2026-12-29, **in the game since 2026-12-30, accepted for now 2026-12-31**): background music for the lobby, boss fight and versus from the effects' chip model. Direction per mode, one shared set of notes, how a loop is proved seamless, the uploads, Roblox limits, stages
 - [[design/game-page]] — the Roblox game page (2026-12-26): name, genre Puzzle > Word, description, icon, three thumbnails and four badge icons in `marketing/game-page/`; the polished Brain model the images show, worn by the boss in the game since 2026-12-29; upload checklist. Nothing uploaded yet
@@ -94,6 +94,7 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[concepts/ServerLogicTestHarness]] — gated `.server.luau` drivers for testing server-only logic when MCP only gives client-side execute_luau
 - [[concepts/ValidateBeforeShip]] — a fix is not done until you've observed it working; build a deterministic repro before pushing
 - [[concepts/RemoteVisualDebugging]] — 5-layer diagnostic checklist for "works for me, not for other clients" multiplayer visual bugs
+- [[concepts/HeavyArcs]] — anything lobbed, thrown or leaping: launch fast, hang briefly, drop straight down (`SlamPath`); why even arcs float, and how to tune one
 - [[concepts/HudGate]] — HUD suppression by player state; a required policy argument, because a leaked element fails silently
 - [[concepts/DevDebugHotkeys]] — `[ ] \ 1–4 M` hotkeys in DevDebug.client.luau for word buffer, energy tier fills, and mobile-input simulation
 

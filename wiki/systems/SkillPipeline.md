@@ -224,7 +224,7 @@ The pool projects a **spherical shell**, `SkillBuffs.SHELL_RADIUS_STUDS` (4.2) c
 - The shell is **inflated by the projectile's half-extent**, so contact is measured surface-to-surface rather than centre-to-centre. Without this, Brain's 2-stud fireballs whose bodies visibly clipped the bubble but whose centres passed outside it flew straight through — on screen, a shot hitting the shield and not being destroyed.
 - A blocked shot is **destroyed outright**. No splash, no effect handlers — which means a shielded player also covers whoever is standing next to them.
 - The pool is charged a **flat `SkillBuffs.SHELL_BLOCK_COST`** (5) per deflection, *not* the shot's damage. The shell is a barrier that destroys projectiles, not a damage sponge that happens to stop them — charging full damage made a 40 pool worth 2.6 of Brain's fireballs, which inside a 30-shot volley is indistinguishable from having no shield. At 5 a shield is worth **8 deflections**, tunable by that constant alone. (The 2.6 figure used Brain's fireball damage at the time; `BossConfig` now has Brain's fireball at 5 and Wizard's at 10, so for Brain the flat cost equals the shot's damage and only the Wizard's shot is still cheaper to deflect than to absorb.)
-- **Duel shots are different (2026-12-26).** With `deliveryParams.shellTakesDamage` (Firebolt and Fireball in a duel) the shot still ends at the shell, but its effects land on the holder through `applyDamage`: the shield takes the real damage and the rest gets through. Nobody else is splashed.
+- **Duel shots are different (2026-12-26).** With `deliveryParams.shellTakesDamage` (Firebolt in a duel, and Fireball until 2027-01-01) the shot still ends at the shell, but its effects land on the holder through `applyDamage`: the shield takes the real damage and the rest gets through. Nobody else is splashed.
 - The asymmetry is the point: **deflection is cheap, absorption is not.** Damage that actually reaches the body — GroundSlam, melee, anything non-projectile — still drains the pool at full value through `shieldModifier`, untouched.
 
 ### Shield — why projectiles are server-simulated
@@ -546,6 +546,14 @@ tier only, so after the blue swap a Frost Nip hit also drew Fireball's explosion
 The `damage` impacts are fire: `SkillVisuals.impactEffectIds` draws them for red
 (`DAMAGE_IMPACT_COLOR`) and for boss and NPC skills, which have no colour; other
 spells show only their own effect. Test: `Suites/Skills/impact_effect_choice`.
+
+## Flame Cloak: the `cloak` delivery (2027-01-01)
+
+`Skills/FlameCloak` owns a cast from start to end: the passes, the duel ram and the
+push out of a body. The handler only hands it the targets and the impact. It speeds
+the caster up through `SkillEffects.boost`, part of the same `Hold` record as freeze
+and chill, which is the one writer of WalkSpeed and, for this, JumpHeight. Behaviour
+and what is unchecked: [[design/flame-cloak]].
 
 ## Shove (2027-01-01)
 

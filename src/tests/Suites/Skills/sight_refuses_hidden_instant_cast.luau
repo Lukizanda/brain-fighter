@@ -97,7 +97,7 @@ return {
 			}
 		end
 
-		-- Inferno (red T3) instant, Fireball (red T2) projectile,
+		-- Inferno (red T3) instant, Firebolt (red T1) projectile,
 		-- Shield (blue T1) self.
 		ctx.open = cast("red", 3, target, SETTLE_SEC)
 
@@ -110,7 +110,7 @@ return {
 		table.insert(ctx.created, wall)
 
 		ctx.hidden = cast("red", 3, target, SETTLE_SEC)
-		ctx.projectile = cast("red", 2, target, FLIGHT_SEC)
+		ctx.projectile = cast("red", 1, target, FLIGHT_SEC)
 		ctx.selfCast = cast("blue", 1, nil, SETTLE_SEC)
 	end,
 

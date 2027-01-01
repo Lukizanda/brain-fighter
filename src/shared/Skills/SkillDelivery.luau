@@ -23,6 +23,8 @@
 --                 its life is Skills/Storm
 --   plant       — a turret that lobs bombs and heals from where the caster put it
 --                 (Pootunia); its life is Skills/Pootunia
+--   cloak       — the caster burns, runs and hurts whoever they run through
+--                 (Flame Cloak); its life is Skills/FlameCloak
 --
 -- EVERY handler is authoritative-only (Phase 5.6 Stage 4). A run with
 -- ctx.mode == "predicted" returns ok immediately, having spawned nothing,
@@ -59,6 +61,7 @@ local SkillEffects   = require(ReplicatedStorage.Shared.Skills.SkillEffects)
 local SkillInterrupt = require(ReplicatedStorage.Shared.Skills.SkillInterrupt)
 local SkillTypes     = require(ReplicatedStorage.Shared.Skills.SkillTypes)
 local SkillVisuals   = require(ReplicatedStorage.Shared.Skills.SkillVisuals)
+local FlameCloak     = require(ReplicatedStorage.Shared.Skills.FlameCloak)
 local Storm          = require(ReplicatedStorage.Shared.Skills.Storm)
 local VfxBroadcast   = require(ReplicatedStorage.Shared.Vfx.VfxBroadcast)
 local VfxConfig      = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
@@ -89,6 +92,7 @@ local WALL_PLACE_DISTANCE_STUDS = 12
 local WALL_GROUND_PROBE_UP_STUDS = 10
 local WALL_GROUND_PROBE_DOWN_STUDS = 60
 
+local CLOAK_NEEDS_CASTER_REASON = "cloak requires a caster with a Humanoid"
 local STORM_NEEDS_TARGET_REASON = "storm requires a target with a position"
 
 ----------------------------------------------------------------------
@@ -1172,6 +1176,34 @@ SkillDelivery.handlers = {
 		})
 		return { ok = true }
 	end,
+
+	-- "cloak": worn by the caster; onImpact lands on whoever they run into.
+	-- Everything after this call is FlameCloak's.
+	--
+	-- deliveryParams: durationSec, speedFactor, jumpHeightStuds,
+	--                 maxPasses  the most hits on one rig for each cast
+	--                 endsOnHit  the first fighter hit ends it
+	cloak = function(skill: SkillSpec, ctx: DeliveryCtx): Result
+		if ctx.mode ~= "authoritative" then
+			if ctx.onComplete then ctx.onComplete() end
+			return { ok = true }
+		end
+		local runner = ctx.source
+		local humanoid = CharacterRefs.humanoidOf(runner)
+		if not runner or not runner:IsA("Model") or not humanoid then
+			if ctx.onComplete then ctx.onComplete() end
+			return { ok = false, reason = CLOAK_NEEDS_CASTER_REASON }
+		end
+		FlameCloak.launch(skill, ctx, runner, humanoid, {
+			hittables = function(): { Hittable }
+				return collectHittables(runner)
+			end,
+			applyImpact = function(target: Humanoid)
+				applyImpactEffects(skill, target, runner, ctx.mode)
+			end,
+		})
+		return { ok = true }
+	end,
 }
 
 ----------------------------------------------------------------------
@@ -1187,7 +1219,7 @@ SkillDelivery.handlers = {
 --     effects can be checked here, and their handler's return value is the
 --     effect result.
 --   projectile / aoe /
---   charging_wall / storm / plant — against whatever the shot or the scan finds at
+--   charging_wall / storm / plant / cloak — against whatever the shot or the scan finds at
 --     impact, which is not known yet and is usually not ctx.target at all.
 --     Pre-checking their effects against ctx.target would refuse a Fireball
 --     aimed at a point in space, which is legal. So they check only their
@@ -1223,6 +1255,13 @@ SkillDelivery.preconditions = {
 
 	-- Grows where the caster stands, whoever is there.
 	plant = function(_skill: SkillSpec, _target: any, _source: any?): Result
+		return { ok = true }
+	end,
+
+	cloak = function(_skill: SkillSpec, _target: any, source: any?): Result
+		if not CharacterRefs.humanoidOf(source) then
+			return { ok = false, reason = CLOAK_NEEDS_CASTER_REASON }
+		end
 		return { ok = true }
 	end,
 
