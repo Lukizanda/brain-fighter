@@ -79,6 +79,8 @@ export type RoundManager = typeof(setmetatable(
 		_holds: number,
 		-- When that is (os.clock).
 		_heldUntil: number,
+		-- This round's `shortenIntermission`, if any.
+		_intermissionMaxSec: number?,
 		_running: boolean,
 		_destroyed: boolean,
 		-- Bumped on every `start()`. The round loop captures its value and
@@ -107,6 +109,7 @@ function RoundManager.new(dependencies: Dependencies): RoundManager
 		_opening = false,
 		_holds = 0,
 		_heldUntil = 0,
+		_intermissionMaxSec = nil,
 		_running = false,
 		_destroyed = false,
 		_generation = 0,
@@ -205,6 +208,28 @@ function RoundManager.holdFor(self: RoundManager, seconds: number)
 			self:_releaseRoster()
 		end
 	end)
+end
+
+-- Ends a `holdFor` early. Safe to call when there is none.
+function RoundManager.endHold(self: RoundManager)
+	if os.clock() >= self._heldUntil then
+		return
+	end
+	self._heldUntil = 0
+	self._holds += 1
+	if not self:isOpening() then
+		self:_releaseRoster()
+	end
+end
+
+-- This round's PostRound wait has at most `seconds` left to run, from now or
+-- from its start if the round has not ended yet: a boss's death can be skipped
+-- before the loop has noticed it.
+function RoundManager.shortenIntermission(self: RoundManager, seconds: number)
+	self._intermissionMaxSec = seconds
+	if self._currentState == RoundState.PostRound then
+		self._timeRemaining = math.min(self._timeRemaining, seconds)
+	end
 end
 
 function RoundManager._releaseRoster(self: RoundManager)
@@ -413,6 +438,7 @@ function RoundManager._activeRound(self: RoundManager, generation: number): (num
 	-- per-arena sets off it, and an empty roster — the Default round
 	-- starts at boot with nobody in it — cannot name the arena on its own.
 	self._opening = config.holdsThroughOpening == true
+	self._intermissionMaxSec = nil
 	self._refs.roundStartedEvent:Fire(self:getPlayers(), self.arenaId)
 	if not self._opening then
 		self:_releaseRoster()
@@ -479,7 +505,10 @@ function RoundManager._postRound(self: RoundManager, generation: number, winnerI
 	self._currentState = RoundState.PostRound
 	-- A mode may give an outcome longer, for an ending that is worth watching.
 	local byOutcome: { [string]: number } = self._refs.modeDefinition.getConfig().intermissionSecByOutcome or {}
-	self._timeRemaining = (outcome and byOutcome[outcome]) or GameModeConstants.INTERMISSION_DURATION
+	self._timeRemaining = math.min(
+		(outcome and byOutcome[outcome]) or GameModeConstants.INTERMISSION_DURATION,
+		self._intermissionMaxSec or math.huge
+	)
 	self:endOpening()
 
 	self:_guarded("mode onRoundEnd", self._refs.modeDefinition.onRoundEnd, self.arenaId)

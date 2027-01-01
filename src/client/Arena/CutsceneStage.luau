@@ -23,6 +23,8 @@ local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
 local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 
+local CutsceneSkip = require(script.Parent.CutsceneSkip)
+
 local log = Logger.new("CutsceneStage")
 
 local RENDER_STEP_NAME = "CutsceneCamera"
@@ -37,6 +39,8 @@ export type Scene = {
 	step: () -> (),
 	-- The scene's own clean-up. It must end in `release`.
 	stop: () -> (),
+	-- Absent: it cannot be skipped.
+	skip: CutsceneSkip.Skip?,
 }
 
 local CutsceneStage = {}
@@ -61,6 +65,7 @@ function CutsceneStage.release(scene: Scene)
 	end
 	current = nil
 	RunService:UnbindFromRenderStep(RENDER_STEP_NAME)
+	CutsceneSkip.withdraw()
 	setHudShown(true)
 	local camera = workspace.CurrentCamera
 	if camera then
@@ -91,11 +96,14 @@ function CutsceneStage.begin(scene: Scene)
 	current = scene
 	beganEvent:Fire()
 	setHudShown(false)
+	CutsceneSkip.offer(scene.skip)
 	RunService:BindToRenderStep(RENDER_STEP_NAME, RENDER_PRIORITY, function()
 		local ok, err = pcall(scene.step :: any)
 		if not ok then
 			log:error("A cutscene failed and was ended: " .. tostring(err))
 			finish(scene)
+		elseif current == scene then
+			CutsceneSkip.update()
 		end
 	end)
 end

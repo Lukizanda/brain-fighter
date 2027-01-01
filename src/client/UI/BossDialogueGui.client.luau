@@ -74,6 +74,8 @@ type Talk = {
 	seen: Seen,
 	rules: BossDialogueRules.State,
 	sounds: { [string]: Sound },
+	-- Seen sleeping, and not up yet.
+	isAsleep: boolean,
 }
 
 -- One of the places a bubble can be, in screen pixels.
@@ -160,6 +162,11 @@ local function notice(current: Talk, now: number)
 	-- Someone who comes in later has missed it.
 	local wakesAt = after.wakesAt
 	if wakesAt and not before.wakesAt and now < wakesAt then
+		current.isAsleep = true
+	end
+	-- Once it is up, not ahead of time: a skipped entrance wakes it early.
+	if wakesAt and current.isAsleep and now >= wakesAt then
+		current.isAsleep = false
 		BossDialogueRules.offer(rules, "waking", wakesAt, stamp)
 	end
 
@@ -252,6 +259,7 @@ local function findBoss(now: number): Talk?
 				seen = observe(boss, humanoid, now),
 				rules = BossDialogueRules.new(),
 				sounds = {},
+				isAsleep = false,
 			}
 			if isAlive(found) then
 				found.sounds = newSounds(root)

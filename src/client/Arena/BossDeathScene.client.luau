@@ -12,6 +12,9 @@
 -- one death together and a late arrival joins it part-way, and it needs no
 -- character: someone dead or respawning watches too. The body animates itself
 -- (BossPoses/Ceremony).
+--
+-- Skipping gives this player their view at once; the team goes home sooner once
+-- all of them have (the server's SkipBallot).
 ----------------------------------------------------------------------
 
 local CollectionService = game:GetService("CollectionService")
@@ -33,6 +36,8 @@ local C = require(script.Parent.BossDeathSceneConstants)
 local CutsceneStage = require(script.Parent.CutsceneStage)
 
 local log = Logger.new("BossDeathScene")
+
+local skipRemote = ReplicatedStorage.Shared.Boss.BossEvents.SkipCutscene :: RemoteEvent
 
 local LEVEL = Vector3.new(1, 0, 1)
 local ROOT_NAME = "HumanoidRootPart"
@@ -71,6 +76,8 @@ gui.screenGui.Parent = player:WaitForChild("PlayerGui")
 local connections: { RBXScriptConnection } = {}
 local watched: { [Instance]: { RBXScriptConnection } } = {}
 local show: Show? = nil
+-- The death this player skipped: it does not come back.
+local skippedBoss: Model? = nil
 
 -- ---------------------------------------------------------------
 -- Camera
@@ -219,7 +226,7 @@ local function consider(boss: Model)
 	local diedAt = boss:GetAttribute(DeathConstants.DIED_AT_ATTRIBUTE)
 	local root = boss:FindFirstChild(ROOT_NAME)
 	local camera = workspace.CurrentCamera
-	if show or typeof(diedAt) ~= "number" or not root or not root:IsA("BasePart") or not camera then
+	if show or boss == skippedBoss or typeof(diedAt) ~= "number" or not root or not root:IsA("BasePart") or not camera then
 		return
 	end
 	local arenaId = Arena.idOf(boss)
@@ -227,7 +234,20 @@ local function consider(boss: Model)
 	if Arena.idOf(player) ~= arenaId or left < C.MIN_LEFT_SEC then
 		return
 	end
-	local scene: CutsceneStage.Scene = { step = step, stop = stop }
+	local scene: CutsceneStage.Scene = {
+		step = step,
+		stop = stop,
+		skip = {
+			isOpen = function(): boolean
+				return diedAt + DeathConstants.END_SEC - workspace:GetServerTimeNow() > C.RETURN_SEC
+			end,
+			press = function()
+				skippedBoss = boss
+				skipRemote:FireServer()
+				stop()
+			end,
+		},
+	}
 	show = {
 		scene = scene,
 		arenaId = arenaId,
@@ -264,6 +284,9 @@ local function unwatch(boss: Instance)
 		connection:Disconnect()
 	end
 	watched[boss] = nil
+	if skippedBoss == boss then
+		skippedBoss = nil
+	end
 end
 
 local function watch(boss: Instance)

@@ -16,10 +16,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
+local BossLocator = require(ReplicatedStorage.Shared.Boss.BossLocator)
 local BrainBody = require(ReplicatedStorage.Shared.Boss.BrainBody)
 local C = require(ReplicatedStorage.Shared.Boss.BossDeathConstants)
 local Protection = require(ReplicatedStorage.Shared.Health.Protection)
 local SessionRegistry = require(ServerScriptService.Server.GameMode.Scripts.SessionRegistry)
+
+local SkipBallot = require(script.Parent.SkipBallot)
 
 local BossDeath = {}
 
@@ -71,7 +74,15 @@ function BossDeath.begin(boss: Model, arenaId: string)
 		end
 	end
 	task.delay(C.HOLD_AFTER_SEC, function()
-		session:holdFor(C.END_SEC - C.HOLD_AFTER_SEC)
+		local leftSec = C.END_SEC - C.HOLD_AFTER_SEC
+		session:holdFor(leftSec)
+		local point = BossLocator.pointFor(arenaId)
+		if point then
+			SkipBallot.open(arenaId, point, leftSec, function()
+				session:endHold()
+				session:shortenIntermission(C.SKIPPED_CARD_SEC)
+			end)
+		end
 	end)
 end
 

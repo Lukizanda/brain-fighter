@@ -50,6 +50,8 @@ Supersedes [[systems/BossAdapter]] (Phase 3 static Model). The old `src/server/B
 | `src/client/UI/BossDialogueGui.client.luau` | The speech bubble (§ Dialogue) |
 | `src/client/Arena/BossDeathScene.client.luau` | The death cutscene: camera and victory card (§ Death) |
 | `src/client/Arena/CutsceneStage.luau` | The camera and HUD while a cutscene has them, and giving both back |
+| `src/client/Arena/CutsceneSkip.luau` | The Skip button and key (§ Skipping a cutscene) |
+| `src/server/Boss/Scripts/SkipBallot.luau`, `src/server/Boss/CutsceneSkipService.server.luau` | Who has asked to skip, and the remote that says so |
 | `src/client/Arena/BossIntro.client.luau` | The entrance cutscene: camera, story captions, name card (§ Entrance) |
 | `src/client/UI/BossHudGui.client.luau` | Health bar + phase label; owns its own ScreenGui (DisplayOrder 15, IgnoreGuiInset) — not a HudLayoutManager region |
 
@@ -415,6 +417,35 @@ Tests: `wake_is_one_motion` (client: nothing jumps in a frame), `boss_sleeps_the
 arrival, released at 8.2 s, boss acting at 11.2 s. **Not verified:** two clients, a
 player joining mid-entrance, a phone screen, how the reused cues sound.
 
+## Skipping a cutscene (2027-01-01)
+
+Both cutscenes have a Skip button in the top bar, and a key (X). User decisions: in co-op
+the opening is skipped only when **everyone** asks, so nobody loses the story to a friend;
+the death is skipped **for the player who asks**.
+
+| | One player asks | Everyone has asked |
+|---|---|---|
+| Opening | The button says "Waiting (1/2)" | The boss is up and the fight starts there and then. The 3 s before its first tick stays |
+| Death | Their own view and the result card at once; they stay held | All let go, and the result card has `SKIPPED_CARD_SEC` (3) left before the hub |
+
+- **Who owns what.** The `SkipCutscene` remote has no payload. `SkipBallot` counts one vote
+  a player, looks at the roster again every 0.25 s so someone who leaves stops counting, and
+  shows the count on the `BossPoint` (`CutsceneSkipVotes`, `CutsceneSkipNeeded`).
+  `BossService` opens one for the entrance, `BossDeath` one for the death once its hold is on.
+- **The entrance really ends.** A skip cancels the cycle's pending step, moves `BossAwakeAt`
+  back so the body is standing, and runs the same last step as an entrance that ran its time.
+- **The round.** `endHold` and `shortenIntermission`: [[systems/GameMode]] § RoundManager.
+- **On the client** the button belongs to `CutsceneStage` (`Scene.skip`), so it goes on every
+  way out. It comes after 1 s (`CutsceneSkipConfig.DELAY_SEC`) and there is no "tap anywhere":
+  players are still clicking letters when the boss dies.
+- The boss's "waking" line is offered when it is up, not ahead of time, so a skip brings it
+  forward too.
+
+Tests: `cutscene_skip_opening`, `cutscene_skip_death` (Arena), `skip_shortens_intermission`
+(Multiplayer), `cutscene_skip_button` (client Boss). Seen on one client
+in a real round: the opening skipped with X (view back in 0.05 s), the death with a click
+(result card at once, hub 2.4 s later). **Not verified:** two clients, a phone, a gamepad.
+
 ## Attack warnings (2027-01-01)
 
 The user found the attacks too frequent and too easy to miss. The rests are longer (§ Phase
@@ -436,8 +467,8 @@ player who is busy spelling or looking the other way.
 |---|---|---|---|
 | EyeLaser | 1.2 s | 1.5 s | "Run or hide!" (not its target: "Stay out of the beam!") |
 | BombLob | 0.9 s, silent | 1.2 s | "Get ready to spell it!" |
-| GroundSlam | 1.8 s | 1.8 s | "Get away from the boss!" |
-| LeapSlam | (new) | 2.4 s | "Get out of the circle!" (not its target: "Stay out of the circle!") |
+| GroundSlam | 1.8 s | 1.8 s | "Watch out!" |
+| LeapSlam | (new) | 2.4 s | "Watch out!" |
 
 Everything is read from `PendingAttack` and `WindupEndsAt`. **A boss frozen before its
 attack lands takes it back**, and the server clears both, so no client warns of something

@@ -24,6 +24,9 @@ local BossDeathConstants = {
 	BURST_AT_SEC = BURST_AT_SEC,
 	-- The cutscene is over and players may move.
 	END_SEC = 7.6,
+	-- Once everyone has skipped it: how long the result card stays before the
+	-- way home.
+	SKIPPED_CARD_SEC = 3,
 
 	-- The corpse stays past the burst, for a client that hears of it late.
 	-- The body is out of sight by then and its debris outlives it.

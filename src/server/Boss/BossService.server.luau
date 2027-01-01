@@ -64,6 +64,7 @@ local VfxBroadcast      = require(ReplicatedStorage.Shared.Vfx.VfxBroadcast)
 
 local BossDeath      = require(script.Parent.Scripts.BossDeath)
 local BossEntrance   = require(script.Parent.Scripts.BossEntrance)
+local SkipBallot     = require(script.Parent.Scripts.SkipBallot)
 local BossFights     = require(script.Parent.Scripts.BossFights)
 local BossHudSync    = require(script.Parent.Scripts.BossHudSync)
 local BossSpawner    = require(script.Parent.Scripts.BossSpawner)
@@ -114,6 +115,8 @@ type Cycle = {
 	pendingDueAt: number,
 	-- The last spawn was aborted, so the next abort gives up.
 	retriedAbort: boolean,
+	-- Open while the entrance can be skipped.
+	skipBallot: SkipBallot.Ballot?,
 	stopped: boolean,
 }
 
@@ -163,6 +166,14 @@ end
 local function cancelPending(cycle: Cycle)
 	pausePending(cycle)
 	cycle.pendingRun = nil
+end
+
+local function closeSkip(cycle: Cycle)
+	local ballot = cycle.skipBallot
+	if ballot then
+		cycle.skipBallot = nil
+		SkipBallot.close(ballot)
+	end
 end
 
 local startBossCycle: (cycle: Cycle) -> ()
@@ -419,6 +430,27 @@ local function beginEntrance(cycle: Cycle, typeSpec: BossTypeSpec)
 	log:info(string.format("[%s] Entrance — the boss is asleep, the fight starts in %.1f s%s",
 		arenaId, lengthSec, if isRepeat then " (seen before)" else ""))
 
+	local function finish()
+		closeSkip(cycle)
+		BossEntrance.clearTell(bossPoint)
+		BossEntrance.markSeen(typeSpec, BroadcastAudience.forArena(arenaId))
+		if boss.Parent then
+			BossEntrance.getUp(boss)
+			startFight(cycle, boss, typeSpec.entranceHeadStartSec or 0)
+		else
+			log:warn(string.format("[%s] The sleeping boss is gone — spawning another", arenaId))
+			startBossCycle(cycle)
+		end
+		endOpening(arenaId)
+	end
+
+	-- Every path that stops or pauses the entrance closes this with it.
+	cycle.skipBallot = SkipBallot.open(arenaId, bossPoint, lengthSec, function()
+		cancelPending(cycle)
+		BossEntrance.wakeNow(boss)
+		finish()
+	end)
+
 	local stirAfter = math.max(0, lengthSec - EntranceConstants.STIR_BEFORE_END_SEC)
 	local roarAfter = math.max(stirAfter, lengthSec - EntranceConstants.ROAR_BEFORE_END_SEC)
 	runSteps(cycle, {
@@ -428,18 +460,7 @@ local function beginEntrance(cycle: Cycle, typeSpec: BossTypeSpec)
 		{ after = roarAfter - stirAfter, run = function()
 			VfxBroadcast.playAt(EntranceConstants.ROAR_VFX, BossEntrance.groundPoint(bossPoint))
 		end },
-		{ after = lengthSec - roarAfter, run = function()
-			BossEntrance.clearTell(bossPoint)
-			BossEntrance.markSeen(typeSpec, BroadcastAudience.forArena(arenaId))
-			if boss.Parent then
-				BossEntrance.getUp(boss)
-				startFight(cycle, boss, typeSpec.entranceHeadStartSec or 0)
-			else
-				log:warn(string.format("[%s] The sleeping boss is gone — spawning another", arenaId))
-				startBossCycle(cycle)
-			end
-			endOpening(arenaId)
-		end },
+		{ after = lengthSec - roarAfter, run = finish },
 	}, 1)
 end
 
@@ -473,6 +494,7 @@ local function startArena(arenaId: string)
 		pendingRun = nil,
 		pendingDueAt = 0,
 		retriedAbort = false,
+		skipBallot = nil,
 		stopped = false,
 	}
 	cycles[arenaId] = cycle
@@ -499,6 +521,7 @@ local function stopArena(arenaId: string)
 	cycle.stopped = true
 	-- A tell still up (round ended mid-entrance) comes off with it.
 	BossEntrance.clearTell(cycle.bossPoint)
+	closeSkip(cycle)
 
 	cancelPending(cycle)
 	if cycle.heartbeatConn then
@@ -597,6 +620,7 @@ local BossService = {}
 function BossService.disable()
 	for _, cycle in cycles do
 		pausePending(cycle)
+		closeSkip(cycle)
 		BossEntrance.clearTell(cycle.bossPoint)
 		endOpening(cycle.arenaId)
 		if cycle.heartbeatConn then

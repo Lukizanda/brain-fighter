@@ -107,6 +107,11 @@ function BossEntrance.layDown(boss: Model, bossPoint: BasePart, endsAt: number)
 	end
 end
 
+-- The entrance was skipped: it is up as if it had run its time.
+function BossEntrance.wakeNow(boss: Model)
+	boss:SetAttribute(C.AWAKE_AT_ATTRIBUTE, workspace:GetServerTimeNow() - C.AWAKE_BEFORE_END_SEC)
+end
+
 -- Awake and fair game, though still in its place.
 function BossEntrance.getUp(boss: Model)
 	Protection.clear(boss)

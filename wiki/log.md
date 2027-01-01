@@ -2713,3 +2713,7 @@ Red tier 2 is now Flame Cloak: double speed, a 12-stud jump, 10% for each run th
 ## [2027-01-01] ingest | Every level closed for Flame Cloak's speed and jump
 
 A level designer session added invisible walls and ceilings to the bot duel template, Duel1, Duel2, the lobby and the boss island, and plugged a rock well. Two things left for the user: all three boss gates can be skipped with the boost, and a dash into a wall can fling a player upward. Updated design/boss-arena, flame-cloak, bot-duel, systems/Lobby.
+
+## [2027-01-01] ingest | Both boss cutscenes can be skipped
+
+A Skip button (or X) in the top bar after 1 s. User decisions: the opening ends only when everyone there asks, the death ends for whoever asks and the trip home shortens once all have. New `SkipBallot`, `CutsceneSkipService`, `CutsceneSkip`, remote `SkipCutscene`; `RoundManager.endHold` and `shortenIntermission`. The boss's waking line now waits until he is up. Four tests, full run 283/283; both skips seen on one client in a real round, two clients still owed. Updated [[systems/Boss]] § Skipping a cutscene and [[systems/GameMode]].

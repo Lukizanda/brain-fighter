@@ -91,6 +91,7 @@ local HudConstants = {
 		Feedback = 20,   -- DamageFeedbackGui
 		Scoreboard = 25, -- ScoreboardGui
 		Cutscene = 28,   -- BossIntroGui
+		CutsceneSkip = 29, -- CutsceneSkipGui, over the cutscene's bars
 		Modal = 30,      -- GameStateGui, DeathScreenGui, BotDuelTipGui
 	},
 }
