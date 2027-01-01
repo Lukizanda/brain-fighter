@@ -15,9 +15,16 @@
 --   return require(game.ServerStorage.LevelArtRun:Clone())("greybox/reach_check.luau")
 -- Set the `ReachLevel` attribute on ServerStorage first ("Boss", "BotDuel",
 -- "Duel1", "Duel2" or "Lobby"); `ReachJump` and `ReachSpeed` override the body.
--- All three are cleared as they are read, so none stays in the place.
+-- Two more, for the boss island's exits:
+--   `ReachOutside` = true also floods from the lowest return step beyond each
+--     sealed gate, as a player shut out does: "no plain way back" is then the
+--     test of the return steps;
+--   `ReachGate` = "Gate_Stones", "Gate_Spit", "Gate_Overhang" or "Gate_CaveRidge"
+--     floods only the ground near that gate, from inside, twice as finely.
+-- All are cleared as they are read, so none stays in the place.
 -- Done condition: no fall anywhere but into the boss island's three Pit_Kill
--- volumes, and no spot without a way back except on a Pit_Floor (deadly ground).
+-- volumes, no spot without a way back except on a Pit_Floor (deadly ground), and
+-- (without `ReachOutside`) nothing listed as past a sealed gate.
 -- "stuck" is a body wedged in a corner by the simple slide rule: harmless.
 -- Not modelled: the upward fling of a dash into a wall, which the ceilings of
 -- greybox/bounds.luau are for.
@@ -43,9 +50,17 @@ local DASH_SEC = 0.2
 local ROOT_HEIGHT = 3 -- the root's centre over the floor it stands on
 local BODY_RADIUS = 1 -- the root's half width; the legs under it do not collide
 
-local CELL = 3 -- studs between remembered spots
+local FROM_OUTSIDE = option("ReachOutside", false)
+local GATE_NAME = option("ReachGate", nil)
+local GATE_RANGE = 45 -- studs: further than a boosted jump and dash carries
+local GATE_START_IN = 20 -- studs in front of the gate
+-- Ground a sealed gate closes off: these parts, and any floor in a hold zone.
+local PAST_GATE = { "^Gate_", "^Ledge_" }
+local HOLD_TAG = "GateHoldZone"
+
+local CELL = if GATE_NAME then 1.5 else 3 -- studs between remembered spots
 local CELL_Y = 2
-local DIRECTIONS = 16
+local DIRECTIONS = if GATE_NAME then 32 else 16
 local STEP = 1 / 30
 local MAX_SEC = 5
 local STAND_NORMAL = 0.7
@@ -77,13 +92,26 @@ local function check(root: Instance, scope: { Instance }): string
 	solid.FilterDescendantsInstances = scope
 	solid.RespectCanCollide = true
 
-	local kills, starts = {}, {}
+	local kills, starts, holds = {}, {}, {}
 	for _, d in root:GetDescendants() do
 		if CollectionService:HasTag(d, "DeathZone") then
 			table.insert(kills, d)
+		elseif CollectionService:HasTag(d, HOLD_TAG) then
+			table.insert(holds, d)
 		elseif CollectionService:HasTag(d, level.spawns) then
 			table.insert(starts, d.Position + V3(0, d.Size.Y / 2, 0))
 		end
+	end
+	local near: Vector3? = nil
+	if GATE_NAME then
+		local gate = root:FindFirstChild(GATE_NAME, true) :: BasePart
+		local island = gate.Parent :: Instance
+		local flat = V3(1, 0, 1)
+		local centre = V3(island:GetAttribute("CenterX") :: any, 0, island:GetAttribute("CenterZ") :: any)
+		near = gate.Position
+		local inward = (centre - gate.Position * flat).Unit
+		local from = gate.Position * flat + inward * GATE_START_IN + V3(0, island:GetAttribute("FloorY") :: any, 0)
+		starts = { from }
 	end
 	assert(#starts > 0, "no spawn pads")
 	local lowest = math.huge
@@ -173,15 +201,23 @@ local function check(root: Instance, scope: { Instance }): string
 	-- Which spots lead to a spot without the boost, for the way back.
 	local cameFrom: { [string]: { string } } = {}
 	local firstTo: { [string]: string } = {}
+	local heldBy: { [string]: string } = {} -- hold zone -> how it was first entered
 	local highest: { [string]: Vector3 } = {}
 	local function visit(at: Vector3, on: string, how: string): string
 		local key = string.format("%d,%d,%d", at.X // CELL, at.Y // CELL_Y, at.Z // CELL)
-		if seen[key] or #queue >= MAX_SPOTS then
+		if seen[key] or #queue >= MAX_SPOTS or (near and ((at - near) * V3(1, 0, 1)).Magnitude > GATE_RANGE) then
 			return key
 		end
 		seen[key] = true
 		table.insert(queue, { at = at, on = on, key = key })
 		firstTo[on] = firstTo[on] or how
+		for _, hold in holds do
+			local l = hold.CFrame:PointToObjectSpace(at + V3(0, ROOT_HEIGHT, 0))
+			local half = hold.Size / 2
+			if math.abs(l.X) <= half.X and math.abs(l.Y) <= half.Y and math.abs(l.Z) <= half.Z then
+				heldBy[hold.Name] = heldBy[hold.Name] or string.format("%s, at %s (%.0f, %.1f, %.0f)", how, on, at.X, at.Y, at.Z)
+			end
+		end
 		local best = highest[on]
 		if not best or at.Y > best.Y then
 			highest[on] = at
@@ -191,6 +227,13 @@ local function check(root: Instance, scope: { Instance }): string
 	local homes = {}
 	for _, s in starts do
 		table.insert(homes, visit(s, "spawn", "start"))
+	end
+	if FROM_OUTSIDE then
+		for _, d in root:GetDescendants() do
+			if d:IsA("BasePart") and d.Name:match("^Ledge_Return_.*_1$") then
+				visit(d.Position + V3(0, d.Size.Y / 2, 0), d.Name, "start outside")
+			end
+		end
 	end
 
 	local tally, listed = {}, {}
@@ -232,7 +275,7 @@ local function check(root: Instance, scope: { Instance }): string
 		end
 	end
 
-	local out = { string.format("%s: %d spots, run %g, jump %g%s", levelName, #queue, RUN_SPEED, JUMP_HEIGHT,
+	local out = { string.format("%s: %d spots, run %g, jump %g%s", if GATE_NAME then GATE_NAME else levelName, #queue, RUN_SPEED, JUMP_HEIGHT,
 		if #queue >= MAX_SPOTS then " (stopped at the limit)" else "") }
 	for key, count in tally do
 		table.insert(out, string.format("%s x%d", key, count))
@@ -265,6 +308,16 @@ local function check(root: Instance, scope: { Instance }): string
 	table.insert(out, "no plain way back from " .. stranded .. " spots")
 	for _, line in where do
 		table.insert(out, line)
+	end
+	for on, how in firstTo do
+		for _, pattern in PAST_GATE do
+			if on:match(pattern) then
+				table.insert(out, string.format("past a sealed gate: on %s, first by %s", on, how))
+			end
+		end
+	end
+	for hold, how in heldBy do
+		table.insert(out, string.format("past a sealed gate: in %s, first by %s", hold, how))
 	end
 	local tops = {}
 	for on, at in highest do

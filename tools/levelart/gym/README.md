@@ -166,6 +166,7 @@ with the rock theme and stays on.
 |---|---|---|
 | `cover.luau` | `Gym_Cover` | 20 breakable covers, 8 cores, three ridge gates, the cave plug |
 | `hall.luau` | `Gym_Hall` | Floor wedges (skinned `GymRunoff`) and the court boards and lines, 34 ridge segments, exit markers, drums, springboard, return steps, the Overhang mat, rim kerb, underside |
+| `gate_ridges.luau` | `Gym_Hall` | Run after every `hall.luau`: the wall bay and the two upper steps beside the Stones, Spit and Overhang gates (`../greybox/gate_ridges.luau`), and cuts the corner posts back to the ends of that bay |
 | `setpieces.luau` | `Gym_SetPieces` | Centre circle, gallery, store and its stacked plinths, ready-room pads, floor scatter, paper planes, floodlights, the roof (six truss lines along world X, 44 apart; a post only on a wall bay, a hanger bracket elsewhere) |
 | `poi.luau` | `Gym_POI` | The five landmarks. Its spot table is in the file, not `ART.POI_SPOTS` |
 | `hazards.luau` | `Gym_Hazards` | The three pits: sharpened pencils on a dark concrete shelf, the slab's broken edge round them |
