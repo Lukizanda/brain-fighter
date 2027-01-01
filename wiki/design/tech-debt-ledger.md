@@ -37,7 +37,7 @@ Rows a clean-up session can take as they stand. Effort: S under an hour, M a few
 | R-3 | selene, 19 warnings in files touched since the clean | `if_same_then_else` in `LetterBlockAnimator:237,575` and `Ceremony:493`; unused `LetterBlocks` in `BlockTapController:32`; unused `self` in `DashController:118` and `BossBombs:424`; shadowed `connections` in `PortalGui:128`, `held` twice in `FightSim`; three unused locals in `bot_never_takes_home_or_nearest_block`; one-line multi-statements in six files. | S |
 | R-4 | `src/shared/Skills/SkillDelivery.luau:684-685` | `Instance.new(class, parent)` two-argument form, flagged deprecated by selene. Set `.Parent` last. | S |
 | R-5 | `src/shared/Skills/PlaceSpot.luau`, `Pootunia.luau`, `SkillVisuals.luau` | Resolved by decision 2027-01-01: module-private named constants are allowed (CLAUDE.md, luau-conventions). Nothing to move. | — |
-| R-6 | `.claude/settings.json:11` | `Bash(wally:*)` permission outlives wally (removed 2026-12-30). | S |
+| R-6 | `.claude/settings.json` | Done 2027-01-01: the `Bash(wally:*)` permission is gone. | — |
 | R-7 | `src/shared/*/__tests.luau` (13 files) | Still under `ReplicatedStorage.Shared`, so every client downloads them, and 11 still `print` (only `Hud` uses Logger). Batch 4 moved `src/tests` out of ReplicatedStorage but left these beside their modules. Decided 2027-01-01: move them under `src/tests/Suites/Unit` (the wrappers already require them) and delete the beside-module files; luau-conventions now states the rule. | M |
 | R-8 | 17 test files without `--!strict` (`Phase3/blockspawner_*`, `NPC/*`, `Helpers/restoreToSafeSpawn`, `multiplayer_invariants`, `phase3_invariants`) | Left out of the batch 5 strict pass. | S–M |
 
@@ -78,10 +78,10 @@ Coverage of the new systems is good: Pootunia, Blizzard, eye laser, boss intro a
 
 ## Trigger rule
 
-Run a clean when **Ready to clean** holds roughly a session's worth (about six S rows plus one M, or any L), or when a **Growing** file passes 1,500 lines, or when production type errors rise above the baseline by more than about 30. As of 2027-01-01 the ready column is one short session (R-1, R-3, R-4, R-6 are each S, R-7 and R-8 together an M); the big splits in BRA.38 remain the larger pre-launch session.
+Run a clean when **Ready to clean** holds roughly a session's worth (about six S rows plus one M, or any L), or when a **Growing** file passes 1,500 lines, or when production type errors rise above the baseline by more than about 30. As of 2027-01-01 the ready column is one short session (R-1, R-3, R-4 are each S, R-7 and R-8 together an M); the big splits in BRA.38 remain the larger pre-launch session.
 
 ## Review history
 
 | Date | Range reviewed | Added | Cleaned |
 |---|---|---|---|
-| 2027-01-01 | `6859458..8991493` (31 commits) | R-1 to R-8, P-1 to P-2, growth table | R-2 withdrawn, R-5 resolved by decision during the CLAUDE.md refactor |
+| 2027-01-01 | `6859458..8991493` (31 commits) | R-1 to R-8, P-1 to P-2, growth table | R-2 withdrawn, R-5 resolved by decision, R-6 done during the CLAUDE.md refactor |

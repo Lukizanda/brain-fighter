@@ -1,7 +1,6 @@
 ---
 name: game-system-design
-description: Enforces separation of responsibilities, granular architecture, and extensibility when designing or implementing game systems
-trigger: when creating new game systems, refactoring existing systems, or adding features that span multiple systems
+description: Brain Fighter's system architecture rules - one domain per system, the server/shared/client layout, communication boundaries, validation at trust boundaries, registries for extensibility, naming, and the new-system checklist. Load when creating a game system, refactoring one, or adding a feature that spans several systems.
 ---
 
 # Game System Design
