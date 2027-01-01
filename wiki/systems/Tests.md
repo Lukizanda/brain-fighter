@@ -1,7 +1,7 @@
 ---
 type: system
 description: In-Studio test harness — TestRunner module + server Suites/{NPC,Multiplayer,Phase3,Skills,Hardening,Economy,Unit,Analytics,Arena,BotDuel} + client suites Hud and Camera (TestClientRunner), one Suites/Unit wrapper per pure-Luau __tests module. MCP-driven via test-runner subagent.
-updated: 2026-12-30
+updated: 2027-01-02
 ---
 
 # Test System
@@ -190,6 +190,7 @@ Requiring any `__tests.luau` must be side-effect-free — the assertions only ru
 | Economy | LIVE (5 tests) | [[systems/EnergyEconomy]] ledger: prices a cast, refuses over-cap memorize, resets on round start (ENFORCE=true since chunk 6), bomb-word grant, `ledger_refuses_keyed_tiles` (2026-12-30) |
 | Unit | LIVE (21 tests; `runner_checks_client_reports` 2026-12-30 (batch 5) replaced the `hud_tests` skip wrapper; `rejection_log`, `character_refs`, `spell_colors_agree` 2026-12-30 (batch 4); `spell_press_rules` added 2026-12-29; `music_tests`, `tap_rules`, `buffer_drag_rules`, `dash_refused_while_frozen` and four `runner_*` tests 2026-12-30; `hud_tests` moved to the client suite Hud the same day) | WordBuffer, EnergyEconomy, EnergyReservoirs, Dictionary, SpellRegistry, MemorizeAction, MindFullManager, Settings, Music (all real runs), `dictionary_blocklist`, the runner's own behaviour, tap and buffer-drag rules, no dash while frozen |
 | Hud (client) | LIVE (1 test; first run 2026-12-30, 229/229) | `hud_tests`: the `HudGate` ownership rule and visibility policies — [[concepts/HudGate]]. Runs on a client |
+| Character (client) | LIVE (1 test, 2027-01-02) | `dash_into_a_wall_stays_low`: dashes and rolls into a wall and a corner — [[systems/Character]] |
 | Camera (client) | LIVE (2 tests, 2026-12-30) | `camera_boom_limits`: floor, wall, cover, characters, debris and first person against invisible colliders; `see_through_box`: which parts are in the way — [[systems/Camera]] |
 | Analytics | LIVE (2 tests) | `analytics_wires_domain_events` (the domain BindableEvents reach `AnalyticsReporter`), `onboarding_funnel_rules` (steps log once, strictly in order) — [[systems/Analytics]] |
 | Arena | LIVE (88 tests; `instancer_stop_closes_everything` 2026-12-30 (batch 5); `death_handler_keeps_namesakes_apart` 2026-12-30 (batch 4); spore tests removed 2026-12-30; before that 90 test files, with `lobby_request_cooldown`; 93 from 2026-12-25, seven cover tests added ([[systems/BreakableWalls]] § Spell damage); earlier 86/86 on 2026-12-24 after the gap below was closed; added 2026-11-13; `bot_duel_template_is_valid` checks the authored template and reports SKIP without it, as `bot_duel_cover_blocks_sight` and `bot_duel_cover_is_authored` do without a `Cover` folder; 16 for [[systems/ArenaInstancer]], runtime block pools and the portal rules added 2026-12-24; 7 `gate_*` tests for gate hold zones and 13 `hunger_*` tests for [[systems/Boss]] § Hunger on `Helpers/hungerFixture`) | `wall_*` ×7 — [[systems/BreakableWalls]]: break count, default health outlasts a volley, non-boss sources ignored, slam radius, regen only with `RegenSec`, regen waits for a character, round-start reset. `entry_*` ×5 (deleted 2026-12-30) — [[systems/ArenaEntry]]: matching by arena id, no-arrival warning, touch moves the character, `entry_fires_event`, `entry_link_routes` (the `EntryLink` attribute, added 2026-11-14). Stage 6: `protect_blocks_in_window`, `protect_on_entry` — [[systems/Health]] § Protection; `boss_holds_for_arrival`, `boss_instant_without_pad`, `boss_round_end_cancels` — [[systems/Boss]] § Entrance |
@@ -233,6 +234,8 @@ The arena art pass ran 182/182 in one run with the dressing in place.
 **2026-12-30, boss-safe spawns:** **209/209**, 209 files; new `spawn_hides_from_boss` ([[systems/GameMode]] § SpawnManager).
 
 **2026-12-30, ready room removed:** **208/208**, 208 files. The five `entry_*` tests went with [[systems/ArenaEntry]]; `boss_holds_for_arrival` became `boss_entrance_counts_down`, `boss_instant_without_pad` became `boss_instant_without_delay`, and `protect_on_entry` now drives a real transfer into a running round.
+
+**2027-01-02, dash into walls:** **283/285**. `bot_duel_reports_analytics_and_tip` (the end event did not say loss) and the NPC "enters Combat" test failed; cause not found. The NPC one also failed once on 2027-01-01 and passed on the next run.
 
 **2026-12-30, audit batches 1–2:** **224/225**, 0 failed, 1 skipped (`hud_tests`, client-only), 225 files.
 

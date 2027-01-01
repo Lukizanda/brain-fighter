@@ -2737,3 +2737,7 @@ Phase 18 stages 2–5 ([[design/localization]]). Four workers converted the HUD 
 ## [2027-01-01] ingest | Players no longer trip
 
 The user saw their character "lie flat with its animations disabled" after a boss hit or a collision with level geometry. Not a tracked bug: the Humanoid's default `FallingDown` and `Ragdoll` states, which nothing in the game turned off. The slam knockup landing on uneven ground and a dash into a wall under the unlimited-force `LinearVelocity` both tip the root past the engine's threshold. New `src/client/HumanoidStates.client.luau` disables both states on every character. Playtest A/B on one rig: an 80-degree tilt plus a sideways throw produced no state change with the fix and `FallingDown > GettingUp > Running` with the flags back on. [[systems/Character]] § No tripping.
+
+## [2027-01-02] ingest | A dash into a wall no longer throws the player up
+
+The dash kept pushing into the wall with unlimited force, which tipped the body over until the engine threw it out. New `Character/DashPath` turns the push along the wall. Measured 19 of 40 flung before, 0 of 40 after. Updated systems/Character, systems/Tests, design/boss-arena.

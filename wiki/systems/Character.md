@@ -1,7 +1,7 @@
 ---
 type: system
 description: Per-character systems (mostly REMOVED 2026-06-22, commit 6610291) — CameraController + LocomotionController deleted; only DashController + CharacterSystemsLoader (CoreGui config) survive. Retained as historical record of the TPS stack.
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # Character System
@@ -57,6 +57,13 @@ Works regardless of `TPS_CHARACTER_ENABLED` — runs on top of the default Roblo
 **Key implementation notes:**
 
 - Drives a `LinearVelocity` (since 2026-12-30; before that a `BodyVelocity`) in `Plane` mode on world X and Z, so gravity and floor contact are unaffected. `MaxForce = math.huge` is required: the default PlayerModule actively decelerates the character when no key is held, and smaller forces lose to it.
+- **Walls (2027-01-02):** every frame `DashPath` casts the body ahead and turns the push
+  along any wall, or stops it in a corner. Pushing into one with unlimited force tipped
+  the body up to 157 degrees and the engine threw it out: 19 of 40 test dashes and rolls
+  went up, as high as 37 studs, and a roll up stairs went 64. With `DashPath`: 0 of 40,
+  and open distances unchanged (21 studs in the air, 16 for a roll). Ramps and low steps
+  are not walls. A body the character may pass through (a `NoCollisionConstraint`, as
+  Flame Cloak makes with the boss) is ignored. Test: client `dash_into_a_wall_stays_low`.
 - Direction is `hrp.CFrame.LookVector` flattened to XZ (world −Z if the flat part is under `GameConfig.DASH.MIN_LOOK_STUDS`). The constraint is `RelativeTo = World` with tangent axes X and Z: an attachment's own axes sent the character upward.
 - `trigger()` is refused while the character is frozen, since a freeze stops `WalkSpeed`, which a dash does not use (test `dash_refused_while_frozen`), and while the player is held for a round's start ([[systems/GameMode]] § Start hold).
 - Animations loaded from `ReplicatedStorage.Shared.DashAnimations` (Dash, Roll). Sounds are the sound-only effects `VfxConfig.EFFECTS.dash` / `roll`, played through `spawnEffect` (since 2026-11-28; they used to be `Sound` instances in `ReplicatedStorage.Shared.DashSounds`, which is now unused). VFX template from `ReplicatedStorage.Shared.DashEffects.DashParticles`. **The animation and VFX instances live only in the `.rbxl` — re-create via MCP after a fresh place open.**
@@ -65,6 +72,7 @@ Works regardless of `TPS_CHARACTER_ENABLED` — runs on top of the default Roblo
 ### Files
 
 - `src/shared/Character/DashController.luau` — core module; `new(character)` / `enable()` / `disable()` / `destroy()`
+- `src/shared/Character/DashPath.luau` — which way the dash may push this frame
 - `src/client/DashManager.client.luau` — LocalScript; boots DashController per character, handles respawn
 
 ## No tripping (HumanoidStates)

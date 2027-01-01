@@ -9,11 +9,13 @@
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local GameConfig = require(ReplicatedStorage.Shared.Core.GameConfig)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local DashPath = require(ReplicatedStorage.Shared.Character.DashPath)
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
@@ -60,6 +62,8 @@ local DASH_ANIM_FOLDER = "DashAnimations"
 local DASH_EFFECT_ID = "dash"
 local ROLL_EFFECT_ID = "roll"
 local DASH_EFFECTS_FOLDER = "DashEffects"
+-- The first push, before any frame has been timed.
+local FIRST_STEP_SEC = 1 / 60
 
 function DashController.new(character: Model): DashController
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
@@ -154,6 +158,7 @@ end
 -- A LinearVelocity in Plane mode drives world X and Z only, so gravity and
 -- floor contact are unaffected; Vector mode would also hold Y and fight the
 -- Humanoid. World-relative: an attachment's own axes sent the character up.
+-- Every frame DashPath turns the push along any wall ahead of it.
 function DashController._applyLinearVelocity(self: DashControllerImpl, speed: number, duration: number, decelerate: boolean)
 	local hrp = self._hrp
 
@@ -176,25 +181,34 @@ function DashController._applyLinearVelocity(self: DashControllerImpl, speed: nu
 	drive.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
 	drive.PrimaryTangentAxis = Vector3.xAxis
 	drive.SecondaryTangentAxis = Vector3.zAxis
-	drive.PlaneVelocity = Vector2.new(forward.X, forward.Z) * speed
 	-- Unlimited: the default Humanoid brakes hard with no key held, and any
 	-- smaller force loses to it.
 	drive.MaxForce = math.huge
+
+	local params = DashPath.paramsFor(self._character, hrp)
+	local elapsed = 0
+	local function push(dt: number)
+		local now = speed
+		if decelerate then
+			now *= 1 - TweenService:GetValue(elapsed / duration, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
+		end
+		local velocity = DashPath.clear(hrp.Position, forward * now, dt, params)
+		drive.PlaneVelocity = Vector2.new(velocity.X, velocity.Z)
+	end
+	push(FIRST_STEP_SEC)
 	drive.Parent = hrp
 
-	local function finish()
-		drive:Destroy()
-		attachment:Destroy()
-	end
-
-	if decelerate then
-		local tweenInfo = TweenInfo.new(duration, Enum.EasingStyle.Quart, Enum.EasingDirection.In)
-		local tween = TweenService:Create(drive, tweenInfo, { PlaneVelocity = Vector2.zero })
-		tween.Completed:Once(finish)
-		tween:Play()
-	else
-		task.delay(duration, finish)
-	end
+	local connection: RBXScriptConnection
+	connection = RunService.PreSimulation:Connect(function(dt: number)
+		elapsed += dt
+		if elapsed >= duration or not drive.Parent then
+			connection:Disconnect()
+			drive:Destroy()
+			attachment:Destroy()
+			return
+		end
+		push(dt)
+	end)
 end
 
 function DashController._performDash(self: DashControllerImpl)

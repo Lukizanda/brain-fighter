@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 8 plan (2026-11-13) for the PvE boss arena layout. Three concentric value rings (premium letters inside Ground Slam range, exposed standard letters mid, common letters behind outer cover), a permanent rim, breakable cover the boss destroys when its attacks miss, regenerating gates in front of wildcard balconies, and two single-colour vaults opened by baiting the boss. Fixes the tag and attribute contract between the new BreakableWalls system, the BlockSpawner zone extension and the Studio greybox. Revised the same day into an irregular floating island with three different ways out past the ridge, two caves, and a one-way teleporter in place of the bridge. Stages 1, 2 and 5 (code) built; the Studio greybox is next.
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # Boss Arena Layout
@@ -1064,9 +1064,8 @@ invisible, solid `Fall_Collider` without `BlocksSight`.
 - **Open: gates can be skipped.** Stones, Spit and Overhang can all be passed with the
   boost, over the 12-stud ridge beside each. The simulation passes Stones with a normal
   jump too (not tried in play). Suggested: a 22-stud ridge with steps on the outer side.
-- **Open: a dash into a wall can fling the player up**, at normal speed too: 24 studs
-  with the real key. Likely cause, unproven: the dash's unlimited `MaxForce` in
-  `DashController`. The ceilings keep players in; the fling remains.
+- ~~A dash into a wall can fling the player up.~~ Fixed 2027-01-02:
+  [[systems/Character]] § Dash / Roll.
 
 ## Fall containment (2026-11-21)
 
