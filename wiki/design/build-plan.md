@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phased build plan for Brain Fighter's core gameplay systems — construction order, parallel vs sequential dependencies, parallel-session strategy
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # Build Plan
@@ -137,6 +137,7 @@ soft-launch order further down still gives the overall sequence.
 
 **After launch:** cloned human duel arenas (Phase 12 stage 3), the queue place kept
 through a bot duel, gamepad support, the rest of Phase 5.5 and leaderboards.
+Possibly one optional supporter pass; the launch itself sells nothing ([[design/monetization]]).
 (Music was on this list on 2026-12-25; it shipped early and has been in the game
 since 2026-12-30, `e0b0e9a`, Phase 16.)
 
@@ -396,7 +397,7 @@ First phase after the soft launch. Decisions and rationale live in [[design/pers
 | **PlayerData module** | ProfileStore (session locking) wrapped in a single server-side `PlayerData` module — the only file allowed to touch DataStores ([[concepts/SingleOwnership]]). Schema versioning + reconcile-with-defaults from day one. **The skeleton moves to 5.3 (2026-11-04):** it ships with the tutorial, holding only the tutorial-seen flag, and 5.5 extends its schema. |
 | **Settings persistence** | Input prefs, UI options. |
 | **Word stats & personal bests** | Total words, highest-value word, longest word, best boss clear time, boss kills, total sessions — all from existing MemorizeAction/CastAction/Boss events. |
-| **Cosmetics schema reservation** | `owned`/`equipped` slots in the profile template; **no cosmetic content in 5.5**. Future cosmetics are mastery-milestone-earned only, no Robux. |
+| **Cosmetics schema reservation** | `owned`/`equipped` slots in the profile template; **no cosmetic content in 5.5**. Mastery cosmetics are earned only, never sold; a separate supporter pass may come after launch ([[design/monetization]]). |
 | **PB surface in HUD** | Minimal personal-bests display (end-of-run summary vs. menu page — design pass at kickoff). |
 
 **Explicitly out of 5.5:** leaderboards (OrderedDataStore — wait for soft-launch analytics), streaks/run history, spell/tier meta unlocks (rejected), cosmetics content.
@@ -690,6 +691,7 @@ The HUD is programmer art: ten dark greys, eight corner radii, two type voices, 
 
 ## Plan changelog
 
+- **2027-01-02** (monetization): **launch sells nothing; one optional supporter pass may follow** — never sell power, randomness or pressure, and mastery cosmetics stay earned-only ([[design/monetization]]). Relaxes the "no Robux" line of Phase 5.5.
 - **2027-01-02** (letter orbs): **Phase 19 stage 6 added and built** — the user asked whether the letter orbs should change with the UI and picked the glow ball from three variants: an ink rim in place of the halo and the HUD's font, same size and tap area ([[systems/LetterBlock]] § The Toy Box restyle).
 
 - **2027-01-02** (UI): **Phase 19 added and started** — the user asked for the programmer-art UI to reach the standard of the top Roblox games and picked, from three mockups, Toy Box with the gym-scoreboard accent for the timer and duel score; Fredoka One is an engine font so nothing is baked; the centre of the screen stays clear for the letter blocks ([[design/ui-visual-direction]]).

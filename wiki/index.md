@@ -40,6 +40,7 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[design/game-page]] — the Roblox game page (2026-12-26): name, genre Puzzle > Word, description, icon, three thumbnails and four badge icons in `marketing/game-page/`; the polished Brain model the images show, worn by the boss in the game since 2026-12-29; upload checklist. Nothing uploaded yet
 - [[design/localization]] — Phase 18 (built 2027-01-01): every player-facing line is an `L(...)` line, 162 keys with a Spanish draft, guards in the hook and the client suite; the reader is the game-agnostic `packages/localization`. Inventory of about 170 lines and how each is built, the Roblox facts checked, the `Localization` system (repo CSV synced by Rojo, client `Locale` reader), the never-translate list, the coverage guards, stages, and how to add a line or a language
 - [[design/persistence-progression]] — persistence and progression strategy (2026-07-27): mastery-first, ProfileStore-backed PlayerData; implementation = Phase 5.5
+- [[design/monetization]] — how the game may earn money (2027-01-02): never sell power, randomness or pressure; nothing for sale at launch, one optional supporter pass may follow
 
 ## Systems
 

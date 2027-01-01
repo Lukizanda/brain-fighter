@@ -2758,3 +2758,7 @@ Phase 19 ([[design/build-plan]], style guide [[design/ui-visual-direction]]): ev
 ## [2027-01-02] ingest | Letter orbs restyled to match the Toy Box UI
 
 The user picked the glow ball from three variants shown beside the old orb: an ink rim replaces the halo, the letter is Fredoka One with an ink stroke, size and hitbox unchanged. The rim is fitted to the ball's true outline each frame (`OrbBody.rimShape`, test `orb_rim_fits_ball`). One more draw call per orb, about a third fewer triangles. The gate key's near fill went from 0.45 to 0.75 so a red key no longer reads as orange. Bomb, cracked-wall and charge letters use the same face. 287/287; duel and a real phone not seen. See systems/LetterBlock § The Toy Box restyle and build-plan Phase 19 stage 6.
+
+## [2027-01-02] ingest | Monetization principles decided
+
+New page [[design/monetization]]: never sell power, randomness or pressure; launch with nothing for sale and rely on Creator Rewards; mastery cosmetics stay earned-only; one optional supporter pass may follow. This relaxes the "No Robux" line in design/persistence-progression and build-plan Phase 5.5, both updated. Nothing built.

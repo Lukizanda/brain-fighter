@@ -1,7 +1,7 @@
 ---
 type: design
 description: Persistence & progression strategy — mastery-first progression, ProfileStore-backed PlayerData, analytics in the 5.4 release gate, implementation as Phase 5.5
-updated: 2026-11-14
+updated: 2027-01-02
 ---
 
 # Persistence & Progression
@@ -24,7 +24,7 @@ The game stays fully open — no content is gated behind session-to-session unlo
 |---|---|---|
 | **Settings** | Input prefs, UI options | Cheap, expected by players |
 | **Word stats & personal bests** | Total words memorized, highest-value word (word + energy), longest word, best boss clear time, boss kills, total sessions | All derivable from existing MemorizeAction / CastAction / Boss events — no gameplay changes needed |
-| **Cosmetics inventory** | `owned` + `equipped` slots | **Schema reserved only** — no cosmetic content ships in 5.5. When content arrives (later phase), cosmetics are earned via mastery milestones only (e.g. first boss kill, 100 words, a 7+ letter word). No Robux monetization. |
+| **Cosmetics inventory** | `owned` + `equipped` slots | **Schema reserved only** — no cosmetic content ships in 5.5. When content arrives (later phase), cosmetics are earned via mastery milestones only (e.g. first boss kill, 100 words, a 7+ letter word) and never sold. A separate optional supporter pass may come after launch ([[design/monetization]], 2027-01-02). |
 
 **Deliberately excluded from the first wave:** run history & daily streaks (revisit once analytics shows session patterns), spell/tier unlocks (rejected per philosophy), purchasable anything.
 
