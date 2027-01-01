@@ -1,7 +1,7 @@
 ---
 type: system
 description: Arenas cloned on demand — ArenaInstancer opens a template on a grid cell for one player, gives it a session, streams it in, moves the player and tears it down when its roster empties; ArenaLifecycle tells block pools, NPCs and the bot. Built 2026-12-24; live for the bot duel (PvPBotDuel, template BotDuel), checked with one client on localhost.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # ArenaInstancer
@@ -14,7 +14,7 @@ updated: 2026-12-30
 > `PvPBotDuel.arenaTemplate = "BotDuel"`. The template
 > `ServerStorage.ArenaTemplates.BotDuel` is place-file content and **the place
 > had not been saved** when this was written. Without it the portal refuses with
-> "No arena available. Try again." and `bot_duel_template_is_valid` passes as
+> "Couldn't open an arena. Try again." and `bot_duel_template_is_valid` passes as
 > SKIPPED. Checked with one client on localhost; two clients and real-network
 > timing are not ([[design/bot-duel]] § Not verified).
 

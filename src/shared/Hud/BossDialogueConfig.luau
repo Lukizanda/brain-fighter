@@ -61,33 +61,33 @@ local triggers: { [string]: Trigger } = {
 		waitSec = 4,
 		mumbleSoundIds = SURPRISED,
 		lines = {
-			"Who woke me up? I was dreaming of dictionaries!",
-			"Is it lunch time? I smell fresh letters!",
+			"Who woke me up? Detention! ALL of you!",
+			"I smell letters. Is it lunch?",
 			"BURP! Pardon me. That was a long word.",
-			"Yum! You look like you know tasty words.",
+			"Good morning, class. I ate your homework.",
 		},
 	},
 
 	-- Attacks, by the name the server gives them.
 	[BossConstants.EYE_LASER_ATTACK] = attackTrigger({
 		"Eye see you!",
-		"I before E, except after ZAP!",
+		"No running in the gym!",
 		"Look into my eyes. No, really!",
 	}),
 	[BossConstants.BOMB_LOB_ATTACK] = attackTrigger({
-		"Word scramble! I like mine with toast.",
+		"POP QUIZ!",
 		"Oops. I burped up a word!",
-		"Bet you can't spell THIS one!",
+		"NOBODY gets this one right!",
 	}),
 	[BossConstants.GROUND_SLAM_ATTACK] = attackTrigger({
-		"That's what I call a full STOMP!",
-		"BOOM! Four letters. Very filling.",
+		"SIT DOWN!",
+		"QUIET in the gym!",
 		"Make room! I'm a heavy reader!",
 	}),
 	[BossConstants.LEAP_SLAM_ATTACK] = attackTrigger({
-		"Special delivery: one heavy thinker!",
-		"I jumped to a conclusion!",
-		"Look out below! Big brain coming down!",
+		"Gym class! My favorite!",
+		"I'm cutting in line!",
+		"Nobody caught me?!",
 	}),
 
 	wardUp = {
@@ -98,8 +98,8 @@ local triggers: { [string]: Trigger } = {
 		mumbleSoundIds = SMUG,
 		lines = {
 			"Don't pop my letters! They're my dessert!",
-			"My lunch box is LOCKED. No snacks for you!",
-			"You can't hurt me! I'm in a word bubble!",
+			"Don't pop these. I mean it. DON'T.",
+			"Ha! Can't touch me! ...Don't touch those.",
 		},
 	},
 	wardBroken = {
@@ -109,9 +109,9 @@ local triggers: { [string]: Trigger } = {
 		waitSec = 2,
 		mumbleSoundIds = ANGRY,
 		lines = {
-			"Hey! Those were my leftovers!",
-			"My letters! I was saving those!",
-			"Ow! You broke my spell-check!",
+			"I was going to EAT those!",
+			"Who did that? WHO DID THAT?",
+			"That's going on your report card!",
 		},
 	},
 	-- Dizzy after a slam of either kind: his core is open and hits do more.
@@ -122,8 +122,8 @@ local triggers: { [string]: Trigger } = {
 		waitSec = 0.5,
 		mumbleSoundIds = HURT,
 		lines = {
-			"Ouch... I bit off more than I can spell!",
-			"Ugh... I have a spelling ache.",
+			"Don't hit me. I'm on my break.",
+			"Why are there two of you?",
 			"Uh-oh. What's the word for dizzy?",
 		},
 	},
@@ -135,10 +135,10 @@ local triggers: { [string]: Trigger } = {
 		waitSec = 1,
 		mumbleSoundIds = SMUG,
 		lines = {
-			"Mmm... alphabet soup!",
+			"Mine.",
 			"Crunchy! Needs more vowels.",
-			"I eat my words. Yours too!",
-			"Yum! That one was letter-licious!",
+			"You weren't using that, were you?",
+			"You snooze, I chew!",
 		},
 	},
 	frozen = {
@@ -149,8 +149,8 @@ local triggers: { [string]: Trigger } = {
 		mumbleSoundIds = SURPRISED,
 		lines = {
 			"B-b-brain f-f-freeze!",
-			"Who ordered the i-i-ice cream?",
-			"C-c-can't spell c-c-cold!",
+			"W-w-who opened a w-w-window?",
+			"N-n-no snow days! N-n-NEVER!",
 		},
 	},
 	-- The first time he is down to LOW_HEALTH and to LAST_HEALTH.
@@ -161,9 +161,9 @@ local triggers: { [string]: Trigger } = {
 		waitSec = 6,
 		mumbleSoundIds = ANGRY,
 		lines = {
-			"Stop! You're giving me a headache!",
-			"I'm losing my words! And my lunch!",
-			"Who taught you to spell so well?",
+			"I have a headache. I AM a headache!",
+			"I'm forgetting words! Like... um...",
+			"Who taught you to spell? ...Was it ME?",
 		},
 	},
 	aboutToDie = {
@@ -173,7 +173,7 @@ local triggers: { [string]: Trigger } = {
 		waitSec = 4,
 		mumbleSoundIds = HURT,
 		lines = {
-			"THE END? I hate that page!",
+			"Okay, okay! You ALL get an A!",
 			"No fair! You studied!",
 			"I can't... think of... a good... word...",
 		},

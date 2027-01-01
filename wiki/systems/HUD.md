@@ -1,7 +1,7 @@
 ---
 type: system
 description: Code-driven HUD — Builder + Config + LayoutManager pattern. Attribute bars, the Phase 4 gameplay widgets (BufferDisplay, SpellMenu as circular hold-to-charge panels with concentric tier rings, MemorizeButton, MindFullIndicator), the mobile DashButton, and the seven ported-in-chunk-12 elements (six own-ScreenGui: DeathScreen, DamageFeedback, GameState, Scoreboard, BossHud, RoundTimer — the last ported 2026-09-19 — plus KillFeed, which registers into TopRight), the lobby-only SettingsGui (2026-09-20). Round-over copy comes from the payload's outcome id via RoundOutcomeCopy. (WeaponRolodex + LoadoutDropClient removed 2026-06-22, commit 6610291. SettingsMenu cut 2026-09-15, refactor chunk 12.)
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # HUD System
@@ -203,7 +203,7 @@ Two things changed that are specific to this batch, because five of the six (all
 
 **`RoundTimerGui` followed on 2026-09-19 (Phase 6 stage 6)** — `RoundTimerBuilder` / `RoundTimerConfig`, a handle of `setVisible` / `showWaiting` / `showCountdown` / `showActive` / `showPostRound`, and `attachScale` like its siblings. Nothing in `src/client/UI` builds its DOM by hand any more.
 
-**Round-over copy is keyed by outcome, not by winner presence.** The PostRound payload carries `outcome` (a `GameModeConstants.RoundOutcome` id — see [[systems/GameMode]]). `Hud/RoundOutcomeCopy` is the one table that turns it into words: title (`BOSS DEFEATED`, `OPPONENT LEFT`, `DUEL OVER`, `TIME'S UP`) and the no-winner line (`The boss is down`, `The boss survives`, `Draw`). `GameStateBuilder.setOutcome(outcome, winnerName)` replaced `setWinner`, and `RoundTimerBuilder.showPostRound` reads the same module, so the card and the strip cannot disagree. Before this a boss kill read "No winner".
+**Round-over copy is keyed by outcome, not by winner presence.** The PostRound payload carries `outcome` (a `GameModeConstants.RoundOutcome` id — see [[systems/GameMode]]). `Hud/RoundOutcomeCopy` is the one table that turns it into words: title (`BOSS DEFEATED`, `RIVAL LEFT`, `DUEL OVER`, `TIME'S UP`) and the no-winner line (`You out-spelled the professor!`, `He's still hungry. Try again!`, `It's a tie!`). `GameStateBuilder.setOutcome(outcome, winnerName)` replaced `setWinner`, and `RoundTimerBuilder.showPostRound` reads the same module, so the card and the strip cannot disagree. Before this a boss kill read "No winner".
 
 The gate-owner rule is unaffected: `DeathScreenGui`'s `DeathScreenBuilder` still drives `overlay.Visible` from `show`/`hide`, never the `ScreenGui.Enabled` that `HudGate.bindScreenGui` owns (see [[concepts/HudGate]] § Owners never write the gated property) — that split just moved from the old inline script into the Builder's closure.
 
@@ -334,7 +334,7 @@ The weapon-cycling card widget (Builder + Config + `WeaponRolodexGui` coordinato
 ## Round flow and boss scale (2026-12-24)
 
 `RoundOutcomeCopy.countdownLineFor` words the intermission line for both the
-card and the timer strip ("Back to the hub in…" / "Next round in…").
+card and the timer strip ("Back to the lobby in…" / "Next round in…").
 `RoundTimerBuilder:showTimeAdded` shows "+N s" beside the strip for 3 s.
 `BossHudBuilder` gained `setFighters` and `pulseGrowth`, and the boss bar moved
 from y = 8 to y = 64, below the strip ([[systems/Boss]] § Client HUD).

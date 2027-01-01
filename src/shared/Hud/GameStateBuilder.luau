@@ -27,8 +27,8 @@ export type GameState = {
 	show: (self: GameState) -> (),
 	hide: (self: GameState) -> (),
 	-- Title + winner line from the payload's outcome id and winner name
-	-- (see Hud/RoundOutcomeCopy): "BOSS DEFEATED" / "The boss is down",
-	-- "DUEL OVER" / "Winner: X", and so on.
+	-- (see Hud/RoundOutcomeCopy): "BOSS DEFEATED" / "You out-spelled the professor!",
+	-- "DUEL OVER" / "X wins!", and so on.
 	setOutcome: (self: GameState, outcome: string?, winnerName: string?) -> (),
 	setNextRoundText: (self: GameState, text: string) -> (),
 	setScores: (self: GameState, scores: { [number]: ScoreEntry }, localUserId: number) -> (),

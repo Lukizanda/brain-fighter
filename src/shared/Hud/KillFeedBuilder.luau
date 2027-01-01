@@ -179,7 +179,7 @@ function KillFeedBuilder.build(): KillFeed
 			end
 
 			-- Weapon / cause text: e.g. "[Rifle]" or "[Fall]" for env kills.
-			local causeText = isSelfElim and "[Self-elim]" or string.format("[%s]", weaponName)
+			local causeText = isSelfElim and "[Oops!]" or string.format("[%s]", weaponName)
 			add(buildLabel(causeText, KillFeedConfig.WEAPON_TEXT_COLOR, KillFeedConfig.WEAPON_FONT, KillFeedConfig.WEAPON_TEXT_SIZE, false))
 
 			local victimColor = nameColorForUserId(victimId, entryData.victimTeamColor)

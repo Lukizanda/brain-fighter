@@ -59,7 +59,7 @@ function BossHudBuilder.build(): BossHud
 
 	local nameLabel = Instance.new("TextLabel")
 	nameLabel.Name = "NameLabel"
-	nameLabel.Size = UDim2.new(1, -60, 1, 0)
+	nameLabel.Size = BossHudConfig.NAME_SIZE
 	nameLabel.BackgroundTransparency = 1
 	nameLabel.TextColor3 = BossHudConfig.NAME_COLOR
 	nameLabel.TextXAlignment = Enum.TextXAlignment.Left

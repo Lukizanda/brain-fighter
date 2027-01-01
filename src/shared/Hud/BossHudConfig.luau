@@ -9,6 +9,11 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local WardConstants = require(ReplicatedStorage.Shared.BlockSpawner.WardConstants)
+local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
+
+-- Share of the top row the name takes; what shows beside it starts after this.
+local NAME_SHARE = 0.32
+local AFTER_NAME = NAME_SHARE + 0.01
 
 local BossHudConfig = {
 	PHASE_LABELS = { "I", "II", "III", "IV", "V" },
@@ -25,7 +30,8 @@ local BossHudConfig = {
 	TOP_ROW_SIZE = UDim2.new(1, -16, 0, 26),
 	TOP_ROW_POSITION = UDim2.new(0, 8, 0, 6),
 
-	NAME_TEXT = "BOSS",
+	NAME_TEXT = BossConstants.LABEL_TEXT,
+	NAME_SIZE = UDim2.fromScale(NAME_SHARE, 1),
 	NAME_COLOR = Color3.fromRGB(255, 220, 220),
 	NAME_FONT = Enum.Font.GothamBold,
 
@@ -43,10 +49,10 @@ local BossHudConfig = {
 
 	-- "×N" and the health just added, right of the name.
 	SCALE_FORMAT = "×%d",
-	SCALE_POSITION = UDim2.new(0, 64, 0, 0),
+	SCALE_POSITION = UDim2.fromScale(AFTER_NAME, 0),
 	SCALE_SIZE = UDim2.new(0, 44, 1, 0),
 	GAIN_FORMAT = "+%d HP",
-	GAIN_POSITION = UDim2.new(0, 112, 0, 0),
+	GAIN_POSITION = UDim2.new(AFTER_NAME, 48, 0, 0),
 	GAIN_SIZE = UDim2.new(0, 100, 1, 0),
 	SCALE_COLOR = Color3.fromRGB(255, 214, 90),
 	-- The bar flashes gold and back, this many times.
@@ -57,8 +63,8 @@ local BossHudConfig = {
 	-- shares its place with GAIN, which wins for the seconds it shows.
 	WARD_FORMAT = "SHIELDED! Pop the %d letters",
 	WARD_FORMAT_LAST = "SHIELDED! Pop the last letter",
-	WARD_POSITION = UDim2.new(0, 112, 0, 0),
-	WARD_SIZE = UDim2.new(1, -112, 1, 0),
+	WARD_POSITION = UDim2.new(AFTER_NAME, 48, 0, 0),
+	WARD_SIZE = UDim2.new(1 - AFTER_NAME, -48, 1, 0),
 	WARD_COLOR = WardConstants.GLOW_COLOR,
 
 	-- Debug-only phase label toggle, off by default (see DevDebugHotkeys).

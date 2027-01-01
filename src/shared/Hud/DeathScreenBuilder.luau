@@ -67,12 +67,12 @@ function DeathScreenBuilder.build(): DeathScreen
 			countdownTask = task.spawn(function()
 				local remaining = respawnTime
 				while remaining > 0 and overlay.Visible do
-					countdown.Text = string.format("Respawning in %d...", math.ceil(remaining))
+					countdown.Text = string.format(DeathScreenConfig.RESPAWN_FORMAT, math.ceil(remaining))
 					task.wait(DeathScreenConfig.TICK_SEC)
 					remaining = respawnTime - (os.clock() - (deathTime :: number))
 				end
 				if overlay.Visible then
-					countdown.Text = "Respawning..."
+					countdown.Text = DeathScreenConfig.RESPAWN_NOW_TEXT
 				end
 			end)
 		end,

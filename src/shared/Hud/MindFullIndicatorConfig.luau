@@ -14,7 +14,7 @@ local MindFullIndicatorConfig = {
 	BACKGROUND_COLOR = Color3.fromRGB(220, 60, 60),
 	BACKGROUND_TRANSPARENCY = 0.15,
 
-	TEXT = "MIND FULL — can't shoot",
+	TEXT = "MIND FULL! Press ABSORB",
 	FONT = Enum.Font.GothamBold,
 	TEXT_SIZE = 13,
 	TEXT_COLOR = Color3.fromRGB(255, 255, 255),

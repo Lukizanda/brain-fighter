@@ -26,15 +26,15 @@ local RoundOutcomeCopy = {}
 -- server, or a mode that returned none).
 RoundOutcomeCopy.DEFAULT_TITLE = "ROUND OVER"
 RoundOutcomeCopy.DEFAULT_NO_WINNER = "No winner"
-RoundOutcomeCopy.WINNER_PREFIX = "Winner: "
+RoundOutcomeCopy.WINNER_FORMAT = "%s wins!"
 RoundOutcomeCopy.NEXT_ROUND_FORMAT = "Next round in %d..."
-RoundOutcomeCopy.RETURN_TO_HUB_FORMAT = "Back to the hub in %d..."
+RoundOutcomeCopy.RETURN_TO_HUB_FORMAT = "Back to the lobby in %d..."
 
 local TITLES: { [string]: string } = {
 	[RoundOutcome.BossDefeated] = "BOSS DEFEATED",
 	[RoundOutcome.BossSurvived] = "TIME'S UP",
 	[RoundOutcome.ScoreLimit] = "DUEL OVER",
-	[RoundOutcome.Forfeit] = "OPPONENT LEFT",
+	[RoundOutcome.Forfeit] = "RIVAL LEFT",
 	[RoundOutcome.TimeUp] = "TIME'S UP",
 	[RoundOutcome.Draw] = "TIME'S UP",
 	[RoundOutcome.Abandoned] = "ROUND OVER",
@@ -43,11 +43,11 @@ local TITLES: { [string]: string } = {
 -- The winner line when nobody is credited. A co-op objective has no
 -- winner by design, so "No winner" would be the wrong word for it.
 local NO_WINNER: { [string]: string } = {
-	[RoundOutcome.BossDefeated] = "The boss is down",
-	[RoundOutcome.BossSurvived] = "The boss survives",
+	[RoundOutcome.BossDefeated] = "You out-spelled the professor!",
+	[RoundOutcome.BossSurvived] = "He's still hungry. Try again!",
 	-- Both sides of a duel reached the limit at once.
-	[RoundOutcome.ScoreLimit] = "Draw",
-	[RoundOutcome.Draw] = "Draw",
+	[RoundOutcome.ScoreLimit] = "It's a tie!",
+	[RoundOutcome.Draw] = "It's a tie!",
 	[RoundOutcome.Abandoned] = "Everyone left",
 }
 
@@ -68,7 +68,7 @@ end
 
 function RoundOutcomeCopy.winnerLineFor(outcome: string?, winnerName: string?): string
 	if winnerName then
-		return RoundOutcomeCopy.WINNER_PREFIX .. winnerName
+		return string.format(RoundOutcomeCopy.WINNER_FORMAT, winnerName)
 	end
 	return (outcome and NO_WINNER[outcome]) or RoundOutcomeCopy.DEFAULT_NO_WINNER
 end

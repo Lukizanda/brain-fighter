@@ -1,7 +1,7 @@
 ---
 type: system
 description: Damage pipeline — one path. applyDamage.process / applyDamage.heal are the only Humanoid.Health writers; spells reach them through the DamageSink HealthService injects into SkillEffects; every request carries a cause id the kill feed credits; PvP is allowsPvP on the victim's mode, resolved through their session.
-updated: 2026-12-30
+updated: 2027-01-01
 ---
 
 # Health System
@@ -244,7 +244,7 @@ Consequences worth knowing:
   is the default `respawnTime` attribute for a Damageable rig and is read only by
   `HealthService.initializeDamageable` and `DeathHandler`. The player number is
   `GameModeConstants.RESPAWN_TIME` (4), broadcast in `GameStateChanged`.
-- `DeathScreenGui` is display-only: countdown, then "Respawning...". The manual
+- `DeathScreenGui` is display-only: countdown, then "Here you go!". The manual
   respawn button went with the remote.
 
 ## Damage basis and rescale (2026-12-24)

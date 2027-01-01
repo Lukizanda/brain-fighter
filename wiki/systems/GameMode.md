@@ -79,7 +79,7 @@ Consumers: `GameModeService` (wiring), `LobbyService` (`transferDetached` from t
 - **No empty-room waiting (2026-12-24).** The intermission (now 5 s,
   `INTERMISSION_DURATION`) ends early when the roster is empty. `returnsToHub`
   (true when the session has `onIntermissionEnd`) makes the card and timer strip
-  say "Back to the hub in…" instead of "Next round in…".
+  say "Back to the lobby in…" instead of "Next round in…".
 - **`extendTime(seconds, maxRemainingSec)`** puts time on a running timed round,
   never past the cap, and broadcasts `timeAdded` once ([[systems/Boss]]
   § Scaling with fighters).

@@ -230,7 +230,7 @@ local LABEL_DISSIPATE_RISE_STUDS = 1.2
 -- Blocked (no line of sight)
 ----------------------------------------------------------------------
 
-local BLOCKED_TEXT = "Blocked"
+local BLOCKED_TEXT = "Can't see them!"
 local BLOCKED_TEXT_COLOR = Color3.fromRGB(255, 110, 100)
 local BLOCKED_ORB_COLOR = Color3.fromRGB(110, 110, 120)
 local BLOCKED_ORB_TRANSPARENCY = 0.6

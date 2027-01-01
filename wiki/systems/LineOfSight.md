@@ -1,7 +1,7 @@
 ---
 type: system
-description: The sight rule for instant spells — one shared test (LineOfSight) used by the server's cast check, the caster's prediction and the duel bot; a refused cast costs nothing and shows "Blocked". Applies to every mode, built 2026-12-24.
-updated: 2026-12-30
+description: The sight rule for instant spells — one shared test (LineOfSight) used by the server's cast check, the caster's prediction and the duel bot; a refused cast costs nothing and shows "Can't see them!". Applies to every mode, built 2026-12-24.
+updated: 2027-01-01
 ---
 
 # LineOfSight
@@ -45,14 +45,14 @@ boxes, walls and pads.
 | Caller | On a hidden target |
 |---|---|
 | `SpellCastValidation.checkSight`, from `CastPipeline` ([[systems/SpellCastService]]) | refuses with `no_line_of_sight`, before the ledger debit |
-| `client/SpellCastController` | nothing drained or sent; "Blocked" and a fizzle |
+| `client/SpellCastController` | nothing drained or sent; "Can't see them!" and a fizzle |
 | `DuelBot` ([[systems/BotDuel]]) | does not choose or release the spell |
 
 ## What the caster sees
 
-- **While charging**, the orb dims and its name reads "Blocked" when no enemy
+- **While charging**, the orb dims and its name reads "Can't see them!" when no enemy
   in range is visible (re-tested every 0.1 s).
-- **On release**, the orb breaks into shards under a "Blocked" label.
+- **On release**, the orb breaks into shards under a "Can't see them!" label.
 - **Server-only refusal** (visible on the client, hidden a moment later on the
   server): `SpellCastServer` fires back to the caster, who gets the mana back
   (`CastAction.settleRefusal`), the sound and the cue. A later charge's orb is left
