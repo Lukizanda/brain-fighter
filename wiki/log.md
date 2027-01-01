@@ -2762,3 +2762,7 @@ The user picked the glow ball from three variants shown beside the old orb: an i
 ## [2027-01-02] ingest | Monetization principles decided
 
 New page [[design/monetization]]: never sell power, randomness or pressure; launch with nothing for sale and rely on Creator Rewards; mastery cosmetics stay earned-only; one optional supporter pass may follow. This relaxes the "No Robux" line in design/persistence-progression and build-plan Phase 5.5, both updated. Nothing built.
+
+## [2027-01-02] ingest | Orb rim no longer comes loose at the sides of the screen
+
+The user saw the new ink rim sit off the ball, and the ball jitter in it, toward the edges of the view. The rim was a BillboardGui, which the engine does not draw exactly where the math puts it. It is now a thin disc part turned to the camera each frame: even at every screen position, and no measurable draw calls. Phase3 33/33, seen at the screen edges. See systems/LetterBlock § The Toy Box restyle.

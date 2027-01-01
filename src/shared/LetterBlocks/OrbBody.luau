@@ -30,6 +30,8 @@ local CENTER = UDim2.fromScale(0.5, 0.5)
 local CENTER_ANCHOR = Vector2.new(0.5, 0.5)
 local HALF = 0.5
 local FULLY_ROUND = UDim.new(0.5, 0)
+-- Turns a cylinder's axis (X) onto the look direction (-Z).
+local RIM_AXIS_TO_LOOK = CFrame.Angles(0, math.pi / 2, 0)
 
 local OrbBody = {}
 
@@ -85,29 +87,21 @@ local function buildShine(gui: BillboardGui)
 	shine.Parent = gui
 end
 
-local function buildRim(body: BasePart)
-	local gui = Instance.new("BillboardGui")
-	gui.Name = C.RIM_GUI_NAME
-	local box = C.RIM_DIAMETER_STUDS * C.RIM_BOX_RATIO
-	gui.Size = UDim2.fromScale(box, box)
-	gui.LightInfluence = 0
-	gui.ClipsDescendants = false
-	gui.Active = false
-
-	local ink = Instance.new("Frame")
-	ink.Name = C.RIM_INK_NAME
-	ink.AnchorPoint = CENTER_ANCHOR
-	ink.Position = CENTER
-	ink.Size = UDim2.fromScale(1 / C.RIM_BOX_RATIO, 1 / C.RIM_BOX_RATIO)
-	ink.BackgroundColor3 = C.RIM_COLOR
-	ink.BorderSizePixel = 0
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = FULLY_ROUND
-	corner.Parent = ink
-
-	ink.Parent = gui
-	gui.Parent = body
+-- A disc is a cylinder whose axis, its X, is the thin way.
+local function buildRim(block: Model, body: BasePart)
+	local rim = Instance.new("Part")
+	rim.Name = C.RIM_NAME
+	rim.Shape = Enum.PartType.Cylinder
+	rim.Size = Vector3.new(C.RIM_THICKNESS_STUDS, C.RIM_DIAMETER_STUDS, C.RIM_DIAMETER_STUDS)
+	rim.Material = C.RIM_MATERIAL
+	rim.Color = C.RIM_COLOR
+	rim.Anchored = true
+	rim.CanCollide = false
+	rim.CanTouch = false
+	rim.CanQuery = false
+	rim.CastShadow = false
+	rim.CFrame = body.CFrame
+	rim.Parent = block
 end
 
 local function shapeMotes(body: BasePart)
@@ -188,7 +182,7 @@ local function build(block: Model, body: Part)
 	buildLayer(block, body, C.CORE_NAME, C.CORE_DIAMETER_STUDS, C.CORE_MATERIAL)
 	shapeMotes(body)
 	buildHitbox(block, body)
-	buildRim(body)
+	buildRim(block, body)
 	buildGlyph(body)
 end
 
@@ -246,79 +240,18 @@ local function letterFillFor(distanceStuds: number): number
 	return math.round(fill / C.LETTER_FILL_STEP) * C.LETTER_FILL_STEP
 end
 
-export type RimShape = {
-	-- Studs on the screen-parallel plane through the ball's centre.
-	radial: number, -- full width along the line from screen centre
-	tangential: number, -- full width across it
-	shift: number, -- how far the outline's centre sits outward of the ball's
-	outward: Vector2, -- unit direction away from screen centre, y up
-}
-
--- The outline a ball of `radius` has on screen, with its centre at
--- `position` in camera space. Away from the middle of the screen it is an
--- ellipse stretched outward, and a plain circle left the ball sticking out
--- of its rim (seen 2027-01-02). Nil when the ball is not wholly in front.
-function OrbBody.rimShape(position: Vector3, radius: number): RimShape?
-	local depth = -position.Z
-	local distance = position.Magnitude
-	if depth <= 0 or distance <= radius then
-		return nil
-	end
-	local cosAxis = depth / distance
-	local sinBall = radius / distance
-	local spread = cosAxis * cosAxis - sinBall * sinBall
-	if spread <= 0 then
-		return nil
-	end
-	local lateral = Vector2.new(position.X, position.Y)
-	local offAxis = lateral.Magnitude
-	return {
-		radial = 2 * depth * sinBall * math.sqrt(1 - sinBall * sinBall) / spread,
-		tangential = 2 * depth * sinBall / math.sqrt(spread),
-		shift = offAxis * sinBall * sinBall / spread,
-		outward = if offAxis > 0 then lateral / offAxis else Vector2.xAxis,
-	}
-end
-
-local function movedEnough(from: UDim2, to: UDim2): boolean
-	return math.abs(from.X.Scale - to.X.Scale) > C.RIM_WRITE_STEP
-		or math.abs(from.Y.Scale - to.Y.Scale) > C.RIM_WRITE_STEP
-end
-
-local function shapeRim(body: BasePart, camera: Camera)
-	local gui = body:FindFirstChild(C.RIM_GUI_NAME)
-	local ink = gui and gui:FindFirstChild(C.RIM_INK_NAME)
-	if not (gui and gui:IsA("BillboardGui") and ink and ink:IsA("Frame")) then
-		return
-	end
-	-- Read from the gui, which the spawn-in grows with the block.
-	local box = gui.Size.X.Scale
-	local shape = OrbBody.rimShape(
-		camera.CFrame:PointToObjectSpace(body.Position),
-		box / C.RIM_BOX_RATIO * HALF
-	)
-	if not shape then
-		return
-	end
-	local size = UDim2.fromScale(shape.radial / box, shape.tangential / box)
-	local shift = shape.outward * (shape.shift / box)
-	local position = UDim2.fromScale(HALF + shift.X, HALF - shift.Y)
-	local rotation = math.deg(math.atan2(-shape.outward.Y, shape.outward.X))
-	-- A turn only shows once the disc is longer than it is wide.
-	local stretch = math.abs(size.X.Scale - size.Y.Scale)
-	local turn = math.abs(math.rad(rotation - ink.Rotation)) * stretch
-	if movedEnough(ink.Size, size) or movedEnough(ink.Position, position) or turn > C.RIM_WRITE_STEP then
-		ink.Size = size
-		ink.Position = position
-		ink.Rotation = rotation
-	end
+-- Where the rim goes for an eye at `eye`: through the ball's centre, its
+-- face square to the line of sight. Seen from there the disc and the ball are
+-- circles round one line, so the rim is even wherever the ball is on screen.
+function OrbBody.rimCFrame(center: Vector3, eye: Vector3): CFrame
+	return CFrame.lookAt(center, eye) * RIM_AXIS_TO_LOOK
 end
 
 -- Moves the glyph onto the line between the ball and the camera.
 -- StudsOffset runs along the camera's look direction, so a fixed offset
 -- slides the letter off the ball toward the edges of the screen (seen
--- 2026-12-29). Also grows the letter with distance and fits the
--- ink rim to the ball. Client only, once per rendered frame.
+-- 2026-12-29). Also grows the letter with distance and turns the
+-- ink rim to the camera. Client only, once per rendered frame.
 function OrbBody.faceCamera(gui: BillboardGui, body: BasePart, camera: Camera)
 	local toCamera = camera.CFrame.Position - body.Position
 	if toCamera.Magnitude < C.MIN_FACING_DISTANCE_STUDS then
@@ -326,7 +259,10 @@ function OrbBody.faceCamera(gui: BillboardGui, body: BasePart, camera: Camera)
 	end
 	gui.StudsOffset = camera.CFrame:VectorToObjectSpace(toCamera.Unit)
 		* (body.Size.X * HALF * C.GLYPH_OFFSET_RADII)
-	shapeRim(body, camera)
+	local rim = (body.Parent :: Instance):FindFirstChild(C.RIM_NAME)
+	if rim and rim:IsA("BasePart") then
+		rim.CFrame = OrbBody.rimCFrame(body.Position, camera.CFrame.Position)
+	end
 
 	local label = gui:FindFirstChild(C.LETTER_NAME)
 	if label and label:IsA("TextLabel") then

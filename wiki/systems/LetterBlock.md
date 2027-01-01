@@ -20,7 +20,7 @@ The user found the cubes jarring and too big on screen. A block is now a sphere,
 |---|---|---|
 | `Cube` (kept name, now a ball) | 3.6 studs, clear Glass (0.55) | the shell; the animator, tow tether and tests find a block's body by this name |
 | `Core` | 3.2 studs, Neon | carries the mana colour |
-| `Rim` (BillboardGui) | 4.1 studs, a flat disc in HUD ink through the ball's middle | the outline every HUD piece has; the ball hides all but its edge |
+| `Rim` | 4.1 studs, a 0.08-stud-thin disc part in HUD ink through the ball's middle | the outline every HUD piece has; the ball hides all but its edge. Turned to the camera every frame |
 | `Hitbox` | 5.1 studs, invisible | takes the raycast, and is what `tumbleDiameter()` reports, so orbs may stand 5.1 studs apart where cubes needed 10.4 |
 | `Glyph` (BillboardGui) | one white Fredoka One letter with an ink stroke, and one hard-edged shine | always upright, so N/Z and M/W cannot be confused |
 | `Mana` motes | from the glass, near white to tint | rate and size still follow the letter's value |
@@ -40,9 +40,9 @@ With the HUD rebuilt as Toy Box ([[design/ui-visual-direction]]), the orb was th
 
 Turned down: **A, a solid glossy ball**, because red and gold go dull in the gym's shade (only Neon ignores the light); **C, an ink plate behind the letter** like the tile's, because it leaves only a ring of mana colour, the same fault a plate had on 2026-12-30.
 
-- **The rim is an ellipse.** Away from screen centre a ball looks stretched outward, so a round disc let the ball stick out of its rim. `OrbBody.rimShape` gives the exact outline and `faceCamera` fits the disc to it, writing only when it moved. Test `orb_rim_fits_ball`.
+- **The rim is a part, not a gui.** It first shipped as a BillboardGui disc fitted to the ball's outline by math. The user saw it come loose from orbs toward the sides of the screen, with the ball jittering inside it: the engine does not draw a billboard exactly where the math says. Now `OrbBody.rimCFrame` turns a thin cylinder square to the line of sight, so disc and ball are circles round one line and the rim is even anywhere on screen. Over 240 frames with the camera turning, the disc stayed on the ball's centre and within 0.05 degrees. Test `orb_rim_fits_ball`; it cannot see the screen, so look at orbs near the sides after a change.
 - **An inside-out sphere does not work as an outline.** A `SpecialMesh` of type Sphere with a negative scale still draws its outside and hides the ball.
-- **Every round Frame is one draw call per orb.** 40 orbs on screen: 166 draw calls before, 204 now (+1 each, the rim), triangles 91k before, 57k now (no halo). A second highlight dot would have cost 40 more, so there is one.
+- **Every round Frame is one draw call per orb**, so there is one highlight and not two (40 fewer with 40 orbs on screen). The rim part costs no measurable draw calls: 40 orbs add 162 with it and without it. The old look added 166 (measured in Edit, the new one in play).
 - **Fredoka One against Gotham Heavy:** about as readable at 65 and 124 studs. Weakest is Q, whose tail is smaller, so far away it is closer to an O.
 - **Gate keys:** the halo used to show the colour around a key's gold fill. Without it a red key in reach read as orange, so `KeyConstants.FILL_TRANSPARENCY_NEAR` went from 0.45 to 0.75.
 - Bomb letters, the letter on a cracked wall and the charge label moved to the same face.

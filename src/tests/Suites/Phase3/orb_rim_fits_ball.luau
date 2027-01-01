@@ -1,75 +1,73 @@
 --!strict
 
 ----------------------------------------------------------------------
--- orb_rim_fits_ball — the ink rim is drawn where the ball's edge is
+-- orb_rim_fits_ball — the ink rim is even all round the ball
 ----------------------------------------------------------------------
--- A ball away from the middle of the screen looks like an ellipse. Lines
--- from the eye that just touch the ball are traced here and must land on the
--- outline OrbBody.rimShape gives.
+-- Seen from the camera, every point of the disc's edge must be the same
+-- angle from the ball's centre, wherever the ball is. Otherwise the rim is
+-- thick on one side and the ball sticks out of the other.
 --
--- NOT covered: the disc on the screen; that is a look in a playtest.
+-- NOT covered: what the screen draws. The first rim, a BillboardGui, had
+-- correct math and still slid off the ball; look at orbs near the sides.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local LetterBlocks = require(ReplicatedStorage.Shared.LetterBlocks)
 local OrbBody = require(ReplicatedStorage.Shared.LetterBlocks.OrbBody)
+local OrbConstants = require(ReplicatedStorage.Shared.LetterBlocks.OrbConstants)
 
-local RADIUS = 2
-local TRACED_LINES = 12
-local TOLERANCE = 0.001
--- Camera space: ahead is -Z.
-local POSITIONS = {
-	Vector3.new(0, 0, -20),
-	Vector3.new(14, 0, -20),
-	Vector3.new(-9, 12, -25),
-	Vector3.new(30, -10, -120),
-	Vector3.new(3, 1, -6),
+local EDGE_POINTS = 12
+local TOLERANCE_RADIANS = 0.0001
+local SPAWN_AT = CFrame.new(500, 1200, 500)
+local EYES = {
+	Vector3.new(0, 0, 20),
+	Vector3.new(14, 0, 20),
+	Vector3.new(-9, 12, 25),
+	Vector3.new(30, -40, 120),
+	Vector3.new(3, 1, 6),
 }
-local BEHIND = Vector3.new(0, 0, 20)
-local INSIDE = Vector3.new(0, 0, -1)
-
--- How far off the outline a point is: 0 on it.
-local function offOutline(shape: OrbBody.RimShape, center: Vector3, point: Vector3): number
-	local from = Vector2.new(point.X - center.X, point.Y - center.Y)
-	local along = from:Dot(shape.outward) - shape.shift
-	local across = from:Dot(Vector2.new(-shape.outward.Y, shape.outward.X))
-	return math.abs((along / (shape.radial / 2)) ^ 2 + (across / (shape.tangential / 2)) ^ 2 - 1)
-end
 
 return {
 	name = "orb_rim_fits_ball",
 
 	run = function(ctx: any)
-		ctx.worst = 0
-		ctx.missing = 0
-		for _, center in POSITIONS do
-			local shape = OrbBody.rimShape(center, RADIUS)
-			if not shape then
-				ctx.missing += 1
-				continue
-			end
-			local axis = CFrame.lookAt(Vector3.zero, center)
-			local halfAngle = math.asin(RADIUS / center.Magnitude)
-			for i = 1, TRACED_LINES do
-				local turn = CFrame.Angles(0, 0, i / TRACED_LINES * math.pi * 2)
-				local line = (axis * turn * CFrame.Angles(halfAngle, 0, 0)).LookVector
-				local onPlane = line * (center.Z / line.Z)
-				ctx.worst = math.max(ctx.worst, offOutline(shape, center, onPlane))
+		local block = LetterBlocks.spawn("A", "red", SPAWN_AT, workspace)
+		local body = block:FindFirstChild(OrbConstants.BODY_NAME) :: BasePart
+		local rim = block:FindFirstChild(OrbConstants.RIM_NAME) :: BasePart?
+		ctx.hasRim = rim ~= nil
+		if rim then
+			ctx.sticksOut = rim.Size.Y > body.Size.Y
+			ctx.tappable = rim.CanQuery
+			local radius = rim.Size.Y / 2
+			ctx.worst = 0
+			for _, offset in EYES do
+				local eye = body.Position + offset
+				local disc = OrbBody.rimCFrame(body.Position, eye)
+				local sight = body.Position - eye
+				local expected = math.atan(radius / sight.Magnitude)
+				for i = 1, EDGE_POINTS do
+					local angle = i / EDGE_POINTS * math.pi * 2
+					local edge = disc * Vector3.new(0, math.cos(angle) * radius, math.sin(angle) * radius)
+					ctx.worst = math.max(ctx.worst, math.abs((edge - eye):Angle(sight) - expected))
+				end
 			end
 		end
-		ctx.behind = OrbBody.rimShape(BEHIND, RADIUS)
-		ctx.inside = OrbBody.rimShape(INSIDE, RADIUS)
+		block:Destroy()
 	end,
 
 	verify = function(ctx: any): (boolean, string?)
-		if ctx.missing > 0 then
-			return false, ctx.missing .. " visible balls got no rim"
+		if not ctx.hasRim then
+			return false, "an orb has no rim"
 		end
-		if ctx.worst > TOLERANCE then
-			return false, "the rim misses the ball's edge by " .. ctx.worst
+		if not ctx.sticksOut then
+			return false, "the rim is hidden inside the ball"
 		end
-		if ctx.behind or ctx.inside then
-			return false, "a ball behind or around the camera got a rim"
+		if ctx.tappable then
+			return false, "the rim takes taps meant for the hitbox"
+		end
+		if ctx.worst > TOLERANCE_RADIANS then
+			return false, "the rim is uneven by " .. ctx.worst .. " radians"
 		end
 		return true, nil
 	end,

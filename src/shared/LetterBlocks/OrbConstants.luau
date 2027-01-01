@@ -33,17 +33,15 @@ OrbConstants.CORE_MATERIAL = Enum.Material.Neon
 -- Neon renders brighter than its colour; this brings it back to the tint.
 OrbConstants.CORE_DARKEN = 0.15
 
--- The ink outline every HUD piece has, here a flat disc through the ball's
--- middle: the ball hides all of it but the edge. OrbBody shapes it to the
--- ball's outline on screen, which is not a circle away from screen centre.
-OrbConstants.RIM_GUI_NAME = "Rim"
-OrbConstants.RIM_INK_NAME = "Ink"
+-- The ink outline every HUD piece has: a thin disc through the ball's
+-- middle, turned to the camera every frame by OrbBody. The ball hides all of
+-- it but the edge. A real part and not a gui: a BillboardGui disc slid off
+-- the ball toward the sides of the screen and jittered (2027-01-02).
+OrbConstants.RIM_NAME = "Rim"
 OrbConstants.RIM_DIAMETER_STUDS = 2.72
+OrbConstants.RIM_THICKNESS_STUDS = 0.05
+OrbConstants.RIM_MATERIAL = Enum.Material.SmoothPlastic
 OrbConstants.RIM_COLOR = HudTheme.COLOR.INK
--- The gui's width in rim diameters: room for the disc to stretch.
-OrbConstants.RIM_BOX_RATIO = 2
--- Changes smaller than this share of the gui are not written.
-OrbConstants.RIM_WRITE_STEP = 0.003
 
 -- The painted highlight on the glass, up and to the left of the letter.
 -- Position and size are fractions of the letter box.
