@@ -297,10 +297,16 @@ A gate's key letters ([[design/ai-playtest]] § Gate redesign; [[systems/Breakab
 
 On `IslandReview` (place file, 2026-11-18): `Key_Stones`, `Key_Overhang`, `Key_Spit`
 (3 letters, 20 x 4 x 12, a zig-zag row 11 studs in front of the gate) and `Key_CaveRidge`
-(4 letters, 21 long). All had `PopReach` 40 until 2027-01-01. The ledge zones were grown upward to hold
-**4 wildcards a ledge**: `Zone_Overhang` 14 x 14 x 16 (quota 4), `Zone_Spit` 16 x 14 x 12
-(quota 4), `Zone_Stone_3` 12 x 14 x 14 (quota 3, with `Zone_Stone_2`'s 1). The staging
-island has none of this. **The place has to be saved to keep it.**
+(4 letters, 21 long). All had `PopReach` 40 until 2027-01-01. From 2026-11-18 to
+2027-01-01 the ledge zones held **4 wildcards a ledge** (`Zone_Overhang` quota 4, `Zone_Spit`
+quota 4, `Zone_Stone_3` quota 3 with `Zone_Stone_2`'s 1). **Since 2027-01-01 every exit holds a
+word kit instead**, like the cave: the user found four free stars behind a gate a cheap win.
+`Zone_Overhang` (26 x 5 x 10, yaw 168, over the slab), `Zone_Spit` (26 x 5 x 8, yaw 11, along
+the tongue) and `Zone_Stones` (16 x 5 x 12 on the last stone, a zig-zag; `Zone_Stone_2` is
+gone) carry `WordKit = 5` and `KitGate` = their gate, so each re-rolls when its gate re-seals.
+No zone on the island rolls the `Wildcard` table any more; stars still turn up from the
+Standard and Premium tables. The staging island has none of this. **The place has to be
+saved to keep it.**
 
 Tests: `keykit_words_valid`, `keykit_pool_announces` (Phase3), `keygate_opens_and_reseals`
 (Arena), `keyreach_range_check` (Hardening).

@@ -1388,6 +1388,18 @@ when the session ended**; check both models still exist before assuming they do.
 - **Tutorial.** Baiting is not discoverable without a tell on gates and vault doors
   (cracks, light leaking through). The tell is part of stage 3.
 
+## Word kits behind every gate (2027-01-01)
+
+The user found the four free wildcards behind a gate a cheap win and asked for the
+caves and secret areas to hold letters that spell a word instead. Done on `IslandReview`
+in the place file, the same contract the ridge cave already used: `Zone_Overhang`,
+`Zone_Spit` and `Zone_Stones` (the old `Zone_Stone_3`, resized; `Zone_Stone_2` deleted)
+lost `BlockQuota` / `LetterTable = Wildcard` and carry `WordKit = 5` plus `KitGate` for their
+own gate, so each exit's reward is a shuffled one-colour 5-letter word that re-rolls when
+the gate re-seals or a round starts. Details and sizes in [[systems/BlockSpawner]] § Word kits.
+The layout table above (Spit "wildcards at the tip", Stones "some wildcards") is history.
+Wildcards now come only from the Standard and Premium tables.
+
 ## Leaping slam (2027-01-01)
 
 Ground Slam was almost never used: it needs a player within 18 studs, and the boss stops at
