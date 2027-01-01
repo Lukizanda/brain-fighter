@@ -1,0 +1,42 @@
+Key,Source,Context,Example,es-es
+boss.ward_last_letter,SHIELDED! Pop the last letter,,,¡ESCUDO! Revienta la última letra
+boss.ward_letters,SHIELDED! Pop the {1:int} letters,,,¡ESCUDO! Revienta las {1:int} letras
+dialogue.about_to_die.1,"Okay, okay! You ALL get an A!",,,
+dialogue.about_to_die.2,No fair! You studied!,,,
+dialogue.about_to_die.3,I can't... think of... a good... word...,,,
+dialogue.bomb_lob.1,POP QUIZ!,,,
+dialogue.bomb_lob.2,Oops. I burped up a word!,,,
+dialogue.bomb_lob.3,NOBODY gets this one right!,,,
+dialogue.eating.1,Mine.,,,
+dialogue.eating.2,Crunchy! Needs more vowels.,,,
+dialogue.eating.3,"You weren't using that, were you?",,,
+dialogue.eating.4,"You snooze, I chew!",,,
+dialogue.exposed.1,Don't hit me. I'm on my break.,,,
+dialogue.exposed.2,Why are there two of you?,,,
+dialogue.exposed.3,Uh-oh. What's the word for dizzy?,,,
+dialogue.eye_laser.1,Eye see you!,,,
+dialogue.eye_laser.2,No running in the gym!,,,
+dialogue.eye_laser.3,"Look into my eyes. No, really!",,,
+dialogue.frozen.1,B-b-brain f-f-freeze!,,,
+dialogue.frozen.2,W-w-who opened a w-w-window?,,,
+dialogue.frozen.3,N-n-no snow days! N-n-NEVER!,,,
+dialogue.ground_slam.1,SIT DOWN!,,,
+dialogue.ground_slam.2,QUIET in the gym!,,,
+dialogue.ground_slam.3,Make room! I'm a heavy reader!,,,
+dialogue.leap_slam.1,Gym class! My favorite!,,,
+dialogue.leap_slam.2,I'm cutting in line!,,,
+dialogue.leap_slam.3,Nobody caught me?!,,,
+dialogue.low_health.1,I have a headache. I AM a headache!,,,
+dialogue.low_health.2,I'm forgetting words! Like... um...,,,
+dialogue.low_health.3,Who taught you to spell? ...Was it ME?,,,
+dialogue.waking.1,Who woke me up? Detention! ALL of you!,,,¿Quién me despertó? ¡Castigados! ¡TODOS!
+dialogue.waking.2,I smell letters. Is it lunch?,,,Huelo letras. ¿Ya es la hora de comer?
+dialogue.waking.3,BURP! Pardon me. That was a long word.,,,¡BURP! Perdón. Esa palabra era muy larga.
+dialogue.waking.4,"Good morning, class. I ate your homework.",,,"Buenos días, clase. Me comí sus deberes."
+dialogue.ward_broken.1,I was going to EAT those!,,,
+dialogue.ward_broken.2,Who did that? WHO DID THAT?,,,
+dialogue.ward_broken.3,That's going on your report card!,,,
+dialogue.ward_up.1,Don't pop my letters! They're my dessert!,,,
+dialogue.ward_up.2,Don't pop these. I mean it. DON'T.,,,
+dialogue.ward_up.3,Ha! Can't touch me! ...Don't touch those.,,,
+round.waiting,Waiting for players...,,,Esperando jugadores...

@@ -20,6 +20,7 @@ local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
 local DeathConstants = require(ReplicatedStorage.Shared.Boss.BossDeathConstants)
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local C = require(ReplicatedStorage.Shared.Hud.BossDialogueConfig)
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 
 local EYE = Vector3.new(-400, 1500, 400)
@@ -27,6 +28,16 @@ local AWAY = Vector3.new(0, -10, -60)
 local LEAD_SEC = 3
 -- Long enough for a line to come up, short enough that it is still there.
 local SPEAK_SEC = C.TRIGGERS.wardUp.delaySec + C.BIG_GAP_SEC + 0.5
+
+-- Whether `text` is one of the trigger's lines, in this client's language.
+local function isLineOf(trigger: C.Trigger, text: string): boolean
+	for _, line in trigger.lines do
+		if Locale.text(line) == text then
+			return true
+		end
+	end
+	return false
+end
 
 local function frames()
 	for _ = 1, 3 do
@@ -68,7 +79,7 @@ return {
 		boss:SetAttribute(BossConstants.WARD_UP_ATTRIBUTE, true)
 		task.wait(SPEAK_SEC)
 		assert(bubble.Visible, "no line for the ward going up")
-		assert(table.find(C.TRIGGERS.wardUp.lines, label.Text), "not a ward line: " .. label.Text)
+		assert(isLineOf(C.TRIGGERS.wardUp, label.Text), "not a ward line: " .. label.Text)
 		local low, high = bubble.AbsolutePosition, bubble.AbsolutePosition + bubble.AbsoluteSize
 		local view = camera.ViewportSize
 		assert(low.X >= 0 and high.X <= view.X and high.Y <= view.Y, "the bubble is off the screen")
@@ -86,7 +97,7 @@ return {
 		boss:SetAttribute(BossConstants.PENDING_ATTACK_ATTRIBUTE, nil)
 		boss:SetAttribute(BossConstants.WARD_UP_ATTRIBUTE, nil)
 		task.wait(SPEAK_SEC)
-		assert(bubble.Visible and table.find(C.TRIGGERS.wardBroken.lines, label.Text), "no line for the ward breaking")
+		assert(bubble.Visible and isLineOf(C.TRIGGERS.wardBroken, label.Text), "no line for the ward breaking")
 
 		-- Long enough ago that the death cutscene is over: it would start for this
 		-- boss too, and hold the camera into the next test.

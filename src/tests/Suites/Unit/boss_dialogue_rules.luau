@@ -37,8 +37,8 @@ return {
 		for name, trigger in C.TRIGGERS do
 			check(#trigger.lines >= 2, name .. " has too few lines to avoid repeats")
 			for _, line in trigger.lines do
-				local chars = utf8.len(line) or math.huge
-				check(chars > 0 and chars <= C.MAX_LINE_CHARS, `{name}: "{line}" is empty or too long`)
+				local chars = utf8.len(line.source) or math.huge
+				check(chars > 0 and chars <= C.MAX_LINE_CHARS, `{name}: "{line.source}" is empty or too long`)
 			end
 		end
 

@@ -13,6 +13,7 @@
 ----------------------------------------------------------------------
 
 local BossDialogueConfig = require(script.Parent.BossDialogueConfig)
+local Locale = require(script.Parent.Parent.Localization.Locale)
 
 export type Line = {
 	trigger: string,
@@ -103,7 +104,7 @@ local function begin(state: State, chosen: Waiting, now: number): Line
 		index = index % #lines + 1
 	end
 	state.lastIndex[chosen.trigger] = index
-	local text = lines[index]
+	local text = Locale.text(lines[index])
 	local typing, total = BossDialogueRules.durationOf(text)
 	local startsAt = if now - chosen.dueAt <= C.SYNC_GRACE_SEC then chosen.dueAt else now
 	return {

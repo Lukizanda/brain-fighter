@@ -10,6 +10,7 @@
 
 local RoundOutcomeCopy = require(script.Parent.RoundOutcomeCopy)
 local RoundTimerConfig = require(script.Parent.RoundTimerConfig)
+local Locale = require(script.Parent.Parent.Localization.Locale)
 
 export type RoundTimer = {
 	screenGui: ScreenGui,
@@ -66,7 +67,7 @@ function RoundTimerBuilder.build(): RoundTimer
 	timerLabel.Size = RoundTimerConfig.TIMER_SIZE
 	timerLabel.Position = RoundTimerConfig.TIMER_POSITION
 	timerLabel.BackgroundTransparency = 1
-	timerLabel.Text = RoundTimerConfig.WAITING_TEXT
+	timerLabel.Text = Locale.text(RoundTimerConfig.WAITING_TEXT)
 	timerLabel.TextColor3 = RoundTimerConfig.WAITING_COLOR
 	timerLabel.TextSize = RoundTimerConfig.TIMER_TEXT_SIZE
 	timerLabel.Font = RoundTimerConfig.TIMER_FONT
@@ -105,7 +106,7 @@ function RoundTimerBuilder.build(): RoundTimer
 		end,
 
 		showWaiting = function(_self)
-			timerLabel.Text = RoundTimerConfig.WAITING_TEXT
+			timerLabel.Text = Locale.text(RoundTimerConfig.WAITING_TEXT)
 			timerLabel.TextColor3 = RoundTimerConfig.WAITING_COLOR
 			subLabel.Text = ""
 		end,

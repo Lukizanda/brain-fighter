@@ -8,6 +8,10 @@
 -- (1080) and scaled by the HUD's UIScale at runtime.
 ----------------------------------------------------------------------
 
+local Locale = require(script.Parent.Parent.Localization.Locale)
+
+local L = Locale.line
+
 local RoundTimerConfig = {
 	CONTAINER_SIZE = UDim2.new(0, 300, 0, 50),
 	CONTAINER_POSITION = UDim2.new(0.5, 0, 0, 8),
@@ -27,7 +31,7 @@ local RoundTimerConfig = {
 	SUB_TEXT_SIZE = 12,
 	SUB_COLOR = Color3.fromRGB(180, 180, 190),
 
-	WAITING_TEXT = "Waiting for players...",
+	WAITING_TEXT = L("round.waiting", "Waiting for players..."),
 	WAITING_COLOR = Color3.fromRGB(200, 200, 100),
 
 	COUNTDOWN_FORMAT = "Starting in %d...",

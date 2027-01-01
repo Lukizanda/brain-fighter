@@ -7,7 +7,8 @@
 -- looks.
 --
 -- To add, change or remove a line, edit the lists in TRIGGERS: nothing else
--- needs to know. Keep a line under MAX_LINE_CHARS, so it can be read before
+-- needs to know. Each line is `L(key, English)`; translations live in
+-- Localization/Strings.csv (wiki/design/localization.md). Keep a line under MAX_LINE_CHARS, so it can be read before
 -- the next attack. `BossDialogueRules` picks the lines; `BossDialogueGui`
 -- notices the moments.
 --
@@ -19,6 +20,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
 local BossIntroConfig = require(script.Parent.BossIntroConfig)
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
+
+local L = Locale.line
 
 export type Trigger = {
 	-- The highest one waiting is said. BIG_PRIORITY and up also cuts a smaller
@@ -31,7 +35,7 @@ export type Trigger = {
 	-- How long the line may be held up (by a warning, by another line) before
 	-- it is too late to say.
 	waitSec: number,
-	lines: { string },
+	lines: { Locale.Line },
 	-- How he sounds saying it: one of these is picked for each line. Empty =
 	-- in silence.
 	mumbleSoundIds: { string },
@@ -48,7 +52,7 @@ local BIG_PRIORITY = 3
 local AFTER_TIP_SEC = 0.3
 
 -- An attack's line comes as the attack does, once its warning is gone.
-local function attackTrigger(lines: { string }): Trigger
+local function attackTrigger(lines: { Locale.Line }): Trigger
 	return { priority = 1, chance = 0.35, delaySec = 0.3, waitSec = 1, lines = lines, mumbleSoundIds = SMUG }
 end
 
@@ -61,33 +65,33 @@ local triggers: { [string]: Trigger } = {
 		waitSec = 4,
 		mumbleSoundIds = SURPRISED,
 		lines = {
-			"Who woke me up? Detention! ALL of you!",
-			"I smell letters. Is it lunch?",
-			"BURP! Pardon me. That was a long word.",
-			"Good morning, class. I ate your homework.",
+			L("dialogue.waking.1", "Who woke me up? Detention! ALL of you!"),
+			L("dialogue.waking.2", "I smell letters. Is it lunch?"),
+			L("dialogue.waking.3", "BURP! Pardon me. That was a long word."),
+			L("dialogue.waking.4", "Good morning, class. I ate your homework."),
 		},
 	},
 
 	-- Attacks, by the name the server gives them.
 	[BossConstants.EYE_LASER_ATTACK] = attackTrigger({
-		"Eye see you!",
-		"No running in the gym!",
-		"Look into my eyes. No, really!",
+		L("dialogue.eye_laser.1", "Eye see you!"),
+		L("dialogue.eye_laser.2", "No running in the gym!"),
+		L("dialogue.eye_laser.3", "Look into my eyes. No, really!"),
 	}),
 	[BossConstants.BOMB_LOB_ATTACK] = attackTrigger({
-		"POP QUIZ!",
-		"Oops. I burped up a word!",
-		"NOBODY gets this one right!",
+		L("dialogue.bomb_lob.1", "POP QUIZ!"),
+		L("dialogue.bomb_lob.2", "Oops. I burped up a word!"),
+		L("dialogue.bomb_lob.3", "NOBODY gets this one right!"),
 	}),
 	[BossConstants.GROUND_SLAM_ATTACK] = attackTrigger({
-		"SIT DOWN!",
-		"QUIET in the gym!",
-		"Make room! I'm a heavy reader!",
+		L("dialogue.ground_slam.1", "SIT DOWN!"),
+		L("dialogue.ground_slam.2", "QUIET in the gym!"),
+		L("dialogue.ground_slam.3", "Make room! I'm a heavy reader!"),
 	}),
 	[BossConstants.LEAP_SLAM_ATTACK] = attackTrigger({
-		"Gym class! My favorite!",
-		"I'm cutting in line!",
-		"Nobody caught me?!",
+		L("dialogue.leap_slam.1", "Gym class! My favorite!"),
+		L("dialogue.leap_slam.2", "I'm cutting in line!"),
+		L("dialogue.leap_slam.3", "Nobody caught me?!"),
 	}),
 
 	wardUp = {
@@ -97,9 +101,9 @@ local triggers: { [string]: Trigger } = {
 		waitSec = 3,
 		mumbleSoundIds = SMUG,
 		lines = {
-			"Don't pop my letters! They're my dessert!",
-			"Don't pop these. I mean it. DON'T.",
-			"Ha! Can't touch me! ...Don't touch those.",
+			L("dialogue.ward_up.1", "Don't pop my letters! They're my dessert!"),
+			L("dialogue.ward_up.2", "Don't pop these. I mean it. DON'T."),
+			L("dialogue.ward_up.3", "Ha! Can't touch me! ...Don't touch those."),
 		},
 	},
 	wardBroken = {
@@ -109,9 +113,9 @@ local triggers: { [string]: Trigger } = {
 		waitSec = 2,
 		mumbleSoundIds = ANGRY,
 		lines = {
-			"I was going to EAT those!",
-			"Who did that? WHO DID THAT?",
-			"That's going on your report card!",
+			L("dialogue.ward_broken.1", "I was going to EAT those!"),
+			L("dialogue.ward_broken.2", "Who did that? WHO DID THAT?"),
+			L("dialogue.ward_broken.3", "That's going on your report card!"),
 		},
 	},
 	-- Dizzy after a slam of either kind: his core is open and hits do more.
@@ -122,9 +126,9 @@ local triggers: { [string]: Trigger } = {
 		waitSec = 0.5,
 		mumbleSoundIds = HURT,
 		lines = {
-			"Don't hit me. I'm on my break.",
-			"Why are there two of you?",
-			"Uh-oh. What's the word for dizzy?",
+			L("dialogue.exposed.1", "Don't hit me. I'm on my break."),
+			L("dialogue.exposed.2", "Why are there two of you?"),
+			L("dialogue.exposed.3", "Uh-oh. What's the word for dizzy?"),
 		},
 	},
 	-- He pulled in a letter and nobody popped it first.
@@ -135,10 +139,10 @@ local triggers: { [string]: Trigger } = {
 		waitSec = 1,
 		mumbleSoundIds = SMUG,
 		lines = {
-			"Mine.",
-			"Crunchy! Needs more vowels.",
-			"You weren't using that, were you?",
-			"You snooze, I chew!",
+			L("dialogue.eating.1", "Mine."),
+			L("dialogue.eating.2", "Crunchy! Needs more vowels."),
+			L("dialogue.eating.3", "You weren't using that, were you?"),
+			L("dialogue.eating.4", "You snooze, I chew!"),
 		},
 	},
 	frozen = {
@@ -148,9 +152,9 @@ local triggers: { [string]: Trigger } = {
 		waitSec = 1,
 		mumbleSoundIds = SURPRISED,
 		lines = {
-			"B-b-brain f-f-freeze!",
-			"W-w-who opened a w-w-window?",
-			"N-n-no snow days! N-n-NEVER!",
+			L("dialogue.frozen.1", "B-b-brain f-f-freeze!"),
+			L("dialogue.frozen.2", "W-w-who opened a w-w-window?"),
+			L("dialogue.frozen.3", "N-n-no snow days! N-n-NEVER!"),
 		},
 	},
 	-- The first time he is down to LOW_HEALTH and to LAST_HEALTH.
@@ -161,9 +165,9 @@ local triggers: { [string]: Trigger } = {
 		waitSec = 6,
 		mumbleSoundIds = ANGRY,
 		lines = {
-			"I have a headache. I AM a headache!",
-			"I'm forgetting words! Like... um...",
-			"Who taught you to spell? ...Was it ME?",
+			L("dialogue.low_health.1", "I have a headache. I AM a headache!"),
+			L("dialogue.low_health.2", "I'm forgetting words! Like... um..."),
+			L("dialogue.low_health.3", "Who taught you to spell? ...Was it ME?"),
 		},
 	},
 	aboutToDie = {
@@ -173,9 +177,9 @@ local triggers: { [string]: Trigger } = {
 		waitSec = 4,
 		mumbleSoundIds = HURT,
 		lines = {
-			"Okay, okay! You ALL get an A!",
-			"No fair! You studied!",
-			"I can't... think of... a good... word...",
+			L("dialogue.about_to_die.1", "Okay, okay! You ALL get an A!"),
+			L("dialogue.about_to_die.2", "No fair! You studied!"),
+			L("dialogue.about_to_die.3", "I can't... think of... a good... word..."),
 		},
 	},
 }

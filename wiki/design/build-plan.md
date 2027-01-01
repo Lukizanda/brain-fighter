@@ -661,8 +661,22 @@ Five batches from [[design/system-audit-2026-12]], each one session ending in a 
 | 4 | Tests and Sim out of ReplicatedStorage (`ServerStorage.Tests`, `ServerStorage.Playtest.Sim`); LevelArt (gym and rock) to `tools/levelart/` with its own project file; selene in rokit and the pre-commit hook; one colour list (`Colors`) and shared helpers (`RejectionLog`, `CharacterRefs`, `makeInert`, `isReducedVfx`, `FizzleSound`, shared analytics sink); constants moved to their owners; DeathHandler per-rig templates, template validation, round-cut-short tells the mode; HUD tween leak, Mind Full below the boss bar, BotDuelTip Builder/Config | Built 2026-12-30. Left: 53 selene warnings, bot-tuning mirror (T13), SkillVisuals tunables, the banner offset unseen in play |
 | 5 | `--!strict` on every production file, luau-lsp type checker (`tools/typecheck.sh`); `enable`/`disable`/`destroy` on every listed controller and service, `ArenaInstancer.stop()`; client test runner (runs read N/N, no skip); VFX audience measured (0.47 remotes/s per bot duel, no change before launch) | Built 2026-12-30, 229/229. Left: the splits of SkillDelivery, VfxConfig, BlockSpawner, BossBombs, DuelBot and the three VFX files, pure core tested first, in a dedicated pre-launch session; 490 pre-existing type errors to burn down |
 
+## Phase 18 — Localization (planned 2027-01-01; awaiting four decisions)
+
+Every player-facing line translatable, proven with one test language; the spelling game stays English. Plan, inventory (about 170 keys, 12 of them authored in the place), Roblox facts checked against the docs, the `Localization` system (`Strings.csv` in the repo, synced by Rojo, read through `GetTranslator`), the never-translate list, the coverage guards and the stages are in [[design/localization]].
+
+| Stage | Work | Status |
+|---|---|---|
+| 0 | Plan and the user's decisions: test language, who writes the boss's jokes, spell names and PROFESSOR BRAIN, where translations live | Plan written 2027-01-01; decisions pending |
+| 1 | End-to-end slice: one plain line, one with a number, one speech bubble in the test language | Not started |
+| 2 | Convert the rest in four parallel workers, no two on one file | Not started |
+| 3 | Guards: `extract.py --check` in the hook, `Hud/localization_coverage`, `Unit/localization_fits` | Not started |
+| 4 | Playtest in English and the test language, phone size | Not started |
+| 5 | Wiki, conventions, hand-off | Not started |
+
 ## Plan changelog
 
+- **2027-01-01** (localization): **Phase 18 added, awaiting decisions** — the user asked for the game to be ready for other languages and proven with one test language. Inventory done (about 170 keys), Roblox's localization docs checked, design chosen: keys everywhere, English stays in the configs, a repo CSV synced by Rojo, a client `Locale` reader, letters and names marked never-translate, a hook check and a client suite as the guards. Decided the same day: Spanish, jokes written by a person, spell names and the boss's name translated, translations in the repo ([[design/localization]] § Decisions).
 - **2027-01-01** (Flame Cloak): **Phase 14 stage 8 added; its first stage built the same day** — the user found Fireball too like Firebolt. Their idea replaces it: catch fire, run fast, jump higher, hurt the boss by running through it (two passes a cast), ram a duel rival once. [[design/flame-cloak]]
 - **2026-12-31** (bot duel): **the arena is twice as big and a duel opens face to face** — the user's playtest: too small, and "spawning into an empty room by myself". Layout "Face-Off", both held for the countdown, the bot runs for cover at GO. Saved, not published. Open: the user's playtest, duel length in the bigger room. [[design/bot-duel]] § The bigger arena
 - **2026-12-30** (camera): **the camera no longer clips** — the user's playtest found it inside walls and under the floor. The stock occlusion step is replaced, level art in the way goes see-through, zoom is capped at 40. 231/231. Open: the user's feel check, a phone. [[systems/Camera]]

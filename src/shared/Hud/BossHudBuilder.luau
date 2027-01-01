@@ -11,6 +11,7 @@
 local TweenService = game:GetService("TweenService")
 
 local BossHudConfig = require(script.Parent.BossHudConfig)
+local Locale = require(script.Parent.Parent.Localization.Locale)
 
 export type BossHud = {
 	screenGui: ScreenGui,
@@ -170,8 +171,8 @@ function BossHudBuilder.build(): BossHud
 		setWardLetters = function(_self, lettersLeft: number)
 			wardLetters = lettersLeft
 			wardLabel.Text = if lettersLeft == 1
-				then BossHudConfig.WARD_FORMAT_LAST
-				else string.format(BossHudConfig.WARD_FORMAT, lettersLeft)
+				then Locale.text(BossHudConfig.WARD_FORMAT_LAST)
+				else Locale.format(BossHudConfig.WARD_FORMAT, { lettersLeft })
 			showWard()
 		end,
 		destroy = function(self)

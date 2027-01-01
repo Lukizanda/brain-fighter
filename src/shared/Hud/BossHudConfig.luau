@@ -10,6 +10,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local WardConstants = require(ReplicatedStorage.Shared.BlockSpawner.WardConstants)
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
+local Locale = require(ReplicatedStorage.Shared.Localization.Locale)
+
+local L = Locale.line
 
 -- Share of the top row the name takes; what shows beside it starts after this.
 local NAME_SHARE = 0.32
@@ -61,8 +64,8 @@ local BossHudConfig = {
 
 	-- While the word ward holds: what to do about it, right of the name. It
 	-- shares its place with GAIN, which wins for the seconds it shows.
-	WARD_FORMAT = "SHIELDED! Pop the %d letters",
-	WARD_FORMAT_LAST = "SHIELDED! Pop the last letter",
+	WARD_FORMAT = L("boss.ward_letters", "SHIELDED! Pop the {1:int} letters"),
+	WARD_FORMAT_LAST = L("boss.ward_last_letter", "SHIELDED! Pop the last letter"),
 	WARD_POSITION = UDim2.new(AFTER_NAME, 48, 0, 0),
 	WARD_SIZE = UDim2.new(1 - AFTER_NAME, -48, 1, 0),
 	WARD_COLOR = WardConstants.GLOW_COLOR,
