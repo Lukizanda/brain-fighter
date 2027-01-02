@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Constants = require(script.Parent.PlayerDataConstants)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local StatFields = require(script.Parent.StatFields)
 
 local log = Logger.new("PlayerData")
 
@@ -199,6 +200,34 @@ function Cache.markTutorialSeen(self: Cache, player: Player): boolean
 	return true
 end
 
+function Cache.getStats(self: Cache, player: Player, week: number): StatFields.Summary?
+	local data = activeData(self, player)
+	return if data then StatFields.summarize(data.stats, week) else nil
+end
+
+function Cache.recordWord(self: Cache, player: Player, word: string, energy: number, week: number): boolean
+	local data = activeData(self, player)
+	return data ~= nil and StatFields.addWord(data.stats, word, energy, week)
+end
+
+function Cache.recordBossKill(self: Cache, player: Player, soloMs: number?, week: number): boolean
+	local data = activeData(self, player)
+	if not data then
+		return false
+	end
+	StatFields.addBossKill(data.stats, soloMs, week)
+	return true
+end
+
+function Cache.recordDuelWin(self: Cache, player: Player, week: number): boolean
+	local data = activeData(self, player)
+	if not data then
+		return false
+	end
+	StatFields.addDuelWin(data.stats, week)
+	return true
+end
+
 ----------------------------------------------------------------------
 -- The game's instance
 ----------------------------------------------------------------------
@@ -243,6 +272,27 @@ end
 -- False when the data is not loaded.
 function PlayerData.markTutorialSeen(player: Player): boolean
 	return live:markTutorialSeen(player)
+end
+
+-- A copy of the player's stats with `week` as the current week: its weekly part
+-- is empty when the saved one is older. Nil when the data is not loaded.
+function PlayerData.getStats(player: Player, week: number): StatFields.Summary?
+	return live:getStats(player, week)
+end
+
+-- The three below are for PlayerStats, which decides what counts. True when the
+-- saved stats changed; false when nothing did or the data is not loaded.
+function PlayerData.recordWord(player: Player, word: string, energy: number, week: number): boolean
+	return live:recordWord(player, word, energy, week)
+end
+
+-- `soloMs` is nil for a kill that sets no time.
+function PlayerData.recordBossKill(player: Player, soloMs: number?, week: number): boolean
+	return live:recordBossKill(player, soloMs, week)
+end
+
+function PlayerData.recordDuelWin(player: Player, week: number): boolean
+	return live:recordDuelWin(player, week)
 end
 
 return PlayerData

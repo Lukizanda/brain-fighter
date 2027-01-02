@@ -43,6 +43,7 @@ soft-launch order further down still gives the overall sequence.
 - **Minimal saved data before the public listing:** the tutorial-seen flag and
   three personal bests (best word, fastest Brain kill, Brain kills). This pulls
   those fields forward from Phase 5.5; the rest of 5.5 stays post-launch.
+  *Changed 2027-01-02: leaderboards come before the listing too (Phase 22).*
 - **Tutorial as contextual prompts**, built after the first outside playtest. *Changed
   2027-01-02: a private tutorial room, built now ([[design/tutorial]]).*
 - **The boss join vote (Phase 13 stage 4) is cut.** Joining stays open, with scaling.
@@ -110,6 +111,7 @@ soft-launch order further down still gives the overall sequence.
    - Play again (Phase 12 stage 5).
    - The four badges.
    - The minimal `PlayerData`, keyed by user id with the erasure template set up.
+   - The lobby leaderboards (Phase 22, [[design/leaderboards]]).
 4. Balance.
    - A novice can sometimes beat the boss and the bot.
    - Letter supply in a real group fight: boss health grows 75% for each joiner and
@@ -136,7 +138,7 @@ soft-launch order further down still gives the overall sequence.
    - The uploads, the content questionnaire and the fee.
 
 **After launch:** cloned human duel arenas (Phase 12 stage 3), the queue place kept
-through a bot duel, gamepad support, the rest of Phase 5.5 and leaderboards.
+through a bot duel, gamepad support and the rest of Phase 5.5.
 Possibly one optional supporter pass; the launch itself sells nothing ([[design/monetization]]).
 (Music was on this list on 2026-12-25; it shipped early and has been in the game
 since 2026-12-30, `e0b0e9a`, Phase 16.)
@@ -400,7 +402,7 @@ First phase after the soft launch. Decisions and rationale live in [[design/pers
 | **Cosmetics schema reservation** | `owned`/`equipped` slots in the profile template; **no cosmetic content in 5.5**. Mastery cosmetics are earned only, never sold; a separate supporter pass may come after launch ([[design/monetization]]). |
 | **PB surface in HUD** | Minimal personal-bests display (end-of-run summary vs. menu page — design pass at kickoff). |
 
-**Explicitly out of 5.5:** leaderboards (OrderedDataStore — wait for soft-launch analytics), streaks/run history, spell/tier meta unlocks (rejected), cosmetics content.
+**Explicitly out of 5.5:** leaderboards (now Phase 22, before the listing, 2027-01-02), streaks/run history, spell/tier meta unlocks (rejected), cosmetics content.
 
 **Milestone:** rejoin after a session and see settings + personal bests intact; a second-device login is safely locked out mid-session (ProfileStore session lock verified).
 
@@ -706,8 +708,13 @@ The user saw that the training cones were visibly stacked from primitives. Small
 
 A private practice room for each player, where they spell FIRE, absorb it and hit a dummy with the Firebolt. New players start in it; a fourth hub door replays it. Brings the minimal `PlayerData` forward with the tutorial flag only. Design, contract, stages and what is still unchecked: [[design/tutorial]].
 
+## Phase 22 — Lobby leaderboards (decided 2027-01-02; stage 1 built)
+
+An exam results banner on the lobby wall, as Japanese schools post them: three weekly top tens (fastest solo Brain defeat, different words spelled, duels won), all-time champions in the trophy cabinet, and a ribbon for players on the board. Saved personal bests come first. Counting rules, storage and the six stages: [[design/leaderboards]].
+
 ## Plan changelog
 
+- **2027-01-02** (leaderboards): **Phase 22 added** — the user asked for player rewards, starting with a physical leaderboard in the lobby, and chose three rankings, weekly plus all-time, a ribbon as the reward, and shipping before the public listing rather than after launch ([[design/leaderboards]]).
 - **2027-01-02** (meshes): **Phase 20 stage 4 added and built** — the user still saw props made of primitives (bell, lockers, coats, shoes), so every level object was audited and 25 more became meshes.
 - **2027-01-02** (textures): **uploaded textures are allowed** — the user dropped the "no uploaded textures" rule: use one where a model needs it, it looks better and it fits ([[design/ArtDirection]] § Level art). Professor Brain is the first: grey baked shading, coloured in code ([[systems/Boss]] § The professor look). A review of the other uploaded models runs in its own session.
 - **2027-01-02** (tutorial): **Phase 21 added and built** — the user asked for the tutorial now rather than after the first outside playtest, and chose a private room with its own hub door over prompts in the shared hub ([[design/tutorial]]).

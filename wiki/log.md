@@ -2803,6 +2803,14 @@ The user's inventory was full of assets called "mesh", the name Roblox's importe
 
 The user asked why the cups, ball and knobs were grey: the reserved-colour rule kept gold and orange out, so everything was steel. The cabinet is now an exception ([lobby README](../tools/levelart/lobby/README.md) § Rules): gold, silver and bronze cups, a brown leather ball with dark seams, brass knobs on backplates. Six new palette roles, for this cabinet only. The arena trophy case stays silver. Edited in place in Studio with the same values as `lobby/furniture.luau`; that pass has not been rerun.
 
+## [2027-01-02] ingest | Lobby leaderboards planned
+
+The user chose a Japanese-school-style results banner for the lobby: fastest solo Brain defeat, different words spelled and duels won, weekly with all-time champions, a ribbon as the reward, before the public listing. New page design/leaderboards; design/build-plan gains Phase 22 and its release list changes; design/persistence-progression no longer waits for analytics. Stage 1 is built the same day: saved stats and personal bests (`PlayerData`, new `PlayerStats`), suites 295/295. The user picked the noticeboard look with medal ribbons.
+
+## [2027-01-02] ingest | Uploaded models reviewed for textures
+
+New page design/texture-review covers 31 meshes. Built-in Leather and Fabric fixed the crash mat, pommel horse, vaulting box top and backpack with no upload (`material` on a piece in `ART.MESHES`). Textures for the Inferno flames and the school bell exist as Blender previews only.
+
 ## [2027-01-02] ingest | Level sweep: grey and unfinished pieces
 
 After the trophy cabinet the user asked for a sweep of all level objects, then picked what to fix. Dummies (lobby and tutorial) have a chest target, belt, straps and button eyes (`lobby/dummy.luau`). The island's gates are pale timber and its shutter pale planks (`GateDoor`, `GateShutter`), still flat where letters are drawn; the stray joint pieces and slat tabs are gone. The island's trophy case has gold, silver and bronze cups. The reception desk has forms, a clipboard and a lost-property box; notices carry grey rules; coat pegs are brass; the lobby and duel clocks have hands. Left alone: the island's pale cover. Applied in place in Studio; the passes and kits have not been rerun, so the gate and trophy case copies in the showcase are old. Seen in Edit view only, no playtest.

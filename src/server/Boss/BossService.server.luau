@@ -329,6 +329,7 @@ local function startFight(cycle: Cycle, boss: Model, headStartSec: number)
 	local function beginTicking()
 		if cycle.controller == live and not cycle.heartbeatConn then
 			BossEntrance.letGo(boss)
+			BossFights.markActing(arenaId)
 			cycle.heartbeatConn = RunService.Heartbeat:Connect(function(dt: number)
 				live:tick(dt)
 			end)
@@ -347,6 +348,7 @@ local function startFight(cycle: Cycle, boss: Model, headStartSec: number)
 		end
 		-- Killed in its head start: the tick must not begin on a dead boss.
 		cancelPending(cycle)
+		BossFights.markDead(arenaId)
 		if cycle.heartbeatConn then
 			cycle.heartbeatConn:Disconnect()
 			cycle.heartbeatConn = nil

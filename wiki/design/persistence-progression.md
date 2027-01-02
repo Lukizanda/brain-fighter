@@ -8,7 +8,7 @@ updated: 2027-01-02
 
 Decided 2026-07-27 in a dedicated design session, spun off from the release-readiness discussion that set the Phase 5.4 soft-launch bar. Companion to [[design/build-plan]] (Phase 5.4 analytics item + Phase 5.5) and [[design/gameplay-loop]] (the stats this page persists all fall out of the core loop).
 
-**Built 2027-01-02:** `src/server/PlayerData/` on a vendored ProfileStore, with one field, `tutorialSeen` ([[design/tutorial]]). The key is `User_<UserId>`; Studio uses the mock, so a real save is unproven. The personal bests and the rest of this page are still to come.
+**Built 2027-01-02:** `src/server/PlayerData/` on a vendored ProfileStore, with one field, `tutorialSeen` ([[design/tutorial]]). The key is `User_<UserId>`; Studio uses the mock, so a real save is unproven. Since the same day it also holds word, boss and duel stats with personal bests ([[design/leaderboards]]); nothing shows them yet. Settings and the rest of this page are still to come.
 
 **Context:** when this page was written the game had zero persistence — no DataStores, no analytics, nothing survived a session. As of 2026-11-14 analytics exist ([[systems/Analytics]], built 2026-09-22); there is still no DataStore, ProfileStore or `PlayerData` code anywhere in `src/`. That is deliberate for the soft launch: persistence does **not** gate Phase 5.4. This page defines what comes immediately after, plus the one exception pulled forward (analytics).
 
@@ -66,11 +66,11 @@ Recorded as a new item in the Phase 5.4 table in [[design/build-plan]].
 
 ### 5. Build plan placement: Phase 5.5
 
-Persistence & progression is **Phase 5.5**, the first post-launch phase — see [[design/build-plan]]. Scope: PlayerData module (ProfileStore), settings + stats persistence, cosmetics schema reservation, and a minimal "personal bests" surface in the HUD. Leaderboards (OrderedDataStore) are explicitly a candidate follow-on, not in 5.5.
+Persistence & progression is **Phase 5.5**, the first post-launch phase — see [[design/build-plan]]. Scope: PlayerData module (ProfileStore), settings + stats persistence, cosmetics schema reservation, and a minimal "personal bests" surface in the HUD. Leaderboards (OrderedDataStore) are explicitly a candidate follow-on, not in 5.5. *Changed 2027-01-02: planned before the public listing ([[design/leaderboards]]).*
 
 ## Open questions (for Phase 5.5 kickoff or later)
 
-- **Leaderboards:** global OrderedDataStore boards (best word energy, fastest boss clear) — natural extension of mastery-first, but wait for soft-launch analytics to confirm which stats players care about.
+- ~~**Leaderboards:** wait for soft-launch analytics~~ Decided 2027-01-02, before the public listing: [[design/leaderboards]].
 - **Streaks / run history:** revisit once session-pattern data exists.
 - **PB surface in HUD:** where personal bests show up (end-of-run summary vs. persistent menu page) — design pass at 5.5 kickoff.
 - **Cosmetics content phase:** which slots (staff skin first?), milestone list, and pipeline — its own phase after 5.5.

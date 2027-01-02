@@ -22,6 +22,18 @@ local function fakePlayer(): any
 	return player
 end
 
+-- As ProfileStore does it: a save never shares a table with the template.
+local function deepCopy(value: any): any
+	if type(value) ~= "table" then
+		return value
+	end
+	local copy = {}
+	for key, child in value do
+		copy[key] = deepCopy(child)
+	end
+	return copy
+end
+
 -- `saved` outlives a session, as a DataStore would.
 local function fakeStore(): any
 	local store = {
@@ -42,7 +54,7 @@ local function fakeStore(): any
 		end
 		local data = self.saved[key]
 		if not data then
-			data = table.clone(Constants.TEMPLATE)
+			data = deepCopy(Constants.TEMPLATE)
 			self.saved[key] = data
 		end
 
@@ -54,7 +66,7 @@ local function fakeStore(): any
 		function profile.Reconcile(p: any)
 			for field, value in Constants.TEMPLATE :: any do
 				if p.Data[field] == nil then
-					p.Data[field] = value
+					p.Data[field] = deepCopy(value)
 				end
 			end
 		end

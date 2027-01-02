@@ -1,0 +1,123 @@
+--!strict
+
+----------------------------------------------------------------------
+-- PlayerStatsService
+----------------------------------------------------------------------
+-- Connects the game's events to StatsRules and the rules to PlayerData.
+-- Listens only: no gameplay system knows stats exist.
+--
+-- Fires Events.StatsChanged (player, kind) after a player's saved stats
+-- changed. Read the new values with PlayerData.getStats.
+----------------------------------------------------------------------
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local PvPDuel = require(ReplicatedStorage.Shared.GameMode.Modes.PvPDuel)
+
+local server = ServerScriptService.Server
+local BossFights = require(server.Boss.Scripts.BossFights)
+local PlayerData = require(server.PlayerData.PlayerData)
+local SessionRegistry = require(server.GameMode.Scripts.SessionRegistry)
+
+local PlayerStatsConstants = require(script.Parent.PlayerStatsConstants)
+local StatsCalendar = require(script.Parent.StatsCalendar)
+local StatsRules = require(script.Parent.StatsRules)
+
+local log = Logger.new("PlayerStats")
+
+local wordMemorizedEvent = server.Economy.Events.WordMemorized :: BindableEvent
+local roundStartedEvent = server.GameMode.Events.RoundStarted :: BindableEvent
+local roundEndedEvent = server.GameMode.Events.RoundEnded :: BindableEvent
+local bossDefeatedEvent = ReplicatedStorage.Shared.Boss.BossEvents.BossDefeated :: BindableEvent
+-- (player: Player, kind: PlayerStatsConstants.Kind)
+local statsChangedEvent = script.Parent.Events.StatsChanged :: BindableEvent
+
+local function onChanged(player: Player, kind: PlayerStatsConstants.Kind)
+	local stats = PlayerData.getStats(player, StatsCalendar.weekNumber(os.time()))
+	if stats then
+		local week = stats.week
+		log:info(`{player.Name} {kind} — week {week.number}: {week.wordCount} words, {week.duelsWon} duels, `
+			.. `solo {week.bestSoloMs or "none"} ms; ever: {stats.wordCount} words, {stats.duelsWon} duels, `
+			.. `solo {stats.bestSoloMs or "none"} ms, {stats.bossKills} boss kills, `
+			.. `best word {if stats.bestWord then `{stats.bestWord.word} ({stats.bestWord.energy})` else "none"}`)
+	end
+	statsChangedEvent:Fire(player, kind)
+end
+
+local function fightOf(arenaId: string): StatsRules.Fight?
+	local fight = BossFights.get(arenaId)
+	if not fight then
+		return nil
+	end
+	local fighterIds: { number } = {}
+	for _, fighter in fight.list do
+		table.insert(fighterIds, fighter.userId)
+	end
+	return { fighterIds = fighterIds, isSolo = fight.isSolo, lengthSec = fight.lengthSec }
+end
+
+local rules = StatsRules.new({
+	now = os.time,
+	rosterOf = function(arenaId: string): { Player }
+		return SessionRegistry.rosterOf(arenaId) or {}
+	end,
+	fightOf = fightOf,
+	isPlayerDuel = function(arenaId: string): boolean
+		local session = SessionRegistry.forArena(arenaId)
+		return session ~= nil and session:getMode() == PvPDuel
+	end,
+	recordWord = PlayerData.recordWord,
+	recordBossKill = PlayerData.recordBossKill,
+	recordDuelWin = PlayerData.recordDuelWin,
+	onChanged = onChanged,
+})
+
+local connections: { RBXScriptConnection } = {}
+local destroyed = false
+
+local PlayerStatsService = {}
+
+function PlayerStatsService.enable()
+	if destroyed or #connections > 0 then
+		return
+	end
+	table.insert(connections, wordMemorizedEvent.Event:Connect(
+		function(player: Player, word: string, energyByColor: { [string]: number }?)
+			rules:onWordMemorized(player, word, energyByColor)
+		end))
+	table.insert(connections, bossDefeatedEvent.Event:Connect(function(arenaId: string)
+		rules:onBossDefeated(arenaId)
+	end))
+	table.insert(connections, roundStartedEvent.Event:Connect(function(roster: { Player }?, arenaId: string?)
+		-- Older callers fire this with neither.
+		if roster and arenaId then
+			rules:onRoundStarted(roster, arenaId)
+		end
+	end))
+	table.insert(connections, roundEndedEvent.Event:Connect(
+		function(winnerId: number?, _winnerName: string?, arenaId: string?, _outcome: string?)
+			if arenaId then
+				rules:onRoundEnded(winnerId, arenaId)
+			end
+		end))
+end
+
+-- Reversible: nothing is counted until enable().
+function PlayerStatsService.disable()
+	for _, connection in connections do
+		connection:Disconnect()
+	end
+	table.clear(connections)
+end
+
+function PlayerStatsService.destroy()
+	PlayerStatsService.disable()
+	destroyed = true
+end
+
+PlayerStatsService.enable()
+game:BindToClose(PlayerStatsService.destroy)
+
+log:info(`ready — week {StatsCalendar.weekNumber(os.time())}`)

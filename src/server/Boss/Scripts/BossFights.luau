@@ -5,7 +5,7 @@
 ----------------------------------------------------------------------
 -- The live fights, one per arena, and the game events that feed them.
 -- BossService starts and stops a fight; anything else may only ask `get`
--- for a fight's scale and fighters.
+-- for a fight's scale, fighters and length.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,7 +28,22 @@ local wordMemorizedEvent = server.Economy.Events.WordMemorized :: BindableEvent
 -- Server-side fact for analytics: (player, secondsAdded, fighters, reason, healthBand)
 local bossScaledEvent = server.Boss.Events.BossScaled :: BindableEvent
 
-type Fight = { scaling: BossScaling.BossScaling, humanoid: Humanoid }
+type Fight = {
+	scaling: BossScaling.BossScaling,
+	humanoid: Humanoid,
+	-- os.clock when the boss began to act, and when it died.
+	actedAt: number?,
+	diedAt: number?,
+}
+
+export type View = BossScaling.Snapshot & {
+	-- Exactly one player ever became a fighter, late joiners included. Not the
+	-- same as a scale of 1, which a late joiner does not raise.
+	isSolo: boolean,
+	-- From the boss starting to act to its death. Nil while it lives, and for a
+	-- boss killed before it acted.
+	lengthSec: number?,
+}
 
 local fights: { [string]: Fight } = {}
 local connections: { RBXScriptConnection } = {}
@@ -60,15 +75,42 @@ function BossFights.start(arenaId: string, humanoid: Humanoid, onScaled: (report
 	scaling:start(SessionRegistry.rosterOf(arenaId) or {})
 end
 
+-- The boss has begun to act: its head start, if it had one, is over.
+function BossFights.markActing(arenaId: string)
+	local fight = fights[arenaId]
+	if fight and not fight.actedAt then
+		fight.actedAt = os.clock()
+	end
+end
+
+-- The boss died. Call before BossDefeated, whose listeners read the length.
+function BossFights.markDead(arenaId: string)
+	local fight = fights[arenaId]
+	if fight and not fight.diedAt then
+		fight.diedAt = os.clock()
+	end
+end
+
 -- The round is over. A dead boss's fight stays readable until then.
 function BossFights.stop(arenaId: string)
 	fights[arenaId] = nil
 end
 
 -- The arena's fight as it stands, or nil when it has none.
-function BossFights.get(arenaId: string): BossScaling.Snapshot?
+function BossFights.get(arenaId: string): View?
 	local fight = fights[arenaId]
-	return if fight then fight.scaling:snapshot() else nil
+	if not fight then
+		return nil
+	end
+	local snapshot = fight.scaling:snapshot()
+	local actedAt, diedAt = fight.actedAt, fight.diedAt
+	return {
+		fighters = snapshot.fighters,
+		activeCount = snapshot.activeCount,
+		list = snapshot.list,
+		isSolo = #snapshot.list == 1,
+		lengthSec = if actedAt and diedAt then diedAt - actedAt else nil,
+	}
 end
 
 local function fightOf(player: Player): Fight?
