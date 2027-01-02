@@ -18,6 +18,7 @@ A Roblox spelling-combat game: players pop letter blocks, spell words, and cast 
 - **Players only see and hear what clients draw.** Server code never calls `spawnEffect`; it calls `VfxBroadcast` or the `SkillVisuals` primitives that wrap it. See [vfx-sfx.md](docs/agents/vfx-sfx.md).
 - **No magic numbers.** A tunable is a named constant: in the owning `*Constants.luau` when more than one module reads it, or a named `UPPER_CASE` local at the top of the module when only that module does. `0`, `1`, `-1`, booleans and `""` may be inline.
 - **Put each new behavior in the system that owns it.** Each Motor6D or property has exactly one writer.
+- **Name every Roblox asset before you upload it.** Set a `displayName` a person can recognise (`Gym Locker`, not `locker_v2` or `mesh`). Roblox names the meshes inside a model "mesh", so rename each one right after the upload; the upload isn't finished until you have read the names back. See [open-cloud](wiki/reference/open-cloud.md#naming-uploaded-assets).
 - **Nothing dev-only ships to clients.** Tests, simulators and dev tooling live under `src/tests`, `src/playtest` and `ServerStorage.DevContent`, not in `src/shared` or `Workspace`.
 
 ## Rojo JSON hard rules

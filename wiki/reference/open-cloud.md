@@ -1,7 +1,7 @@
 ---
 type: reference
-description: Roblox Open Cloud as tested here — API keys stop working without notice (regenerate), and uploaded Decals only resolve through rbxthumb:// URLs
-updated: 2026-12-26
+description: Roblox Open Cloud as tested here — API keys stop working without notice (regenerate), uploaded Decals only resolve through rbxthumb:// URLs, and imported meshes must be renamed after upload
+updated: 2027-01-02
 ---
 
 # Roblox Open Cloud
@@ -19,6 +19,17 @@ Workaround:
 4. Re-run the failing call.
 
 The underlying cause isn't worth chasing at this project's cadence: the value the dashboard hands back seems to have a short lifetime even when the key is set to never expire. Regenerate when it stops working. Never commit the key.
+
+## Naming uploaded assets
+
+Every upload gets a name a person can recognise in the inventory: models, meshes, images and sounds.
+
+- **The file you upload:** set `displayName` in the `POST /assets/v1/assets` request. Use plain words, `Gym Locker`, not the file name.
+- **Meshes inside a model:** these can't be named beforehand. The importer makes one Mesh asset per mesh and calls each one "mesh", whatever the model is called (seen 2027-01-02). Rename each straight after the upload, as `<Model name> - <Part>`, saying what the part is: `Gym Locker - Door and Body`.
+- **How:** `PATCH /assets/v1/assets/<id>?updateMask=displayName`, multipart, body `{"request":{"assetId":"<id>","displayName":"..."}}`, scopes `asset:read` and `asset:write`. Only the name changes; the id stays the same.
+- **Length:** keep names to 50 characters. A 54-character name got `200 OK` but never applied; the error only shows in the operation.
+- **Check:** read the names back with `GET /assets/v1/assets/<id>`, or `MarketplaceService:GetProductInfo(id).Name` for many at once.
+- **Replaced meshes:** add `(old v1, unused)` to the name.
 
 ## Uploaded Decals need `rbxthumb://`
 
