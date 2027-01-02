@@ -128,7 +128,8 @@ tall cover and spires), nothing over the glyph square.
   only. No SurfaceGuis in a kit.
 - **Reserved colours stay out:** letter red, green and blue in both palettes,
   wildcard gold, bomb-burst orange-red, the boss's orange and violet. So: no orange
-  basketballs or hoop rims, no brass or gold trophies, no red fire extinguishers,
+  basketballs or hoop rims, no brass or gold trophies
+  (the lobby's cabinet is the one exception), no red fire extinguishers,
   no green exit signs, no yellow tape. Use the palette roles and nothing else.
 - **Neon** only as `GateSeam` strips on gates (at most 0.4 wide) and `GymLamp` discs
   at roof height.

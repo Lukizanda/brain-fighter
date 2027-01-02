@@ -108,9 +108,26 @@ end
 ----------------------------------------------------------------------
 -- Foyer
 ----------------------------------------------------------------------
--- A two-handled cup standing on y.
-local function cup(model, o: CFrame, x, y, s)
-	ART.meshProp(model, "trophy_cup", "Cup", o * CFrame.new(x, y, 0), s)
+-- A two-handled cup standing on y, in one of the Trophy roles.
+local function cup(model, o: CFrame, x, y, s, metal: string)
+	ART.meshProp(model, "trophy_cup", "Cup", o * CFrame.new(x, y, 0), s, { GymSteelLight = ART.PAL[metal][2] })
+end
+
+-- The old match ball: brown leather with dark seams.
+local function prizeBall(model, o: CFrame, x, y, dia)
+	local leather, seam = ART.PAL.BallLeather, ART.PAL.BallSeam
+	local turned = o * CFrame.new(x, y, 0) * CFrame.Angles(x * 1.7, y, x + y)
+	local skin = ART.meshProp(model, "practice_ball", "PrizeBall", turned * CFrame.new(0, -dia / 2, 0), dia, {
+		GymVinyl = leather[2],
+		GymLine = seam[2],
+	})[1]
+	skin.Material = leather[1]
+end
+
+-- A round knob on a backplate, on a door whose face is at z.
+local function knob(model, o: CFrame, x, y, z)
+	rod(model, o, "CabinetBrass", V3(x, y, z + 0.03), V3(x, y, z - 0.07), 0.62, "KnobPlate")
+	ball(model, o, "CabinetBrass", x, y, z - 0.2, 0.35, "Knob")
 end
 
 local function trophyCabinet(model, o: CFrame)
@@ -118,7 +135,7 @@ local function trophyCabinet(model, o: CFrame)
 	box(model, o, "GymTimber", -7, 7, 0.6, 2.8, -1.7, 1.7, "Base")
 	for _, x in { -4.6, 0, 4.6 } do
 		box(model, o, "GymTimberDark", x - 2.05, x + 2.05, 0.95, 2.45, -1.82, -1.65, "Door")
-		ball(model, o, "GymSteelLight", x + 1.5, 1.75, -1.95, 0.35, "Knob")
+		knob(model, o, x + 1.5, 1.75, -1.82)
 	end
 	box(model, o, "GymPaint", -6.6, 6.6, 2.75, 8.85, 1.0, 1.55, "Back")
 	for _, sx in { -1, 1 } do
@@ -134,12 +151,12 @@ local function trophyCabinet(model, o: CFrame)
 	box(model, o, "GymTimberDark", -6.25, 6.25, 5.65, 5.95, -1.2, 1.0, "Shelf")
 	box(model, o, "GymTimber", -7, 7, 8.8, 9.3, -1.7, 1.7, "Header")
 	box(model, o, "GymTimberDark", -7.25, 7.25, 9.3, 9.8, -1.92, 1.92, "Cap")
-	cup(model, o, -4.3, 2.8, 0.85)
-	cup(model, o, 0, 2.8, 1.1)
-	cup(model, o, 4.3, 2.8, 0.85)
-	cup(model, o, -3.4, 5.95, 0.9)
-	practiceBall(model, o, "GymVinyl", 0.6, 6.85, 0, 1.8, "PrizeBall")
-	cup(model, o, 4.1, 5.95, 0.75)
+	cup(model, o, -4.3, 2.8, 0.85, "TrophySilver")
+	cup(model, o, 0, 2.8, 1.1, "TrophyGold")
+	cup(model, o, 4.3, 2.8, 0.85, "TrophyBronze")
+	cup(model, o, -3.4, 5.95, 0.9, "TrophyGold")
+	prizeBall(model, o, 0.6, 6.85, 1.8)
+	cup(model, o, 4.1, 5.95, 0.75, "TrophySilver")
 	collider(model, o, -7.2, 7.2, 0, 9.8, -1.95, 1.9)
 end
 

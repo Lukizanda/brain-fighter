@@ -2798,3 +2798,7 @@ Phase 20 stage 4 ([[design/build-plan]]): the user asked for a pass over every l
 ## [2027-01-02] ingest | Uploaded assets get readable names
 
 The user's inventory was full of assets called "mesh", the name Roblox's importer gives every mesh in a model. The meshes from Phase 20 are renamed, and CLAUDE.md now requires a clear name on every upload. How, and the 50-character limit: reference/open-cloud.
+
+## [2027-01-02] ingest | The lobby trophy cabinet has colour
+
+The user asked why the cups, ball and knobs were grey: the reserved-colour rule kept gold and orange out, so everything was steel. The cabinet is now an exception ([lobby README](../tools/levelart/lobby/README.md) § Rules): gold, silver and bronze cups, a brown leather ball with dark seams, brass knobs on backplates. Six new palette roles, for this cabinet only. The arena trophy case stays silver. Edited in place in Studio with the same values as `lobby/furniture.luau`; that pass has not been rerun.

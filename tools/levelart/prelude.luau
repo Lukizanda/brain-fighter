@@ -135,6 +135,14 @@ ART.PAL = {
 	-- cone did not read as a cone (user, 2026-12-29; arena added by the art
 	-- director for the polish pass). Small floor props only, never a surface.
 	GymCone = { M.SmoothPlastic, Color3.fromRGB(226, 104, 36) },
+	-- The lobby's trophy cabinet only (user, 2027-01-02): small things behind glass,
+	-- each browner or paler than the reserved colour it is near. Never in an arena.
+	TrophyGold = { M.Metal, Color3.fromRGB(164, 126, 64) },
+	TrophySilver = { M.Metal, Color3.fromRGB(186, 190, 200) },
+	TrophyBronze = { M.Metal, Color3.fromRGB(118, 78, 56) },
+	CabinetBrass = { M.Metal, Color3.fromRGB(128, 100, 58) },
+	BallLeather = { M.Leather, Color3.fromRGB(116, 69, 43) },
+	BallSeam = { M.SmoothPlastic, Color3.fromRGB(48, 34, 28) },
 	-- Stage only.
 	Stage = { M.SmoothPlastic, Color3.fromRGB(40, 42, 48) },
 	StageSign = { M.SmoothPlastic, Color3.fromRGB(24, 25, 30) },

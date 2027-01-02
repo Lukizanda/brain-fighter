@@ -80,7 +80,10 @@ behind it is [`../tutorial/`](../tutorial/).
 - **Reserved colours stay out:** letter red, green and blue (both palettes),
   wildcard gold, the boss's orange and violet. One exception: training cones are
   `GymCone`, traffic orange (user, 2026-12-29). Since 2026-12-30 the
-  arena's cones use it too; both come from `ART.cone` in the prelude.
+  arena's cones use it too; both come from `ART.cone` in the prelude. A second:
+  the trophy cabinet (user, 2027-01-02: all silver read as unfinished) has gold, silver
+  and bronze cups, a brown leather ball and brass knobs. They are dull, small and
+  behind glass. The arena's trophy case stays silver.
 - **The spawn is a basketball centre circle**: a thin white ring and halfway line on
   bare boards, with a small navy jump circle. No nested discs filling it and no dots
   round the rim: that version read as a flying saucer (user, 2026-12-29).
