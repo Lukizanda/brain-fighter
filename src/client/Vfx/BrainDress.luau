@@ -73,6 +73,15 @@ end
 -- Shell
 -- ---------------------------------------------------------------
 
+-- Colours a drawn part. A textured mesh ignores its part's colour.
+local function setColor(part: BasePart, color: Color3)
+	part.Color = color
+	local mesh = part:FindFirstChildOfClass("SpecialMesh")
+	if mesh and mesh.TextureId ~= "" then
+		mesh.VertexColor = Vector3.new(color.R, color.G, color.B)
+	end
+end
+
 -- A copy of `source` in the shell, welded onto it and following its colour,
 -- which the server owns.
 local function skin(dress: Dress, source: BasePart): (BasePart, SpecialMesh?)
@@ -89,7 +98,7 @@ local function skin(dress: Dress, source: BasePart): (BasePart, SpecialMesh?)
 	copy.Parent = dress.shell
 	table.insert(dress.replaced, source)
 	table.insert(dress.connections, source:GetPropertyChangedSignal("Color"):Connect(function()
-		copy.Color = source.Color
+		setColor(copy, source.Color)
 	end))
 	return copy, mesh
 end
@@ -101,19 +110,23 @@ end
 local function useMesh(mesh: SpecialMesh, meshId: string)
 	mesh.MeshType = Enum.MeshType.FileMesh
 	mesh.MeshId = meshId
+	mesh.TextureId = C.LOBE_SHADING
 	mesh.Scale = Vector3.one
 end
 
 -- Draws `lobe` with its groove floor and folds from `meshes`.
 local function buildLobe(dress: Dress, lobe: BasePart, meshes: typeof(C.LEFT_LOBE_MESHES))
-	local _, groove = skin(dress, lobe)
+	local copy, groove = skin(dress, lobe)
 	if groove then
 		useMesh(groove, meshes.groove)
+		copy.Material = C.LOBE_MATERIAL
+		setColor(copy, lobe.Color)
 		table.insert(dress.lobeMeshes, { mesh = groove, offset = Vector3.zero })
 	end
 	for _, entry in meshes.folds do
 		local part, mesh = BrainBody.newEllipsoid("Fold", entry.size, lobe.Color, dress.shell)
 		useMesh(mesh, entry.mesh)
+		part.Material = C.LOBE_MATERIAL
 		-- The lobe under it, the same size, carries the ice and the fire.
 		part:SetAttribute(VfxConfig.COSTUME_ATTRIBUTE, true)
 		BrainBody.weld(lobe, part, CFrame.new(entry.centre))
@@ -130,8 +143,8 @@ function BrainDress.scaleLobes(dress: Dress, scale: Vector3)
 	end
 end
 
--- Fetches the lobe meshes, so the first boss does not arrive without its
--- folds. Yields.
+-- Fetches the lobe meshes and their shading, so the first boss does not
+-- arrive without its folds. Yields.
 function BrainDress.preload()
 	local meshes: { Instance } = {}
 	local function add(meshId: string)
@@ -281,7 +294,7 @@ end
 -- Paints the folds for a phase.
 function BrainDress.paint(dress: Dress, color: Color3)
 	for _, fold in dress.folds do
-		fold.part.Color = color:Lerp(Color3.new(1, 1, 1), fold.lighten)
+		setColor(fold.part, color:Lerp(Color3.new(1, 1, 1), fold.lighten))
 	end
 	for _, lid in dress.lids do
 		lid.parts[1].Color = color

@@ -118,10 +118,12 @@ class Scene:
         obj.data.materials.append(self.materials[role])
         self.objects.append((obj, role))
 
-    def mesh(self, role, points, faces, smooth=True):
+    def mesh(self, role, points, faces, smooth=True, uvs=None):
         mesh = bpy.data.meshes.new(role)
         mesh.from_pydata([to_blender(*p) for p in points], [], faces)
         mesh.shade_smooth() if smooth else mesh.shade_flat()
+        if uvs is not None:
+            mesh.uv_layers.new().data.foreach_set("uv", uvs)
         obj = bpy.data.objects.new(role, mesh)
         bpy.context.scene.collection.objects.link(obj)
         self.add(obj, role)
@@ -219,7 +221,10 @@ def add_modelled_lobes(scene, objects, opened, scale):
         side = -1 if obj.name.startswith("Left") else 1
         points = np.array([(v.co.x, v.co.z, -v.co.y) for v in obj.data.vertices]) * scale
         faces = [tuple(f.vertices) for f in obj.data.polygons]
-        scene.mesh(obj.name.removeprefix("Left").removeprefix("Right"), apply(lobe_frame(side, opened), points), faces)
+        layer = obj.data.uv_layers.active
+        uvs = [c for loop in layer.data for c in loop.uv] if layer else None
+        role = obj.name.removeprefix("Left").removeprefix("Right")
+        scene.mesh(role, apply(lobe_frame(side, opened), points), faces, uvs=uvs)
         bpy.data.objects.remove(obj)
 
 

@@ -99,6 +99,12 @@ return {
 		local lobe = BrainBody.find(boss, BrainBody.Name.LeftLobe) :: BasePart
 		local copy = dress.shell:FindFirstChild(BrainBody.Name.LeftLobe) :: BasePart
 		assert(copy.Color == lobe.Color, "the drawn lobe did not follow the phase colour")
+		ctx.BrainDress.paint(dress, NEXT_COLOR)
+		for _, entry in dress.lobeMeshes do
+			local tint = entry.mesh.VertexColor
+			assert(entry.mesh.TextureId ~= "", "a lobe mesh has no shading")
+			assert(tint.Z > tint.X, "a lobe mesh's shading did not take the new colour")
+		end
 
 		assert(ctx.BrainDress.isAttached(dress), "a whole skeleton reads as gone")
 		lobe.Parent = nil

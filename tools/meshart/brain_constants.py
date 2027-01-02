@@ -73,6 +73,7 @@ def _load():
         "Vector3": SimpleNamespace(new=_vector, one=np.ones(3)),
         "CFrame": SimpleNamespace(new=move, Angles=angles),
         "Color3": SimpleNamespace(fromRGB=lambda *rgb: rgb),
+        "Enum": SimpleNamespace(Material=SimpleNamespace(Plastic="Plastic")),
     }
     values = {}
     for line in SOURCE.read_text(encoding="utf-8").splitlines():

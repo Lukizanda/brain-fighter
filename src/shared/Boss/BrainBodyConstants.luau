@@ -39,18 +39,23 @@ local BrainBodyConstants = {
 	-- Meshes from tools/meshart/props/brain_lobes.py (asset 116123547947103),
 	-- drawn at the size they were modelled. `centre` is from the build's
 	-- manifest, in the lobe's own frame.
+	-- The light and dark of the folds, in grey: a mesh's VertexColor colours it, so
+	-- any body colour works. Both lobes share it. From tools/meshart/brain_looks.py.
+	LOBE_SHADING = "rbxassetid://79936293109090",
+	-- Under a texture SmoothPlastic shines as if wet.
+	LOBE_MATERIAL = Enum.Material.Plastic,
 	LEFT_LOBE_MESHES = {
-		groove = "rbxassetid://92118936048597",
+		groove = "rbxassetid://121307748938235",
 		folds = {
-			{ mesh = "rbxassetid://93548969997870", size = Vector3.new(5.9, 7.47, 9.3), centre = Vector3.new(-0.2187, 0.0459, 0.1377), light = false },
-			{ mesh = "rbxassetid://124806042431940", size = Vector3.new(6.23, 7.22, 9), centre = Vector3.new(-0.0656, -0.1941, -0.1962), light = true },
+			{ mesh = "rbxassetid://107033636908409", size = Vector3.new(5.9, 7.47, 9.3), centre = Vector3.new(-0.2187, 0.0459, 0.1377), light = false },
+			{ mesh = "rbxassetid://122117892241008", size = Vector3.new(6.23, 7.22, 9), centre = Vector3.new(-0.0656, -0.1941, -0.1962), light = true },
 		},
 	},
 	RIGHT_LOBE_MESHES = {
-		groove = "rbxassetid://77663156449898",
+		groove = "rbxassetid://127655787896551",
 		folds = {
-			{ mesh = "rbxassetid://108316387311250", size = Vector3.new(5.9, 7.47, 9.3), centre = Vector3.new(0.2187, 0.0459, 0.1377), light = false },
-			{ mesh = "rbxassetid://84851019713584", size = Vector3.new(6.23, 7.22, 9), centre = Vector3.new(0.0656, -0.1941, -0.1962), light = true },
+			{ mesh = "rbxassetid://113334223640684", size = Vector3.new(5.9, 7.47, 9.3), centre = Vector3.new(0.2187, 0.0459, 0.1377), light = false },
+			{ mesh = "rbxassetid://139802906999079", size = Vector3.new(6.23, 7.22, 9), centre = Vector3.new(0.0656, -0.1941, -0.1962), light = true },
 		},
 	},
 

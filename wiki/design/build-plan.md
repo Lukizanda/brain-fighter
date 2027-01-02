@@ -709,7 +709,7 @@ A private practice room for each player, where they spell FIRE, absorb it and hi
 ## Plan changelog
 
 - **2027-01-02** (meshes): **Phase 20 stage 4 added and built** — the user still saw props made of primitives (bell, lockers, coats, shoes), so every level object was audited and 25 more became meshes.
-- **2027-01-02** (textures): **uploaded textures are allowed** — the user dropped the "no uploaded textures" rule: use one where a model needs it, it looks better and it fits ([[design/ArtDirection]] § Level art). No model has one yet.
+- **2027-01-02** (textures): **uploaded textures are allowed** — the user dropped the "no uploaded textures" rule: use one where a model needs it, it looks better and it fits ([[design/ArtDirection]] § Level art). Professor Brain is the first: grey baked shading, coloured in code ([[systems/Boss]] § The professor look). A review of the other uploaded models runs in its own session.
 - **2027-01-02** (tutorial): **Phase 21 added and built** — the user asked for the tutorial now rather than after the first outside playtest, and chose a private room with its own hub door over prompts in the shared hub ([[design/tutorial]]).
 - **2027-01-02** (monetization): **launch sells nothing; one optional supporter pass may follow** — never sell power, randomness or pressure, and mastery cosmetics stay earned-only ([[design/monetization]]). Relaxes the "no Robux" line of Phase 5.5.
 - **2027-01-02** (meshes): **Phase 20 stage 3 built** — the user approved the refined brain renders, so Professor Brain's halves and folds are meshes now.

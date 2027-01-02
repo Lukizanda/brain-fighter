@@ -46,8 +46,12 @@ rule above; repainting them pale is recommended, not decided.
   "primitives only" of 2026-11-18). Walls, floors, mats, crates and anything that breaks
   stay Block, Ball, Cylinder, Wedge and CornerWedge. A small prop whose shape primitives
   can only fake (a taper, a rolled rim, a bevel) may be a mesh modelled by script in
-  Blender ([`tools/meshart`](../../tools/meshart/README.md)): one mesh per palette role,
-  built-in material, no textures. Still no unions and no uploaded textures.
+  Blender ([`tools/meshart`](../../tools/meshart/README.md)): one mesh per palette role.
+  Still no unions.
+- **Textures where they earn it** (user, 2027-01-02; replaces "no uploaded textures").
+  Flat palette colour with a built-in material is still the starting point. Add an image
+  texture when the model needs one, it looks better in Studio beside the flat version, and
+  it fits the art around it.
 - Colour is a fixed set of palette roles in
   [`tools/levelart/prelude.luau`](../../tools/levelart/prelude.luau);
   an asset never picks a hue. The letter colours, wildcard gold and the boss's colours

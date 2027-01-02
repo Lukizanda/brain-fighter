@@ -13,6 +13,7 @@ from mathutils.bvhtree import BVHTree
 
 from brain_constants import C, crown
 from brain_folds import load, normal, project, resample
+from brain_uv import body_uv, lay_out
 from meshkit import finish, to_blender
 
 MAX_TRIS = 9000
@@ -20,11 +21,17 @@ SIDES = {"Left": -1, "Right": 1}
 GROUPS = ("Groove", "FoldDark", "FoldLight")
 # Phase 1, as BrainBody.grooveColor and BrainDress.paint work it out.
 BODY_RGB = (214, 48, 40)
-GROUP_RGB = {
-    "Groove": tuple(c * (1 - C.GROOVE_DARKEN) for c in BODY_RGB),
-    "FoldDark": BODY_RGB,
-    "FoldLight": tuple(c + (255 - c) * C.FOLD_LIGHTEN for c in BODY_RGB),
-}
+
+
+def group_rgb(body):
+    return {
+        "Groove": tuple(c * (1 - C.GROOVE_DARKEN) for c in body),
+        "FoldDark": body,
+        "FoldLight": tuple(c + (255 - c) * C.FOLD_LIGHTEN for c in body),
+    }
+
+
+GROUP_RGB = group_rgb(BODY_RGB)
 PREVIEW_RGB = {side + group: GROUP_RGB[group] for side in SIDES for group in GROUPS}
 
 BODY_SEGMENTS, BODY_RINGS = 16, 9
@@ -173,11 +180,15 @@ def visible(skins):
     return [(p, [face for face in f if shows(p[list(face)])]) for p, f in skins]
 
 
-def add_skin(bm, skin, side):
+def add_skin(bm, skin, side, uv):
+    """`uv` maps (face, corner) to the texture; both lobes share it."""
     points, faces = skin
+    layer = bm.loops.layers.uv.verify()
     used = {i: bm.verts.new(to_blender(points[i][0] * side, *points[i][1:])) for i in sorted({i for f in faces for i in f})}
     for face in faces:
-        bm.faces.new([used[i] for i in face[::side]])
+        made = bm.faces.new([used[i] for i in face[::side]])
+        for loop, i in zip(made.loops, face[::side]):
+            loop[layer].uv = uv(face, i)
 
 
 def add_body(bm):
@@ -217,15 +228,17 @@ def build():
     deepest = max(abs(p[:, 2]).max() for p, _ in skins)
     if deepest > DEPTH_MAX:
         raise ValueError(f"folds end {deepest:.2f} studs out, past {DEPTH_MAX}")
-    groups = {"FoldDark": skins[:len(dark)], "FoldLight": skins[len(dark):]}
+    laid_out = list(zip(skins, lay_out([p for p, _ in skins], ACROSS + 1)))
+    groups = {"FoldDark": laid_out[:len(dark)], "FoldLight": laid_out[len(dark):]}
     parts = {}
     for name, side in SIDES.items():
         body = bmesh.new()
         add_body(body)
+        body_uv(body, side, C.LOBE_RADII * DEPTH)
         parts[name + "Groove"] = place(body, name + "Groove", side)
         for group, laid in groups.items():
             bm = bmesh.new()
-            for laid_skin in laid:
-                add_skin(bm, laid_skin, side)
+            for laid_skin, uv in laid:
+                add_skin(bm, laid_skin, side, uv)
             parts[name + group] = place(bm, name + group, side)
     return parts

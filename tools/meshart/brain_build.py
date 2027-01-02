@@ -78,4 +78,5 @@ def main():
     (OUT / "brain_lobes.png").unlink()  # build.py's preview sinks them in its floor
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -100,7 +100,8 @@ The `:Clone()` is required: Edit mode caches `require` results across calls
 - **Primitives, or a mesh prop.** `Block`, `Ball`, `Cylinder`, `Wedge`, `CornerWedge`
   through `ART.prim`. A small prop may be a Blender mesh listed in `ART.MESHES` and
   placed with `ART.meshProp` ([`tools/meshart`](../meshart/README.md)); the training cone
-  (`ART.cone`) is one. No unions, no uploaded textures or decals.
+  (`ART.cone`) is one. No unions. A mesh prop may carry an image
+  texture (`SurfaceAppearance`) when it looks better and fits.
 - **One asset = one Model** made with `ART.asset`, authored in the local space of the
   greybox box it stands for. The origin is the centre of that box's footprint at floor
   level. `GreyboxRef` is an invisible part of the box's exact size and the model's
