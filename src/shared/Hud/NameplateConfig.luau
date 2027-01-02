@@ -62,6 +62,19 @@ local NameplateConfig = {
 	OUTLINE_RATIO       = HudTheme.TEXT_STROKE_RATIO,
 
 	----------------------------------------------------------------------
+	-- Badge
+	----------------------------------------------------------------------
+	-- A slot for a small picture on the left of the name, standing on the
+	-- bar's top edge and taller than the name so it reads across the lobby.
+	-- The name neither moves nor shrinks for it: beside a name as wide as the
+	-- plate, the badge hangs past the end of the bar.
+	BADGE_WIDTH_STUDS   = 0.95,
+	BADGE_HEIGHT_STUDS  = 1.3,
+	BADGE_GAP_STUDS     = 0.14,
+	-- Text size a name is measured at to find where it starts.
+	NAME_MEASURE_SIZE   = 100,
+
+	----------------------------------------------------------------------
 	-- Health bar
 	----------------------------------------------------------------------
 	CORNER_RADIUS       = HudTheme.RADIUS_PILL,

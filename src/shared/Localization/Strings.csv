@@ -38,13 +38,22 @@ boss.ward_last_letter,SHIELDED! Pop the last letter,,,¡ESCUDO! Revienta la últ
 boss.ward_letters,SHIELDED! Pop the {1:int} letters,,,¡ESCUDO! Revienta las {1:int} letras
 charge.blocked,Can't see them!,,,¡No lo veo!
 charge.cancel,Let go to cancel,,,Suelta para cancelar
+cup.duels_title,All-Time Duel Champion,,,Récord histórico de duelos
+cup.empty,This cup is waiting for a name,,,Esta copa espera un nombre
+cup.points,{1:int} points,,,{1:int} puntos
+cup.solo_title,All-Time Solo Champion,,,Récord histórico en solitario
+cup.team_title,All-Time Team Champion,,,Récord histórico en equipo
+cup.win,1 win,,,1 victoria
+cup.wins,{1:int} wins,,,{1:int} victorias
 cutscene.skip,Skip,,,Saltar
 cutscene.skip_key,{1} [{2}],,,{1} [{2}]
 cutscene.skip_tally,{1} ({2}/{3}),,,{1} ({2}/{3})
 cutscene.waiting,Waiting,,,Esperando
 death.back_in,Back in {1:int}...,,,Vuelves en {1:int}...
 death.eliminated,Eliminated,,,Eliminado
+death.out,You're out!,,,¡Eliminado!
 death.respawn_now,Here you go!,,,¡Aquí tienes!
+death.watching,Watching {1},,,Viendo a {1}
 dialogue.about_to_die.1,"Okay, okay! You ALL get an A!",,,"¡Vale, vale! ¡Sobresaliente para TODOS!"
 dialogue.about_to_die.2,No fair! You studied!,,,¡Tramposos! ¡Habéis estudiado!
 dialogue.about_to_die.3,I can't... think of... a good... word...,,,No... me sale... ninguna... palabra...
@@ -73,6 +82,9 @@ dialogue.leap_slam.3,Nobody caught me?!,,,¿Y nadie me ha cogido al vuelo?
 dialogue.low_health.1,I have a headache. I AM a headache!,,,Me duele la cabeza. ¡Y yo SOY la cabeza!
 dialogue.low_health.2,I'm forgetting words! Like... um...,,,¡Se me olvidan las palabras! Como... eh...
 dialogue.low_health.3,Who taught you to spell? ...Was it ME?,,,¿Quién os enseñó a escribir así? ¿...YO?
+dialogue.sudden_death.1,Time's up! Here comes your homework!,,,¡Se acabó el tiempo! ¡Ahí van los deberes!
+dialogue.sudden_death.2,No bell to save you now!,,,¡Ya no os salva ni la campana!
+dialogue.sudden_death.3,Look up! It's raining failing grades!,,,¡Mirad arriba! ¡Llueven suspensos!
 dialogue.waking.1,Who woke me up? Detention! ALL of you!,,,¿Quién me ha despertado? ¡Castigados TODOS!
 dialogue.waking.2,I smell letters. Is it lunch?,,,Huelo letras. ¿Ya es la hora del bocadillo?
 dialogue.waking.3,BURP! Pardon me. That was a long word.,,,¡BURRRP! Perdón. Era una palabra muy larga.
@@ -109,6 +121,7 @@ lobby.arena_unavailable,Couldn't open an arena. Try again.,,,No se pudo abrir un
 lobby.preparing_arena,Preparing your arena...,,,Preparando tu arena...
 outcome.boss_defeated,BOSS DEFEATED,,,JEFE DERROTADO
 outcome.boss_defeated_line,You out-spelled the professor!,,,¡Habéis deletreado mejor que el profesor!
+outcome.boss_survived,THE BRAIN WINS,,,EL CEREBRO GANA
 outcome.boss_survived_line,He's still hungry. Try again!,,,Sigue con hambre. ¡Inténtalo otra vez!
 outcome.duel_over,DUEL OVER,,,FIN DEL DUELO
 outcome.everyone_left,Everyone left,,,Todos se han ido
@@ -185,6 +198,9 @@ spell.volley,Volley,,,Ráfaga
 spell_menu.cancel,"LET GO
 TO CANCEL",,,"SUELTA PARA
 CANCELAR"
+sudden_death.rule,No more comebacks. Dodge the meteors!,,,¡Ya nadie vuelve! ¡Esquivad los meteoritos!
+sudden_death.standing,{1:int} of {2:int} still standing,,,Quedan {1:int} de {2:int} en pie
+sudden_death.title,SUDDEN DEATH,,,MUERTE SÚBITA
 tip.blizzard,Walls don't stop a Blizzard. Walk out of the ring!,,,Los muros no paran la Ventisca. ¡Sal del círculo!
 tip.default,Rival powering up? Hide! Then spell your next word behind cover.,,,¿Tu rival carga un hechizo? ¡Escóndete! Luego deletrea a cubierto.
 tip.firebolt,Walls stop Firebolts. Keep moving and use cover!,,,Los muros paran el Dardo de fuego. ¡Muévete y cúbrete!

@@ -2842,3 +2842,7 @@ The user found both spells underwhelming and visibly made of primitives. Flames,
 ## [2027-01-02] ingest | A charge wraps the caster in its element
 
 The user asked for a shroud that grows with the charge instead of a ball overhead, and for the spell name in colour with its element around it. `ChargeOrbVfx` became `ChargeShroudVfx` plus `Vfx/ChargeShroud/`; the two duel tips that said "orb" now say "Rival powering up?", with new Spanish drafts. Two findings: lights bright enough for the old ball bleached the pieces standing inside them, and spacing both height and angle by the golden ratio strings every piece along one ribbon. Details: [[systems/ChargeCast]] § The shroud.
+
+## [2027-01-02] ingest | Leaderboards: ribbons and champions' cups
+
+Phase 22 stage 5: players in a weekly top ten wear a ribbon by their name in the lobby, and plates on the trophy cabinet name the all-time champions. Nameplates gained a badge slot; the easel moved off the cabinet. Left: the live check (stage 6).

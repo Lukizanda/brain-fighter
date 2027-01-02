@@ -34,6 +34,9 @@
 -- The local player gets no plate — they have the HUD health bar, and the
 -- old nametag hid itself from its owner for the same reason.
 --
+-- In the lobby, a player on one of this week's leaderboards wears a ribbon
+-- beside their name. `LobbyRibbon` decides which; this hangs it on the plate.
+--
 -- Nothing here runs per frame. The plate is sized in studs, so the engine
 -- shrinks it with its rig and it stays proportionate at any range without
 -- the camera being tracked at all — see `NameplateConfig`.
@@ -47,6 +50,9 @@ local BotDuelTags = require(ReplicatedStorage.Shared.BotDuel.BotDuelTags)
 local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local NameplateBuilder = require(ReplicatedStorage.Shared.Hud.NameplateBuilder)
+
+local LobbyRibbon = require(script.Parent.Parent.Leaderboards.LobbyRibbon)
+local RibbonBuilder = require(script.Parent.Parent.Leaderboards.RibbonBuilder)
 
 local log = Logger.new("NameplateGui")
 
@@ -64,6 +70,8 @@ local RIG_TAGS = { HealthConstants.TRAINING_DUMMY_TAG, BotDuelTags.RIG_TAG }
 type Entry = {
 	plate: NameplateBuilder.Nameplate,
 	connections: { RBXScriptConnection },
+	-- Players only.
+	stopRibbon: (() -> ())?,
 }
 
 local entries: { [Model]: Entry } = {}
@@ -76,11 +84,15 @@ local function detach(rig: Model)
 	for _, connection in entry.connections do
 		connection:Disconnect()
 	end
+	if entry.stopRibbon then
+		entry.stopRibbon()
+	end
 	entry.plate:destroy()
 	entries[rig] = nil
 end
 
-local function attach(rig: Model, name: string)
+-- `player` is nil for a rig that is not one.
+local function attach(rig: Model, name: string, player: Player?)
 	if entries[rig] then
 		return
 	end
@@ -140,7 +152,14 @@ local function attach(rig: Model, name: string)
 		end),
 	}
 
-	entries[rig] = { plate = plate, connections = connections }
+	local entry: Entry = { plate = plate, connections = connections, stopRibbon = nil }
+	entries[rig] = entry
+	if player then
+		local ribbon = RibbonBuilder.build(plate.badge)
+		entry.stopRibbon = LobbyRibbon.follow(player, player.UserId, function(rank: number?)
+			ribbon:setRank(rank)
+		end)
+	end
 	log:info(string.format("Nameplate attached to %s (%d/%d HP)", name, humanoid.Health, humanoid.MaxHealth))
 end
 
@@ -154,7 +173,7 @@ local function watchPlayer(player: Player)
 	end
 
 	local function onCharacter(character: Model)
-		task.spawn(attach, character, player.Name)
+		task.spawn(attach, character, player.Name, player)
 	end
 
 	if player.Character then

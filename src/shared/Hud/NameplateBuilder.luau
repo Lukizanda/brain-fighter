@@ -29,6 +29,7 @@
 -- what it costs at duel range.
 ----------------------------------------------------------------------
 
+local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local HudKit = require(script.Parent.HudKit)
@@ -37,6 +38,8 @@ local NameplateConfig = require(script.Parent.NameplateConfig)
 
 export type Nameplate = {
 	gui: BillboardGui,
+	-- Empty. Whoever has something to say about this combatant draws in it.
+	badge: Frame,
 	setName: (self: Nameplate, name: string) -> (),
 	setHealth: (self: Nameplate, current: number, max: number) -> (),
 	popDelta: (self: Nameplate, delta: number) -> (),
@@ -53,12 +56,25 @@ local PLATE_HEIGHT_STUDS = NameplateConfig.NAME_HEIGHT_STUDS
 	+ NameplateConfig.ROW_GAP_STUDS
 	+ NameplateConfig.BAR_HEIGHT_STUDS
 
-local PLATE_SIZE = UDim2.new(NameplateConfig.PLATE_WIDTH_STUDS, 0, PLATE_HEIGHT_STUDS, 0)
+-- Room for a badge beside a name as wide as the plate, on both sides so the
+-- plate stays over the head. A billboard does not draw what is wholly outside it.
+local SIDE_STUDS = NameplateConfig.BADGE_WIDTH_STUDS + NameplateConfig.BADGE_GAP_STUDS
+local CANVAS_WIDTH_STUDS = NameplateConfig.PLATE_WIDTH_STUDS + 2 * SIDE_STUDS
+local CANVAS_SIZE = UDim2.new(CANVAS_WIDTH_STUDS, 0, PLATE_HEIGHT_STUDS, 0)
+local PLATE_FRACTION = NameplateConfig.PLATE_WIDTH_STUDS / CANVAS_WIDTH_STUDS
 local NAME_FRACTION = NameplateConfig.NAME_HEIGHT_STUDS / PLATE_HEIGHT_STUDS
 local BAR_FRACTION = NameplateConfig.BAR_HEIGHT_STUDS / PLATE_HEIGHT_STUDS
 -- Where the bar starts: past the name and the gap.
 local BAR_OFFSET_FRACTION =
 	(NameplateConfig.NAME_HEIGHT_STUDS + NameplateConfig.ROW_GAP_STUDS) / PLATE_HEIGHT_STUDS
+
+-- How far left of the plate's middle a name starts, as a share of its width.
+local function nameReach(name: string): number
+	local size = NameplateConfig.NAME_MEASURE_SIZE
+	local width = TextService:GetTextSize(name, size, NameplateConfig.NAME_FONT, Vector2.new(math.huge, math.huge)).X
+	local studs = width / size * NameplateConfig.NAME_HEIGHT_STUDS
+	return math.min(studs / NameplateConfig.PLATE_WIDTH_STUDS, 1) / 2
+end
 
 local function fillColorFor(fraction: number): Color3
 	if fraction <= NameplateConfig.LOW_THRESHOLD then
@@ -84,11 +100,21 @@ function NameplateBuilder.build(anchor: BasePart): Nameplate
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "Nameplate"
 	billboard.Adornee = anchor
-	billboard.Size = PLATE_SIZE
+	billboard.Size = CANVAS_SIZE
 	billboard.StudsOffsetWorldSpace = Vector3.new(0, NameplateConfig.HEIGHT_STUDS, 0)
 	billboard.AlwaysOnTop = NameplateConfig.ALWAYS_ON_TOP
 	billboard.MaxDistance = NameplateConfig.MAX_DISTANCE
 	billboard.LightInfluence = 0
+	-- A badge is taller than the plate.
+	billboard.ClipsDescendants = false
+
+	local body = Instance.new("Frame")
+	body.Name = "Body"
+	body.AnchorPoint = Vector2.new(0.5, 0)
+	body.Position = UDim2.fromScale(0.5, 0)
+	body.Size = UDim2.fromScale(PLATE_FRACTION, 1)
+	body.BackgroundTransparency = 1
+	body.Parent = billboard
 
 	-- Rows are sized as fractions of the plate, so the studs in the config
 	-- are the only place the layout is stated.
@@ -101,7 +127,17 @@ function NameplateBuilder.build(anchor: BasePart): Nameplate
 	nameLabel.Text = ""
 	-- A player's name is never translated.
 	nameLabel.AutoLocalize = false
-	nameLabel.Parent = billboard
+	nameLabel.Parent = body
+
+	local badge = Instance.new("Frame")
+	badge.Name = "Badge"
+	badge.AnchorPoint = Vector2.new(1, 1)
+	badge.Size = UDim2.fromScale(
+		NameplateConfig.BADGE_WIDTH_STUDS / NameplateConfig.PLATE_WIDTH_STUDS,
+		NameplateConfig.BADGE_HEIGHT_STUDS / PLATE_HEIGHT_STUDS
+	)
+	badge.BackgroundTransparency = 1
+	badge.Parent = body
 
 	local track = Instance.new("Frame")
 	track.Name = "Track"
@@ -109,7 +145,7 @@ function NameplateBuilder.build(anchor: BasePart): Nameplate
 	track.Position = UDim2.fromScale(0, BAR_OFFSET_FRACTION)
 	track.BackgroundColor3 = NameplateConfig.TRACK_COLOR
 	track.BorderSizePixel = 0
-	track.Parent = billboard
+	track.Parent = body
 
 	local trackCorner = Instance.new("UICorner")
 	trackCorner.CornerRadius = NameplateConfig.CORNER_RADIUS
@@ -137,9 +173,12 @@ function NameplateBuilder.build(anchor: BasePart): Nameplate
 
 	local handle = {} :: Nameplate
 	handle.gui = billboard
+	handle.badge = badge
 
 	function handle:setName(name: string)
 		nameLabel.Text = name
+		local gap = NameplateConfig.BADGE_GAP_STUDS / NameplateConfig.PLATE_WIDTH_STUDS
+		badge.Position = UDim2.fromScale(0.5 - nameReach(name) - gap, NAME_FRACTION)
 	end
 
 	function handle:setHealth(current: number, max: number)

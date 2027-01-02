@@ -10,7 +10,7 @@ The request (user, 2027-01-02): a leaderboard that is a physical object in the l
 "much like how student ranking are displayed in some highschools in Japan", with
 rankings for various things. It is the first of the player rewards.
 
-**Status (2027-01-02): saved stats, the board service, both noticeboards and the Brain score are built (stages 1 to 4c). Ribbons and cups are not.** Extends [[design/persistence-progression]]
+**Status (2027-01-02): saved stats, the board service, both noticeboards, the Brain score, the ribbons and the champions' cups are built (stages 1 to 5). Only the live check is left.** Extends [[design/persistence-progression]]
 (mastery-first) and sits on the `PlayerData` module built for [[design/tutorial]].
 
 ## Decisions (user, 2027-01-02)
@@ -159,7 +159,7 @@ Gameplay systems do not learn that stats exist: `PlayerStats` only listens, as
 | 4 | ✅ Built 2027-01-02. The banner in the lobby: art and drawing | Seen in play on desktop and the phone simulator: full, part-full and empty | 2, 3 |
 | 4b | ✅ Built 2027-01-02. The all-time board: all-time rows and own lines from the service, a second board on the south wall | As stage 4 | 4 |
 | 4c | ✅ Built 2027-01-02. The Brain score: points and counting rules, saved bests, two score rankings in place of fastest solo and different words, the breakdown on the victory screen | Tests cover every row of § The Brain score; a solo win seen in play from victory screen to board; the changed papers seen in English and Spanish, desktop and phone | 4b |
-| 5 | Ribbon and cabinet champions | Seen in play with stand-in rows | 3, 4 |
+| 5 | ✅ Built 2027-01-02. Ribbon and cabinet champions | Seen in play with stand-in rows | 3, 4 |
 | 6 | Live check in a published, unlisted place | Scores survive a rejoin and appear on a second server | 1–5 |
 
 Stages 1 and 2 can run side by side. Personal bests also feed the result card
@@ -236,6 +236,21 @@ it (`subscribe`, `get`). `BoardText` decides the words, `NoticeboardBuilder` dra
   card, in the log and on both boards; a repeat that was no new best; the card after a skip;
   Spanish on the phone simulator. Full suites 303/303.
 - **Stand-ins and unit tests only:** team scores, late joiners, leavers.
+
+## Stage 5 as built
+
+- **Ribbon:** `LobbyRibbon` picks a player's best weekly rank, only in the lobby and only
+  from boards that have loaded. `NameplateGui` hangs it in the nameplate's new `badge`
+  slot, left of the name and taller than it. Players never see their own nameplate, so
+  they do not see their own ribbon.
+- **Cups:** `tools/levelart/lobby/trophy_plates.luau` is a rail with three cards along the
+  cabinet; `TrophyPlates.client` writes solo, team and duels on them from the reader's left.
+  Empty: "This cup is waiting for a name". The easel moved to the corner by the lockers,
+  because it hid the solo cup.
+- **Seen in play** with stand-ins, on copies of one character. Suites 308/310; both misses
+  were in the unfinished [[design/sudden-death]].
+- **Not verified:** a ribbon on a real second player, through respawns and late joining;
+  `trophy_plates.luau` itself has not been run (the rail was built in place with its values).
 
 ## Risks
 

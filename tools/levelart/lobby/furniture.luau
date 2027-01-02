@@ -532,7 +532,7 @@ return ART.lobbyPass(PASS, function(folder)
 	place("TrophyCabinet", -698.4, 59, FACE_EAST, trophyCabinet)
 	place("CoatCubbies", -698.6, 79, FACE_EAST, cubbies)
 	place("CubbyBench", -693.5, 79, FACE_EAST, bench(13))
-	place("Noticeboard", -687, 63, -40, noticeboard)
+	place("Noticeboard", -692, 91, -45, noticeboard) -- in the corner, clear of the trophy plates
 
 	-- foyer, south of the entrance doors
 	place("Plant_DoorSouth", -698, 9, 0, plant(0.01, 37))

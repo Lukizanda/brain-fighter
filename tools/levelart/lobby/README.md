@@ -49,6 +49,7 @@ Run order: `layout.luau`, then the passes in the order below.
 | `dummy.luau` | none | The training dummies' padding; `layout.luau` runs it on both rigs, and the tutorial room clones one |
 | `furniture.luau` | `Lobby_Furniture` | Free-standing pieces west of x -584: the front-entrance side, things along the north and south walls |
 | `noticeboard.luau` | `Lobby_Noticeboard` | The two class noticeboards, on the north and south walls: frame, felt, three blank papers and pins each, and a collider up to the wall's top |
+| `trophy_plates.luau` | `Lobby_TrophyPlates` | The sloped rail along the front of the trophy cabinet, a blank brass-edged card under each large cup, and its collider |
 
 What a pass may do:
 
@@ -82,6 +83,13 @@ leaves out the two windows behind each. The papers are blank art.
 the two models, and `Felt` and `Paper_1` to `Paper_3` in each. Rename one and its text
 disappears. Moving or resizing a board is an edit to this file alone. `Paper_1` is the
 reader's left.
+
+## The trophy plates (`trophy_plates.luau`, pass `Lobby_TrophyPlates`)
+
+The cabinet's three large cups each belong to one ranking, and the game writes the
+all-time champion on the card below (`src/client/Leaderboards`). It finds `Card_1` to
+`Card_3` by name; `Card_1` is the reader's left. The cabinet is `furniture.luau`'s: if it
+moves, change `CABINET` in this file too.
 
 ## Rules
 
