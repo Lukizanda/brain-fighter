@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 14 plan (2026-12-25; decided by the user; stages 0, 1, 1b and 1c built, no person has played them; stage 2 on hold since 2026-12-30) — one spell set, with higher damage and a few duel variants in PvP. One defeat wins, target 60–90 s. Inferno is held to 50 so nobody wins by saving for it; Shield gains a shockwave; Stasis is short and cannot chain; Inferno and Stasis warn the player they are aimed at. Holds the rule, the numbers, how a variant is expressed in code, seven stages and what is unverified.
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # Duel Spells
@@ -449,6 +449,9 @@ The name is the user's (2026-12-31).
   down before it: a potted flower with a face (too close to Plants vs. Zombies).
   Not chosen: a patched rubber bulb, a glowing volcano pod. As built it is 7.5 studs
   tall: magenta with a petunia for your side, dark violet with acid-green spikes for a rival's.
+  **Modelled meshes since 2027-01-02** (user), in the same colours and size: one smooth
+  ribbed bulb, curled husks, forked roots. The leaves stay behind the flower, because in
+  front of it they read as eyebrows over an eye.
 - **The shot (user, 2026-12-31):** the bulb swells, squashes to half its height, then
   springs up tall as the bomb leaves, 0.72 s in all. Killed before that, it fires nothing.
 - **Shots are lobbed bombs (user, 2026-12-31), not seeds.** Aimed where the target

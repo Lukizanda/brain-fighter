@@ -2,9 +2,9 @@
 ----------------------------------------------------------------------
 -- VfxMesh — the modelled shapes effects draw, one part of each to clone.
 ----------------------------------------------------------------------
--- Built by tools/meshart/props/flame.py, blizzard.py and frost_shard.py. Model
+-- Built by tools/meshart/props/flame.py, blizzard.py, frost_shard.py and pootunia.py. Model
 -- assets: "Inferno Flames" 105180164117019, "Blizzard Storm" 97860996629793,
--- "Frost Nip Shard" 111330838655474.
+-- "Frost Nip Shard" 111330838655474, "Pootunia" 96621294734593.
 -- Loading a mesh yields, and an effect cannot wait, so `load` runs once when
 -- the client starts and `get` answers nil until a shape is ready.
 --
@@ -23,12 +23,16 @@ export type Name =
 	"lick" | "fork" | "blaze"
 	| "cloud" | "wind" | "snowflake" | "icicle" | "crystal"
 	| "frostShard"
+	| "onionLayer" | "onionHusk" | "onionRoot" | "onionPetal" | "onionLeaf" | "onionSpike"
+	| "babyOnionLight" | "babyOnionDark" | "babyOnionTip"
 
 -- Flames stand about 10 studs tall, foot down. lick: one tall tongue and a
 -- small one. fork: three in a fan. blaze: five, standing round.
 -- cloud: a hurricane seen from any side, 20 across. wind: a ribbon winding up
 -- a cone. icicle and crystal: clusters, points up.
 -- frostShard: one jagged blade with a small spur, point up.
+-- onion…, babyOnion…: a Pootunia's pieces and its bomb's; client/Vfx/PootuniaBody
+-- says how each one stands.
 local MESHES: { [Name]: string } = {
 	lick      = "rbxassetid://75789924419979",
 	fork      = "rbxassetid://87290436550331",
@@ -39,6 +43,15 @@ local MESHES: { [Name]: string } = {
 	icicle    = "rbxassetid://134708381607472",
 	crystal   = "rbxassetid://88788076158060",
 	frostShard = "rbxassetid://124646353555961",
+	onionLayer = "rbxassetid://74978825835639",
+	onionHusk  = "rbxassetid://95690075561650",
+	onionRoot  = "rbxassetid://140205534183057",
+	onionPetal = "rbxassetid://129665262356166",
+	onionLeaf  = "rbxassetid://130493532649603",
+	onionSpike = "rbxassetid://121508580898027",
+	babyOnionLight = "rbxassetid://113102679458962",
+	babyOnionDark  = "rbxassetid://109855236301159",
+	babyOnionTip   = "rbxassetid://100467284397519",
 }
 
 local VfxMesh = {}

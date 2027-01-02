@@ -142,9 +142,7 @@ end
 
 -- What a shot adds to the body: see C.ShotShape.
 type Shot = {
-	low: number,
-	mid: number,
-	top: number,
+	wide: number,
 	high: number,
 	lean: number,
 	flare: number,
@@ -155,9 +153,7 @@ local SHAPE: { [string]: Shot } = C.ShotShape
 
 local function between(a: Shot, b: Shot, t: number): Shot
 	return {
-		low = a.low + (b.low - a.low) * t,
-		mid = a.mid + (b.mid - a.mid) * t,
-		top = a.top + (b.top - a.top) * t,
+		wide = a.wide + (b.wide - a.wide) * t,
 		high = a.high + (b.high - a.high) * t,
 		lean = a.lean + (b.lean - a.lean) * t,
 		flare = a.flare + (b.flare - a.flare) * t,
@@ -177,12 +173,7 @@ local function shotAt(since: number): Shot
 	end
 	local age = since + C.WINDUP_SEC
 	if age < C.SWELL_SEC then
-		local t = age / C.SWELL_SEC
-		local shot = between(SHAPE.REST, SHAPE.SWELLED, smooth(t))
-		-- It fills from the bottom up.
-		shot.low = SHAPE.SWELLED.low * smooth(progress(t, 0, 1 - C.SWELL_MID_FROM))
-		shot.mid = SHAPE.SWELLED.mid * smooth(progress(t, C.SWELL_MID_FROM, 1 - C.SWELL_MID_FROM))
-		return shot
+		return between(SHAPE.REST, SHAPE.SWELLED, smooth(age / C.SWELL_SEC))
 	end
 	if since < -C.EXTEND_SEC then
 		local sunk = progress(age, C.SWELL_SEC, C.SQUASH_SEC * C.SQUASH_SINK_SHARE)
@@ -511,9 +502,7 @@ function PootuniaVfx.draw(marker: BasePart, isRival: boolean): Drawing?
 		local pose: PootuniaRig.Pose = {
 			base = floor * CFrame.new(0, -C.RISE_FROM_STUDS * math.max(1 - rise, 0), 0) * CFrame.Angles(0, yaw, 0),
 			scale = 1,
-			low = 1 - breath + shot.low,
-			mid = 1 - breath / 2 + shot.mid,
-			top = 1 + shot.top,
+			wide = 1 - breath + shot.wide,
 			-- Its rise overshoots as a stretch, so its foot never leaves the floor.
 			-- At full stretch the tip is where the bomb starts, hurt or not.
 			high = high + (rig.highFor(C.TIP_HEIGHT_STUDS, skins) - high) * shot.reach,
@@ -532,13 +521,10 @@ function PootuniaVfx.draw(marker: BasePart, isRival: boolean): Drawing?
 			local t = math.clamp(gone / length, 0, 1)
 			ringShare *= 1 - math.clamp(gone / C.VANISH_SEC, 0, 1)
 			if ending == "burst" and gone < C.KILL_SWELL_SEC then
-				-- Holding it in: fuller and shakier, its neck pinched.
+				-- Holding it in: fuller and shakier.
 				local full = smooth(gone / C.KILL_SWELL_SEC)
 				local tremble = math.sin(gone * C.KILL_TREMBLE_HZ * TURN) * full
-				local wide = (C.KILL_SWELL_WIDE - 1 + tremble * C.KILL_TREMBLE_SHARE) * full
-				pose.low += wide
-				pose.mid += wide
-				pose.top += (C.KILL_SWELL_PINCH - 1) * full
+				pose.wide += (C.KILL_SWELL_WIDE - 1 + tremble * C.KILL_TREMBLE_SHARE) * full
 				pose.high *= 1 + (C.KILL_SWELL_HIGH - 1 - tremble * C.KILL_TREMBLE_SHARE) * full
 				pose.lean += Vector2.new(tremble * C.KILL_TREMBLE_STUDS, 0)
 				pose.open = 1 - full / 2
@@ -571,12 +557,11 @@ function PootuniaVfx.draw(marker: BasePart, isRival: boolean): Drawing?
 						math.sin(wander * WANDER_Z) * math.rad(C.DEFLATE_TIP_DEG)
 					)
 					* CFrame.new(0, -middle * pose.scale, 0)
-				pose.low = C.KILL_SWELL_WIDE + (1 - C.KILL_SWELL_WIDE) * t
-				pose.mid = pose.low
+				pose.wide = C.KILL_SWELL_WIDE + (1 - C.KILL_SWELL_WIDE) * t
 			elseif ending == "wilt" then
 				local down = smooth(math.min(t / C.WILT_SINK_FROM, 1))
 				pose.high *= 1 + (C.WILT_HIGH - 1) * down
-				pose.low *= 1 + (C.WILT_WIDE - 1) * down
+				pose.wide *= 1 + (C.WILT_WIDE - 1) * down
 				pose.lean += Vector2.new(C.WILT_LEAN_STUDS * down, 0)
 				pose.open = 1 - down / 2
 				pose.fade = down * C.WILT_FADE

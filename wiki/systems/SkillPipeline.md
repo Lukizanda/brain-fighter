@@ -434,6 +434,12 @@ the tip to landing. Numbers are in `SpellRegistry`, names, size and shot timing 
 - **Drawing:** clients draw plants and bombs from marker parts; the contract is at the
   top of `client/Vfx/PootuniaVfx`. A killed plant's marker stays 0.5 s so that every
   client sees its zero health and draws the burst.
+- **Body (since 2027-01-02):** meshes from `tools/meshart/props/pootunia.py` (model asset
+  96621294734593), loaded by `VfxMesh`. `PootuniaBody` holds each one's size and middle,
+  copied from the build manifest, and `PootuniaRig` stretches and places them. The bulb is
+  one layer mesh used eight times; all share one width, height and lean, or gaps would open.
+  A mesh that has not loaded is drawn as a stretched sphere, so a plant is never invisible.
+  `tools/meshart/pootunia_looks.py` renders the poses without Studio.
 - **Tap to target:** `TargetAim` (letters win) and `TargetChoice` hold the tapped plant on
   the client; `AutoTarget.find` takes it as `chosen`, and `SpellCastValidation.mayTarget`
   judges it before mana is spent.

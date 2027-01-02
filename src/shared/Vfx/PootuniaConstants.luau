@@ -139,7 +139,7 @@ return {
 	-- Higher turns faster.
 	TURN_RATE = 6,
 
-	-- A shot: it swells from the bottom up, squashes down and holds, then
+	-- A shot: it swells, squashes down and holds, then
 	-- springs up tall and thin. The bomb leaves at full stretch, on the stamp,
 	-- and it wobbles back to rest.
 	WINDUP_SEC = SWELL_SEC + SQUASH_SEC + EXTEND_SEC,
@@ -148,15 +148,13 @@ return {
 	EXTEND_SEC = EXTEND_SEC,
 	-- Of the squash, the share spent going down; the rest is the hold.
 	SQUASH_SINK_SHARE = 0.55,
-	-- Of the swell, the share after which the upper half follows the lower.
-	SWELL_MID_FROM = 0.35,
-	-- What each beat adds to the widths and the height at rest. `lean`: studs
+	-- What each beat adds to the width and the height at rest. `lean`: studs
 	-- away from the target. `reach`: 1 puts the tip at TIP_HEIGHT_STUDS.
 	ShotShape = {
-		REST = { low = 0, mid = 0, top = 0, high = 0, lean = 0, flare = 0, reach = 0 },
-		SWELLED = { low = 0.42, mid = 0.45, top = 0.15, high = 0.08, lean = 0.2, flare = -0.2, reach = 0 },
-		SQUASHED = { low = 0.55, mid = 0.55, top = 0.35, high = -0.42, lean = 0.5, flare = -0.4, reach = 0 },
-		STRETCHED = { low = -0.24, mid = -0.24, top = -0.05, high = 0, lean = 0, flare = 0.5, reach = 1 },
+		REST = { wide = 0, high = 0, lean = 0, flare = 0, reach = 0 },
+		SWELLED = { wide = 0.45, high = 0.08, lean = 0.2, flare = -0.2, reach = 0 },
+		SQUASHED = { wide = 0.55, high = -0.42, lean = 0.5, flare = -0.4, reach = 0 },
+		STRETCHED = { wide = -0.24, high = 0, lean = 0, flare = 0.5, reach = 1 },
 	},
 	RECOIL_SEC = 0.55,
 	RECOIL_BOUNCES = 1.75,
@@ -194,8 +192,6 @@ return {
 	KILL_SWELL_SEC = 0.5,
 	KILL_SWELL_WIDE = 1.22,
 	KILL_SWELL_HIGH = 1.08,
-	-- Holding it in: the neck is pinched.
-	KILL_SWELL_PINCH = 0.7,
 	KILL_TREMBLE_HZ = 14,
 	KILL_TREMBLE_STUDS = 0.4,
 	KILL_TREMBLE_SHARE = 0.03,

@@ -2902,3 +2902,7 @@ The user asked for a bespoke mesh, reversing the drop in Phase 20 stage 2. Each 
 ## [2027-01-02] ingest | Red and blue charges wear small flat pieces
 
 The user found the tall flames and ice blades circling a charging caster weird and distracting, but liked green's leaves. Red now has small flat flames and blue has snowflakes, both winding up the body like the leaves; green is unchanged. The ring of small pieces round the spell name is gone for all three schools, also at the user's request. Details: [[systems/ChargeCast]] § The shroud.
+
+## [2027-01-02] ingest | Pootunia is made of modelled meshes
+
+The stink onion and its baby onion bomb are now 9 Blender meshes (model asset 96621294734593) posed by the same rig, in place of stretched spheres: a smooth ribbed bulb, curled husks that peel off, forked roots, a five-petal petunia. Size, colours, timing and server code are unchanged; the bulb now swells as one instead of bottom first. Suites 313/313; shot, hurt, kill, wilt, bombs and the fade seen live in Studio with staged plants, a rival's only in Edit. Not seen in a real fight or on a phone; frame time not measured. Details: [[systems/SkillPipeline]] § Pootunia.
