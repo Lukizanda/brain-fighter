@@ -24,7 +24,7 @@
 -- with the shape: a bar reads as a *meter* — status you watch — where a
 -- disc in a column of round buttons reads as something you press and keep
 -- pressing, which is what the gesture actually is; and the disc echoes
--- the charge orb that rises over the caster's head while it climbs.
+-- the charge shroud that wraps the caster while it climbs.
 -- What the shape gives up is honest magnitude: see
 -- SpellMenuConfig.FILL_RADIUS_EXPONENT.
 --
@@ -763,7 +763,7 @@ function SpellMenuBuilder.build(): Handle
 		tier: number,
 		-- False while the panel could not afford even T1 at press time. The
 		-- press is still tracked so the release can fizzle, but no charge
-		-- has started and no orb should be raised.
+		-- has started and no shroud should be raised.
 		started: boolean,
 		-- What is holding the button down. Only its own release ends the press.
 		input: InputObject,
@@ -932,7 +932,7 @@ function SpellMenuBuilder.build(): Handle
 
 	-- The charge keeps climbing while the pointer is away. Dragging out is not
 	-- a pause button: a clock that stopped would let a player park a charge at
-	-- one tier, and rivals watching the orb would be told something untrue.
+	-- one tier, and rivals watching the shroud would be told something untrue.
 	local function setArmed(p: Press, armed: boolean)
 		if p.armed == armed then return end
 		p.armed = armed

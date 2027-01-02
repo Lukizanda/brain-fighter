@@ -3,7 +3,7 @@
 ----------------------------------------------------------------------
 -- ChargeState
 ----------------------------------------------------------------------
--- The writer of the two charge attributes `ChargeOrbController` draws
+-- The writer of the two charge attributes `ChargeShroudController` draws
 -- from. Takes a Model, so a player's character and a server-owned rig
 -- show a charge the same way. Validation is the caller's:
 -- ChargeStateService checks a client's payload before calling.
@@ -72,7 +72,7 @@ end
 -- removes it too, for a model that died or is leaving.
 --
 -- Tier first, colour second, and the order is load-bearing:
--- ChargeOrbController reads the tier on the frame the colour clears to
+-- ChargeShroudController reads the tier on the frame the colour clears to
 -- decide between the release flash and a quiet collapse. Clearing the
 -- colour first would leave it reading a tier that is already gone, and
 -- every cast would look like a cancel.

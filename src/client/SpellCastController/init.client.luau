@@ -12,8 +12,8 @@
 --   2. Resolve the target, at release rather than at press: a 3 s T3
 --      charge is long enough for the world to move.
 --   2b. An instant spell needs line of sight (LineOfSight, the server's own
---       test). Out of sight: nothing is drained or relayed and the orb
---       breaks with "Blocked". While charging, the orb dims to say so.
+--       test). Out of sight: nothing is drained or relayed and the shroud
+--       breaks with "Blocked". While charging, the shroud dims to say so.
 --   2c. A spell its player puts down (`placeAheadStuds`) stops here until they
 --       tap: SpellPlacing asks where and comes back with the spot.
 --       One that finds its own place (`placeNearStuds`) gets the best clear spot
@@ -24,7 +24,7 @@
 --      only VM that applies damage, grants shields or places a wall; the
 --      predicted run here draws the cast cue and nothing else.
 --
--- The HUD (SpellMenuGui) owns the gesture, the charge orb and the
+-- The HUD (SpellMenuGui) owns the gesture, the charge shroud and the
 -- feedback (fired flash, fizzle sound). It hands the cast here through
 -- the `RequestCast` BindableFunction and reads the result back, so the
 -- coordinator never resolves a target or touches a remote itself.
@@ -44,7 +44,7 @@ local LineOfSight = require(ReplicatedStorage.Shared.Skills.LineOfSight)
 local PlaceSpot = require(ReplicatedStorage.Shared.Skills.PlaceSpot)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local SpellExecutor = require(ReplicatedStorage.Shared.SpellExecutor)
-local ChargeOrbVfx = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.ChargeOrbVfx)
+local ChargeShroudVfx = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.ChargeShroudVfx)
 local FizzleSound = require(script.Parent.FizzleSound)
 local PlayerSession = require(script.Parent.PlayerSession)
 local SpellPlacing = require(script.Parent.SpellPlacing)
@@ -57,7 +57,7 @@ local log     = Logger.new("SpellCastController")
 local player  = Players.LocalPlayer
 local session = PlayerSession.get()
 
--- How often the charging orb re-tests sight to the target.
+-- How often the charging shroud re-tests sight to the target.
 local SIGHT_CHECK_INTERVAL_SEC = 0.1
 
 -- What the menu gets back from a request. `name` is the spell that went
@@ -136,7 +136,7 @@ local function castSpell(color: string, tier: number, spot: Vector3?, atOnce: bo
 		end
 		if needsSight and not seen then
 			log:info(string.format("cast fizzle (%s) — no line of sight to %s", spec.name, target.Name))
-			ChargeOrbVfx.showBlocked(character)
+			ChargeShroudVfx.showBlocked(character)
 			return { ok = false, reason = SkillConstants.SIGHT_REFUSAL_REASON }
 		end
 	end
@@ -188,13 +188,13 @@ local refusalConnection = spellCastRemote.OnClientEvent:Connect(function(color: 
 	-- menu, which reads the failed result.
 	FizzleSound.play()
 	if reason == SkillConstants.SIGHT_REFUSAL_REASON and player.Character then
-		-- A round trip has passed: an orb live now belongs to a later charge.
-		ChargeOrbVfx.showBlocked(player.Character, true)
+		-- A round trip has passed: a shroud live now belongs to a later charge.
+		ChargeShroudVfx.showBlocked(player.Character, true)
 	end
 end)
 
--- While an instant spell charges, show on the orb that its target is out of
--- sight. The spell menu owns the orb's life; this only marks it.
+-- While an instant spell charges, show on the shroud that its target is out of
+-- sight. The spell menu owns the shroud's life; this only marks it.
 local sinceSightCheck = 0
 local sightConnection = RunService.Heartbeat:Connect(function(dt: number)
 	sinceSightCheck += dt
@@ -207,7 +207,7 @@ local sightConnection = RunService.Heartbeat:Connect(function(dt: number)
 	if not character then
 		return
 	end
-	local color, tier = ChargeOrbVfx.current(character)
+	local color, tier = ChargeShroudVfx.current(character)
 	if not color or tier < 1 then
 		return
 	end
@@ -220,7 +220,7 @@ local sightConnection = RunService.Heartbeat:Connect(function(dt: number)
 		local target, seen = findAutoTarget(character, true)
 		blocked = target ~= nil and not seen
 	end
-	ChargeOrbVfx.setBlocked(character, blocked)
+	ChargeShroudVfx.setBlocked(character, blocked)
 end)
 
 script.Destroying:Connect(function()

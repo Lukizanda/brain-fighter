@@ -14,7 +14,8 @@ How the nine spells should look, and how a team builds it. Companion to
 (hits, lasting effects, fire grade). Seen on the capture stage in the hub only.**
 Not yet seen: a real cast, the boss or duel arena, the user's review. The five
 new sounds are wired but unheard; the ice shot and shockwave looks exist but no
-spell uses them yet (§ Second blue pass). Cast moments are not started.
+spell uses them yet (§ Second blue pass). The charge is a shroud of the school's
+element since 2027-01-02 ([[systems/ChargeCast]] § The shroud).
 See § First pass.
 
 ## The capture stage

@@ -92,7 +92,7 @@ placeholder), `list` (one of several lines), `place` (authored in the Studio pla
 | `shared/BotDuel/BotDuelTips` | 6 tips + default (#117–124) | list, keyed by spell name | The table key stays the registry name; only the value is translated. |
 | `shared/Boss/BossConstants.LABEL_TEXT` | PROFESSOR BRAIN (#55–56) | server | `BossSpawner` (server) writes the BillboardGui over the boss. **Boundary change:** the server leaves it empty and `BossPuppet` (client) writes it, so each client reads its own language. One writer, now the client. **Room.** Decision 3. |
 | `client/Vfx/BombClientConstants` | POP, Get closer!, Pop them or hide!, `-%.1fs`, `<s>%s</s>` (#61–64) | plain, format | `-%.1fs` becomes `{1:fixed}` with a unit, or stays digits. The `<s>` wrapper stays in code around the letters, which are never translated. |
-| `shared/Vfx/StatusVisuals/ChargeOrbVfx` | Can't see them!, Let go to cancel (#90–91) | plain | Two locals at the top of a shared VFX module; they move to a Config. |
+| `shared/Vfx/StatusVisuals/ChargeShroudVfx` | Can't see them!, Let go to cancel (#90–91) | plain | Two locals at the top of a shared VFX module; they move to a Config. |
 | `shared/SpellRegistry` | 9 spell display names (#95–98) | plain, also keys | `name` is a lookup key in `BotDuelTips`, `ScoreTracker` causes and tests. Add `displayKey`; never touch `name`. Decision 3. |
 | `BossPoses/CeremonyConstants.SNORE_TEXT` | Z (#65) | plain | Stays; a sound, not a word. Marked exempt. |
 

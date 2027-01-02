@@ -2838,3 +2838,7 @@ Phase 22 stage 4c: a beaten boss gives a score (speed, deaths, different words),
 ## [2027-01-02] ingest | Inferno and Blizzard drawn with modelled shapes
 
 The user found both spells underwhelming and visibly made of primitives. Flames, cloud, wind, snow and ice are now Blender meshes loaded by `Vfx/VfxMesh`; `SolidBurst` gained flame, crystal and snowflake pieces, `disorder` and `clearsCamera`. Blizzard's square chunks at the end, start and thaw are crystals. Boss bombs keep the old burst as `bomb_burst`. Skills 30/30; not seen in a real fight, on a phone or with Reduced effects. Details: [[design/spell-vfx]] § Inferno and Blizzard on modelled shapes.
+
+## [2027-01-02] ingest | A charge wraps the caster in its element
+
+The user asked for a shroud that grows with the charge instead of a ball overhead, and for the spell name in colour with its element around it. `ChargeOrbVfx` became `ChargeShroudVfx` plus `Vfx/ChargeShroud/`; the two duel tips that said "orb" now say "Rival powering up?", with new Spanish drafts. Two findings: lights bright enough for the old ball bleached the pieces standing inside them, and spacing both height and angle by the golden ratio strings every piece along one ribbon. Details: [[systems/ChargeCast]] § The shroud.

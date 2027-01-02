@@ -9,8 +9,8 @@
 -- and which tier it has reached; this service validates that and, through
 -- ChargeState, writes it as two attributes on the character Model. Because the
 -- character is server-owned, those writes replicate to every client for
--- free, and `client/Vfx/ChargeOrbController` on each of them draws the
--- orb. No fan-out RemoteEvent, no per-frame traffic — see
+-- free, and `client/Vfx/ChargeShroudController` on each of them draws the
+-- shroud. No fan-out RemoteEvent, no per-frame traffic — see
 -- SkillConstants.CHARGE_COLOR_ATTR for the full argument, and
 -- wiki/systems/ChargeCast.md for the shape of the gesture.
 --
@@ -91,7 +91,7 @@ chargeRemote.OnServerEvent:Connect(function(player: Player, phase: any, color: a
 
 	if phase == "end" then
 		-- A bad tier still ends the charge, as a cancel: dropping the whole
-		-- message would leave the orb up.
+		-- message would leave the shroud up.
 		local finalTier = SpellCastValidation.chargeTier(nil, tier)
 		if finalTier == nil then
 			reject(player, "invalid end tier")
@@ -129,9 +129,9 @@ chargeRemote.OnServerEvent:Connect(function(player: Player, phase: any, color: a
 	ChargeState.set(character, validatedColor, validatedTier)
 end)
 
--- A dead or despawning player must never leave an orb behind. The
+-- A dead or despawning player must never leave a shroud behind. The
 -- character being destroyed takes its attributes with it, but a *death*
--- does not — the rig stays in the workspace, and without this the orb
+-- does not — the rig stays in the workspace, and without this the shroud
 -- would hang over the corpse until respawn.
 local function bindCharacter(character: Model)
 	local humanoid = character:FindFirstChildOfClass("Humanoid")
@@ -173,4 +173,4 @@ RunService.Heartbeat:Connect(function(dt: number)
 	end
 end)
 
-log:info("ChargeStateService ready — charge orb state replicating via character attributes")
+log:info("ChargeStateService ready — charge shroud state replicating via character attributes")

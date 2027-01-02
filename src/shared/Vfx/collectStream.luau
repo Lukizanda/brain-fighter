@@ -140,7 +140,7 @@ local activeStreams = 0
 type Mote = {
 	part: BasePart,
 	-- Shape of the flight: origin, bowed control point, and this mote's own
-	-- shortened duration. Shared with ChargeOrbVfx -- see MotePath.
+	-- shortened duration. Shared with ChargeShroudVfx -- see MotePath.
 	path: MotePath.Path,
 	baseSize: number,
 }

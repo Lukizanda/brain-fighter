@@ -170,7 +170,7 @@ sign.back_to_lobby,BACK TO THE LOBBY,,,VUELTA AL VESTÍBULO
 sign.mistakes_free,Mistakes are free in here!,,,¡Aquí equivocarse es gratis!
 sign.practice_room,PRACTICE ROOM,,,SALA DE PRÁCTICAS
 sign.tip,TIP,,,CONSEJO
-sign.tip_orb,"Watch for the charge orb, then get behind cover",,,¿Tu rival carga un hechizo? Ponte a cubierto
+sign.tip_orb,Rival powering up? Get behind cover,,,¿Tu rival carga un hechizo? Ponte a cubierto
 sign.tip_sight,Out of sight? Inferno and Frost Nip can't hit you,,,¿Fuera de su vista? El Infierno y el Mordisco helado no te alcanzan
 spell.blizzard,Blizzard,,,Ventisca
 spell.firebolt,Firebolt,,,Dardo de fuego
@@ -186,7 +186,7 @@ spell_menu.cancel,"LET GO
 TO CANCEL",,,"SUELTA PARA
 CANCELAR"
 tip.blizzard,Walls don't stop a Blizzard. Walk out of the ring!,,,Los muros no paran la Ventisca. ¡Sal del círculo!
-tip.default,See the orb? Hide! Then spell your next word behind cover.,,,¿Tu rival carga un hechizo? ¡Escóndete! Luego deletrea a cubierto.
+tip.default,Rival powering up? Hide! Then spell your next word behind cover.,,,¿Tu rival carga un hechizo? ¡Escóndete! Luego deletrea a cubierto.
 tip.firebolt,Walls stop Firebolts. Keep moving and use cover!,,,Los muros paran el Dardo de fuego. ¡Muévete y cúbrete!
 tip.frost_nip,"Frost Nip can't hit what it can't see. Hide, or tap blue to Shield.",,,"El Mordisco helado no alcanza lo que no ve. Escóndete, o toca azul para el Escudo."
 tip.inferno,"Red glow? Inferno is coming! Hide, or tap blue twice to Shield.",,,"¿Brillo rojo? ¡Viene el Infierno! Escóndete, o toca azul dos veces para el Escudo."

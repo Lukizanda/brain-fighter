@@ -4,7 +4,7 @@
 -- chargestate_clear_order — the charge attributes on any Model
 ----------------------------------------------------------------------
 -- `ChargeState.finish` must write the tier BEFORE it clears the colour:
--- ChargeOrbController reads the tier on the frame the colour clears, and
+-- ChargeShroudController reads the tier on the frame the colour clears, and
 -- the other order makes every release look like a cancel. Asserted on the
 -- order of AttributeChanged, for a release (tier stays readable) and for
 -- a clear (`set` then `finish` leaves no charge attribute behind).

@@ -24,7 +24,7 @@ local TIPS: { [string]: Locale.Line } = {
 	["Pootunia"] = L("tip.pootunia", "Pootunia's stink bombs fly over walls. Tap it, then shoot it!"),
 }
 
-local DEFAULT_TIP = L("tip.default", "See the orb? Hide! Then spell your next word behind cover.")
+local DEFAULT_TIP = L("tip.default", "Rival powering up? Hide! Then spell your next word behind cover.")
 
 function BotDuelTips.forCause(cause: string): Locale.Line
 	return TIPS[cause] or DEFAULT_TIP

@@ -23,7 +23,7 @@ WorldText.LINES = {
 	["sign.practice_room"] = L("sign.practice_room", "PRACTICE ROOM"),
 	["sign.mistakes_free"] = L("sign.mistakes_free", "Mistakes are free in here!"),
 	["sign.tip"] = L("sign.tip", "TIP"),
-	["sign.tip_orb"] = L("sign.tip_orb", "Watch for the charge orb, then get behind cover"),
+	["sign.tip_orb"] = L("sign.tip_orb", "Rival powering up? Get behind cover"),
 	["sign.tip_sight"] = L("sign.tip_sight", "Out of sight? Inferno and Frost Nip can't hit you"),
 	["sign.back_to_lobby"] = L("sign.back_to_lobby", "BACK TO THE LOBBY"),
 } :: { [string]: Locale.Line }

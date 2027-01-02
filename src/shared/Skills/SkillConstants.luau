@@ -85,18 +85,18 @@ local BASE_WALK_SPEED_ATTRIBUTE = "BaseWalkSpeed"
 -- The colour and tier of a spell currently being charged, set on the
 -- caster's character Model while a colour panel is held and cleared on
 -- release. `server/SpellCast/ChargeStateService` writes them from the
--- ChargeState remote; `client/Vfx/ChargeOrbController` watches them and
--- owns the orb.
+-- ChargeState remote; `client/Vfx/ChargeShroudController` watches them and
+-- owns the shroud.
 --
 -- Two attributes rather than one packed string because the tier is the
--- thing that animates: a client tweening the orb between sizes wants a
+-- thing that animates: a client tweening the shroud between sizes wants a
 -- number it can lerp, and parsing "red:3" on every write to get one would
 -- be a string operation on the hot path for no gain.
 --
 -- The same replication argument as `_frozen` and `_shield`, and it is the
--- whole reason the orb is affordable: the character is server-owned, so a
+-- whole reason the shroud is affordable: the character is server-owned, so a
 -- server-written attribute lands on every client's copy of that rig with
--- no fan-out RemoteEvent on the way out. The orb is a PvP tell — the
+-- no fan-out RemoteEvent on the way out. The shroud is a PvP tell — the
 -- point is that your opponent can see you winding up the big one — and that
 -- costs one attribute write per tier crossing, not a broadcast per frame.
 --

@@ -7,8 +7,8 @@
 -- world to a *moving* destination, shared by the two effects that draw
 -- one (refactor chunk 10, audit F28):
 --
---   ChargeOrbVfx — mana pulled off a ring at the caster's feet up into
---                  the charge orb above their head
+--   ChargeShroudVfx — mana pulled off a ring at the caster's feet up into
+--                  the body it surrounds
 --   collectStream — a popped block's mana flowing onto the player who
 --                  popped it
 --

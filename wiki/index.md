@@ -69,7 +69,7 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[systems/SpellExecutor]] — Phase 2 effect runner; dispatches `damage`/`heal`/`freeze`/`chill`/`knockup`/`shield`/`buff` against caster/target (all real as of 5.2)
 - [[systems/MindFullManager]] — Phase 2 transition watcher over WordBuffer: rising-edge `mindFull` / falling-edge `mindFreed` signals for the shoot gate + HUD indicator
 - [[systems/CastAction]] — Phase 2 cast pipeline: `castSpecific` (the production path since 5.8) + `resolveSpecAtCharge` (hold duration → tier); `tapReservoir` is gone from the module. Checks `canCast`, then drains the reservoir, fires `spellResolved`
-- [[systems/ChargeCast]] — Phase 5.8: press-hold-release on a colour panel picks the spell tier; mana flows at 5/sec, nothing drains until release, and a character orb telegraphs the windup in PvP
+- [[systems/ChargeCast]] — Phase 5.8: press-hold-release on a colour panel picks the spell tier; mana flows at 5/sec, nothing drains until release, and a shroud of fire, ice or leaves round the caster shows the windup to rivals
 - [[systems/LetterBlock]] — floating letter prefab (`Block.Letter` + `Block.Color`): since 2026-12-30 a small orb with a glowing core and one camera-facing letter, with the HUD's ink rim and font since 2027-01-02; the tumbling cube is still there behind `BLOCK_STYLE`. CollectionService tag drives the client animator
 - [[systems/BlockSpawner]] — server populator: Scrabble-weighted letters plus wildcards, colour weights, auto-refill, `BlockSpawnVolume` arena bounds, letter zones, word kits, fossil letters and tows
 - [[systems/ArenaEntry]] — **REMOVED 2026-12-30**; was the teleporter from the boss ready room onto the island. Players now land on the island

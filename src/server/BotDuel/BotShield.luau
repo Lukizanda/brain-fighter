@@ -7,7 +7,7 @@
 -- (wiki/design/pvp-spells.md § The bot). It decides; `DuelBot` casts.
 --
 -- It knows only what a watching player does: a red charge that has run past a
--- Fireball, in sight, and the tier its orb has reached. Never the human's
+-- Fireball, in sight, and the tier its shroud has reached. Never the human's
 -- mana. The persona's reaction chance is rolled once for each charge.
 --
 -- A tap runs out, and the human may hold a full charge as long as they like,
@@ -92,7 +92,7 @@ function BotShield.taps(self: BotShield, look: Look): number
 	if now < math.max(answerAt, landsFrom - C.SHIELD_LEAD_SEC) then
 		return 0
 	end
-	-- An orb that has not grown by now is not going to be an Inferno.
+	-- A shroud that has not grown by now is not going to be an Inferno.
 	if now >= landsFrom + C.SHIELD_TIER_GRACE_SEC and charge.tier < C.SHIELD_AGAINST.tier then
 		return 0
 	end

@@ -130,7 +130,7 @@ BotDuelConstants.CAST_GAP_SEC = 1
 -- The windup shown for a spell with no hold of its own (tier 1).
 BotDuelConstants.TAP_WINDUP_SEC = 0.8
 -- How long a held charge stays up once full, so its spell's name is read:
--- the orb takes the next spell's name only on reaching that tier.
+-- the shroud takes the next spell's name only on reaching that tier.
 BotDuelConstants.FULL_CHARGE_SHOW_SEC = 0.5
 
 ----------------------------------------------------------------------
@@ -146,7 +146,7 @@ BotDuelConstants.SHIELD_NOTICE_SEC = 1.5
 -- How long before an Inferno could land it taps, at the earliest. Covers a
 -- release that reaches the server early.
 BotDuelConstants.SHIELD_LEAD_SEC = 0.3
--- After an Inferno could first land, how long it allows the human's orb to
+-- After an Inferno could first land, how long it allows the human's shroud to
 -- show that tier before it takes the charge for a smaller spell.
 BotDuelConstants.SHIELD_TIER_GRACE_SEC = 0.3
 -- Taps this close to running out are replaced.

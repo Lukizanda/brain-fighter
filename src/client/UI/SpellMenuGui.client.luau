@@ -7,7 +7,7 @@
 --
 -- The builder owns the gesture and picks the tier (see
 -- wiki/systems/ChargeCast.md); this script owns the presentation around
--- it: the local charge orb, the ChargeState relay that lets other players
+-- it: the local charge shroud, the ChargeState relay that lets other players
 -- see it, the fired flash and the fizzle sound.
 --
 -- The cast itself is not here. `castRequested` is forwarded to
@@ -30,7 +30,7 @@ local SpellMenuBuilder  = require(ReplicatedStorage.Shared.Hud.SpellMenuBuilder)
 local Colors            = require(ReplicatedStorage.Shared.Core.Colors)
 local Locale            = require(ReplicatedStorage.Shared.Localization.Locale)
 local SpellRegistry     = require(ReplicatedStorage.Shared.SpellRegistry)
-local ChargeOrbVfx      = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.ChargeOrbVfx)
+local ChargeShroudVfx      = require(ReplicatedStorage.Shared.Vfx.StatusVisuals.ChargeShroudVfx)
 local FizzleSound       = require(script.Parent.Parent.FizzleSound)
 local SpellPlacing      = require(script.Parent.Parent.SpellPlacing)
 local PlayerSession     = require(script.Parent.Parent.PlayerSession)
@@ -69,25 +69,25 @@ end)
 ----------------------------------------------------------------------
 -- `chargingCharacter` is the rig the current charge was raised on, held
 -- rather than re-read from player.Character, so a respawn mid-charge
--- tears the orb off the rig that actually has one instead of writing to
+-- tears the shroud off the rig that actually has one instead of writing to
 -- whatever rig happens to be current when the release arrives.
 local chargingCharacter: Model? = nil
 
--- The roster facts the orb draws from: the top tier it scales against, and
+-- The roster facts the shroud draws from: the top tier it scales against, and
 -- the spell each of this colour's tiers would fire, for the name label.
--- ChargeOrbVfx takes them as inputs rather than querying SpellRegistry
--- itself (refactor chunk 10); ChargeOrbController builds the same table for
--- the orbs it draws over other players.
-local function chargeInputsFor(color: string): ChargeOrbVfx.ChargeInputs
+-- ChargeShroudVfx takes them as inputs rather than querying SpellRegistry
+-- itself (refactor chunk 10); ChargeShroudController builds the same table for
+-- the shrouds it draws over other players.
+local function chargeInputsFor(color: string): ChargeShroudVfx.ChargeInputs
 	local tierNames: { string } = {}
 	for tier = 1, SpellRegistry.tierCount(color :: SpellRegistry.Color) do
 		tierNames[tier] = Locale.text(SpellRegistry.getSpell(color :: SpellRegistry.Color, tier).displayName)
 	end
-	return { topTier = SpellRegistry.NUM_TIERS, tierNames = tierNames }
+	return { topTier = SpellRegistry.NUM_TIERS, tierNames = tierNames, seeThrough = true }
 end
 
 -- Highest tier this colour can pay for right now. The builder stops the
--- charge here; this side needs it too, to tell the orb when it has topped
+-- charge here; this side needs it too, to tell the shroud when it has topped
 -- out so it strains instead of growing.
 local function ceilingFor(color: string): number
 	local affordable = SpellRegistry.listAffordableSpells(
@@ -98,7 +98,7 @@ local function ceilingFor(color: string): number
 	return if top then top.tier else 0
 end
 
--- Ends the charge on every surface it touches: the local orb, and the
+-- Ends the charge on every surface it touches: the local shroud, and the
 -- attributes other players are watching. `firedTier` > 0 means the spell
 -- went out and gets the release flash; 0 is a cancel and collapses.
 local function finishCharge(firedTier: number)
@@ -107,9 +107,9 @@ local function finishCharge(firedTier: number)
 	chargingCharacter = nil
 
 	if firedTier > 0 then
-		ChargeOrbVfx.release(character, firedTier)
+		ChargeShroudVfx.release(character)
 	else
-		ChargeOrbVfx.stop(character)
+		ChargeShroudVfx.stop(character)
 	end
 	chargeStateRemote:FireServer("end", nil, firedTier)
 end
@@ -122,7 +122,7 @@ menu.chargeStarted:Connect(function(color: string)
 		return
 	end
 	chargingCharacter = character
-	ChargeOrbVfx.start(character, color, chargeInputsFor(color))
+	ChargeShroudVfx.start(character, color, chargeInputsFor(color))
 	chargeStateRemote:FireServer("start", color, 0)
 end)
 
@@ -133,7 +133,7 @@ menu.chargeTierChanged:Connect(function(color: string, tier: number)
 	chargeStateRemote:FireServer("tier", color, tier)
 end)
 
--- Per-frame, and local only: the casting client animates its own orb off
+-- Per-frame, and local only: the casting client animates its own shroud off
 -- the builder's hold clock, so its growth is continuous and costs no
 -- bandwidth. This is the same prediction-vs-replication split the shield
 -- bubble uses.
@@ -141,14 +141,14 @@ menu.chargeProgress:Connect(function(color: string, tier: number, alpha: number)
 	local character = chargingCharacter
 	if not character then return end
 	local ceiling = ceilingFor(color)
-	ChargeOrbVfx.setTier(character, tier, alpha, tier >= 1 and tier >= ceiling)
+	ChargeShroudVfx.setTier(character, tier, alpha, tier >= 1 and tier >= ceiling)
 end)
 
--- The caster's own orb says it too, because their hand may cover the button.
+-- The caster's own shroud says it too, because their hand may cover the button.
 -- Rivals are not told until the charge actually ends.
 menu.chargeArmedChanged:Connect(function(_color: string, armed: boolean)
 	if chargingCharacter then
-		ChargeOrbVfx.setCancelling(chargingCharacter, not armed)
+		ChargeShroudVfx.setCancelling(chargingCharacter, not armed)
 	end
 end)
 
@@ -167,7 +167,7 @@ menu.castRequested:Connect(function(color: string, tier: number)
 		menu:playFiredFlash(color)
 		log:info(string.format("Cast: %s (t%d)", tostring(result.name), tier))
 	elseif result and result.placing then
-		-- Not cast yet: a tap on the world does that. The orb is done.
+		-- Not cast yet: a tap on the world does that. The shroud is done.
 		finishCharge(0)
 	else
 		finishCharge(0)
@@ -183,7 +183,7 @@ player.CharacterRemoving:Connect(function(character: Model)
 	if chargingCharacter == character then
 		chargingCharacter = nil
 	end
-	ChargeOrbVfx.stop(character)
+	ChargeShroudVfx.stop(character)
 	menu:cancelPress()
 end)
 

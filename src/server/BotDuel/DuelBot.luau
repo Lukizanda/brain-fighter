@@ -814,7 +814,7 @@ function DuelBot._tickCharge(self: DuelBot, body: Body, now: number)
 		self.state = "decide"
 		return
 	end
-	-- The orb climbs tier by tier, as a player's does.
+	-- The shroud climbs tier by tier, as a player's does.
 	local reached = charge.shown
 	while reached < charge.tier and now - charge.startedAt >= SpellRegistry.chargeTimeFor(reached + 1) do
 		reached += 1

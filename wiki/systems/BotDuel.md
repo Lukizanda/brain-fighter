@@ -174,10 +174,10 @@ human side (`client/Playtest/DuelSteering`).
 
 `BotShield` decides, `DuelBot` casts. It answers a human's Inferno only.
 - It notices a red charge 1.5 s old that it can see, and rolls the persona's 60% once per
-  charge. It reads the orb's tier, never the human's mana.
+  charge. It reads the shroud's tier, never the human's mana.
 - It taps twice (once if it can pay for one) 0.3 s before the Inferno could land, not on
   noticing, because a tap lasts 4 s and the human may hold on. It renews taps that run out.
-- An orb that has not reached Inferno 0.3 s after it could have is ignored.
+- A charge that has not reached Inferno 0.3 s after it could have is ignored.
 - It drops its own charge for this unless that shot goes off first.
 - A Frost Nip needs 20 blue banked, so 10 stay for two taps. Blizzard does not keep them.
 - **Watch:** a human who keeps holding Inferno drains its blue about every 4 s.
@@ -213,7 +213,7 @@ The rig is a combatant to the status VFX already. Four cues needed a change:
 | Cue | Change |
 |---|---|
 | Nameplate | `NameplateGui` also watches the `DuelBot` tag |
-| Charge orb and spell name | `ChargeOrbController` watches tagged rigs |
+| Charge shroud and spell name | `ChargeShroudController` watches tagged rigs |
 | Shield bubble and deflection | `ShieldVfxController` watches tagged rigs; `WorldVfxController` counts `DuelBot` rigs as shell holders |
 | Collect stream | `Vfx/collectStream` resolves an id with no Player to the rig with that `ActorId` |
 

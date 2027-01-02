@@ -1,7 +1,7 @@
 ---
 type: system
-description: Phase 5.8 — hold-to-charge tier selection. Press a colour panel and the charge climbs through the tiers you can afford; release fires what you reached. Mana is reserved, never drained, until release, so cancelling is free. The panels are circles that fill from the centre with concentric tier rings, and a character orb makes the windup a PvP tell.
-updated: 2027-01-01
+description: Phase 5.8 — hold-to-charge tier selection. Press a colour panel and the charge climbs through the tiers you can afford; release fires what you reached. Mana is reserved, never drained, until release, so cancelling is free. The panels are circles that fill from the centre with concentric tier rings, and a shroud of fire, ice or leaves round the caster makes the windup a PvP tell.
+updated: 2027-01-02
 ---
 
 # ChargeCast
@@ -31,7 +31,7 @@ At `MANA_FLOW_PER_SEC = 5` (retuned down from 20 on 2026-08-12, the first pass a
 
 The top of the ladder reads as a commitment for free, because it costs 4× a Firebolt and therefore takes 4× the mana to pour in. (That argument was written about a 7 s T4; with the ladder stopping at 3 s, the longest hold in the game is now less than half what the tell was designed around — see § "What parking T4 took off the panel".) `MANA_FLOW_PER_SEC` (`SpellRegistry`) is the single lever for how a hold *feels*; moving it moves every tier together, which is the point — the ratios between tiers belong to the cost table, not to this constant.
 
-The charge climbs only through tiers that are **both** time-reached **and** currently affordable, and **stops dead at the affordability ceiling**. You cannot charge past what you own. At the ceiling the panel pulses and the orb strains instead of growing, so "this is as big as it gets" is legible with no text cue.
+The charge climbs only through tiers that are **both** time-reached **and** currently affordable, and **stops dead at the affordability ceiling**. You cannot charge past what you own. At the ceiling the panel pulses and the shroud strains instead of growing, so "this is as big as it gets" is legible with no text cue.
 
 ## Reserve, spend on release
 
@@ -51,8 +51,8 @@ frozen is refused and costs nothing ([[systems/SkillPipeline]] § Chill and melt
 Drag away from the button and let go: nothing fires and nothing is spent. Reworked 2026-12-29, after the user asked for a cancel; until then it existed but nothing showed it, and the area was the panel's exact square.
 
 - **The area** is two circles, in button radii (`SpellMenuConfig`). Past `CANCEL_RADIUS_SCALE` (1.55) letting go cancels; the charge re-arms inside `REARM_RADIUS_SCALE` (1.35), so a thumb on the edge does not flicker. Keep the second below the first, and the first below 2.11, the next button's centre. On a 360-high phone the cancel line is 17 px past the button's edge.
-- **What shows:** the button drains to grey under "X / LET GO TO CANCEL", and the caster's own orb greys and says "Let go to cancel" (`ChargeOrbVfx.setCancelling`), because a hand can cover the button. Rivals see nothing until the charge ends, then the quiet collapse of tier 0.
-- **The charge clock keeps running outside.** A clock that stopped would let a player park a charge at one tier, and the orb rivals watch would be untrue.
+- **What shows:** the button drains to grey under "X / LET GO TO CANCEL", and the caster's own shroud greys and says "Let go to cancel" (`ChargeShroudVfx.setCancelling`), because a hand can cover the button. Rivals see nothing until the charge ends, then the quiet collapse of tier 0.
+- **The charge clock keeps running outside.** A clock that stopped would let a player park a charge at one tier, and the shroud rivals watch would be untrue.
 - **Neighbours:** letting go over another button never casts that button's spell. The nearest fifth of it is still inside the margin and casts the held spell.
 - **Only the input that started the press ends it** (`Hud/SpellPressRules`). Before, any finger lifting ended the charge, so letting go of the movement stick cancelled a spell. A touch the system takes away and a lost window focus also cancel.
 - **Consequence for duels:** a charge can be faked for free to bait a Shield, and Frost Nip can be let go before it becomes Blizzard. If fakes get spammed, add a short wait after a cancel.
@@ -68,7 +68,7 @@ This does **not** pop the block behind the HUD. [[systems/BlockShoot]]'s `BlockT
 A spell with `placeAheadStuds` (Stone Wall, 12) is not cast on release.
 
 1. `SpellCastController` answers the menu with `placing`, and `client/SpellPlacing` starts.
-   The orb ends as for a cancel, without the fizzle.
+   The shroud ends as for a cancel, without the fizzle.
 2. A marker lies ahead along the camera's heading: white or red by `Skills/PlaceSpot`,
    round, or the wall's own footprint (`deliveryParams.size`). The
    prompt (`Hud/PlacePromptBuilder`) says what a tap does and has an X.
@@ -96,10 +96,11 @@ hold runs out like any other spell's.
 | `src/shared/Hud/SpellMenuBuilder.luau` | the gesture, the circular panel, the six charge signals |
 | `src/shared/Hud/SpellPressRules.luau` | the cancel area and which input ends a press; pure, tested by `Unit/spell_press_rules` |
 | `src/shared/Hud/SpellMenuConfig.luau` | `PANEL_DIAMETER`, `PANEL_CORNER_RADIUS`, `FILL_RADIUS_EXPONENT`, `NOTCH_*`, `DESATURATED_*`, `CHARGE_*`, `NUMERAL_*`, `FILL_GRADIENT_*` |
-| `src/client/UI/SpellMenuGui.client.luau` | the local orb, the `ChargeState` relay, the fired flash / fizzle sound; forwards `castRequested` to `SpellCastController` |
+| `src/client/UI/SpellMenuGui.client.luau` | the local shroud, the `ChargeState` relay, the fired flash / fizzle sound; forwards `castRequested` to `SpellCastController` |
 | `src/client/SpellCastController/init.client.luau` | target resolution at release, `CastAction.castSpecific`, the `SpellCastServer` relay (via the `RequestCast` BindableFunction) |
-| `src/shared/Vfx/StatusVisuals/ChargeOrbVfx.luau` | the orb + mote layers ([[systems/VisualEffects]]) |
-| `src/client/Vfx/ChargeOrbController.client.luau` | draws *other* players' and tagged rigs' orbs from the replicated attributes |
+| `src/shared/Vfx/StatusVisuals/ChargeShroudVfx.luau` | a charge's life on screen: intensity, particles, light, motes, endings ([[systems/VisualEffects]]) |
+| `src/shared/Vfx/ChargeShroud/` | `ShroudConfig` (every look), `ShroudPieces` (rings round the body), `SpellNameTag` (the name and its ornaments), `ShroudPart` (one piece, and the part cap) |
+| `src/client/Vfx/ChargeShroudController.client.luau` | draws *other* players' and tagged rigs' shrouds from the replicated attributes |
 | `src/shared/SpellCast/Remotes/ChargeState.model.json` | C→S `(phase, color, tier)` |
 | `src/server/SpellCast/ChargeStateService.server.luau` | validates a client's charge payload |
 | `src/server/SpellCast/ChargeState.luau` | the writer of the two attributes, on any Model: `set`, `finish` (2026-12-24) |
@@ -150,7 +151,7 @@ end
 
 They are also tuned not to compete: the ceiling pulse breathes at 0.42s and means *act now*; the ready glow at 1.2s is an idle heartbeat.
 
-The spell name came **off the panel and onto the orb** — there is no room for "Sanctuary" inside a circle. See § The name label below.
+The spell name came **off the panel and over the caster's head** — there is no room for "Sanctuary" inside a circle. See § The name label below.
 
 One structural change came along with (2): the fill's `UIGradient` used to be a `ColorSequence` of the panel's own hue, so the colour lived in two multiplied places at once. `TweenService` cannot tween a `ColorSequence`, which made the desaturation inexpressible as a tween. The gradient is now a **neutral** ramp (`FILL_GRADIENT_BOTTOM_TINT` → `TOP_TINT`) and `BackgroundColor3` carries all the hue. On a disc that top-lit ramp does a second job: it stops it reading as a flat coin.
 
@@ -173,25 +174,43 @@ Everything that has to line up with the fill edge — both tier rings, both edge
 
 A consequence of N = 1 worth knowing before tuning it: at 8.3% and 16.7% of the diameter, the **T1 and T2 rings are very small** — on a 180px panel they are 15px and 30px across, and the centred numeral sits over them. The only comfortably readable ring left is T3 at 33.3%; the 66.7% one went with the parked T4 (§ "What parking T4 took off the panel"). The alternative that keeps linear encoding *and* readable spacing is an arc gauge (mana travels around a 270° ring, arc length ∝ mana, centre free for the numeral); it is filed in [[ideas]] rather than built, because it needs the two-half rotation mask and the disc is nearly free.
 
-## The orb, and why it is an attribute
+## The shroud
 
-The orb over the caster's head is the **PvP tell** — the point is that your opponent can see you winding up a T4. Making everyone see it is nearly free, and the reason is replication: the character Model is server-owned, so two attributes written there land on every client's copy of that rig with **no fan-out RemoteEvent**, and a late joiner sees an already-charging player because the values are simply there when they arrive. Same argument as `_shield` and `_frozen` ([[systems/SkillPipeline]]).
+Since 2027-01-02 the charge wraps the body; until then it was a neon ball over the head (the user: "a ball on top of the player").
+
+| School | Round the body | Round the name |
+|---|---|---|
+| Red | modelled flames (`FlameMesh`) standing round the feet, small ones torn off upward, fire and embers | small flames |
+| Blue | two cages of ice blades turning against each other, cold mist, frost sparks | ice chips |
+| Green | leaves winding up the body, stones lifted off the floor, rising sparks | leaves |
+
+- **One number drives it.** Intensity is 0 at T1 and 1 at the roster's top tier. Each ring has more pieces, longer, wider and faster as it climbs; the ranges are `NumberRange` ramps in `ShroudConfig`. It is scaled to the *roster's* top tier, so a rival reads how much is coming.
+- **Each tier crossed kicks the shroud outward**, and at the affordability ceiling it shakes and turns faster.
+- **Endings:** a cast throws it outward (0.22 s), a cancel lets it sink into the body (0.16 s), a refused cast breaks it. An ended charge plays out on its own, so a fast second press gets its own shroud.
+- **The caster's own is see-through** (`ChargeInputs.seeThrough`), and any piece fades within 8 studs of the camera.
+- **Budget:** 220 parts, 12 emitters and 48 motes over every charging player a client draws; past a cap shrouds get thinner. Reduced effects halves pieces, particles and motes and drops the light.
+
+**Seen (2027-01-02):** all three schools at T1, T2 and T3 on rigs driven by the attributes, and the caster's own at T3 through the real press; cancel, cast and a rig destroyed mid-charge leave nothing behind. **Not seen:** two real clients, a phone, frame time with several casters, a dusk arena, Reduced effects.
+
+## Why it is an attribute
+
+The shroud is the **PvP tell** — the point is that your opponent can see you winding up a T4. Making everyone see it is nearly free, and the reason is replication: the character Model is server-owned, so two attributes written there land on every client's copy of that rig with **no fan-out RemoteEvent**, and a late joiner sees an already-charging player because the values are simply there when they arrive. Same argument as `_shield` and `_frozen` ([[systems/SkillPipeline]]).
 
 ```
 client (charging) ──ChargeState remote──► ChargeStateService ──SetAttribute──► character
                                                                                   │ replication
-     ChargeOrbVfx (local, zero RTT) ◄── SpellMenuGui          ChargeOrbController ◄┘  (every other client)
+  ChargeShroudVfx (local, zero RTT) ◄── SpellMenuGui       ChargeShroudController ◄┘  (every other client)
 ```
 
-**The local player is deliberately skipped by the controller.** `SpellMenuGui` drives `ChargeOrbVfx` directly off the same gesture that fires the remote, so the caster's own orb appears on the press frame and grows continuously off the builder's hold clock. Drawing it from the attribute as well would mean two writers for one orb, with the replicated one arriving a round trip late and stepped rather than smooth. Remote observers get the stepped version and tween between crossings; that is what `setTier`'s `alpha` argument is for — live progress locally, `0` remotely.
+**The local player is deliberately skipped by the controller.** `SpellMenuGui` drives `ChargeShroudVfx` directly off the same gesture that fires the remote, so the caster's own shroud appears on the press frame and grows continuously off the builder's hold clock. Drawing it from the attribute as well would mean two writers for one shroud, with the replicated one arriving a round trip late and stepped rather than smooth. Remote observers get the stepped version and tween between crossings; that is what `setTier`'s `alpha` argument is for — live progress locally, `0` remotely.
 
 **Wire cost:** discrete events only. One write on start, one per tier crossing, one on end — at most ~6 attribute writes per charge, never per frame.
 
-**Attribute write order on `end` is load-bearing.** `ChargeState.finish` writes the final tier *first*, then clears the colour. `ChargeOrbController` reads the tier on the frame the colour clears to choose between the release flash (tier > 0, the spell went out) and a quiet collapse (tier 0, a cancel). Clearing the colour first would make every cast look like a cancel. A residual `_chargeTier` number stays on the character after a charge ends; it is meaningless while `_chargeColor` is nil and the next `start` overwrites it.
+**Attribute write order on `end` is load-bearing.** `ChargeState.finish` writes the final tier *first*, then clears the colour. `ChargeShroudController` reads the tier on the frame the colour clears to choose between the release flash (tier > 0, the spell went out) and a quiet collapse (tier 0, a cancel). Clearing the colour first would make every cast look like a cancel. A residual `_chargeTier` number stays on the character after a charge ends; it is meaningless while `_chargeColor` is nil and the next `start` overwrites it.
 
-`ChargeOrbController` watches other players **and tagged rigs** since 2026-12-24, because the duel bot charges through the same attributes ([[systems/BotDuel]]). From refactor chunk 10 until then it watched players only, when nothing wrote them on a rig. The boss windup still uses its own lane (`SkillVisuals.spawnTelegraph`, a `telegraph` payload on `WorldVfxEvent`).
+`ChargeShroudController` watches other players **and tagged rigs** since 2026-12-24, because the duel bot charges through the same attributes ([[systems/BotDuel]]). From refactor chunk 10 until then it watched players only, when nothing wrote them on a rig. The boss windup still uses its own lane (`SkillVisuals.spawnTelegraph`, a `telegraph` payload on `WorldVfxEvent`).
 
-**Out of sight (2026-12-24).** While an instant spell charges with no visible target, the orb dims and its label reads "Can't see them!"; a refused release breaks the orb ([[systems/LineOfSight]]).
+**Out of sight (2026-12-24).** While an instant spell charges with no visible target, the shroud greys and its label reads "Can't see them!"; a refused release breaks it ([[systems/LineOfSight]]).
 
 ## The duel warning (2027-01-01)
 
@@ -204,15 +223,16 @@ The bot's charges go through the same path. Numbers: `ChargeWarningConstants`.
 
 ## The name label
 
-A `BillboardGui` over the orb naming the spell **this release would fire right now** — `Firebolt`, then `Flame Cloak`, then `Inferno` as the charge climbs. It pops in from zero scale on every crossing (`Back, Out`, which is the spring) and dissipates upward on release.
+A `BillboardGui` over the head, in the school's colours with small pieces of its element circling it, naming the spell **this release would fire right now** — `Firebolt`, then `Flame Cloak`, then `Inferno` as the charge climbs. It pops in from zero scale on every crossing (`Back, Out`, which is the spring) and dissipates upward on release.
 
-This is where the spell name went when the panels became circles. Putting it on the orb rather than back on the HUD does two things the panel could not: it lands where the player is already looking mid-charge instead of in the corner they are pressing, and **an opponent reads it too**. That second one is free — the name for each tier of the charging colour is handed to `ChargeOrbVfx.start` as part of `ChargeInputs` (chunk 10; it used to query `SpellRegistry` from inside the visual), and `ChargeOrbController` already drives `setTier` off the replicated attributes, so the remote path needed no new wiring at all.
+This is where the spell name went when the panels became circles. Putting it over the head rather than back on the HUD does two things the panel could not: it lands where the player is already looking mid-charge instead of in the corner they are pressing, and **an opponent reads it too**. That second one is free — the name for each tier of the charging colour is handed to `ChargeShroudVfx.start` as part of `ChargeInputs` (chunk 10; it used to query `SpellRegistry` from inside the visual), and `ChargeShroudController` already drives `setTier` off the replicated attributes, so the remote path needed no new wiring at all.
 
 Four decisions worth keeping:
 
-- **`AlwaysOnTop` is off.** The orb is occluded by cover and the name is occluded with it. A label that reads through a wall turns a PvP tell into a wallhack.
-- **`MaxDistance = 120` studs**, well inside the orb's own visibility. At range an opponent should read *that* you are charging and roughly how big, not exactly what.
-- **Parented to the head, not to the orb.** The dissipate (0.3 s) outlives the orb's release flash (`RELEASE_TIME = 0.16 s`), and a label hanging off the orb would be destroyed mid-fade. `step` rides it on the orb's *live* radius each frame so the gap under the text stays constant as the orb grows.
+- **`AlwaysOnTop` is off.** The caster is hidden by cover and the name is hidden with them. A label that reads through a wall turns a PvP tell into a wallhack.
+- **`MaxDistance = 120` studs**, well inside the shroud's own visibility. At range an opponent should read *that* you are charging and roughly how big, not exactly what.
+- **The ornaments never cover a letter.** They are real parts on a ring that faces the camera and tips toward it: the near half passes under the words, the far half over them. A notice ("Can't see them!", "Let go to cancel") is one plain colour with no ornaments.
+- **Fixed height, above a rival's nameplate.** The name lifts away on a cast (0.3 s) and outlives the shroud.
 - **`spellNameFor` bounds the tier with `tierCount`, not `getSpell` alone.** `getSpell` validates against the roster maximum, which has never been the same thing as a given colour's depth: green topped out at 3 while the ladder allowed 4, so `getSpell("green", 4)` passed validation and returned **nil**, and reading `.name` off that is the crash the guard exists to avoid. Parking T4 closes today's instance of the gap (every school is now exactly `NUM_TIERS` deep) without closing the class of it — the same off-by-one the tier rings dodge by counting from `tierCount`.
 
 **What it does not fix.** The label only exists *during* a charge, so it tells you what you are about to fire and still cannot teach you the roster before you press. The legend that the superseded drag-menu provided is still missing and still belongs to [[systems/Tutorial]]; this closes the mid-charge half of that gap, not the learning half.
@@ -223,7 +243,7 @@ Four decisions worth keeping:
 
 What the server **cannot** verify is *hold duration*. There is no server-side clock on the gesture, so a client could claim to have charged instantly. That costs nothing: the tier it claims is priced by the ledger regardless, so charging instantly buys speed, not mana. Recorded explicitly in [[systems/SpellCastService]] § Trust model rather than left implied.
 
-`ChargeStateService` is its own file rather than a branch in `SpellCastService`: different remote, different lifecycle, different trust posture. A cast changes health and mana; a charge state moves pixels. What it *does* enforce is that the payload is well-formed — a real colour, a real tier for that colour, inside a rate budget derived from the cast budget (`CHARGE_EVENTS_PER_CAST = 6`) — so a malformed fire cannot write junk onto a replicated character. The tier is checked in every phase (`SpellCastValidation.chargeTier`, since 2026-12-30): a whole number from 0 to the top tier; NaN, infinity and out-of-range are rejected. A bad tier on `end` still ends the charge, as a cancel (test `chargestate_tier_validation`). As a second guard `ChargeOrbVfx` caps the motes launched per frame and the backlog carried over (`MAX_MOTES_PER_STEP`, `MAX_MOTE_BACKLOG`), since the tier it draws from is a replicated attribute. Both attributes are cleared on death and on `CharacterRemoving`, so a corpse never keeps an orb.
+`ChargeStateService` is its own file rather than a branch in `SpellCastService`: different remote, different lifecycle, different trust posture. A cast changes health and mana; a charge state moves pixels. What it *does* enforce is that the payload is well-formed — a real colour, a real tier for that colour, inside a rate budget derived from the cast budget (`CHARGE_EVENTS_PER_CAST = 6`) — so a malformed fire cannot write junk onto a replicated character. The tier is checked in every phase (`SpellCastValidation.chargeTier`, since 2026-12-30): a whole number from 0 to the top tier; NaN, infinity and out-of-range are rejected. A bad tier on `end` still ends the charge, as a cancel (test `chargestate_tier_validation`). As a second guard `ChargeShroudVfx` caps the motes launched per frame and the backlog carried over (`MAX_MOTES_PER_STEP`, `MAX_MOTE_BACKLOG`), since the tier it draws from is a replicated attribute. Both attributes are cleared on death and on `CharacterRemoving`, so a corpse never keeps an orb.
 
 **In a duel the hold is authoritative (2027-01-01).** `ChargeState` times each charge
 from when `start` arrived, and `CastPipeline` refuses a player's tier 2 or 3 spell
@@ -326,6 +346,6 @@ The verification runs recorded above predate the park; where they name a T4 ring
 - [[systems/CastAction]] — `resolveSpecAtCharge`, `castSpecific`.
 - [[systems/SpellRegistry]] — `TIER_COSTS`, `chargeTimeFor`, `tierCount`.
 - [[systems/HUD]] — the SpellMenu panel.
-- [[systems/VisualEffects]] — `ChargeOrbVfx` and the `charge_motes_*` entries.
+- [[systems/VisualEffects]] — `ChargeShroudVfx` and the other status visuals.
 - [[systems/SpellCastService]] — trust model; the cast relay is unchanged.
 - [[concepts/SingleOwnership]] — the ceiling pulse overlay vs `playAffordBounce`'s `UIScale`.

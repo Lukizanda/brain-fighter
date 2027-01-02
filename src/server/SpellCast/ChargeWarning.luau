@@ -72,7 +72,7 @@ function ChargeWarning.update()
 				continue
 			end
 			for _, other in combatants do
-				-- Only a player has a screen; the bot reads the orb.
+				-- Only a player has a screen; the bot reads the shroud.
 				if other == caster or typeof(other) ~= "Instance" then
 					continue
 				end

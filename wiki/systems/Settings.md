@@ -188,9 +188,8 @@ fixed, re-run).
 
 - **Persistence.** Phase 5.5 (`PlayerData.settings`). The attributes are
   the hand-off: persist by reading them, restore by writing them.
-- **Reduced effects on the charge orb / status visuals.** Sustained
-  emitters (`ChargeOrbVfx`, `StatusVisuals`) budget themselves and are not
-  thinned; only bursts and the screen lane honour the flag today.
+- **Reduced effects on the other status visuals** (`StatusVisuals`: ice, fire,
+  shield). They are not thinned. The charge shroud is, since 2027-01-02.
 - **Sensitivity / FOV / crosshair / aim assist.** No consumer.
 
 ## Cross-references
