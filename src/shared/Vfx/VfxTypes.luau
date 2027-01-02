@@ -133,7 +133,8 @@ export type SolidPieceSpec = {
 	delaySec: number?,
 	staggerSec: number?,
 	popSec: number?,
-	-- How long the closing shrink takes.
+	-- How long the closing shrink takes. Not read by a flame, which fades
+	-- see-through over its life instead.
 	shrinkSec: number?,
 
 	-- crown: ring radius. rise: disc radius. burst: start scatter.

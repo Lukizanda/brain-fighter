@@ -2858,3 +2858,7 @@ When the boss fight's clock runs out, meteors fall on the players faster and fas
 ## [2027-01-02] ingest | Inferno's flames are coloured by an image
 
 One image, yellow at the foot to red at the tip, sits on all three flame shapes, so a flame is one part where it was two or three. The impact's light went from 2.5 to 0.8 because it bleached the image to plain yellow. The school bell stays flat. Seen on the effect stage in Studio; not in a real fight or on a phone, and no suites run. Details: [[design/spell-vfx]] § Inferno and Blizzard on modelled shapes.
+
+## [2027-01-02] ingest | Inferno's flames fade instead of bulging
+
+The user said the flames bulged like a balloon. The causes were an overshoot at birth, a pulsing width, a shiny surface and staying solid until they shrank. Flames now shoot up, thin, sway and fade see-through on a matte surface (`SolidBurst`). Skills 30/30; judged from stills in Studio, not in a real fight, on a phone or with Reduced effects. Details: [[design/spell-vfx]] § Inferno and Blizzard on modelled shapes.

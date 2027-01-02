@@ -116,6 +116,7 @@ local function thrownFlames(
 ): VfxTypes.SolidSpec
 	local spec = flameDrops(count, size, lifetime, speed, spreadDeg, gravity, delaySec) :: VfxTypes.SolidPieceSpec
 	spec.shape = "flame"
+	spec.shrinkSec = nil
 	spec.proportions = nil
 	spec.flames = DROP_FLAMES
 	spec.layers = FLAME_LAYERS
@@ -275,12 +276,11 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 					disorder = 0.6,
 					staggerSec = 0.06,
 					colors = DROP_COLORS,
-					lifetime = NumberRange.new(0.5, 0.65),
+					lifetime = NumberRange.new(0.6, 0.75),
 					onGround = true,
 					radius = 3.8,
 					tiltDeg = 30,
-					popSec = 0.08,
-					shrinkSec = 0.25,
+					popSec = 0.12,
 				},
 				{
 					motion = "ring",
@@ -362,11 +362,10 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 					count = 1,
 					size = NumberRange.new(17, 19),
 					colors = DROP_COLORS,
-					lifetime = NumberRange.new(0.85, 0.85),
+					lifetime = NumberRange.new(1.1, 1.1),
 					onGround = true,
 					radius = 0,
-					popSec = 0.12,
-					shrinkSec = 0.4,
+					popSec = 0.16,
 				},
 				{
 					motion = "ring",
@@ -402,13 +401,12 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 					disorder = 0.8,
 					staggerSec = 0.16,
 					colors = DROP_COLORS,
-					lifetime = NumberRange.new(0.6, 0.9),
+					lifetime = NumberRange.new(0.8, 1.15),
 					onGround = true,
 					radius = 6.5,
 					tiltDeg = 18,
 					delaySec = 0.06,
-					popSec = 0.12,
-					shrinkSec = 0.35,
+					popSec = 0.16,
 				},
 				-- Thrown high at 0.3 s, then a few low ones for the hit itself.
 				thrownFlames(12, NumberRange.new(2.2, 3.8), NumberRange.new(1.10, 1.50), NumberRange.new(42, 60), 35, 75, 0.3),

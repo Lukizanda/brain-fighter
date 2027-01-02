@@ -288,9 +288,11 @@ built from primitives. Their shapes are now modelled in Blender by script
 
 - **Inferno:** one 17-19 stud flame on the target, seven smaller ones opening
   round it, thrown flames, a racing ring and a scorch. Each flame is one
-  part coloured by an image, yellow at the foot to red at the tip, and flickers by
-  stretching from its foot (until later the same day it was two or three tinted
-  parts). The cast is a ring of small flames. A spec asks for the image with
+  part coloured by an image, yellow at the foot to red at the tip (until later
+  the same day it was two or three tinted parts). It shoots up, then climbs, thins
+  and sways while it fades see-through. Its surface is matte (`Plaster`) and
+  its width never grows back: shine and a pulse both made it look inflated. The
+  cast is a ring of small flames. A spec asks for the image with
   `texture`; without it a flame takes its tints, as the charge shroud does. The
   impact's light is dim (0.8): at 2.5 it bleached the image to plain yellow.
 - **Blizzard:** a layered cloud, wind ribbons, snowflakes, falling icicles and a

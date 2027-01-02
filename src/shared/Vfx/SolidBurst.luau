@@ -42,12 +42,28 @@ local SHAPE_PROPORTIONS: { [string]: Vector3 } = {
 	snowflake = Vector3.new(1, 1, 0.12),
 }
 local DEFAULT_FLAMES: { VfxTypes.FlameName } = { "lick", "fork", "blaze" }
--- A flame keeps its foot and stretches: taller and thinner, then back.
-local FLICKER_HZ = NumberRange.new(4, 6.5)
-local FLICKER_HEIGHT_SHARE = 0.13
-local FLICKER_GIRTH_SHARE = 0.07
--- It dies by thinning first: height follows the closing shrink to this power.
-local FLAME_DEATH_HEIGHT_POWER = 0.45
+-- A flame shoots up out of its foot, then climbs and thins as it burns. Its
+-- width never grows back: a pulsing one looks inflated.
+local FLAME_START_HEIGHT_SHARE = 0.2
+local FLAME_START_GIRTH_SHARE = 0.25
+local FLAME_CLIMB_SHARE = 0.25
+local FLAME_THIN_SHARE = 0.4
+-- The tip licks up and down on two beats, so it never looks like a pulse.
+local FLICKER_HZ = NumberRange.new(5, 7)
+local FLICKER_SECOND_BEAT = 1.7
+local FLICKER_HEIGHT_SHARE = 0.05
+-- It leans about its foot, this far and this often.
+local FLAME_SWAY_DEG = 5
+local FLAME_SWAY_HZ = NumberRange.new(1, 1.8)
+-- Matte: the shine on smooth plastic makes a flame look like a balloon.
+local FLAME_MATERIAL = Enum.Material.Plaster
+-- It burns away by turning see-through, never by shrinking.
+local FLAME_FADE = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.1),
+	NumberSequenceKeypoint.new(0.25, 0.2),
+	NumberSequenceKeypoint.new(0.6, 0.55),
+	NumberSequenceKeypoint.new(1, 1),
+})
 -- Slow turn while it burns, either way.
 local FLAME_TURN_DEG_PER_SEC = 70
 -- How far each side of a chunk may differ from its proportion.
@@ -433,19 +449,24 @@ local function risePath(spec: VfxTypes.SolidPieceSpec, anchor: CFrame, point: Ve
 end
 
 -- How one layer of a flame stretches as it burns.
-local function flameSize(size: Vector3, life: number, shrinkSec: number): (number, number) -> Vector3
+local function flameSize(size: Vector3, life: number, popSec: number): (number) -> Vector3
 	local omega = math.pi * 2 * sample(FLICKER_HZ)
 	local phase = random:NextNumber(0, math.pi * 2)
-	return function(t: number, scale: number): Vector3
-		local wave = math.sin(omega * t + phase)
-		local girth = scale * (1 - FLICKER_GIRTH_SHARE * wave)
-		local height = scale * (1 + FLICKER_HEIGHT_SHARE * wave)
-		local left = if shrinkSec > 0 then math.clamp((life - t) / shrinkSec, 0, 1) else 1
-		if left > 0 then
-			height *= left ^ (FLAME_DEATH_HEIGHT_POWER - 1)
-		end
+	return function(t: number): Vector3
+		local left = if popSec > 0 then 1 - math.min(t / popSec, 1) else 0
+		local grown = 1 - left * left
+		local burnt = math.min(t / life, 1)
+		local lick = (math.sin(omega * t + phase) + math.sin(omega * FLICKER_SECOND_BEAT * t)) / 2
+		local girth = (FLAME_START_GIRTH_SHARE + (1 - FLAME_START_GIRTH_SHARE) * grown) * (1 - FLAME_THIN_SHARE * burnt)
+		local height = (FLAME_START_HEIGHT_SHARE + (1 - FLAME_START_HEIGHT_SHARE) * grown)
+			* (1 + FLAME_CLIMB_SHARE * burnt + FLICKER_HEIGHT_SHARE * lick)
 		return Vector3.new(size.X * girth, size.Y * height, size.Z * girth)
 	end
+end
+
+-- A flame's own `sizeAt` does all of its growing.
+local function flameScale(_t: number): number
+	return 1
 end
 
 -- A flame is its layers, each a piece, all standing on one moving foot.
@@ -455,19 +476,21 @@ local function addFlame(
 	size: Vector3,
 	age: number,
 	life: number,
-	scaleAt: (number) -> number,
+	popSec: number,
 	foot: (number) -> CFrame
 )
 	local shape: string = if VfxMesh.get(name) then name else "leaf"
-	local shrinkSec = spec.shrinkSec or DEFAULT_SHRINK_SEC
 	local turnPerSec = math.rad(either(FLAME_TURN_DEG_PER_SEC))
 	local firstTurn = random:NextNumber(0, math.pi * 2)
+	local swayReach = math.rad(FLAME_SWAY_DEG)
+	local swayOmega = math.pi * 2 * sample(FLAME_SWAY_HZ)
+	local swayPhase = random:NextNumber(0, math.pi * 2)
 	local layers: { VfxTypes.FlameLayer } = spec.layers
 		or { { color = spec.colors[random:NextInteger(1, #spec.colors)], width = 1, height = 1, turnDeg = 0 } }
 
 	for _, layer in layers do
 		local layerSize = size * Vector3.new(layer.width, layer.height, layer.width)
-		local sizeAt = flameSize(layerSize, life, shrinkSec)
+		local sizeAt = flameSize(layerSize, life, popSec)
 		local layerTurn = firstTurn + math.rad(layer.turnDeg)
 		local part = acquire(shape)
 		part.Color = layer.color
@@ -475,7 +498,7 @@ local function addFlame(
 			-- Cleared as well as set: a pooled flame keeps its last image.
 			part.TextureID = spec.texture or ""
 		end
-		part.Material = spec.material or DEFAULT_MATERIAL
+		part.Material = spec.material or FLAME_MATERIAL
 		add({
 			part = part,
 			shape = shape,
@@ -484,13 +507,15 @@ local function addFlame(
 			size = layerSize,
 			flat = false,
 			scale = 1,
-			scaleAt = scaleAt,
+			scaleAt = flameScale,
 			sizeAt = sizeAt,
-			cframeAt = function(t: number, scale: number): CFrame
+			cframeAt = function(t: number): CFrame
+				local angle = swayOmega * t + swayPhase
+				local sway = CFrame.Angles(math.sin(angle) * swayReach, 0, math.cos(angle) * swayReach)
 				local turn = CFrame.Angles(0, layerTurn + turnPerSec * t, 0)
-				return foot(t) * turn * CFrame.new(0, sizeAt(t, scale).Y / 2, 0)
+				return foot(t) * sway * turn * CFrame.new(0, sizeAt(t).Y / 2, 0)
 			end,
-			transparency = spec.transparency,
+			transparency = spec.transparency or FLAME_FADE,
 			clearsCamera = spec.clearsCamera,
 		})
 	end
@@ -564,9 +589,8 @@ local function playPieces(spec: VfxTypes.SolidPieceSpec, anchor: CFrame, countSc
 		end
 
 		local age = -((spec.delaySec or 0) + random:NextNumber(0, spec.staggerSec or 0))
-		local scaleAt = popAndShrink(life, popSec, spec.shrinkSec or DEFAULT_SHRINK_SEC)
 		if flame then
-			addFlame(spec, flame, size, age, life, scaleAt, foot)
+			addFlame(spec, flame, size, age, life, popSec, foot)
 			continue
 		end
 
@@ -583,7 +607,7 @@ local function playPieces(spec: VfxTypes.SolidPieceSpec, anchor: CFrame, countSc
 			size = size,
 			flat = false,
 			scale = 1,
-			scaleAt = scaleAt,
+			scaleAt = popAndShrink(life, popSec, spec.shrinkSec or DEFAULT_SHRINK_SEC),
 			cframeAt = path,
 			transparency = spec.transparency,
 			clearsCamera = spec.clearsCamera,
