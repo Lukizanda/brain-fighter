@@ -82,8 +82,8 @@ export type WordKitWatcher = typeof(setmetatable(
 		_pools: Pools,
 		_watches: { [Instance]: WallWatch },
 		_connections: { RBXScriptConnection },
-		-- Stops for the pools' key-kit listeners.
-		_poolStops: { () -> () },
+		-- Stops for the pools' key-kit listeners, by arena id.
+		_poolStops: { [string]: () -> () },
 		_running: boolean,
 		_destroyed: boolean,
 	},
@@ -164,6 +164,28 @@ function WordKitWatcher._onRoundStarted(self: WordKitWatcher, _roster: any, aren
 	end
 end
 
+-- Starts hearing an arena's key kits. For a pool added to the table after
+-- `start`; the wall and round paths find it by themselves.
+function WordKitWatcher.watchPool(self: WordKitWatcher, arenaId: string)
+	local pool = self._pools[arenaId] :: BlockSpawner.BlockSpawner?
+	if not self._running or pool == nil or self._poolStops[arenaId] then
+		return
+	end
+	self._poolStops[arenaId] = pool:onGateKitEmptied(function(gate: string)
+		log:info(string.format("[%s] key letters of gate '%s' popped — asking the walls to open it", arenaId, gate))
+		openGateEvent:Fire(arenaId, gate)
+	end)
+end
+
+-- Call when an arena's pool goes away.
+function WordKitWatcher.unwatchPool(self: WordKitWatcher, arenaId: string)
+	local stop = self._poolStops[arenaId]
+	if stop then
+		self._poolStops[arenaId] = nil
+		stop()
+	end
+end
+
 function WordKitWatcher.start(self: WordKitWatcher)
 	if self._running or self._destroyed then
 		return
@@ -184,14 +206,8 @@ function WordKitWatcher.start(self: WordKitWatcher)
 	for _, instance in ipairs(CollectionService:GetTagged(BreakableWallConstants.TAG)) do
 		self:_watchWall(instance)
 	end
-	-- Key kits: the pools that exist now. (Unlike the wall paths, a pool added
-	-- to the table later is not picked up; the service builds every pool
-	-- before it starts the watcher.)
-	for arenaId, pool in self._pools do
-		table.insert(self._poolStops, pool:onGateKitEmptied(function(gate: string)
-			log:info(string.format("[%s] key letters of gate '%s' popped — asking the walls to open it", arenaId, gate))
-			openGateEvent:Fire(arenaId, gate)
-		end))
+	for arenaId in self._pools do
+		self:watchPool(arenaId)
 	end
 	log:info(string.format("watching %d wall(s) and round starts", self:wallCount()))
 end
@@ -214,10 +230,9 @@ function WordKitWatcher.disable(self: WordKitWatcher)
 		connection:Disconnect()
 	end
 	table.clear(self._connections)
-	for _, stop in ipairs(self._poolStops) do
-		stop()
+	for arenaId in table.clone(self._poolStops) do
+		self:unwatchPool(arenaId)
 	end
-	table.clear(self._poolStops)
 	for _, watch in self._watches do
 		watch.connection:Disconnect()
 	end

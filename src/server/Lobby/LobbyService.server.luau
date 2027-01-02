@@ -141,6 +141,14 @@ local function instancedModeOf(portal: BasePart): any?
 	end)
 end
 
+-- The mode behind a single-arena portal's Solo button, or nil.
+local function soloModeOf(portal: BasePart): any?
+	local session = SessionRegistry.forArena(stringAttribute(portal, ATTR.TargetArenaId))
+	return QueueRules.soloMode(session and session:getMode(), function(key: string): any
+		return (GameModes.find(key))
+	end)
+end
+
 -- The sessions a portal can send you to. Sorted fullest-first so a pad
 -- already holding one player (somebody left during its countdown) is
 -- topped up before a fresh pad is opened, then by arena id so the order
@@ -257,6 +265,7 @@ local function publishCounts(portal: BasePart)
 		if allCapped then capacity else nil,
 		#queueFor(portal)
 	)
+	portal:SetAttribute(ATTR.OffersSolo, if soloModeOf(portal) then true else nil)
 end
 
 local function livePortals(): { BasePart }
@@ -403,6 +412,13 @@ local function onPortalRequest(player: Player, portal: any, action: any)
 
 	if action == "join" then
 		onJoin(player, validated)
+	elseif action == "solo" then
+		local soloMode = soloModeOf(validated)
+		if not soloMode then
+			refuse(player, validated, "no solo mode behind this portal")
+			return
+		end
+		joinInstanced(player, validated, soloMode)
 	elseif action == "cancel" then
 		onCancel(player, validated)
 	else
@@ -520,10 +536,12 @@ function LobbyService.destroy()
 	end
 end
 
--- A bad template is reported now rather than at the first request.
-for _, portal in livePortals() do
-	local mode = instancedModeOf(portal)
-	if mode then
+-- A bad template is reported now rather than at the first request, and one
+-- copied from the scene is copied before a round can change the scene. Asked of
+-- the modes, not the portals: the arenas' sessions may not exist yet.
+for _, key in GameModes.list() do
+	local mode = GameModes.find(key)
+	if mode and mode.getConfig().arenaTemplate then
 		ArenaInstancer.checkTemplate(mode)
 	end
 end

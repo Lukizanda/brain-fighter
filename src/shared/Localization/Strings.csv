@@ -143,7 +143,9 @@ portal.not_now,Not now,,,Ahora no
 portal.playing,{1:int} playing,,,{1:int} jugando
 portal.playing_of,{1:int}/{2:int} playing,,,{1:int}/{2:int} jugando
 portal.preparing,Preparing...,,,Preparando...
+portal.solo,Solo,,,En solitario
 portal.start,Start,,,Empezar
+portal.team_up,Team up,,,En equipo
 portal.waiting,{1} - {2} waiting,,,{1} - {2} esperando
 results.stats,{1:int} K / {2:int} D / {3:int} A,,,{1:int} B / {2:int} M / {3:int} A
 round.get_ready,Get ready!,,,¡Preparaos!

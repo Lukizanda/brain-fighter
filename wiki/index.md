@@ -43,6 +43,7 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[design/tutorial]] — Phase 21 (built 2027-01-02): a private tutorial room per player (spell FIRE, absorb, hit a dummy), first-visit auto-entry, a fourth hub door to replay it, the saved flag; contract, owners, rules, stages
 - [[design/leaderboards]] — Phase 22 (2027-01-02, **built, live check left**): weekly and all-time top tens in the lobby, champions on the trophy cups and a ribbon; the Brain score, what counts, storage, owners, stages
 - [[design/sudden-death]] — Phase 23 (built 2027-01-02, playtest owed): meteors instead of a hard time limit in the boss fight; no respawn once they start
+- [[design/solo-boss]] — Phase 24 (2027-01-02, **built, two-player check left**): a private copy of the boss arena per solo player, so the solo ranking is fair
 - [[design/persistence-progression]] — persistence and progression strategy (2026-07-27): mastery-first, ProfileStore-backed PlayerData; implementation = Phase 5.5
 - [[design/monetization]] — how the game may earn money (2027-01-02): never sell power, randomness or pressure; nothing for sale at launch, one optional supporter pass may follow
 

@@ -55,6 +55,16 @@ function QueueRules.instancedMode(portal: BasePart, findMode: (string) -> any): 
 	return nil
 end
 
+-- The instanced mode that plays `mode` alone, or nil when there is none.
+function QueueRules.soloMode(mode: any?, findMode: (string) -> any): any?
+	local key = mode and mode.getConfig().soloMode
+	local solo = if type(key) == "string" then findMode(key) else nil
+	if solo and type(solo.getConfig().arenaTemplate) == "string" then
+		return solo
+	end
+	return nil
+end
+
 export type ArenaRequest = {
 	-- The state of the arena the player already holds, or nil.
 	heldState: () -> string?,

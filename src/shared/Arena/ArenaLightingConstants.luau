@@ -106,6 +106,7 @@ ArenaLightingConstants.Preset = {
 -- (the lobby and duels today).
 ArenaLightingConstants.MODE_PRESET = {
 	PvEBoss = "BossDusk",
+	PvEBossSolo = "BossDusk",
 } :: { [string]: string }
 
 -- Arenas created in code rather than authored as an ArenaSlot, so there is

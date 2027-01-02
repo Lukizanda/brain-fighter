@@ -30,6 +30,7 @@ local ArenaGrid = require(script.Parent.ArenaGrid)
 local ArenaInstancerConstants = require(script.Parent.ArenaInstancerConstants)
 local ArenaLifecycle = require(script.Parent.ArenaLifecycle)
 local ArenaTemplate = require(script.Parent.ArenaTemplate)
+local SceneTemplates = require(script.Parent.SceneTemplates)
 local BlockPoolRegistry = require(ServerScriptService.Server.BlockSpawner.BlockPoolRegistry)
 local SpawnManager = require(ServerScriptService.Server.GameMode.Scripts.GameModeService.SpawnManager)
 
@@ -40,6 +41,7 @@ export type State = "Opening" | "Open" | "Closing"
 type Instanced = {
 	arenaId: string,
 	player: Player,
+	grid: ArenaGrid.ArenaGrid,
 	cell: number,
 	model: Model,
 	state: State,
@@ -55,24 +57,28 @@ local arenas: { [string]: Instanced } = {}
 -- Only ever goes up: an id is never reused, so a late timer holding a dead
 -- arena's id can never act on a new one. Cells are reused; ids are not.
 local lastSerial = 0
-local grid: ArenaGrid.ArenaGrid? = nil
+-- By template name for those with a layout of their own; the rest share SHARED_GRID.
+local SHARED_GRID = ""
+local grids: { [string]: ArenaGrid.ArenaGrid } = {}
 local sweepThread: thread? = nil
 
 local ArenaInstancer = {}
 
-local function getGrid(): ArenaGrid.ArenaGrid
-	local existing = grid
+local function getGrid(templateName: string): ArenaGrid.ArenaGrid
+	local own = ArenaInstancerConstants.TEMPLATE_GRIDS[templateName]
+	local key = if own then templateName else SHARED_GRID
+	local existing = grids[key]
 	if existing then
 		return existing
 	end
 	local created = ArenaGrid.new({
-		origin = ArenaInstancerConstants.GRID_ORIGIN,
-		stride = ArenaInstancerConstants.CELL_STRIDE_STUDS,
-		columns = ArenaInstancerConstants.GRID_COLUMNS,
+		origin = if own then own.origin else ArenaInstancerConstants.GRID_ORIGIN,
+		stride = if own then own.stride else ArenaInstancerConstants.CELL_STRIDE_STUDS,
+		columns = if own then own.columns else ArenaInstancerConstants.GRID_COLUMNS,
 		cap = Players.MaxPlayers + ArenaInstancerConstants.SPARE_CELLS,
 		quarantineSec = ArenaInstancerConstants.CELL_QUARANTINE_SEC,
 	})
-	grid = created
+	grids[key] = created
 	return created
 end
 
@@ -87,11 +93,26 @@ local function instanceFolder(): Instance
 	return folder
 end
 
--- The authored template called `name`, or nil. It is not validated here.
+-- The template called `name`, or nil. One with a scene source is copied the
+-- first time and kept. It is not validated here.
 function ArenaInstancer.findTemplate(name: string): Model?
 	local folder = ServerStorage:FindFirstChild(ArenaInstancerConstants.TEMPLATE_FOLDER_NAME)
 	local template = folder and folder:FindFirstChild(name)
-	return if template and template:IsA("Model") then template else nil
+	if template then
+		return if template:IsA("Model") then template else nil
+	end
+	local built = SceneTemplates.build(name)
+	if not built then
+		return nil
+	end
+	local home = folder
+	if not home then
+		home = Instance.new("Folder")
+		home.Name = ArenaInstancerConstants.TEMPLATE_FOLDER_NAME
+		home.Parent = ServerStorage
+	end
+	built.Parent = home
+	return built
 end
 
 function ArenaInstancer.arenaOf(player: Player): string?
@@ -118,9 +139,9 @@ function ArenaInstancer.cellOf(arenaId: string): number?
 	return arena and arena.cell
 end
 
--- `at` defaults to now.
+-- A cell of the shared grid. `at` defaults to now.
 function ArenaInstancer.cellState(cell: number, at: number?): ArenaGrid.CellState
-	return getGrid():stateOf(cell, at or os.clock())
+	return getGrid(SHARED_GRID):stateOf(cell, at or os.clock())
 end
 
 local function liveArenaNames(): string
@@ -195,7 +216,7 @@ local function teardown(arena: Instanced, reason: string)
 	teardownStep(arenaId, "destroy model", function()
 		arena.model:Destroy()
 	end)
-	getGrid():release(arena.cell, os.clock())
+	arena.grid:release(arena.cell, os.clock())
 	arenas[arenaId] = nil
 	log:info(string.format("[%s] closed (%s) — cell %d quarantined", arenaId, reason, arena.cell))
 end
@@ -222,14 +243,15 @@ function ArenaInstancer.open(mode: any, player: Player, template: Model?): (stri
 		return refuse(player, "invalid arena template " .. source.Name)
 	end
 
-	local cell = getGrid():allocate(os.clock())
+	local grid = getGrid(source.Name)
+	local cell = grid:allocate(os.clock())
 	if not cell then
 		return refuse(player, string.format("every cell is taken or quarantined (live: %s)", liveArenaNames()))
 	end
 
 	local model = source:Clone() :: Model?
 	if not model then
-		getGrid():release(cell, os.clock())
+		grid:release(cell, os.clock())
 		return refuse(player, "the template is not Archivable")
 	end
 
@@ -238,6 +260,7 @@ function ArenaInstancer.open(mode: any, player: Player, template: Model?): (stri
 	local arena: Instanced = {
 		arenaId = arenaId,
 		player = player,
+		grid = grid,
 		cell = cell,
 		model = model,
 		state = "Opening",
@@ -252,7 +275,7 @@ function ArenaInstancer.open(mode: any, player: Player, template: Model?): (stri
 		ArenaTemplate.stamp(model, arenaId)
 		-- Everything is set before parenting: the pool reads absolute
 		-- positions once, and clients must get the model in one piece.
-		model:PivotTo(CFrame.new(getGrid():positionOf(cell)) * model:GetPivot().Rotation)
+		model:PivotTo(CFrame.new(grid:positionOf(cell)) * model:GetPivot().Rotation)
 		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
 		model.Parent = instanceFolder()
 		local session = SessionRegistry.create(arenaId, mode)

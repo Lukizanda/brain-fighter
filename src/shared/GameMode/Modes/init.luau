@@ -27,6 +27,9 @@ local Modes: { [string]: GameModeDefinition } = {
 	-- hub when it ends (Phase 6 stage 5). Also the default, so a place file
 	-- with no "ActiveGameMode" attribute boots into the fight.
 	PvEBoss = require(script.PvEBoss) :: any,
+	-- The same fight alone, on a copy of the island. Only ever opened by
+	-- ArenaInstancer.
+	PvEBossSolo = require(script.PvEBossSolo) :: any,
 	-- 1v1 on a duel pad: kill limit + clock, exactly two players, PvP on.
 	-- Never the arena default — bound to the scene's `ArenaSlot` pads by
 	-- their `Mode` attribute (Phase 6 stage 6).

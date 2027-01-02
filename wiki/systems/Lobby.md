@@ -67,7 +67,11 @@ player. The portal publishes `Instanced = true`, `Capacity = 0`, and the button
 reads "Start", then "Preparing...". A request that starts nothing is answered
 on `PortalRequest` with a `Lobby.Refusal` key that the panel shows for 3 s:
 `Preparing`, `StillClosing` or `Unavailable`. Templates are checked at boot.
-The one mode that does is `PvPBotDuel` (template `BotDuel`, since 2026-12-24).
+The modes that do are `PvPBotDuel`, `Tutorial` and `PvEBossSolo`.
+
+**Solo beside Team up (2027-01-02).** A portal to an arena whose mode names a `soloMode` publishes
+`OffersSolo`, and its panel gets a second button that sends the action `solo`: the same path as Join on
+an instanced portal, for that mode. Today that is the Boss Fight door ([[design/solo-boss]]).
 
 ## The queue
 
@@ -276,6 +280,8 @@ Reworked 2026-12-25 from the stage-4b test box into a school entrance hall
   Since 2027-01-02 the lockers, coats, shoes, bags, trophies, gym apparatus, door bell,
   mortarboard, door pads and lamp shades are Blender meshes too ([[design/build-plan]] Phase 20 stage 4).
   They do not collide; the `Collide_*` boxes still do.
+  Since 2027-01-02 the court lines are two flat meshes, white and navy, 0.02 over the
+  boards (`tools/meshart/props/lobby_court.py`), in place of 109 raised parts (user).
 
 **`Portal_PvE` leads to the gym island (`TargetArenaId = IslandReview`) since
 2026-12-25** (user). The old flat arena (`Default`) is still in the place and

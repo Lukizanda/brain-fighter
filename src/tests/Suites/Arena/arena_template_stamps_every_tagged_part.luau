@@ -6,7 +6,7 @@
 -- After `stamp` nothing holds the sentinel and every tagged instance has the
 -- id; `validate` rejects a template with one unattributed tagged part, one
 -- with no block volume, one with no pad, one with no pad of the mode's tag, and
--- one holding a word kit, a fossil wall or an unattributed gate zone.
+-- one holding an unattributed gate zone.
 ----------------------------------------------------------------------
 
 local CollectionService = game:GetService("CollectionService")
@@ -15,9 +15,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
-local BlockSpawner = require(ReplicatedStorage.Shared.BlockSpawner)
 local BreakableWallConstants = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants)
-local FossilConstants = require(ReplicatedStorage.Shared.BlockSpawner.FossilConstants)
 local arenaTemplateFixture = require(ServerStorage.Tests.Helpers.arenaTemplateFixture)
 local ArenaTemplate = require(ServerScriptService.Server.Arena.ArenaTemplate)
 
@@ -70,20 +68,6 @@ return {
 		removedPad:Destroy()
 		if ArenaTemplate.validate(padless) then
 			return false, "a template with no spawn pad passed validation"
-		end
-
-		local kitted = template:Clone()
-		local kitLetters = kitted:FindFirstChild("Letters") :: Instance
-		kitLetters:SetAttribute(BlockSpawner.WORD_KIT_ATTRIBUTE, 1)
-		if ArenaTemplate.validate(kitted) then
-			return false, "a template with a word kit passed validation"
-		end
-
-		local fossiled = template:Clone()
-		local fossilFloor = fossiled:FindFirstChild("Floor") :: Instance
-		fossilFloor:SetAttribute(FossilConstants.TABLE_ATTRIBUTE, "Any")
-		if ArenaTemplate.validate(fossiled) then
-			return false, "a template with a fossil wall passed validation"
 		end
 
 		local zoned = template:Clone()

@@ -43,6 +43,9 @@ Lobby.Attributes = {
 	-- Published by LobbyService on a portal that gives each player an arena of
 	-- their own (no queue); read by the panel's button.
 	Instanced = "Instanced",
+	-- Published by LobbyService on a portal whose mode can also be played alone
+	-- (`soloMode`); the panel then offers Solo as well.
+	OffersSolo = "OffersSolo",
 	-- Optional per-portal override for the floating sign's height, in
 	-- studs above the pad centre. Authored on portals whose geometry is
 	-- taller than the default clears -- the lobby arches, whose lintels
@@ -111,6 +114,6 @@ Lobby.DuelNotes = {
 	L("duel.red_glow", "Red glow? Inferno is coming!"),
 }
 
-export type Action = "join" | "cancel"
+export type Action = "join" | "cancel" | "solo"
 
 return Lobby

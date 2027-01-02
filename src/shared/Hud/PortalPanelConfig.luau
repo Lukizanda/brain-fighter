@@ -17,11 +17,12 @@ local PortalPanelConfig = {
 	-- Panel
 	----------------------------------------------------------------------
 	-- Tall enough for both text rows, both buttons, the gaps and the padding.
-	-- `setNotes` adds the notes' own height.
+	-- `setNotes` and `setSoloText` add their rows' own height.
 	SIZE                = UDim2.fromOffset(520, 322),
-	-- Sits below centre so it does not cover the thing you walked up to.
-	POSITION            = UDim2.fromScale(0.5, 0.66),
-	ANCHOR              = Vector2.new(0.5, 0.5),
+	-- Sits below centre so it does not cover the thing you walked up to. Held by
+	-- its bottom edge: a taller card grows up, not over the spelling slots.
+	POSITION            = UDim2.new(0.5, 0, 0.66, 161),
+	ANCHOR              = Vector2.new(0.5, 1),
 	CORNER_RADIUS       = HudTheme.RADIUS.LARGE,
 	PADDING_X           = UDim.new(0, 22),
 	PADDING_Y           = UDim.new(0, 16),
@@ -62,6 +63,10 @@ local PortalPanelConfig = {
 	LEAVE_QUEUE_LABEL   = L("portal.leave_queue", "Leave queue"),
 	BACK_TO_LOBBY_LABEL = L("portal.back_to_lobby", "Back to Lobby"),
 
+	-- A door that offers both ways to play shows these two.
+	TEAM_LABEL          = L("portal.team_up", "Team up"),
+	SOLO_LABEL          = L("portal.solo", "Solo"),
+
 	-- Head counts, on the sign and the panel status.
 	PLAYING_OF_TEXT     = L("portal.playing_of", "{1:int}/{2:int} playing"),
 	PLAYING_TEXT        = L("portal.playing", "{1:int} playing"),
@@ -74,7 +79,8 @@ local PortalPanelConfig = {
 		STATUS  = 2,
 		NOTES   = 3,
 		PRIMARY = 4,
-		CANCEL  = 5,
+		SOLO    = 5,
+		CANCEL  = 6,
 	},
 
 	-- Fade in/out when the player steps on and off the pad. Short enough

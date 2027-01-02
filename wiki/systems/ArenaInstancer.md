@@ -1,7 +1,7 @@
 ---
 type: system
 description: Arenas cloned on demand — ArenaInstancer opens a template on a grid cell for one player, gives it a session, streams it in, moves the player and tears it down when its roster empties; ArenaLifecycle tells block pools, NPCs and the bot. Built 2026-12-24; live for the bot duel (PvPBotDuel, template BotDuel), checked with one client on localhost.
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # ArenaInstancer
@@ -28,6 +28,7 @@ updated: 2027-01-01
 | `ArenaInstancer.luau` | which instanced arenas exist, their state (`Opening` / `Open` / `Closing`), `open`, `enter`, `close`, the sweep (`start` / `stop()` / `isSweeping()`) |
 | `ArenaGrid.luau` | pure cell allocation, quarantine, cap |
 | `ArenaTemplate.luau` | `validate` and `stamp` over a Model |
+| `SceneTemplates.luau` | templates copied at boot from an arena in the scene (`SCENE_TEMPLATES`): the boss island, for the solo fight ([[design/solo-boss]]) |
 | `ArenaLifecycle.luau` | `onOpened` / `onClosing` callback lists |
 | `ArenaInstancerConstants.luau` | grid, timeouts, names, tag lists |
 
@@ -68,6 +69,9 @@ templates at boot.
 | Columns | 8, alternating around the origin's X; rows toward -Z |
 | Cap | `Players.MaxPlayers` + 4 |
 
+A template too big for this grid has its own in `TEMPLATE_GRIDS`. `BossIsland`: origin
+(6000, 174.75, -1600), stride 1,700, 5 columns.
+
 ## Who listens
 
 | Listener | On opened | On closing |
@@ -77,11 +81,9 @@ templates at boot.
 | `BotDuelService` ([[systems/BotDuel]]) | — | ends the duel |
 
 A listener must not yield, so this is not a BindableEvent: a deferred signal
-would run after the Model is gone. Word kits and fossil walls must stay out of
-templates, because their watchers only start for boot pools. Since 2026-12-30
-`ArenaTemplate.validate` rejects a template that carries a `WordKit` or
-`FossilTable` attribute (`ArenaInstancerConstants.UNSUPPORTED_ATTRIBUTES`), and
-`ARENA_TAGS` includes the breakable gate-zone tag
+would run after the Model is gone. Word kits and fossil walls work in
+templates since 2027-01-02: `BlockSpawnerService` tells both watchers about a new
+arena's pool. `ARENA_TAGS` includes the breakable gate-zone tag
 (`BreakableWallConstants.ZONE_TAG`).
 
 **Breakable walls** are registered only inside `workspace`: a template's tagged

@@ -109,17 +109,6 @@ function FossilWatcher.new(pools: Pools, opts: Opts?): FossilWatcher
 	}, FossilWatcher)
 end
 
--- True when the place has at least one wall that asks for a fossil: the
--- service starts the watcher only then.
-function FossilWatcher.isNeeded(): boolean
-	for _, instance in ipairs(CollectionService:GetTagged(BreakableWallConstants.TAG)) do
-		if instance:GetAttribute(FossilConstants.TABLE_ATTRIBUTE) ~= nil then
-			return true
-		end
-	end
-	return false
-end
-
 local function clearPublished(wall: BasePart)
 	wall:SetAttribute(FossilConstants.LETTER_ATTRIBUTE, nil)
 	wall:SetAttribute(FossilConstants.COLOR_ATTRIBUTE, nil)
@@ -260,6 +249,16 @@ function FossilWatcher._unwatchWall(self: FossilWatcher, instance: Instance)
 			connection:Disconnect()
 		end
 		self._watches[instance] = nil
+	end
+end
+
+-- Decides what the arena's walls hold now that it has a pool: the walls of an
+-- arena opened at runtime are seen before their pool exists.
+function FossilWatcher.evaluateArena(self: FossilWatcher, arenaId: string)
+	for _, watch in self._watches do
+		if Arena.idOf(watch.wall) == arenaId then
+			self:_evaluate(watch, false)
+		end
 	end
 end
 

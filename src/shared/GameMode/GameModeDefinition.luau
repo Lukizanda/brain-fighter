@@ -125,6 +125,10 @@ export type ModeConfig = {
 	-- sessions of this mode are created on demand by ArenaInstancer instead
 	-- of from a scene slot.
 	arenaTemplate: string?,
+
+	-- Key of an instanced mode that plays this one alone. A portal to an arena
+	-- running this mode then offers Solo beside joining it.
+	soloMode: string?,
 }
 
 export type GameModeDefinition = {

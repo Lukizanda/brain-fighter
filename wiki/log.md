@@ -2835,30 +2835,58 @@ The user dropped the boss fight's hard time limit for meteors that fall on the p
 
 Phase 22 stage 4c: a beaten boss gives a score (speed, deaths, different words), counted up on the victory card and ranked solo and in a team on both noticeboards; fastest time and different words are no longer ranked. Owners and what was tested: design/leaderboards § Stage 4c as built.
 
-## [2027-01-02] ingest | Inferno and Blizzard drawn with modelled shapes
+## [2027-01-02] ingest | Ground warnings are outlines you can see through
 
-The user found both spells underwhelming and visibly made of primitives. Flames, cloud, wind, snow and ice are now Blender meshes loaded by `Vfx/VfxMesh`; `SolidBurst` gained flame, crystal and snowflake pieces, `disorder` and `clearsCamera`. Blizzard's square chunks at the end, start and thaw are crystals. Boss bombs keep the old burst as `bomb_burst`. Skills 30/30; not seen in a real fight, on a phone or with Reduced effects. Details: [[design/spell-vfx]] § Inferno and Blizzard on modelled shapes.
+The user found the slam's circle read as a solid textured shape. `CosmeticRing.warning` is now the one look for ground that is about to hurt: solid edge, faint inside, a line sweeping out to the edge as the hit lands. Used by the slam, lob marker, bomb timer, seeker rings and a rival's Pootunia bomb; the slam's black shadow is deleted. Rings also rose from 0.15 to 0.3 studs, above the floor art that was cutting through them ([[systems/Boss]]). Seen in the arena; suites 303/303.
 
 ## [2027-01-02] ingest | A charge wraps the caster in its element
 
 The user asked for a shroud that grows with the charge instead of a ball overhead, and for the spell name in colour with its element around it. `ChargeOrbVfx` became `ChargeShroudVfx` plus `Vfx/ChargeShroud/`; the two duel tips that said "orb" now say "Rival powering up?", with new Spanish drafts. Two findings: lights bright enough for the old ball bleached the pieces standing inside them, and spacing both height and angle by the golden ratio strings every piece along one ribbon. Details: [[systems/ChargeCast]] § The shroud.
 
+## [2027-01-02] ingest | Inferno and Blizzard drawn with modelled shapes
+
+The user found both spells underwhelming and visibly made of primitives. Flames, cloud, wind, snow and ice are now Blender meshes loaded by `Vfx/VfxMesh`; `SolidBurst` gained flame, crystal and snowflake pieces, `disorder` and `clearsCamera`. Blizzard's square chunks at the end, start and thaw are crystals. Boss bombs keep the old burst as `bomb_burst`. Skills 30/30; not seen in a real fight, on a phone or with Reduced effects. Details: [[design/spell-vfx]] § Inferno and Blizzard on modelled shapes.
+
 ## [2027-01-02] ingest | Leaderboards: ribbons and champions' cups
 
 Phase 22 stage 5: players in a weekly top ten wear a ribbon by their name in the lobby, and plates on the trophy cabinet name the all-time champions. Nameplates gained a badge slot; the easel moved off the cabinet. Left: the live check (stage 6).
+
+## [2027-01-02] ingest | Letter orbs stay round near the sides of the screen
+
+The user saw orbs go slanted and long toward the screen edges: the camera's perspective, which draws a true sphere 1.7 times longer in a corner. Shell, core and rim are now flat and parallel to the screen (worst stretch 1.04), and the animator no longer spins orbs. Test `orb_round_on_screen` replaces `orb_rim_fits_ball`. Seen in the lobby; not in a boss fight, a duel or on a phone. Details: [[systems/LetterBlock]] § The Toy Box restyle.
+
+## [2027-01-02] ingest | Lobby court lines are flat meshes
+
+The user saw that the floor lines and circles were raised blocks. The lobby's 109 parts are now two flat meshes (white, navy; model 82081013080813), 0.02 studs over the boards, with true circles. Layout source: `tools/meshart/props/lobby_court.py`. The boss arena, duel and tutorial floors still use raised parts, waiting for the user's look at the lobby. See systems/Lobby.
+
+## [2027-01-02] ingest | Cones and dumbbells can be kicked and blown about
+
+The user asked for the orange cones to be real rigid bodies. 43 props in the lobby and on the boss island are now: each client simulates its own copy, so nothing in a fight can be blocked by one. Kicks come from any moving rig, blasts from the same message the spell effects are drawn from. A playtest caught fallen cones sinking into the boards, which are drawn above the solid floor. Not seen in a boss fight or with two clients. Details: [[systems/LooseProps]].
 
 ## [2027-01-02] ingest | A shield fills the heart in blue
 
 The user asked for it. The heart's number is now health plus shield, and the shield fills the empty part above the red; at full health only the number and the blue rim show it. The low-health warning counts the shield too, so it waits until the shield is nearly gone. Seen in a boss round on desktop (25 + 30, 100 + 30, and hits draining the shield first); Unit 33/33, Hud 5/5. Not seen on a phone or in a duel. Details: [[systems/HUD]] § The health heart.
 
-## [2027-01-02] ingest | Sudden death built for the boss fight
-
-When the boss fight's clock runs out, meteors fall on the players faster and faster, nobody respawns, and the round ends when the Brain or the last player falls. Played in Studio to a win and a loss, full suites 311/311; teams were tested only with stand-ins and a real phone not at all. The victory card stays up longer, so the finished Brain score can be read. Details: [[design/sudden-death]].
-
 ## [2027-01-02] ingest | Inferno's flames are coloured by an image
 
 One image, yellow at the foot to red at the tip, sits on all three flame shapes, so a flame is one part where it was two or three. The impact's light went from 2.5 to 0.8 because it bleached the image to plain yellow. The school bell stays flat. Seen on the effect stage in Studio; not in a real fight or on a phone, and no suites run. Details: [[design/spell-vfx]] § Inferno and Blizzard on modelled shapes.
 
+## [2027-01-02] ingest | Sudden death built for the boss fight
+
+When the boss fight's clock runs out, meteors fall on the players faster and faster, nobody respawns, and the round ends when the Brain or the last player falls. Played in Studio to a win and a loss, full suites 311/311; teams were tested only with stand-ins and a real phone not at all. The victory card stays up longer, so the finished Brain score can be read. Details: [[design/sudden-death]].
+
+## [2027-01-02] ingest | Frost Nip's hit is modelled ice
+
+The wedges in Frost Nip's hit are now a jagged ice shard (model "Frost Nip Shard" 111330838655474, 46 triangles), in `impact_chill` and the unused `impact_freeze`. The leg frost, the frozen casing and Blizzard are unchanged. Compared side by side with the old wedges and seen on the effect stage in Studio; not in a real duel or boss fight, or on a phone. Suites 311/311. Details: [[design/spell-vfx]] § Blue.
+
 ## [2027-01-02] ingest | Inferno's flames fade instead of bulging
 
 The user said the flames bulged like a balloon. The causes were an overshoot at birth, a pulsing width, a shiny surface and staying solid until they shrank. Flames now shoot up, thin, sway and fade see-through on a matte surface (`SolidBurst`). Skills 30/30; judged from stills in Studio, not in a real fight, on a phone or with Reduced effects. Details: [[design/spell-vfx]] § Inferno and Blizzard on modelled shapes.
+
+## [2027-01-02] ingest | A private solo boss fight
+
+The Boss Fight door now offers Team up or Solo. Solo opens a copy of the boss island for one player, so nobody can turn a solo score into a team score. 20 copies with live bosses held 60 fps in Studio. Word kits and fossil walls now work in any arena opened at runtime. Played once by the bot to a saved solo score; two players, a phone and a real connection are open. Details: [[design/solo-boss]].
+
+## [2027-01-02] ingest | Letters no longer jitter in their orbs
+
+Roblox draws a `BillboardGui` only at whole pixels, so letters jumped in front of a ball that glides. Letter and shine are now a SurfaceGui on an invisible plate; 40 fewer draw calls with 40 orbs, slightly more script. Two new engine facts in [[reference/roblox-engine]]: billboards snap to pixels, and `TextScaled` stops at size 100. Details: [[systems/LetterBlock]] § The Toy Box restyle.

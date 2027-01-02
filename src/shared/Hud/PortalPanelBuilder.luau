@@ -27,11 +27,14 @@ export type PortalPanel = {
 	gui: Frame,
 	confirmed: RBXScriptSignal,
 	cancelled: RBXScriptSignal,
+	soloChosen: RBXScriptSignal,
 	setTitle: (self: PortalPanel, text: PanelText) -> (),
 	setStatus: (self: PortalPanel, text: PanelText) -> (),
 	-- One line each; an empty list hides the row.
 	setNotes: (self: PortalPanel, lines: { string }) -> (),
 	setPrimaryText: (self: PortalPanel, text: PanelText) -> (),
+	-- nil hides the button.
+	setSoloText: (self: PortalPanel, text: PanelText?) -> (),
 	setCancelText: (self: PortalPanel, text: PanelText) -> (),
 	setAccent: (self: PortalPanel, color: Color3) -> (),
 	setShown: (self: PortalPanel, shown: boolean) -> (),
@@ -141,6 +144,10 @@ function PortalPanelBuilder.build(): PortalPanel
 	local primary = makeButton("Primary", "primary", Locale.text(PortalPanelConfig.PRIMARY_LABEL), PortalPanelConfig.ORDER.PRIMARY)
 	primary.gui.Parent = content
 
+	local solo = makeButton("Solo", "primary", Locale.text(PortalPanelConfig.SOLO_LABEL), PortalPanelConfig.ORDER.SOLO)
+	solo.gui.Visible = false
+	solo.gui.Parent = content
+
 	local cancel = makeButton("Cancel", "neutral", Locale.text(PortalPanelConfig.CANCEL_LABEL), PortalPanelConfig.ORDER.CANCEL)
 	cancel.gui.Parent = content
 
@@ -165,6 +172,16 @@ function PortalPanelBuilder.build(): PortalPanel
 	panel.gui = container
 	panel.confirmed = primary.activated
 	panel.cancelled = cancel.activated
+	panel.soloChosen = solo.activated
+
+	local notesHeight = 0
+	local function fitHeight()
+		local added = if notesHeight > 0 then notesHeight + PortalPanelConfig.BUTTON_GAP else 0
+		if solo.gui.Visible then
+			added += PortalPanelConfig.BUTTON_HEIGHT + PortalPanelConfig.BUTTON_GAP
+		end
+		container.Size = PortalPanelConfig.SIZE + UDim2.fromOffset(0, added)
+	end
 
 	function panel:setTitle(text: PanelText)
 		title.Text = resolve(text)
@@ -175,13 +192,19 @@ function PortalPanelBuilder.build(): PortalPanel
 	end
 
 	function panel:setNotes(lines: { string })
-		local height = #lines * PortalPanelConfig.NOTES_LINE_HEIGHT
-		local shown = height > 0
+		notesHeight = #lines * PortalPanelConfig.NOTES_LINE_HEIGHT
 		notes.Text = table.concat(lines, "\n")
-		notes.Size = UDim2.new(1, 0, 0, height)
-		notes.Visible = shown
-		local added = if shown then height + PortalPanelConfig.BUTTON_GAP else 0
-		container.Size = PortalPanelConfig.SIZE + UDim2.fromOffset(0, added)
+		notes.Size = UDim2.new(1, 0, 0, notesHeight)
+		notes.Visible = notesHeight > 0
+		fitHeight()
+	end
+
+	function panel:setSoloText(text: PanelText?)
+		solo.gui.Visible = text ~= nil
+		if text ~= nil then
+			solo:setText(resolve(text))
+		end
+		fitHeight()
 	end
 
 	function panel:setPrimaryText(text: PanelText)
@@ -234,6 +257,7 @@ function PortalPanelBuilder.build(): PortalPanel
 	function panel:destroy()
 		clearActiveTween()
 		primary:destroy()
+		solo:destroy()
 		cancel:destroy()
 		card:destroy()
 	end

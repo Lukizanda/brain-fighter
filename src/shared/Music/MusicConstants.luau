@@ -53,6 +53,7 @@ MusicConstants.TRACKS = {
 -- mode absent here is silent.
 MusicConstants.MODE_TRACK = {
 	PvEBoss = "Boss",
+	PvEBossSolo = "Boss",
 	PvPDuel = "Versus",
 	PvPBotDuel = "Versus",
 } :: { [string]: string }

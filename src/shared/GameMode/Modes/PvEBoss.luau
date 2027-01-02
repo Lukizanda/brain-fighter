@@ -47,6 +47,9 @@ local bossDefeatedEvent = ReplicatedStorage.Shared.Boss.BossEvents.BossDefeated 
 -- Kills never end a co-op round; only the objective or sudden death does.
 local NO_SCORE_LIMIT = math.huge
 
+-- Key of the same fight for one player alone; the Boss Fight door offers it.
+local SOLO_MODE = "PvEBossSolo"
+
 local PvEBoss = {}
 
 PvEBoss.name = "PvE Boss"
@@ -87,6 +90,7 @@ function PvEBoss.getConfig()
 		holdsThroughOpening = true,
 		openingSpawnTag = Arena.SpawnTags.BossOpening,
 		runsRounds = true,
+		soloMode = SOLO_MODE,
 		allowsPvP = false,
 		intermissionSecByOutcome = {
 			[RoundOutcome.BossDefeated] = GameModeConstants.PVE_VICTORY_INTERMISSION_SEC,

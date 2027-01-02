@@ -73,6 +73,27 @@ local function checkInstanced(): string?
 	return nil
 end
 
+local function checkSolo(): string?
+	local function withSolo(key: string?): any
+		return {
+			getConfig = function()
+				return { soloMode = key }
+			end,
+		}
+	end
+	if QueueRules.soloMode(withSolo("Instanced"), findMode) ~= MODES.Instanced then
+		return "a mode's solo version was not found"
+	end
+	if QueueRules.soloMode(withSolo(nil), findMode)
+		or QueueRules.soloMode(withSolo("Queued"), findMode)
+		or QueueRules.soloMode(withSolo("Missing"), findMode)
+		or QueueRules.soloMode(nil, findMode)
+	then
+		return "a solo button was offered with no private arena behind it"
+	end
+	return nil
+end
+
 local function checkPrune(): string?
 	-- true: in a round; false: waiting in the lobby; nil: gone.
 	local where: { [string]: boolean } = { fighting = true, waiting = false }
@@ -154,6 +175,7 @@ return {
 
 	verify = function(ctx: any): (boolean, string?)
 		local problem = checkInstanced()
+			or checkSolo()
 			or checkPrune()
 			or checkRequest()
 			or checkPublish()

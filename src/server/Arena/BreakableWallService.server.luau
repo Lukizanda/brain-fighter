@@ -236,7 +236,8 @@ end
 local warnedZones: { [Instance]: boolean } = {}
 
 local function warnIfOrphanZone(zone: Instance)
-	if warnedZones[zone] or not zone:IsA("BasePart") then
+	-- A template's zones in ServerStorage have no walls registered, by design.
+	if warnedZones[zone] or not zone:IsA("BasePart") or not zone:IsDescendantOf(workspace) then
 		return
 	end
 	local gate = gateIdOf(zone)

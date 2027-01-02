@@ -167,7 +167,7 @@ local nearestPortal: BasePart? = nil
 -- proximity poll re-shows the panel a tenth of a second after dismissal
 -- and the button reads as broken.
 local dismissedPortal: BasePart? = nil
--- The instanced portal whose Start was last pressed. `Queued` alone does not
+-- The portal whose Start or Solo was last pressed. `Queued` alone does not
 -- say the arena is being prepared: the player may be in a duel queue.
 local startedPortal: BasePart? = nil
 -- The server's last refusal, shown in place of the counts until it expires.
@@ -199,6 +199,10 @@ local function isInstanced(portal: BasePart): boolean
 	return portal:GetAttribute(ATTR.Instanced) == true
 end
 
+local function offersSolo(portal: BasePart): boolean
+	return portal:GetAttribute(ATTR.OffersSolo) == true
+end
+
 local function isQueuedHere(): boolean
 	-- The client cannot see the queue table, only its own state. That is
 	-- enough to label the button, and the server re-derives the truth.
@@ -219,8 +223,14 @@ local function refreshPanel()
 	panel:setStatus(statusFor(portal))
 	panel:setNotes(notesFor(portal))
 
+	local preparing = startedPortal == portal and isQueuedHere()
+	panel:setSoloText(
+		if not offersSolo(portal) then nil
+			elseif preparing then PortalPanelConfig.PREPARING_LABEL
+			else PortalPanelConfig.SOLO_LABEL
+	)
+
 	if isInstanced(portal) then
-		local preparing = startedPortal == portal and isQueuedHere()
 		panel:setPrimaryText(if preparing then PortalPanelConfig.PREPARING_LABEL else PortalPanelConfig.START_LABEL)
 	elseif targetArenaId == "" then
 		panel:setPrimaryText(
@@ -228,6 +238,8 @@ local function refreshPanel()
 		)
 	elseif targetArenaId == Arena.LOBBY_ID then
 		panel:setPrimaryText(PortalPanelConfig.BACK_TO_LOBBY_LABEL)
+	elseif offersSolo(portal) then
+		panel:setPrimaryText(PortalPanelConfig.TEAM_LABEL)
 	else
 		panel:setPrimaryText(PortalPanelConfig.PRIMARY_LABEL)
 	end
@@ -306,6 +318,14 @@ local function onConfirmed()
 	portalRequestRemote:FireServer(portal, action)
 end
 
+local function onSoloChosen()
+	local portal = nearestPortal
+	if portal and offersSolo(portal) then
+		startedPortal = portal
+		portalRequestRemote:FireServer(portal, "solo")
+	end
+end
+
 local function onRefused(portal: any, key: any)
 	local text = Lobby.RefusalText[key]
 	if typeof(portal) ~= "Instance" or not portal:IsA("BasePart") or not text then
@@ -344,6 +364,7 @@ local function enable()
 
 	table.insert(connections, panel.confirmed:Connect(onConfirmed))
 	table.insert(connections, panel.cancelled:Connect(onCancelled))
+	table.insert(connections, panel.soloChosen:Connect(onSoloChosen))
 	table.insert(connections, portalRequestRemote.OnClientEvent:Connect(onRefused))
 
 	-- Listen first, then scan: tags replicate to the client asynchronously,

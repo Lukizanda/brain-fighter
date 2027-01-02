@@ -38,8 +38,8 @@
 --   KitGate (string)  re-roll the kit when a BreakableWall whose GateId is
 --                     this string re-seals
 -- WordKitWatcher (a sibling module) is what notices re-seals and new rounds
--- and asks the pools to re-roll; it only starts when some pool has a kit at
--- boot, so an arena template should hold no kits (and no fossil walls).
+-- and asks the pools to re-roll. Arenas opened at runtime may hold kits and
+-- fossil walls too.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -116,6 +116,12 @@ local function onArenaOpened(arenaId: string, model: Model)
 			log:warn(string.format("[%s] already has a block pool", arenaId))
 		else
 			openPool(arenaId, boxes)
+			if wordKitWatcher then
+				wordKitWatcher:watchPool(arenaId)
+			end
+			if fossilWatcher then
+				fossilWatcher:evaluateArena(arenaId)
+			end
 		end
 	end
 end
@@ -124,6 +130,9 @@ local function onArenaClosing(arenaId: string)
 	local pool = pools[arenaId]
 	if pool == nil then
 		return
+	end
+	if wordKitWatcher then
+		wordKitWatcher:unwatchPool(arenaId)
 	end
 	pools[arenaId] = nil
 	BlockPoolRegistry.unregister(arenaId, pool)
@@ -227,27 +236,18 @@ if next(pools) == nil then
 end
 
 -- Word kits are replaced whole when their gate re-seals or a round starts;
--- the watcher is what hears about either. Arenas with no kits never need it.
-local hasKits = false
-for _, pool in pools do
-	if pool:getKitTotal() > 0 then
-		hasKits = true
-	end
-end
-if hasKits then
-	local watcher = WordKitWatcher.new(pools)
-	wordKitWatcher = watcher
-	watcher:start()
-end
+-- the watcher is what hears about either. Always on: an arena opened later may
+-- be the first with a kit.
+local kitWatcher = WordKitWatcher.new(pools)
+wordKitWatcher = kitWatcher
+kitWatcher:start()
 
 -- Fossil letters (Phase 8 stage 8): a BreakableWall with a FossilTable hides a
 -- letter that is freed when the wall breaks. FossilWatcher rolls, publishes
--- and frees it; it only starts when some wall in the place asks for one.
-if FossilWatcher.isNeeded() then
-	local watcher = FossilWatcher.new(pools)
-	fossilWatcher = watcher
-	watcher:start()
-end
+-- and frees it.
+local wallFossils = FossilWatcher.new(pools)
+fossilWatcher = wallFossils
+wallFossils:start()
 
 game:BindToClose(BlockSpawnerService.destroy)
 

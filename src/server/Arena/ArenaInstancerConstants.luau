@@ -14,8 +14,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local BreakableWallConstants = require(ReplicatedStorage.Shared.Arena.BreakableWallConstants)
-local BlockSpawner = require(ReplicatedStorage.Shared.BlockSpawner)
-local FossilConstants = require(ReplicatedStorage.Shared.BlockSpawner.FossilConstants)
 local Lobby = require(ReplicatedStorage.Shared.Lobby)
 
 local ArenaInstancerConstants = {}
@@ -30,6 +28,17 @@ ArenaInstancerConstants.GRID_ORIGIN = Vector3.new(-600, 203, -1600)
 ArenaInstancerConstants.CELL_STRIDE_STUDS = 500
 -- Rows grow toward -Z; columns alternate around GRID_ORIGIN.X.
 ArenaInstancerConstants.GRID_COLUMNS = 8
+
+export type GridLayout = { origin: Vector3, stride: number, columns: number }
+
+-- Templates too big for the grid above, by template name. The boss island is
+-- 560 studs wide, and the nearest edge of a neighbour has to stay beyond the
+-- 1024 stud streaming radius of a player standing on its rim. Y is the scene
+-- island's own pivot height; X keeps clear of the scene island and the grid above.
+ArenaInstancerConstants.TEMPLATE_GRIDS = {
+	BossIsland = { origin = Vector3.new(6000, 174.75, -1600), stride = 1700, columns = 5 },
+} :: { [string]: GridLayout }
+
 -- Cells above Players.MaxPlayers, for cells still in quarantine.
 ArenaInstancerConstants.SPARE_CELLS = 4
 -- How long a freed cell stays unused, so what outlives an arena (a cast Stone
@@ -56,6 +65,13 @@ ArenaInstancerConstants.TEMPLATE_FOLDER_NAME = "ArenaTemplates"
 -- Workspace folder the clones are parented to.
 ArenaInstancerConstants.INSTANCE_FOLDER_NAME = "InstancedArenas"
 
+-- Templates copied from an arena in the scene when first asked for, so the two
+-- cannot drift apart. `arenaId` is the slot's; `art` names Workspace folders
+-- that belong to it; `modeKey` is the mode its copies run.
+ArenaInstancerConstants.SCENE_TEMPLATES = {
+	BossIsland = { arenaId = "IslandReview", art = { "IslandReviewArt" }, modeKey = "PvEBossSolo" },
+} :: { [string]: { arenaId: string, art: { string }, modeKey: string } }
+
 -- The block volume tag. A template needs at least one, or the arena has no
 -- letters.
 ArenaInstancerConstants.VOLUME_TAG = "BlockSpawnVolume"
@@ -70,21 +86,12 @@ ArenaInstancerConstants.ARENA_TAGS = {
 	Arena.SpawnTags.PvPArena,
 	Arena.SpawnTags.BotDuel,
 	Arena.SpawnTags.Tutorial,
+	Arena.SpawnTags.BossOpening,
 	ArenaInstancerConstants.VOLUME_TAG,
 	"DeathZone",
 	Lobby.PORTAL_TAG,
 	BreakableWallConstants.TAG,
 	BreakableWallConstants.ZONE_TAG,
-}
-
--- Attributes an instanced arena cannot serve, and what each asks for. The
--- watchers behind them (WordKitWatcher, FossilWatcher) start with the server,
--- only when a scene arena needs them, and see only the pools of that moment:
--- a cloned key gate would never open. Listed so a template says so when it is
--- validated instead of failing silently in play.
-ArenaInstancerConstants.UNSUPPORTED_ATTRIBUTES = {
-	{ attribute = BlockSpawner.WORD_KIT_ATTRIBUTE, feature = "a word kit" },
-	{ attribute = FossilConstants.TABLE_ATTRIBUTE, feature = "a fossil letter" },
 }
 
 -- A template must hold at least one instance carrying one of these.
