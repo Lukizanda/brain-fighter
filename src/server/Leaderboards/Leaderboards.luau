@@ -38,7 +38,6 @@ type StoreSpec = StoreConstants.StoreSpec
 local log = Logger.new("Leaderboards")
 
 local ROW_COUNT = LeaderboardConstants.ROW_COUNT
-local CHAMPION_COUNT = 1
 
 export type Item = { key: string, value: number }
 
@@ -175,26 +174,25 @@ end
 -- What is shown
 ----------------------------------------------------------------------
 
-function Leaderboards._rowsOf(self: Leaderboards, store: StoreState, limit: number): { BoardRows.RankedEntry }
+function Leaderboards._rowsOf(self: Leaderboards, store: StoreState): { BoardRows.RankedEntry }
 	local scores: { [number]: number } = {}
 	for userId, own in self._local[store.spec.name] do
 		scores[userId] = own.score
 	end
 	local minScore, maxScore = ScoreCodec.rangeOf(store.spec.scope, self._shownWeek)
-	return BoardRows.build(store.entries, scores, minScore, maxScore, limit)
+	return BoardRows.build(store.entries, scores, minScore, maxScore, ROW_COUNT)
 end
 
 function Leaderboards._buildBoards(self: Leaderboards): LeaderboardTypes.Boards
 	local boards: LeaderboardTypes.Boards = {}
 	for _, ranking: RankingId in LeaderboardConstants.RANKINGS do
-		boards[ranking] = { isLoaded = false, weekly = {}, champion = nil }
+		boards[ranking] = { isLoaded = false, weekly = {}, isAllTimeLoaded = false, allTime = {}, champion = nil }
 	end
 	for _, store in self._stores do
 		local spec = store.spec
 		local board = boards[spec.ranking]
-		local isWeekly = spec.scope == "weekly"
 		local rows: { LeaderboardTypes.Row } = {}
-		for index, entry in self:_rowsOf(store, if isWeekly then ROW_COUNT else CHAMPION_COUNT) do
+		for index, entry in self:_rowsOf(store) do
 			rows[index] = {
 				rank = entry.rank,
 				userId = entry.userId,
@@ -202,12 +200,14 @@ function Leaderboards._buildBoards(self: Leaderboards): LeaderboardTypes.Boards
 				value = ScoreCodec.decode(spec.ranking, spec.scope, entry.score),
 			}
 		end
-		if isWeekly then
+		if spec.scope == "weekly" then
 			board.isLoaded = store.isLoaded
 			board.weekly = rows
 		elseif store.isLoaded then
 			-- Not before: the best player here is no champion just because the
 			-- real one has not been read yet.
+			board.isAllTimeLoaded = true
+			board.allTime = rows
 			board.champion = rows[1]
 		end
 	end
@@ -216,12 +216,10 @@ end
 
 function Leaderboards._buildOwnLines(self: Leaderboards, player: Player): LeaderboardTypes.OwnLines
 	local userId = player.UserId
-	local lines: { [RankingId]: LeaderboardTypes.OwnLine } = {}
+	local weeklyLines: { [RankingId]: LeaderboardTypes.OwnLine } = {}
+	local allTimeLines: { [RankingId]: LeaderboardTypes.OwnLine } = {}
 	for _, store in self._stores do
 		local spec = store.spec
-		if spec.scope ~= "weekly" then
-			continue
-		end
 		local minScore, maxScore = ScoreCodec.rangeOf(spec.scope, self._shownWeek)
 		local own = self._local[spec.name][userId]
 		local score = if own and own.score >= minScore and own.score <= maxScore then own.score else nil
@@ -229,7 +227,7 @@ function Leaderboards._buildOwnLines(self: Leaderboards, player: Player): Leader
 			then ScoreCodec.decode(spec.ranking, spec.scope, score)
 			else ScoreCodec.emptyValue(spec.ranking)
 
-		local rows = self:_rowsOf(store, ROW_COUNT)
+		local rows = self:_rowsOf(store)
 		local rank: number? = nil
 		for _, row in rows do
 			if row.userId == userId then
@@ -241,9 +239,14 @@ function Leaderboards._buildOwnLines(self: Leaderboards, player: Player): Leader
 			-- A count of 0 sits just below the range.
 			gap = BoardRows.gapTo(rows, ROW_COUNT, userId, score or minScore - 1)
 		end
+		local lines = if spec.scope == "weekly" then weeklyLines else allTimeLines
 		lines[spec.ranking] = { value = value, rank = rank, gap = gap }
 	end
-	return { isLoaded = self._isStatsLoaded[player] == true, lines = lines }
+	return {
+		isLoaded = self._isStatsLoaded[player] == true,
+		lines = weeklyLines,
+		allTimeLines = allTimeLines,
+	}
 end
 
 -- Sends what changed to everyone who asked. Never yields.
@@ -390,7 +393,7 @@ end
 function Leaderboards._fetchNames(self: Leaderboards)
 	local userIds: { number } = {}
 	for _, store in self._stores do
-		for _, row in self:_rowsOf(store, if store.spec.scope == "weekly" then ROW_COUNT else CHAMPION_COUNT) do
+		for _, row in self:_rowsOf(store) do
 			table.insert(userIds, row.userId)
 		end
 	end

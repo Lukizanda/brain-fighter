@@ -56,6 +56,9 @@ local POST_BACK = -0.8
 local POSTS_X = { -660, -630, -600, -570 } -- north and south walls
 local RESERVED_X1 = -660 -- the south wall west of this stays plain
 local WINDOW_W, WINDOW_Y0, WINDOW_Y1 = 14, 12, 26
+-- Plain wall behind the noticeboards (noticeboard.luau): no window of the north or
+-- south wall whose centre lies in this stretch.
+local NOTICEBOARD_X0, NOTICEBOARD_X1 = -658, -602
 local DOOR_HALF = 13 -- the entrance doors' clear half width
 local JAMB_W = 2
 local DOOR_H = 19.8
@@ -298,7 +301,9 @@ local function buildSideWall(folder: Instance, side: string)
 	table.insert(bounds, EAST_X - LAYER.core.pier)
 	for i = 1, #bounds - 1 do
 		local centre = (bounds[i] + bounds[i + 1]) / 2
-		if not (side == "South" and centre < RESERVED_X1) then
+		local isReserved = side == "South" and centre < RESERVED_X1
+		local isBehindBoard = centre > NOTICEBOARD_X0 and centre < NOTICEBOARD_X1
+		if not (isReserved or isBehindBoard) then
 			window(put, centre)
 		end
 	end
@@ -456,7 +461,7 @@ local function buildTruss(folder: Instance, x: number)
 		local lamp = model(m, "PendantLamp")
 		local y = LAMP_BOTTOM
 		local glow = disc(lamp, "GymLamp", x, z, 5, y, y + 0.5, "LampGlow", false)
-		ART.lampShade(lamp, CFrame.new(x, y - 0.05, z), 6.2, 3.2)
+		ART.lampShade(lamp, CFrame.new(x, FY + y - 0.05, z), 6.2, 3.2)
 		disc(lamp, "GymTimberDark", x, z, 0.4, y + 3.1, BEARING_Y1 + 0.1, "LampCord", false)
 		local light = Instance.new("PointLight")
 		light.Color = ART.PAL.GymLamp[2]

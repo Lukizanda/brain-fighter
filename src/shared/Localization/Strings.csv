@@ -1,4 +1,28 @@
 Key,Source,Context,Example,es-es
+board.any_time,Any time gets on,,,Cualquier tiempo entra
+board.beat_time,Beat {1} to get on,,,Baja de {1} y entras
+board.duels_rule,Against real players,,,Contra jugadores reales
+board.duels_title,Most duels won,,,Más duelos ganados
+board.gap_time,{1} s from the board,,,A {1} s del tablón
+board.gap_wins,Win {1:int} to get on,,,Gana {1:int} y entras
+board.gap_words,{1:int} more to get on,,,{1:int} más y entras
+board.loading,Loading...,,,Cargando...
+board.on_board,On the board: #{1:int},,,En el tablón: n.º {1:int}
+board.open_spot,This spot is open,,,Este puesto está libre
+board.own_no_time,You: no time yet,,,Tú: aún sin tiempo
+board.own_not_loaded,Your scores haven't loaded,,,Tus resultados no se han cargado
+board.own_time,Your best: {1},,,Tu mejor: {1}
+board.own_win,You: 1 win,,,Tú: 1 victoria
+board.own_wins,You: {1:int} wins,,,Tú: {1:int} victorias
+board.own_word,You: 1 word,,,Tú: 1 palabra
+board.own_words,You: {1:int} words,,,Tú: {1:int} palabras
+board.reset,New results start Monday,,,Nuevos resultados el lunes
+board.solo_rule,Solo,,,En solitario
+board.solo_title,Fastest Brain defeat,,,Récord contra el Cerebro
+board.title,This Week's Results,,,Resultados de la semana
+board.title_all_time,All-Time Best,,,Los mejores de siempre
+board.words_rule,Each word counts once,,,Cada palabra cuenta una vez
+board.words_title,Most words spelled,,,Más palabras formadas
 bomb.get_closer,Get closer!,,,¡Acércate!
 bomb.penalty,-{1}s,,,-{1}s
 bomb.pop,POP,,,PULSA

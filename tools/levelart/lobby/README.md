@@ -48,6 +48,7 @@ Run order: `layout.luau`, then the passes in the order below.
 | `doors.luau` | `Lobby_Doors` | Everything east of x -584: the east wall, the three doors, the dummy stations |
 | `dummy.luau` | none | The training dummies' padding; `layout.luau` runs it on both rigs, and the tutorial room clones one |
 | `furniture.luau` | `Lobby_Furniture` | Free-standing pieces west of x -584: the front-entrance side, things along the north and south walls |
+| `noticeboard.luau` | `Lobby_Noticeboard` | The two class noticeboards, on the north and south walls: frame, felt, three blank papers and pins each, and a collider up to the wall's top |
 
 What a pass may do:
 
@@ -69,6 +70,18 @@ makes `Workspace.Lobby.Portal_Tutorial` and dresses it, so it runs on its own;
 round window, a timber surround with a blank chalkboard each side, and a
 graduation cap over it. The pad is 49.7 studs from the nearest spawn pad. The room
 behind it is [`../tutorial/`](../tutorial/).
+
+## The noticeboards (`noticeboard.luau`, pass `Lobby_Noticeboard`)
+
+The rankings ([`wiki/design/leaderboards.md`](../../../wiki/design/leaderboards.md)):
+`Board_Weekly` on the north wall, `Board_AllTime` on the south wall. Each is 56 wide and
+22 high, its bottom 3 over the floor, centred on the wall post at x -630. `shell.luau`
+leaves out the two windows behind each. The papers are blank art.
+
+**The game draws the text, and finds the boards by name** (`src/client/Leaderboards`):
+the two models, and `Felt` and `Paper_1` to `Paper_3` in each. Rename one and its text
+disappears. Moving or resizing a board is an edit to this file alone. `Paper_1` is the
+reader's left.
 
 ## Rules
 

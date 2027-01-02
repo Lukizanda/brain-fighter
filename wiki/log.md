@@ -2822,3 +2822,7 @@ The health bar row is gone. The user chose a draining heart left of ABSORB from 
 ## [2027-01-02] ingest | Leaderboards: the board service
 
 Phase 22 stage 3: `src/server/Leaderboards` ranks the saved stats in six ordered stores and sends the weekly top ten, all-time champion and each player's own line to clients. In memory in Studio; live stores unproven. Contract and stand-in rows: design/leaderboards § Stage 3 as built.
+
+## [2027-01-02] ingest | Leaderboards: two noticeboards, and a score instead of a time
+
+Phase 22 stages 4 and 4b: the weekly board hangs on the lobby's north wall and the all-time one on the south, drawn by `src/client/Leaderboards`; gym equipment moved clear and the ball rack is gone. Suites 301/301. The user then chose a Brain score (speed, deaths, different words) over the fastest time, and a team ranking over different words: planned as stage 4c in design/leaderboards.

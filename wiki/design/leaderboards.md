@@ -1,6 +1,6 @@
 ---
 type: design
-description: Phase 22 plan (2027-01-02, not built) — saved personal bests, then a Japanese-school-style exam results banner in the lobby with three weekly top-10 rankings (fastest solo Brain defeat, different words spelled, duels won), all-time champions in the trophy cabinet, and a ribbon for players on the board. Counting rules, storage, owners, stages.
+description: Phase 22 plan (2027-01-02, partly built) — saved personal bests, then two class noticeboards in the lobby, this week's and all-time, with three weekly top-10 rankings (best solo Brain score, best team Brain score, duels won), all-time champions in the trophy cabinet, and a ribbon for players on the board. Counting rules, storage, owners, stages.
 updated: 2027-01-02
 ---
 
@@ -10,15 +10,15 @@ The request (user, 2027-01-02): a leaderboard that is a physical object in the l
 "much like how student ranking are displayed in some highschools in Japan", with
 rankings for various things. It is the first of the player rewards.
 
-**Status (2027-01-02): saved stats and the board service are built; look decided; nothing is drawn yet.** Extends [[design/persistence-progression]]
+**Status (2027-01-02): saved stats, the board service and both noticeboards are built (stages 1 to 4b). The Brain score, ribbons and cups are not.** Extends [[design/persistence-progression]]
 (mastery-first) and sits on the `PlayerData` module built for [[design/tutorial]].
 
 ## Decisions (user, 2027-01-02)
 
 | Question | Decision |
 |---|---|
-| Which rankings | Fastest Brain defeat (solo), most different words spelled, most duels won |
-| How long they last | Both: the banner is weekly, all-time champions stand in the trophy cabinet |
+| Which rankings | Best Brain score solo, best Brain score in a team, most duels won. *Changed later the same day:* a score replaces the fastest time, and a team ranking replaces different words, which could be padded with easy ones. **Not built yet (stage 4c):** the code still ranks fastest solo and different words |
+| How long they last | Both: a weekly noticeboard, and an all-time one on the opposite wall. All-time champions are also named on the trophy cabinet's cups (second board added later the same day) |
 | Reward | Name on the board, and a ribbon by the name in the lobby while on it |
 | When | Before the public listing. Personal bests first, the banner on top. Replaces "wait for soft-launch analytics" |
 
@@ -28,9 +28,37 @@ The reward is earned only, never sold, and gives no gameplay advantage ([[design
 
 | Ranking | Counts | Does not count |
 |---|---|---|
-| **Fastest solo** | Seconds from the boss starting to act to its death, when the fight had exactly one fighter | Any fight where a second player ever became a fighter, late joiners included |
-| **Different words** | Each word once per week, and once ever for the all-time count. The word comes from `WordMemorized`, so the server has accepted it. The hub counts too: a repeat adds nothing, so there is nothing to farm | Words the scramble bomb grants (`WordGranted`): the game chose them |
+| **Best solo score** | The Brain score (below) of a win whose fight had exactly one fighter | Any fight where a second player ever became a fighter, late joiners included |
+| **Best team score** | The player's own Brain score in a win with two or more fighters | A player who did not help enough (below) |
 | **Duels won** | A `PvPDuel` win by kill limit, clock or forfeit, at most 3 a day against the same opponent | Bot duels, draws, abandoned rounds |
+
+### The Brain score (planned, stage 4c)
+
+Worked out on the server at the boss's death. Only a win has a score. Starting values,
+to tune after people have played:
+
+| Part | Points |
+|---|---|
+| Speed | 10 for each second the fight was shorter than 330 s, never below 0 |
+| Staying alive | 900, minus 300 for each death, never below 0 |
+| Different words | 20 each, at most 25 words (500) |
+
+Example: 2:10, one death, 14 words = 2,000 + 600 + 280 = 2,880.
+
+- **Stalling must never pay.** A word is worth 2 seconds of speed, less than it takes to
+  spell one. Keep that true when tuning.
+- **Words** are different words memorized in this fight (`WordMemorized`), not the bomb's.
+- **Same formula in a team:** the time is shared; deaths and words are the player's own.
+  So teammates get different scores, and each row is a player, not a team: a row for a
+  team would put several players' ids in one key, which automatic erasure cannot handle.
+- **330 s is fixed,** not the round's clock, because late joiners add time to that.
+- **Helping enough** (planned in [[design/boss-scaling]], not built): in the arena at the
+  end, became a fighter while the boss had at least 25% health, and dealt 150 damage or
+  memorized 3 words. Without it there is no team score.
+- **On the victory screen** each part counts up, then the total, then "New best!" when it
+  beats the player's own. Everyone who scored sees theirs, solo or team.
+
+### Details
 
 - **Solo is checked on the fighter list, not the scale.** `BossFights.get(arenaId).fighters`
   stays 1 when a late joiner helps, because late joiners do not raise it. The
@@ -39,8 +67,8 @@ The reward is earned only, never sold, and gives no gameplay advantage ([[design
   would put one player's id inside another's save, where Roblox's automatic erasure
   cannot find it. Accepted.
 - **A boss kill** goes to every fighter still in the arena, not to players who only watched.
-- **A boss balance change makes old times unfair.** The fastest-solo store carries a
-  version in its name; raising it starts a new board.
+- **A change to boss balance or to the score's points makes old scores unfair.** Both score
+  stores carry a version in their names; raising it starts a new board.
 
 ## What players see
 
@@ -50,18 +78,18 @@ The reward is earned only, never sold, and gives no gameplay advantage ([[design
   this week and how far it is from the board.
 - **Empty rows invite:** "This spot is open". A new game and every Monday start empty.
 - **Reset:** Monday 00:00 UTC. The banner says when.
+- **All-time board:** the same three rankings and the viewer's own line, top 10 ever, no reset.
 - **Trophy cabinet:** the three large cups on the lower shelf each belong to one
   ranking, with the all-time champion's name and score.
 - **Ribbon:** beside the name of anyone in a weekly top 10, in the lobby only.
 
 ### Placement
 
-North wall, to the player's left at spawn. **The wall is not free today:** every 30-stud
-section has a window 14 wide, from 12 to 26 studs up, with posts between and low
-furniture below (`tools/levelart/lobby/shell.luau`, `furniture.luau`). **Decided
-2027-01-02:** a board 56 wide and 22 high, its bottom about 3 studs off the floor,
-centred on the post at x -630. The two windows behind it become plain wall, and the
-vaulting box, springboard, ball rack, bench and duffel bag move elsewhere in the lobby.
+North wall, to the player's right at spawn: a board 56 wide and 22 high, its bottom about 3 studs off the floor,
+centred on the post at x -630. `shell.luau` leaves out the two windows behind each board,
+and the gym equipment that stood in front is elsewhere. The **all-time board** is the same size on
+the south wall, at the same x. Only things lower than 3 studs stand under either board;
+the ball rack was removed for lack of room.
 
 ### The look (user's pick, 2027-01-02)
 
@@ -128,7 +156,9 @@ Gameplay systems do not learn that stats exist: `PlayerStats` only listens, as
 | 1 | ✅ Built 2027-01-02. Saved stats and personal bests: fields, `PlayerStats`, fight length | Tests cover every row of § What counts; a playtest shows each stat move | — |
 | 2 | ✅ Look: mockups of the banner and ribbon | Picked 2027-01-02: noticeboard, medal ribbons, 56 by 22 on the north wall | — |
 | 3 | ✅ Built 2027-01-02. Board service: stores, week, refresh, own line | Tests cover week change, ordering, ties, failed calls and the write budget | 1 |
-| 4 | The banner in the lobby: art and drawing | Seen in play on desktop and the phone simulator: full, part-full and empty | 2, 3 |
+| 4 | ✅ Built 2027-01-02. The banner in the lobby: art and drawing | Seen in play on desktop and the phone simulator: full, part-full and empty | 2, 3 |
+| 4b | ✅ Built 2027-01-02. The all-time board: all-time rows and own lines from the service, a second board on the south wall | As stage 4 | 4 |
+| 4c | The Brain score: points and counting rules, saved bests, two score rankings in place of fastest solo and different words, the breakdown on the victory screen | Tests cover every row of § The Brain score; a solo win seen in play from victory screen to board; the changed papers seen in English and Spanish, desktop and phone | 4b |
 | 5 | Ribbon and cabinet champions | Seen in play with stand-in rows | 3, 4 |
 | 6 | Live check in a published, unlisted place | Scores survive a rejoin and appear on a second server | 1–5 |
 
@@ -173,11 +203,29 @@ combat test listed as intermittent on [[systems/Tests]], 3/3 when run alone. Rea
 stores, real budgets, shutdown and a second server wait for stage 6. Roblox's docs say
 the sorted-read budget always answers 0, Studio answered 130; the code accepts either.
 
+## Stage 4 and 4b as built
+
+Art: `tools/levelart/lobby/noticeboard.luau`. Drawing: `src/client/Leaderboards`.
+`LeaderboardFeed` is the only client module that listens to the remotes; stage 5 reads
+it (`subscribe`, `get`). `BoardText` decides the words, `NoticeboardBuilder` draws them,
+`Noticeboard.client` connects both and stops drawing while the player is in an arena.
+
+- **The service now also sends** `allTime` (ten rows), `isAllTimeLoaded` and
+  `allTimeLines`, with no extra store requests.
+- **Seen in play** full, part full and empty, from the spawn and from 25 studs, desktop
+  and phone simulator, English and Spanish. Full suites 301/301.
+- **On a phone at the spawn the rows are too small to read;** at 25 studs they read well.
+- **The last paper fills about 25 s after a server starts,** because the six first reads
+  are 5 s apart (`REFRESH_STAGGER_SEC`). To be shortened in stage 4c.
+- **Practice letters float in front of the boards** from some angles.
+- **Not verified:** a real phone, two players, live stores, a native reader for the Spanish.
+
 ## Risks
 
 - **A helper who lands only the killing blow is not listed as a fighter**, so the other
   player's time still counts as solo. `BossScaling` ignores first actions on a dead
   boss. Rare: popping one letter already makes a helper a fighter.
+- **A strong team still helps a weak player's speed points.** Deaths and words are their own, and the helping rule keeps out idlers.
 - **Unproven saves.** `PlayerData` has never saved outside Studio's mock.
 - **Empty boards with few players.** The invitation rows help; analytics will show if weekly is too short.
 - **Traded duel wins.** The daily limit slows it and does not stop it.

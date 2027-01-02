@@ -401,28 +401,6 @@ local function duffel(model, o: CFrame)
 	collider(model, o, -2.15, 2.15, 0, 2.3, -1, 1)
 end
 
-local function ballRack(model, o: CFrame)
-	for _, x in { -5.6, 5.6 } do
-		for _, z in { -1.2, 1.2 } do
-			box(model, o, "GymSteel", x - 0.22, x + 0.22, 0, 6.4, z - 0.22, z + 0.22, "Post")
-		end
-		box(model, o, "GymSteelLight", x - 0.3, x + 0.3, 6.4, 6.75, -1.5, 1.5, "EndRail")
-	end
-	for _, y in { 1.2, 4.2 } do
-		box(model, o, "GymSteel", -5.7, 5.7, y, y + 0.3, -1.3, 1.3, "Shelf")
-		box(model, o, "GymSteelLight", -5.38, 5.38, y + 0.55, y + 0.85, -1.38, -1.12, "Lip")
-	end
-	local roles = { "GymVinyl", "GymWainscot", "GymWallLight", "GymVinylLight" }
-	for row, y in { 1.5, 4.5 } do
-		for i = 0, 3 do
-			if not (row == 2 and i == 2) then -- one out on loan
-				practiceBall(model, o, roles[(i + row) % 4 + 1], -3.9 + i * 2.55, y + BALL_DIA / 2, 0, BALL_DIA, "Ball")
-			end
-		end
-	end
-	collider(model, o, -5.9, 5.9, 0, 6.75, -1.5, 1.5)
-end
-
 local function vaultingBox(model, o: CFrame)
 	ART.meshProp(model, "vaulting_box", "VaultingBox", o, 1)
 	collider(model, o, -4.6, 4.6, 0, 6.1, -2.2, 2.2)
@@ -563,22 +541,23 @@ return ART.lobbyPass(PASS, function(folder)
 	place("ReceptionChair", -693.6, -10, FACE_EAST, chair)
 	place("Plant_Corner", -696.5, -24, 0, plant(-0.01, 71))
 
-	-- north wall, west to east
+	-- north wall, west to east; the class noticeboard (noticeboard.luau) hangs from
+	-- x -658 to -602, so nothing stands there
 	place("Lockers", -679, 93.6, FACE_SOUTH, lockers)
 	place("WaterCooler", -665, 93.8, FACE_SOUTH, cooler)
-	place("NorthBench", -653, 93.6, FACE_SOUTH, bench(13, towelAndBottle))
-	place("Duffel", -648, 90.2, 14, duffel)
-	place("BallRack", -634, 93.5, FACE_SOUTH, ballRack)
-	place("VaultingBox", -615, 92.4, FACE_SOUTH, vaultingBox)
-	place("Springboard", -615, 87.8, FACE_SOUTH, springboard)
-	place("RopeStand", -600, 93.4, FACE_SOUTH, ropeStand)
+	place("NorthBench", -679, 87, FACE_SOUTH, bench(13, towelAndBottle))
+	place("Duffel", -669, 87.2, 14, duffel)
+	place("RopeStand", -597.9, 93.4, FACE_SOUTH, ropeStand)
+	place("VaultingBox", -589, 92.4, FACE_SOUTH, vaultingBox)
+	place("Springboard", -589, 87.8, FACE_SOUTH, springboard)
 
-	-- south wall, west to east
-	place("ConeStacks", -654, -36.4, FACE_NORTH, coneStacks)
+	-- south wall, west to east; the all-time noticeboard hangs over x -658 to -602,
+	-- its bottom at 3: only things lower than that stand under it
+	place("ConeStacks", -662.8, -36.4, FACE_NORTH, coneStacks)
 	place("SouthBench", -640, -37.4, FACE_NORTH, bench(15))
 	place("RopePile", -627, -36, 0, ropePile)
-	place("PommelHorse", -616, -36.2, FACE_NORTH, pommelHorse)
-	place("BallCart", -601, -36.4, 172, ballCart)
+	place("PommelHorse", -597.5, -36.2, FACE_NORTH, pommelHorse)
+	place("BallCart", -588.8, -36.4, 172, ballCart)
 
 	-- practice bays
 	place("BayCones_North", 0, 0, 0, bayCones(BAY_MARK_ZS[1]))

@@ -27,7 +27,12 @@ export type Board = {
 	isLoaded: boolean,
 	-- This week, best first, at most ROW_COUNT rows.
 	weekly: { Row },
-	-- The best ever. Nil when nobody has a score or it is not read yet.
+	-- False until the all-time board has been read once. `allTime` is empty until
+	-- then: the best player here is not the best ever.
+	isAllTimeLoaded: boolean,
+	-- The best ever, best first, at most ROW_COUNT rows.
+	allTime: { Row },
+	-- The first all-time row. Nil when nobody has a score or it is not read yet.
 	champion: Row?,
 }
 
@@ -35,7 +40,7 @@ export type Board = {
 export type Boards = { [RankingId]: Board }
 
 export type OwnLine = {
-	-- This week's value. Nil for fastestSolo without a time; a count is 0.
+	-- This week's or best-ever value. Nil for fastestSolo without a time; a count is 0.
 	value: number?,
 	-- Nil when the player is not among the rows.
 	rank: number?,
@@ -49,7 +54,9 @@ export type OwnLine = {
 export type OwnLines = {
 	-- False while the player's saved data is loading, or if it never loads.
 	isLoaded: boolean,
+	-- This week.
 	lines: { [RankingId]: OwnLine },
+	allTimeLines: { [RankingId]: OwnLine },
 }
 
 return nil

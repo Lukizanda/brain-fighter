@@ -225,6 +225,26 @@ local cases: { Case } = {
 		same("last week's duel win", #seen.duelsWon.weekly, 0)
 		same("loaded and empty", seen.duelsWon.isLoaded, true)
 		same("but still the champion", listed({ seen.duelsWon.champion }), "1:4=3")
+		same("all-time, a tie shared", listed(seen.fastestSolo.allTime), "1:2=60500 2:1=90000 2:3=90000")
+		same("all-time keeps last week", listed(seen.duelsWon.allTime), "1:4=3")
+	end },
+	{ name = "all-time rows wait for the store", run = function()
+		local world = newWorld()
+		world.readsFail = true
+		world.seed("differentWords", 5, 30)
+		local player = world.join(1, statsOf(8))
+		world.boards:subscribe(player)
+		world.run(ROUND_SEC)
+		local board = world.seenBy(player).differentWords
+		same("loaded", board.isAllTimeLoaded, false)
+		same("rows", #board.allTime, 0)
+		same("champion", board.champion, nil)
+
+		world.readsFail = false
+		world.run(StoreConstants.READ_RETRY_SEC + ROUND_SEC)
+		board = world.seenBy(player).differentWords
+		same("loaded once read", board.isAllTimeLoaded, true)
+		same("rows once read", listed(board.allTime), "1:5=30 2:1=8")
 	end },
 	{ name = "ten rows at most", run = function()
 		local world = newWorld()
@@ -233,9 +253,11 @@ local cases: { Case } = {
 		end
 		local watcher = world.watch()
 		world.run(ROUND_SEC)
-		local rows = world.seenBy(watcher).differentWords.weekly
-		same("rows", #rows, LeaderboardConstants.ROW_COUNT)
-		same("last row", rows[10].userId, 10)
+		for _, scope in { "weekly", "allTime" } do
+			local rows = world.seenBy(watcher).differentWords[scope]
+			same(`{scope} rows`, #rows, LeaderboardConstants.ROW_COUNT)
+			same(`{scope} last row`, rows[10].userId, 10)
+		end
 	end },
 	{ name = "the week changes", run = function()
 		for _, readsFail in { false, true } do
@@ -496,6 +518,33 @@ local cases: { Case } = {
 		same("no gap on the board", lines.differentWords.gap, nil)
 		same("solo rank", lines.fastestSolo.rank, 10)
 		same("duel rank", lines.duelsWon.rank, 1)
+	end },
+	{ name = "the player's own all-time line", run = function()
+		local world = newWorld()
+		for userId = 11, 20 do
+			world.seed("differentWords", userId, userId * 10, WEEK - 1) -- tenth place has 110 words
+		end
+		local player = world.join(50)
+		world.boards:subscribe(player)
+		world.run(ROUND_SEC)
+		world.boards:onStatsLoaded(player, statsOf(0))
+		local own = world.ownOf(player)
+		same("words ever, none", own.allTimeLines.differentWords.value, 0)
+		same("to go from none", own.allTimeLines.differentWords.gap, 111)
+		same("this week is open", own.lines.differentWords.gap, nil)
+		same("no time", own.allTimeLines.fastestSolo.value, nil)
+
+		world.boards:onStatsChanged(player, statsOf(3, nil, 0, 100))
+		own = world.ownOf(player)
+		same("words ever", own.allTimeLines.differentWords.value, 100)
+		same("words to go", own.allTimeLines.differentWords.gap, 11)
+		same("words this week", own.lines.differentWords.value, 3)
+		same("rank this week", own.lines.differentWords.rank, 1)
+
+		world.boards:onStatsChanged(player, statsOf(4, nil, 0, 125))
+		own = world.ownOf(player)
+		same("rank ever", own.allTimeLines.differentWords.rank, 9)
+		same("no gap on the board", own.allTimeLines.differentWords.gap, nil)
 	end },
 	{ name = "who is told what", run = function()
 		local world = newWorld()
