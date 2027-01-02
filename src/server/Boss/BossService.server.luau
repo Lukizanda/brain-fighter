@@ -274,8 +274,7 @@ local function startFight(cycle: Cycle, boss: Model, headStartSec: number)
 		return
 	end
 
-	-- The roster's share of health goes on before the controller reads max
-	-- health (the ward's line). Later joiners arrive through the callback.
+	-- Each fighter past the first adds health when they first act.
 	local controller: BossControllerInstance? = nil
 	BossFights.start(arenaId, humanoid, function(report)
 		local live = controller

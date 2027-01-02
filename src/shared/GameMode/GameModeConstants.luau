@@ -23,6 +23,13 @@ local GameModeConstants = {
 	-- Studio only: a Workspace attribute with the seconds to use instead, so
 	-- sudden death can be played without the wait.
 	PVE_TIME_LIMIT_ATTRIBUTE = "BossTimeLimitSec",
+	-- How many have to be ready before a boss team's countdown starts, and how
+	-- long it runs (wiki/design/team-gathering.md).
+	PVE_TEAM_MIN_READY = 2,
+	PVE_TEAM_COUNTDOWN_SEC = 10,
+	-- Studio only: a Workspace attribute with the number of players to ask for
+	-- instead, so one person can test the team door. Set it before pressing Play.
+	PVE_TEAM_MIN_ATTRIBUTE = "BossTeamMin",
 	-- Once nobody is left standing, how long the round waits for the news that
 	-- the boss fell in the same moment.
 	LAST_STAND_SETTLE_SEC = 0.25,

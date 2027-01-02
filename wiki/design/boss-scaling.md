@@ -1,7 +1,7 @@
 ---
 type: design
 description: Boss scaling, join vote and rewards (2026-12-24) — boss health and time grow as players join, a short vote admits late joiners, larger winning teams earn badges. Damage must first be measured against a fixed base of 1,500, because spells deal a share of max health. The user's six decisions; stages 1 and 2 are built (2026-12-24), no group fight played or simulated. The join vote was cut and four badges chosen on 2026-12-25.
-updated: 2027-01-01
+updated: 2027-01-03
 ---
 
 # Boss Scaling, Join Vote and Rewards
@@ -20,6 +20,8 @@ joining in progress).
 
 > **Changed 2026-12-25 (user), noted 2026-12-30:** the join vote (§ Join vote) is cut, so joining stays open with scaling, and four achievement badges replace the five team-size ones in § Rewards. See [[design/build-plan]] § Release plan. The sections below are kept as designed.
 
+> **Changed 2027-01-03 (user):** nobody joins a boss fight in progress, so there is no added time and no joiner. Every player, from the start or not, counts from their own first pop or hit. The health formula stands. See [[design/team-gathering]] and [[systems/Boss]] § Scaling with fighters.
+
 **Status (2026-12-24, end of day):** **stages 1 (damage base) and 2 (growth on
 join) are built and suite-tested**; the code is on [[systems/Boss]] § Scaling
 with fighters and [[systems/Health]]. No vote, rewards or stage 3. **Every number
@@ -30,8 +32,8 @@ played or simulated.**
 
 The full list is [[design/build-plan]] § Pick up here. For this page:
 
-1. **Two-client check:** a second player joins a boss fight; watch the bar,
-   "×2", the added time and the ward.
+1. **Two-client check:** two players enter as a team; watch the bar grow and
+   "×2" appear when the second one first acts, and the ward.
 2. **The four defaults taken, pending the user:** refill, attack rate and ward
    letters follow current fighters; a replacement does not raise the peak; a
    refused player can still enter with a friend; build order is damage base,

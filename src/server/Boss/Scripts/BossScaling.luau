@@ -3,19 +3,17 @@
 ----------------------------------------------------------------------
 -- BossScaling
 ----------------------------------------------------------------------
--- One boss fight's fighters, and the health and time they are worth.
+-- One boss fight's fighters, and the health they are worth.
 --
--- A player on the roster when the boss appears is a fighter at once;
--- anybody else becomes one on their first letter pop or hit on the boss.
+-- A player becomes a fighter on their first letter pop or hit on the boss,
+-- so somebody who stands by makes it no harder for the others.
 -- The scale is the PEAK number of counted fighters who were present and
 -- not idle at the same moment, so health only ever rises: a leaver changes
--- nothing, and a replacement raises it only past that peak.
+-- nothing.
 --
--- Time is per new fighter, not per rise in scale, and once per player.
---
--- Everything outside the boss's Humanoid is injected (clock, presence,
--- round clock), so a test can drive a fight with no boss, round or second
--- player. BossFights owns the live instances and feeds them events.
+-- Everything outside the boss's Humanoid is injected (clock, presence), so
+-- a test can drive a fight with no boss, round or second player. BossFights
+-- owns the live instances and feeds them events.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,15 +29,11 @@ local log = Logger.new("BossScaling")
 
 local RESCALE_CAUSE = "boss_scale"
 
-export type Reason = "start" | "join"
-
 export type Report = {
 	fighters: number,
 	addedHealth: number,
-	addedSec: number,
-	reason: Reason,
 	healthFraction: number,
-	-- Who caused it; the first of the roster at the start.
+	-- Who caused it.
 	player: Player,
 }
 
@@ -47,7 +41,8 @@ export type Fighter = {
 	player: Player,
 	-- Boss health share when they became a fighter.
 	joinedFraction: number,
-	-- False for a late joiner: never part of the scale.
+	-- False for somebody who first acted with the boss nearly dead: never part
+	-- of the scale.
 	counts: boolean,
 	lastActionAt: number,
 }
@@ -72,8 +67,6 @@ export type Dependencies = {
 	now: () -> number,
 	-- Is this player in the fight's arena right now?
 	isPresent: (player: Player) -> boolean,
-	-- Put time on the round clock; returns the seconds actually added.
-	extendTime: (seconds: number) -> number,
 	onScaled: (report: Report) -> (),
 }
 
@@ -87,7 +80,6 @@ export type BossScaling = typeof(setmetatable(
 		_unscaled: number,
 		_fighters: { [number]: Fighter },
 		_peak: number,
-		_addedSec: number,
 	},
 	BossScaling
 ))
@@ -98,7 +90,6 @@ function BossScaling.new(dependencies: Dependencies): BossScaling
 		_unscaled = DamageBasis.of(dependencies.humanoid),
 		_fighters = {},
 		_peak = 1,
-		_addedSec = 0,
 	}, BossScaling)
 end
 
@@ -133,22 +124,15 @@ function BossScaling._raise(self: BossScaling): number
 	return if result then result.maxHealth - before else 0
 end
 
--- The boss has appeared: the roster counts at once, with the normal time.
-function BossScaling.start(self: BossScaling, roster: { Player })
-	local now = self._deps.now()
+function BossScaling._raiseFor(self: BossScaling, player: Player)
 	local fraction = self:_fraction()
-	for _, player in roster do
-		self._fighters[player.UserId] = { player = player, joinedFraction = fraction, counts = true, lastActionAt = now }
-	end
 	local added = self:_raise()
 	if added > 0 then
 		self._deps.onScaled({
 			fighters = self._peak,
 			addedHealth = added,
-			addedSec = 0,
-			reason = "start",
 			healthFraction = fraction,
-			player = roster[1],
+			player = player,
 		})
 	end
 end
@@ -176,7 +160,7 @@ function BossScaling.recordFighterAction(self: BossScaling, player: Player)
 	end
 
 	local fraction = self:_fraction()
-	local late = BossScaleRules.isLateJoin(fraction)
+	local late = BossScaleRules.isLateStart(fraction)
 	self._fighters[player.UserId] = {
 		player = player,
 		joinedFraction = fraction,
@@ -184,46 +168,19 @@ function BossScaling.recordFighterAction(self: BossScaling, player: Player)
 		lastActionAt = self._deps.now(),
 	}
 	if late then
-		log:info(string.format("%s joined with the boss at %.0f%% — no health or time added",
+		log:info(string.format("%s first acted with the boss at %.0f%% — no health added",
 			player.Name, fraction * 100))
 		return
 	end
-
-	local addedHealth = self:_raise()
-	local addedSec = self._deps.extendTime(BossScaleRules.timeForJoiner(fraction, self._addedSec))
-	self._addedSec += addedSec
-	log:info(string.format("%s joined the fight — scale %d, +%d health, +%d s",
-		player.Name, self._peak, addedHealth, addedSec))
-	if addedHealth > 0 or addedSec > 0 then
-		self._deps.onScaled({
-			fighters = self._peak,
-			addedHealth = addedHealth,
-			addedSec = addedSec,
-			reason = "join",
-			healthFraction = fraction,
-			player = player,
-		})
-	end
+	self:_raiseFor(player)
 end
 
 function BossScaling._act(self: BossScaling, fighter: Fighter, player: Player)
 	-- A rejoin is a new Player object for the same user.
 	fighter.player = player
 	fighter.lastActionAt = self._deps.now()
-	if self._deps.humanoid.Health <= 0 then
-		return
-	end
-	local fraction = self:_fraction()
-	local added = self:_raise()
-	if added > 0 then
-		self._deps.onScaled({
-			fighters = self._peak,
-			addedHealth = added,
-			addedSec = 0,
-			reason = "join",
-			healthFraction = fraction,
-			player = player,
-		})
+	if self._deps.humanoid.Health > 0 then
+		self:_raiseFor(player)
 	end
 end
 

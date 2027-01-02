@@ -66,12 +66,16 @@ local PortalPanelConfig = {
 	-- A door that offers both ways to play shows these two.
 	TEAM_LABEL          = L("portal.team_up", "Team up"),
 	SOLO_LABEL          = L("portal.solo", "Solo"),
+	CANCEL_WAIT_LABEL   = L("portal.cancel_wait", "Cancel"),
 
 	-- Head counts, on the sign and the panel status.
 	PLAYING_OF_TEXT     = L("portal.playing_of", "{1:int}/{2:int} playing"),
 	PLAYING_TEXT        = L("portal.playing", "{1:int} playing"),
 	-- {1} is one of the two lines above, so both parameters are strings.
 	WAITING_TEXT        = L("portal.waiting", "{1} - {2} waiting"),
+	-- In their place on a team door, while somebody is ready there.
+	TEAM_NEED_TEXT      = L("portal.team_need", "{1:int} ready, need {2:int} more"),
+	TEAM_STARTING_TEXT  = L("portal.team_starting", "{1:int} ready, starting in {2:int}"),
 
 	-- Top-to-bottom order inside the panel's UIListLayout.
 	ORDER = {

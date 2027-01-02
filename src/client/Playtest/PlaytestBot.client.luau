@@ -206,14 +206,21 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 		return workspace:GetAttribute(C.ARENA_ATTRIBUTE) == C.DUEL_MODE
 	end
 
-	-- In a duel, whichever arena was cloned for this player; "" in the hub.
-	local function currentArena(): string
-		if isDuel() then
-			local here = player:GetAttribute(Arena.ID_ATTRIBUTE)
-			return if type(here) == "string" and here ~= Arena.LOBBY_ID then here else ""
-		end
+	-- The arena it is pointed at.
+	local function namedArena(): string
 		local value = workspace:GetAttribute(C.ARENA_ATTRIBUTE)
 		return if type(value) == "string" and value ~= "" then value else C.DEFAULT_ARENA
+	end
+
+	-- Whichever copy of it was made for this player. In the hub, "" for a duel
+	-- and the named arena for a boss.
+	local function currentArena(): string
+		local here = player:GetAttribute(Arena.ID_ATTRIBUTE)
+		if isDuel() then
+			return if type(here) == "string" and here ~= Arena.LOBBY_ID then here else ""
+		end
+		local named = namedArena()
+		return if C.isArena(here, named) then here :: string else named
 	end
 
 	-- The opponent: the boss, or the duel bot. A duel bot fresh from its
@@ -844,7 +851,7 @@ local function run(persona: PlaytestPersonas.Persona, myRun: number)
 				walkTo(humanoid, portal.Position, now)
 			elseif now >= nextJoinAt then
 				nextJoinAt = now + C.JOIN_RETRY_SEC
-				portalRequest:FireServer(portal, C.JOIN_ACTION)
+				portalRequest:FireServer(portal, if isDuel() then C.JOIN_ACTION else C.BOSS_JOIN_ACTION)
 				log:info("join request sent for " .. arenaId)
 			end
 		elseif phase == "ready" and isDuel() then

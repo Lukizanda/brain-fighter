@@ -56,6 +56,7 @@ local SpellRegistry = require(Shared.SpellRegistry)
 local BombConstants = require(Shared.Boss.BombConstants)
 
 local C = require(script.Parent.RecorderConstants)
+local PlaytestContract = require(ReplicatedStorage.Shared.Playtest.PlaytestContract)
 local log = Logger.new("PlaytestRecorder")
 
 local server = script.Parent.Parent
@@ -412,7 +413,7 @@ end
 
 local function startFight(arenaId: string)
 	local persona = workspace:GetAttribute(C.BOT_ATTRIBUTE)
-	if type(persona) ~= "string" or arenaId ~= arenaName() then
+	if type(persona) ~= "string" or not PlaytestContract.isArena(arenaId, arenaName()) then
 		return
 	end
 	finishFight() -- a round that never reported its end

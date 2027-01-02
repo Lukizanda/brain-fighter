@@ -21,7 +21,7 @@ local ArenaInstancerConstants = require(script.Parent.ArenaInstancerConstants)
 
 local ArenaTemplate = {}
 
-local function withRoot(model: Model): { Instance }
+local function withRoot(model: Instance): { Instance }
 	local instances = model:GetDescendants()
 	table.insert(instances, 1, model)
 	return instances
@@ -79,7 +79,7 @@ end
 
 -- Rewrites `ArenaId` to `arenaId` on the root and on every descendant that has
 -- the attribute. Call before parenting, so no listener ever sees the sentinel.
-function ArenaTemplate.stamp(model: Model, arenaId: string)
+function ArenaTemplate.stamp(model: Instance, arenaId: string)
 	for _, instance in withRoot(model) do
 		if instance:GetAttribute(Arena.ID_ATTRIBUTE) ~= nil then
 			instance:SetAttribute(Arena.ID_ATTRIBUTE, arenaId)

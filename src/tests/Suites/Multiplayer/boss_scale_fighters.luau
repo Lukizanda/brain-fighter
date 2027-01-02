@@ -3,9 +3,9 @@
 ----------------------------------------------------------------------
 -- boss_scale_fighters — who counts, and what they are worth
 ----------------------------------------------------------------------
--- BossScaling on a bare Humanoid with stand-in players, clock, presence and
--- round clock: scale at the start, a join mid-fight, a joiner who never
--- acts, leave then replacement, idling, a late join, the time cap.
+-- BossScaling on a bare Humanoid with stand-in players, clock and presence:
+-- a team that acts one by one, somebody who never acts, leaving and coming
+-- back, idling, a first action when the boss is nearly dead.
 ----------------------------------------------------------------------
 
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -20,7 +20,6 @@ type Fight = {
 	scaling: BossScaling.BossScaling,
 	present: { [any]: boolean },
 	clock: { now: number },
-	timeAdded: { number },
 	reports: { BossScaling.Report },
 }
 
@@ -42,7 +41,7 @@ local function newFight(ctx: Ctx): Fight
 	model.Parent = workspace
 	table.insert(ctx.models, model)
 
-	local fight = { humanoid = humanoid, present = {}, clock = { now = 0 }, timeAdded = {}, reports = {} } :: any
+	local fight = { humanoid = humanoid, present = {}, clock = { now = 0 }, reports = {} } :: any
 	fight.scaling = BossScaling.new({
 		humanoid = humanoid,
 		now = function()
@@ -50,10 +49,6 @@ local function newFight(ctx: Ctx): Fight
 		end,
 		isPresent = function(player: Player)
 			return fight.present[player] == true
-		end,
-		extendTime = function(seconds: number)
-			table.insert(fight.timeAdded, seconds)
-			return seconds
 		end,
 		onScaled = function(report)
 			table.insert(fight.reports, report)
@@ -65,14 +60,6 @@ end
 local function arrive(fight: Fight, player: Player): Player
 	fight.present[player] = true
 	return player
-end
-
-local function totalTime(fight: Fight): number
-	local total = 0
-	for _, seconds in fight.timeAdded do
-		total += seconds
-	end
-	return total
 end
 
 return {
@@ -90,83 +77,67 @@ return {
 			end
 		end
 
-		-- Three on the roster when the boss appears: scaled at once, no time.
+		-- Three arrive together. Each counts from their own first action.
 		local group = newFight(ctx)
-		group.scaling:start({ arrive(group, fakePlayer()), arrive(group, fakePlayer()), arrive(group, fakePlayer()) })
-		expect("start of 3: max", group.humanoid.MaxHealth, BASE * 2.5)
-		expect("start of 3: health", group.humanoid.Health, BASE * 2.5)
-		expect("start of 3: time", totalTime(group), 0)
-
-		local fight = newFight(ctx)
-		local host = arrive(fight, fakePlayer())
-		fight.scaling:start({ host })
-		expect("solo max", fight.humanoid.MaxHealth, BASE)
+		local team = { arrive(group, fakePlayer()), arrive(group, fakePlayer()), arrive(group, fakePlayer()) }
+		expect("nobody has acted: max", group.humanoid.MaxHealth, BASE)
+		group.scaling:recordFighterAction(team[1])
+		expect("one acted: max", group.humanoid.MaxHealth, BASE)
+		group.scaling:recordFighterAction(team[2])
+		expect("two acted: max", group.humanoid.MaxHealth, BASE * 1.75)
+		group.scaling:recordFighterAction(team[3])
+		expect("three acted: max", group.humanoid.MaxHealth, BASE * 2.5)
+		expect("three acted: health", group.humanoid.Health, BASE * 2.5)
+		expect("three acted: reports", #group.reports, 2)
 
 		-- Present but never acting: nothing, even when they cast.
+		local fight = newFight(ctx)
+		local host = arrive(fight, fakePlayer())
 		local watcher = arrive(fight, fakePlayer())
 		fight.scaling:recordActivity(watcher)
 		fight.scaling:recordFighterAction(host)
-		expect("never-acting joiner: max", fight.humanoid.MaxHealth, BASE)
-		expect("never-acting joiner: time", totalTime(fight), 0)
+		expect("somebody stands by: max", fight.humanoid.MaxHealth, BASE)
 
-		-- A join at half health keeps the fraction and adds time.
+		-- A first action at half health keeps the boss at half.
 		fight.humanoid.Health = BASE / 2
-		local joiner = arrive(fight, fakePlayer())
-		fight.scaling:recordFighterAction(joiner)
-		expect("join: max", fight.humanoid.MaxHealth, 2625)
-		expect("join: health", fight.humanoid.Health, 2625 / 2)
-		expect("join: time", totalTime(fight), 22)
-		expect("join: reports", #fight.reports, 1)
-		fight.scaling:recordFighterAction(joiner)
-		expect("second action: time", totalTime(fight), 22)
+		local second = arrive(fight, fakePlayer())
+		fight.scaling:recordFighterAction(second)
+		expect("second: max", fight.humanoid.MaxHealth, 2625)
+		expect("second: health", fight.humanoid.Health, 2625 / 2)
+		fight.scaling:recordFighterAction(second)
+		expect("second: reports", #fight.reports, 1)
 
-		-- Leaving lowers nothing; a replacement does not raise the peak.
-		fight.present[joiner] = false
+		-- Leaving lowers nothing, and the peak counts only who is there.
+		fight.present[second] = false
 		fight.scaling:recordFighterAction(host)
 		expect("leave: max", fight.humanoid.MaxHealth, 2625)
-		local replacement = arrive(fight, fakePlayer())
-		fight.scaling:recordFighterAction(replacement)
-		expect("replacement: max", fight.humanoid.MaxHealth, 2625)
-		expect("replacement: scale", fight.scaling:fighters(), 2)
-		expect("replacement: time", totalTime(fight), 22 + 22)
-
-		-- The leaver returns beside them: three present, so the peak rises,
-		-- and they are not paid time twice.
-		fight.present[joiner] = true
-		fight.scaling:recordFighterAction(joiner)
-		expect("return: max", fight.humanoid.MaxHealth, 3750)
-		expect("return: time", totalTime(fight), 44)
+		local third = arrive(fight, fakePlayer())
+		fight.scaling:recordFighterAction(third)
+		expect("third for second: max", fight.humanoid.MaxHealth, 2625)
+		expect("third for second: scale", fight.scaling:fighters(), 2)
+		fight.present[second] = true
+		fight.scaling:recordFighterAction(second)
+		expect("all three: max", fight.humanoid.MaxHealth, 3750)
 
 		-- Idle fighters do not count towards a new peak.
 		local idle = newFight(ctx)
 		local first = arrive(idle, fakePlayer())
-		idle.scaling:start({ first })
+		idle.scaling:recordFighterAction(first)
 		idle.clock.now = 61
 		idle.scaling:recordFighterAction(arrive(idle, fakePlayer()))
-		expect("joiner beside an idle host: max", idle.humanoid.MaxHealth, BASE)
+		expect("beside an idle fighter: max", idle.humanoid.MaxHealth, BASE)
 		idle.scaling:recordActivity(first)
-		expect("host acts again: max", idle.humanoid.MaxHealth, 2625)
+		expect("the idle one acts again: max", idle.humanoid.MaxHealth, 2625)
 
-		-- Under 10% a join adds nothing, then or later.
+		-- First acting under 10% adds nothing, then or later.
 		local late = newFight(ctx)
-		local lateHost = arrive(late, fakePlayer())
-		late.scaling:start({ lateHost })
+		late.scaling:recordFighterAction(arrive(late, fakePlayer()))
 		late.humanoid.Health = BASE * 0.05
 		local latecomer = arrive(late, fakePlayer())
 		late.scaling:recordFighterAction(latecomer)
 		late.humanoid.Health = BASE * 0.5
 		late.scaling:recordFighterAction(latecomer)
-		expect("late join: max", late.humanoid.MaxHealth, BASE)
-		expect("late join: time", totalTime(late), 0)
-
-		-- At most 120 s a round.
-		local crowd = newFight(ctx)
-		crowd.scaling:start({ arrive(crowd, fakePlayer()) })
-		for _ = 1, 5 do
-			crowd.scaling:recordFighterAction(arrive(crowd, fakePlayer()))
-		end
-		expect("five joiners: time", totalTime(crowd), 120)
-		expect("five joiners: max", crowd.humanoid.MaxHealth, BASE * 4.75)
+		expect("late start: max", late.humanoid.MaxHealth, BASE)
 	end,
 
 	verify = function(ctx: Ctx): (boolean, string?)

@@ -1,7 +1,7 @@
 ---
 type: system
 description: Game mode framework — SessionRegistry (the session tables, as a module) over per-session RoundManager instances that each own a ScoreTracker; per-arena SpawnManager scored against the session roster; mode config carries allowsPvP / timeLimit / countdownSec instead of global flags; BroadcastAudience scopes the remaining screen-space remotes. Registered modes are PvEBoss (default), PvPDuel, PvPBotDuel (one human against a scored bot, 2026-12-24), NoOp and Lobby. Rewritten 2026-09-09 (refactor chunk 8, the Phase 6 stage-7 rewrite).
-updated: 2027-01-01
+updated: 2027-01-03
 ---
 
 # GameMode System
@@ -148,7 +148,8 @@ Audit F12: the tracker was one server-wide table, so any session's round start z
 | `allowsPvP?` | player-on-player damage, resolved through the **victim's** session; absent = false | false | false | false | **true** |
 | `holdsUntilStart?` | keep each player on their mark until the round is Active; true only for `PvPBotDuel` | absent | absent | absent | absent |
 | `minPlayers?` | roster the round waits for before its countdown; absent = `MIN_PLAYERS` (1) | absent | absent | absent | 2 (`DUEL_PLAYERS`) |
-| `maxPlayers?` | roster cap; absent = unbounded (drop-in co-op). **A capped round fills before it starts** — `freeSeats()` is 0 once the countdown begins | absent | absent | absent | 2 |
+| `teamStart?` | `{ minReady, countdownSec }`: the door to this mode gathers a team, and nobody joins later ([[design/team-gathering]], 2027-01-03) | absent | absent | 2, 10 s | absent |
+| `maxPlayers?` | roster cap; absent = unbounded. **A capped round fills before it starts** — `freeSeats()` is 0 once the countdown begins | absent | absent | absent | 2 |
 
 Three fields were added 2026-12-24: `botOpponent?` (absent = false), `countsForLeaderstats?` (absent = true) and `arenaTemplate?` (a `ServerStorage.ArenaTemplates` name; sessions of the mode are then made on demand by [[systems/ArenaInstancer]]). `PvPBotDuel` is `PvPDuel`'s config with `minPlayers = maxPlayers = 1`, `allowsPvP = false`, `botOpponent = true`, `countsForLeaderstats = false` and `arenaTemplate = "BotDuel"`.
 

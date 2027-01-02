@@ -580,6 +580,8 @@ re-enters `_waitForPlayers` with an empty roster, the boss is already gone
 
 ### Decision 5 — drop-in co-op, closed during the intermission
 
+> **Replaced 2027-01-03:** no dropping in; teams gather at the door ([[design/team-gathering]]).
+
 A player taking the PvE portal while the round is `Active` transfers
 immediately and joins the fight in progress — that is what "a lone player
 never waits" costs, and it is what makes co-op free. The one bad window is

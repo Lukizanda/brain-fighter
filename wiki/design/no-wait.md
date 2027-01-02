@@ -1,7 +1,7 @@
 ---
 type: design
 description: The no-waiting criterion (user, 2026-12-24) — "people should be able to start playing the game without waiting". A read-only audit of every wait from Play to a round, a seven-stage plan and the user's five decisions. Stages 1 (human duels are not fightable, from code) and 2 (dead time) are built, with no two-client play yet; the rest is not started.
-updated: 2026-12-30
+updated: 2027-01-03
 ---
 
 # No Waiting
@@ -252,7 +252,7 @@ temporary pad removed, place saved.
 | 1 | No opponent yet | **Wait in the hub as today.** Not automatic practice, not an offer button. (The planner had recommended going straight into practice.) |
 | 2 | An opponent appears while you are in a bot duel | **Move after a 3-second "Opponent found" notice.** |
 | 3 | Human duel arena | **A copy of the practice arena with the pads on opposite sides** (16 letters), with its own look so it does not read as practice. |
-| 4 | Boss fight | **Stays shared**, joining in progress; revisit if playtests show crowding. Scaling and a join vote: [[design/boss-scaling]]. |
+| 4 | Boss fight | ~~**Stays shared**, joining in progress~~ **Replaced 2027-01-03:** a private copy per team, nobody joins later ([[design/team-gathering]]). |
 | 5 | Server size | **20**, set by the user as **"Maximum Visitor Count"** in the Creator Dashboard. **Not done yet, as far as known:** the dashboard showed 50 (Studio reports 60). |
 
 The planner's reasons for 20: one boss arena and one hub suit about 20 players;

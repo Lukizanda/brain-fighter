@@ -126,7 +126,7 @@ return {
 			round.session:destroy()
 		end
 
-		-- Closed, no respawns, no more time; then the boss falls: a win.
+		-- Closed, no respawns; then the boss falls: a win.
 		local a, b = standIn(1), standIn(2)
 		local win = newRound("Win", { a, b }, {})
 		check(win.session:freeSeats() > 0 and win.session:allowsRespawn(a), "closed before the clock ran out")
@@ -134,7 +134,6 @@ return {
 			check(win.starts == 1, `announced {win.starts} times`)
 			check(win.session:isActive() and win.session:freeSeats() == 0, "still open to newcomers")
 			check(not win.session:allowsRespawn(a), "a death in sudden death still respawns")
-			check(win.session:extendTime(60, 330) == 0 and win.session:getTimeRemaining() == 0, "time was added")
 			check(win.session:standingCount() == 2, "not everybody is standing")
 			setAlive(a, false)
 			check(win.session:standingCount() == 1, "somebody who is out is counted")

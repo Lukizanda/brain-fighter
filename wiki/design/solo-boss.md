@@ -1,13 +1,15 @@
 ---
 type: design
 description: Phase 24 (started 2027-01-02) — a private solo boss fight. The Boss Fight door offers Solo or Team up; Solo gives the player their own copy of the boss island, so nobody can walk in and turn a solo score into a team score. Load test first, then watchers, template, mode and door.
-updated: 2027-01-02
+updated: 2027-01-03
 ---
 
 # Solo boss fight
 
 **Status (2027-01-02): stages 0 to 4 built and played once by the bot, start to finish. Left: two
 players, a phone, the user's own playtest.**
+
+> **Changed 2027-01-03:** team fights now run on private copies too, so "the shared arena" below no longer exists, and copies are built over frames instead of in one 57 to 143 ms step ([[design/team-gathering]]).
 
 ## Why
 

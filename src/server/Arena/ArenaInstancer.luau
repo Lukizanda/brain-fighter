@@ -4,18 +4,24 @@
 -- ArenaInstancer
 ----------------------------------------------------------------------
 -- Which instanced arenas exist, their cells, their state, opening and closing
--- them. An arena is cloned from a template for one known player and destroyed
+-- them. An arena is cloned from a template for known players and destroyed
 -- afterwards (wiki/design/arena-instancing.md § Bot duel). Block pools and
 -- other arena-scoped systems hear about it through ArenaLifecycle.
 --
--- `open` builds the arena and moves nobody; `enter` holds the player in the
--- hub while it streams in, checks nothing changed and transfers them. After
+-- `open` builds the arena before it returns; `prepare` returns at once and
+-- builds a big one over several frames. Neither moves anybody. `enter` holds
+-- the players in the hub until the arena is built and has streamed in, checks
+-- nothing changed and transfers them together. After
 -- that a sweep (`start`) closes the arena once its roster is empty, which is
 -- what every exit comes to: round over, return pad, disconnect, leaving the
 -- countdown. `close` sends home whoever is still mapped to its session, and
 -- `stop` ends the sweep and closes every arena.
 --
 -- Only `enter` yields.
+--
+-- One player's arena is theirs until it closes. A team's (`setPlayers`) is
+-- theirs only until they are in, so leaving a fight that goes on without them
+-- does not stop them from starting another.
 ----------------------------------------------------------------------
 
 local Players = game:GetService("Players")
@@ -25,13 +31,16 @@ local ServerStorage = game:GetService("ServerStorage")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
+local Modes = require(ReplicatedStorage.Shared.GameMode.Modes)
 local SessionRegistry = require(ServerScriptService.Server.GameMode.Scripts.SessionRegistry)
+local ArenaCopy = require(script.Parent.ArenaCopy)
 local ArenaGrid = require(script.Parent.ArenaGrid)
 local ArenaInstancerConstants = require(script.Parent.ArenaInstancerConstants)
 local ArenaLifecycle = require(script.Parent.ArenaLifecycle)
 local ArenaTemplate = require(script.Parent.ArenaTemplate)
 local SceneTemplates = require(script.Parent.SceneTemplates)
 local BlockPoolRegistry = require(ServerScriptService.Server.BlockSpawner.BlockPoolRegistry)
+local FramePacer = require(ServerScriptService.Server.Utility.FramePacer)
 local SpawnManager = require(ServerScriptService.Server.GameMode.Scripts.GameModeService.SpawnManager)
 
 local log = Logger.new("ArenaInstancer")
@@ -40,14 +49,20 @@ export type State = "Opening" | "Open" | "Closing"
 
 type Instanced = {
 	arenaId: string,
-	player: Player,
+	-- Whom it is for: they are who `enter` moves.
+	players: { Player },
+	-- For a team (`setPlayers`).
+	isTeams: boolean,
 	grid: ArenaGrid.ArenaGrid,
 	cell: number,
-	model: Model,
+	model: Model?,
+	-- Copied, and to be removed, over several frames.
+	isSplit: boolean,
+	isBuilt: boolean,
 	state: State,
 	-- True while `enter` is under way, so it cannot run twice.
 	entering: boolean,
-	-- Set once the player has been transferred in.
+	-- Set once somebody has been transferred in.
 	hadOccupant: boolean,
 	-- When the sweep first saw the roster empty.
 	emptySince: number?,
@@ -61,6 +76,10 @@ local lastSerial = 0
 local SHARED_GRID = ""
 local grids: { [string]: ArenaGrid.ArenaGrid } = {}
 local sweepThread: thread? = nil
+-- Templates found by name that passed `checkTemplate`, and for which pad tag,
+-- and whether each is copied over several frames. Reading every instance of the
+-- boss island takes longer than a frame, so it is done once, at boot.
+local checked: { [Model]: { spawnTag: string?, isSplit: boolean } } = setmetatable({}, { __mode = "k" }) :: any
 
 local ArenaInstancer = {}
 
@@ -117,7 +136,7 @@ end
 
 function ArenaInstancer.arenaOf(player: Player): string?
 	for arenaId, arena in arenas do
-		if arena.player == player then
+		if table.find(arena.players, player) then
 			return arenaId
 		end
 	end
@@ -153,12 +172,20 @@ local function liveArenaNames(): string
 	return table.concat(names, ", ")
 end
 
-local function refuse(player: Player, reason: string): (string?, string?)
-	log:warn(string.format("No arena for %s: %s", player.Name, reason))
-	return nil, reason
+-- Whether copies of `source` are made over several frames.
+local function splits(source: Model): boolean
+	if #source:GetDescendants() <= ArenaInstancerConstants.SPLIT_ABOVE_INSTANCES then
+		return false
+	end
+	local canSplit, culprit = ArenaCopy.canSplit(source)
+	if not canSplit then
+		log:warn(string.format("%s is copied in one frame, because of %s", source:GetFullName(), tostring(culprit)))
+	end
+	return canSplit
 end
 
--- Validates the mode's template and logs what is wrong with it.
+-- Validates the mode's template and logs what is wrong with it. One found by
+-- name is only ever checked once.
 function ArenaInstancer.checkTemplate(mode: any, template: Model?): boolean
 	local config = mode.getConfig()
 	local source = template
@@ -169,9 +196,15 @@ function ArenaInstancer.checkTemplate(mode: any, template: Model?): boolean
 		log:error(string.format("No arena template %s", tostring(config.arenaTemplate)))
 		return false
 	end
+	local known = checked[source]
+	if known and known.spawnTag == config.spawnTag then
+		return true
+	end
 	local valid, problems = ArenaTemplate.validate(source, config.spawnTag)
 	if not valid then
 		log:error(string.format("Invalid arena template %s: %s", source:GetFullName(), table.concat(problems, "; ")))
+	elseif not template then
+		checked[source] = { spawnTag = config.spawnTag, isSplit = splits(source) }
 	end
 	return valid
 end
@@ -213,21 +246,33 @@ local function teardown(arena: Instanced, reason: string)
 	teardownStep(arenaId, "destroy session", function()
 		SessionRegistry.destroy(arenaId)
 	end)
-	teardownStep(arenaId, "destroy model", function()
-		arena.model:Destroy()
-	end)
+	local model = arena.model
+	if model and arena.isSplit then
+		task.spawn(teardownStep, arenaId, "remove model", function()
+			ArenaCopy.remove(model, (FramePacer.new()))
+		end)
+	elseif model then
+		teardownStep(arenaId, "destroy model", function()
+			model:Destroy()
+		end)
+	end
 	arena.grid:release(arena.cell, os.clock())
 	arenas[arenaId] = nil
 	log:info(string.format("[%s] closed (%s) — cell %d quarantined", arenaId, reason, arena.cell))
 end
 
--- Clones the mode's template into a free cell, gives it a session and tells
--- ArenaLifecycle. Returns the arena id, or nil and why not. `template`
--- overrides the mode config's `arenaTemplate` name (tests).
-function ArenaInstancer.open(mode: any, player: Player, template: Model?): (string?, string?)
-	local held = ArenaInstancer.arenaOf(player)
+-- Takes a cell for a new arena: everything that can be refused, and no work.
+-- Returns the arena and its template, or nil and why not.
+local function reserve(mode: any, player: Player?, template: Model?): (Instanced?, Model?, string?)
+	local who = if player then player.Name else "a team"
+	local function refuse(reason: string): (Instanced?, Model?, string?)
+		log:warn(string.format("No arena for %s: %s", who, reason))
+		return nil, nil, reason
+	end
+
+	local held = player and ArenaInstancer.arenaOf(player)
 	if held then
-		return refuse(player, "already has arena " .. held)
+		return refuse("already has arena " .. held)
 	end
 
 	local config = mode.getConfig()
@@ -236,69 +281,170 @@ function ArenaInstancer.open(mode: any, player: Player, template: Model?): (stri
 		source = ArenaInstancer.findTemplate(config.arenaTemplate)
 	end
 	if not source then
-		return refuse(player, string.format("no arena template (%s)", tostring(config.arenaTemplate)))
+		return refuse(string.format("no arena template (%s)", tostring(config.arenaTemplate)))
 	end
-
-	if not ArenaInstancer.checkTemplate(mode, source) then
-		return refuse(player, "invalid arena template " .. source.Name)
+	if not ArenaInstancer.checkTemplate(mode, template) then
+		return refuse("invalid arena template " .. source.Name)
 	end
 
 	local grid = getGrid(source.Name)
 	local cell = grid:allocate(os.clock())
 	if not cell then
-		return refuse(player, string.format("every cell is taken or quarantined (live: %s)", liveArenaNames()))
-	end
-
-	local model = source:Clone() :: Model?
-	if not model then
-		grid:release(cell, os.clock())
-		return refuse(player, "the template is not Archivable")
+		return refuse(string.format("every cell is taken or quarantined (live: %s)", liveArenaNames()))
 	end
 
 	lastSerial += 1
 	local arenaId = string.format("%s-%d", source.Name, lastSerial)
 	local arena: Instanced = {
 		arenaId = arenaId,
-		player = player,
+		players = if player then { player } else {},
+		isTeams = false,
 		grid = grid,
 		cell = cell,
-		model = model,
+		model = nil,
+		isSplit = false,
+		isBuilt = false,
 		state = "Opening",
 		entering = false,
 		hadOccupant = false,
 		emptySince = nil,
 	}
 	arenas[arenaId] = arena
+	return arena, source, nil
+end
 
+local function isOpening(arena: Instanced): boolean
+	return arenas[arena.arenaId] == arena and arena.state == "Opening"
+end
+
+local function copyWhole(arena: Instanced, source: Model, home: Instance)
+	local model = source:Clone() :: Model?
+	if not model then
+		error("the template is not Archivable", 0)
+	end
+	arena.model = model
+	model.Name = arena.arenaId
+	ArenaTemplate.stamp(model, arena.arenaId)
+	-- Everything is set before parenting: the pool reads absolute
+	-- positions once, and clients must get the model in one piece.
+	model:PivotTo(CFrame.new(arena.grid:positionOf(arena.cell)) * model:GetPivot().Rotation)
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	model.Parent = home
+end
+
+local function copySplit(arena: Instanced, source: Model, home: Instance, pace: () -> ())
+	local model = ArenaCopy.shell(source)
+	arena.model = model
+	model.Name = arena.arenaId
+	model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	local offset = arena.grid:positionOf(arena.cell) - source:GetPivot().Position
+	ArenaCopy.fill(source, model, arena.arenaId, offset, home, pace)
+end
+
+-- Copies the template into the arena's cell, gives it a session and tells
+-- ArenaLifecycle. With `pace` it yields, and stops if the arena was closed
+-- meanwhile. A failure closes the arena. Returns why it is not built, or nil.
+local function build(arena: Instanced, mode: any, source: Model, pace: FramePacer.Pace?): string?
+	local arenaId = arena.arenaId
+	local function rest()
+		if pace then
+			pace()
+			if not isOpening(arena) then
+				error("closed while it was built", 0)
+			end
+		end
+	end
 	local ok, err = pcall(function()
-		model.Name = arenaId
-		ArenaTemplate.stamp(model, arenaId)
-		-- Everything is set before parenting: the pool reads absolute
-		-- positions once, and clients must get the model in one piece.
-		model:PivotTo(CFrame.new(grid:positionOf(cell)) * model:GetPivot().Rotation)
-		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
-		model.Parent = instanceFolder()
+		local home = instanceFolder()
+		if pace then
+			copySplit(arena, source, home, rest)
+		else
+			copyWhole(arena, source, home)
+		end
+		local model = arena.model :: Model
+		-- A template can serve two modes; clients read which one this is.
+		local modeKey = Modes.keyOf(mode)
+		if modeKey then
+			model:SetAttribute(Arena.MODE_ATTRIBUTE, modeKey)
+		end
 		local session = SessionRegistry.create(arenaId, mode)
 		if SessionRegistry.runsRounds(mode) then
 			session:start()
 		end
-		if not ArenaLifecycle.opened(arenaId, model) then
+		rest()
+		if not ArenaLifecycle.opened(arenaId, model, pace) then
 			error("an opened listener failed", 0)
 		end
-		-- The pool fills synchronously when it starts, so it holds blocks now.
+		rest()
+		-- The pool is full when its listener returns, so it holds blocks now.
 		local pool = BlockPoolRegistry.poolFor(arenaId)
 		if not pool or #pool:getActiveBlocks() == 0 then
 			error("the arena has no letters", 0)
 		end
 	end)
-	if not ok then
+	if ok then
+		arena.isBuilt = true
+		return nil
+	end
+	if not isOpening(arena) then
+		log:info(string.format("[%s] closed before it was built", arenaId))
+	else
 		log:error(string.format("[%s] open failed: %s", arenaId, tostring(err)))
 		teardown(arena, "open failed")
-		return nil, "open failed: " .. tostring(err)
 	end
+	return "open failed: " .. tostring(err)
+end
 
-	log:info(string.format("[%s] opened for %s in cell %d", arenaId, player.Name, cell))
-	return arenaId, nil
+-- Builds an arena for `player` before returning. Returns the arena id, or nil
+-- and why not. `template` overrides the mode config's `arenaTemplate` name
+-- (tests).
+function ArenaInstancer.open(mode: any, player: Player, template: Model?): (string?, string?)
+	local arena, source, refusal = reserve(mode, player, template)
+	if not arena or not source then
+		return nil, refusal
+	end
+	local problem = build(arena, mode, source, nil)
+	if problem then
+		return nil, problem
+	end
+	log:info(string.format("[%s] opened for %s in cell %d", arena.arenaId, player.Name, arena.cell))
+	return arena.arenaId, nil
+end
+
+-- `open` without the freeze: the id comes back at once and a big arena is built
+-- over the next frames. One that fails to build closes, and `enter` says so.
+-- With no `player` it is for a team: call `setPlayers` before `enter`.
+function ArenaInstancer.prepare(mode: any, player: Player?, template: Model?): (string?, string?)
+	local arena, source, refusal = reserve(mode, player, template)
+	if not arena or not source then
+		return nil, refusal
+	end
+	arena.isTeams = player == nil
+	local known = checked[source]
+	arena.isSplit = if known then known.isSplit else splits(source)
+	if not arena.isSplit then
+		local problem = build(arena, mode, source, nil)
+		return if problem then nil else arena.arenaId, problem
+	end
+	task.spawn(function()
+		local startedAt = os.clock()
+		local pace, stats = FramePacer.new()
+		if build(arena, mode, source, pace) == nil then
+			log:info(string.format("[%s] built in cell %d over %d frames (%.2f s, longest piece %.1f ms)",
+				arena.arenaId, arena.cell, stats.frames, os.clock() - startedAt, stats.longestSec * 1000))
+		end
+	end)
+	return arena.arenaId, nil
+end
+
+-- Names the team a prepared arena is for. False once it is being entered.
+function ArenaInstancer.setPlayers(arenaId: string, players: { Player }): boolean
+	local arena = arenas[arenaId]
+	if not arena or not isOpening(arena) or arena.entering then
+		return false
+	end
+	arena.players = table.clone(players)
+	return true
 end
 
 -- Waits, at most STREAM_TIMEOUT_SEC, for the area to be sent to the player.
@@ -321,12 +467,31 @@ local function awaitStream(player: Player, position: Vector3)
 	end
 end
 
--- Why the player cannot be moved in any more, or nil when they can.
-local function entryProblem(arena: Instanced): string?
-	local player = arena.player
-	if arenas[arena.arenaId] ~= arena or arena.state ~= "Opening" then
-		return "the arena is no longer opening"
+-- Where players land, as near as is known before they do.
+local function landingPosition(arena: Instanced): Vector3
+	local pad = SpawnManager.getSpawnPoints(arena.arenaId)[1]
+	return if pad then pad.Position else (arena.model :: Model):GetPivot().Position
+end
+
+-- Starts sending a built arena to players who are likely to enter it soon.
+function ArenaInstancer.preload(arenaId: string, players: { Player })
+	local arena = arenas[arenaId]
+	if not arena or not arena.isBuilt or not isOpening(arena) then
+		return
 	end
+	local position = landingPosition(arena)
+	for _, player in players do
+		task.spawn(awaitStream, player, position)
+	end
+end
+
+function ArenaInstancer.isBuilt(arenaId: string): boolean
+	local arena = arenas[arenaId]
+	return arena ~= nil and arena.isBuilt
+end
+
+-- Why the player cannot be moved in any more, or nil when they can.
+local function entryProblem(player: Player): string?
 	if not player.Parent then
 		return "the player left"
 	end
@@ -342,48 +507,95 @@ local function entryProblem(arena: Instanced): string?
 	return nil
 end
 
--- The second half of opening, and the only part that yields: holds the player
--- in the hub (PlayerState Queued) while the arena streams to them, then
--- transfers them. Anything that changed meanwhile closes the arena instead.
--- `awaitArea` replaces the stream wait (tests).
-function ArenaInstancer.enter(arenaId: string, awaitArea: ((Player, Vector3) -> ())?): (boolean, string?)
+-- Runs `wait` for every player at once and returns when all are done.
+local function awaitAll(players: { Player }, position: Vector3, wait: (Player, Vector3) -> ())
+	local pending = #players
+	for _, player in players do
+		task.spawn(function()
+			local ok, err = pcall(wait, player, position)
+			if not ok then
+				log:warn(string.format("Waiting for %s's area failed: %s", player.Name, tostring(err)))
+			end
+			pending -= 1
+		end)
+	end
+	while pending > 0 do
+		task.wait()
+	end
+end
+
+-- The second half of opening, and the only part that yields: holds the players
+-- in the hub (PlayerState Queued) until the arena is built and sent to them,
+-- then transfers them. Somebody who cannot go any more stays behind; when nobody
+-- can, the arena closes. Returns whether anybody entered, why not, and who was
+-- left behind. `awaitArea` replaces the stream wait (tests).
+function ArenaInstancer.enter(
+	arenaId: string,
+	awaitArea: ((Player, Vector3) -> ())?
+): (boolean, string?, { Player })
 	local arena = arenas[arenaId]
 	if not arena or arena.state ~= "Opening" or arena.entering then
-		return false, "not an arena waiting to be entered"
+		return false, "not an arena waiting to be entered", {}
 	end
 	arena.entering = true
-	local player = arena.player
+	local players = arena.players
+	local entered: { Player } = {}
+	local leftBehind: { Player } = {}
 
-	local ok, problem = pcall(function(): string?
-		SessionRegistry.setQueued(player, true)
-		local pad = SpawnManager.getSpawnPoints(arenaId)[1]
-		local wait: (Player, Vector3) -> () = awaitArea or awaitStream
-		wait(player, if pad then pad.Position else arena.model:GetPivot().Position)
-		local reason = entryProblem(arena)
-		if reason then
-			return reason
+	local ok, err = pcall(function()
+		for _, player in players do
+			SessionRegistry.setQueued(player, true)
 		end
-		if not SessionRegistry.transferPlayer(player, arenaId) then
-			return "the transfer was refused"
+		while isOpening(arena) and not arena.isBuilt do
+			task.wait()
 		end
-		return nil
+		if not isOpening(arena) then
+			error("the arena is no longer opening", 0)
+		end
+		awaitAll(players, landingPosition(arena), awaitArea or awaitStream)
+		if not isOpening(arena) then
+			error("the arena is no longer opening", 0)
+		end
+		for _, player in players do
+			local problem = entryProblem(player)
+			if not problem then
+				-- One player's failure must not strand the rest of the team.
+				local moved, result = pcall(SessionRegistry.transferPlayer, player, arenaId)
+				problem = if not moved then tostring(result) elseif not result then "the transfer was refused" else nil
+			end
+			if problem then
+				table.insert(leftBehind, player)
+				log:info(string.format("[%s] %s did not enter: %s", arenaId, player.Name, problem))
+			else
+				table.insert(entered, player)
+			end
+		end
 	end)
-	if ok and problem == nil then
+
+	if not ok and #entered == 0 then
+		leftBehind = table.clone(players)
+	end
+	for _, player in leftBehind do
+		if player.Parent then
+			SessionRegistry.setQueued(player, false)
+		end
+	end
+	if #entered > 0 then
 		-- A close during the transfer wins.
 		if arenas[arenaId] == arena then
 			arena.state = "Open"
 			arena.hadOccupant = true
+			if arena.isTeams then
+				arena.players = {}
+			end
 		end
-		return true, nil
+		return true, nil, leftBehind
 	end
 
-	local reason = tostring(problem)
-	log:info(string.format("[%s] %s did not enter: %s", arenaId, player.Name, reason))
+	local reason = if ok then "nobody could be moved in" else tostring(err)
+	log:info(string.format("[%s] not entered: %s", arenaId, reason))
 	ArenaInstancer.close(arenaId, "entry failed: " .. reason)
-	if player.Parent then
-		SessionRegistry.setQueued(player, false)
-	end
-	return false, reason
+	return false, reason, leftBehind
 end
 
 -- The sweep's rule (pure): close an arena that has had its player and now has

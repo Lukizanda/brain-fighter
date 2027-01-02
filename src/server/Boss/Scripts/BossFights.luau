@@ -15,7 +15,6 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local SessionRegistry = require(ServerScriptService.Server.GameMode.Scripts.SessionRegistry)
 
-local BossScaleConstants = require(ReplicatedStorage.Shared.Boss.BossScaleConstants)
 local DamageTypes = require(ReplicatedStorage.Shared.Health.DamageTypes)
 local BossScaleRules = require(script.Parent.BossScaleRules)
 local BossScaling = require(script.Parent.BossScaling)
@@ -33,21 +32,23 @@ local blockConsumedEvent = server.BlockShoot.Events.BlockConsumed :: BindableEve
 local playerDamagedEvent = server.Health.Events.PlayerDamaged :: BindableEvent
 local spellCastEvent = server.SpellCast.Events.SpellCast :: BindableEvent
 local wordMemorizedEvent = server.Economy.Events.WordMemorized :: BindableEvent
--- Server-side fact for analytics: (player, secondsAdded, fighters, reason, healthBand)
+-- Server-side fact for analytics: (player, fighters, healthBand)
 local bossScaledEvent = server.Boss.Events.BossScaled :: BindableEvent
 
 type Fight = {
 	scaling: BossScaling.BossScaling,
 	tally: FightTally.FightTally,
 	humanoid: Humanoid,
+	-- How many were there when the boss appeared.
+	startedWith: number,
 	-- os.clock when the boss began to act, and when it died.
 	actedAt: number?,
 	diedAt: number?,
 }
 
 export type View = BossScaling.Snapshot & {
-	-- Exactly one player ever became a fighter, late joiners included. Not the
-	-- same as a scale of 1, which a late joiner does not raise.
+	-- Nobody else was there at the start or ever acted. Not the same as a scale
+	-- of 1, which a teammate who stands by does not raise.
 	isSolo: boolean,
 	-- From the boss starting to act to its death. Nil while it lives, and for a
 	-- boss killed before it acted.
@@ -64,8 +65,7 @@ local bodyConnections: { [Player]: { RBXScriptConnection } } = {}
 
 local BossFights = {}
 
--- A boss has appeared in this arena. Call before anything reads its max
--- health as final: the roster's share is applied here.
+-- A boss has appeared in this arena.
 function BossFights.start(arenaId: string, humanoid: Humanoid, onScaled: (report: BossScaling.Report) -> ())
 	local scaling = BossScaling.new({
 		humanoid = humanoid,
@@ -74,19 +74,14 @@ function BossFights.start(arenaId: string, humanoid: Humanoid, onScaled: (report
 			local session = SessionRegistry.forPlayer(player)
 			return player.Parent ~= nil and session ~= nil and session:getArenaId() == arenaId
 		end,
-		extendTime = function(seconds: number): number
-			local session = SessionRegistry.forArena(arenaId)
-			return if session then session:extendTime(seconds, BossScaleConstants.MAX_ROUND_SEC_LEFT) else 0
-		end,
 		onScaled = function(report: BossScaling.Report)
-			log:info(string.format("[%s] boss scaled to %d fighters (%s)", arenaId, report.fighters, report.reason))
-			bossScaledEvent:Fire(report.player, report.addedSec, report.fighters, report.reason,
-				BossScaleRules.healthBand(report.healthFraction))
+			log:info(string.format("[%s] boss scaled to %d fighters", arenaId, report.fighters))
+			bossScaledEvent:Fire(report.player, report.fighters, BossScaleRules.healthBand(report.healthFraction))
 			onScaled(report)
 		end,
 	})
-	fights[arenaId] = { scaling = scaling, tally = FightTally.new(), humanoid = humanoid }
-	scaling:start(SessionRegistry.rosterOf(arenaId) or {})
+	local roster = SessionRegistry.rosterOf(arenaId) or {}
+	fights[arenaId] = { scaling = scaling, tally = FightTally.new(), humanoid = humanoid, startedWith = #roster }
 end
 
 -- The boss has begun to act: its head start, if it had one, is over.
@@ -123,7 +118,7 @@ function BossFights.get(arenaId: string): View?
 		fighters = snapshot.fighters,
 		activeCount = snapshot.activeCount,
 		list = snapshot.list,
-		isSolo = #snapshot.list == 1,
+		isSolo = #snapshot.list == 1 and fight.startedWith <= 1,
 		lengthSec = if actedAt and diedAt then diedAt - actedAt else nil,
 		deedsOf = function(userId: number): FightTally.Deeds
 			return fight.tally:of(userId)

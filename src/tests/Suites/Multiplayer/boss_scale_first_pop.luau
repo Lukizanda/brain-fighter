@@ -1,12 +1,11 @@
 --!strict
 
 ----------------------------------------------------------------------
--- boss_scale_mid_round_join — a real join into a running boss round
+-- boss_scale_first_pop — a real player and a live boss fight
 ----------------------------------------------------------------------
--- The harness player is transferred into a round already Active: banked
--- energy and held letters are emptied on arrival (any arena does this), the
--- first pop makes them a fighter and puts time on the clock, and the clock
--- never takes more than its cap or moves outside a round.
+-- The harness player is transferred into a boss arena: banked energy and held
+-- letters are emptied on arrival (any arena does this), being there does not
+-- make them a fighter, and their first pop does.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -66,7 +65,7 @@ local function banked(player: Player): number
 end
 
 return {
-	name = "boss_scale_mid_round_join",
+	name = "boss_scale_first_pop",
 
 	run = function(ctx: Ctx)
 		ctx.failures = {}
@@ -79,7 +78,6 @@ return {
 		assert(player, "no player on the server")
 
 		local session = SessionRegistry.create(BOSS_ARENA, testMode())
-		expect("time moved outside a round", session:extendTime(30, 300) == 0)
 		session:start()
 		waitActive(session)
 
@@ -102,21 +100,14 @@ return {
 		expect("letters kept on arrival", held == 0, held)
 
 		local joined = BossFights.get(BOSS_ARENA)
-		expect("a joiner who has not acted is listed", joined ~= nil and #joined.list == 0)
+		expect("somebody who has not acted is listed", joined ~= nil and #joined.list == 0)
 
-		local before = session:getTimeRemaining()
 		local popped = ServerScriptService.Server.BlockShoot.Events.BlockConsumed :: BindableEvent
 		popped:Fire(player, "a", COLOR, BOSS_ARENA, false)
 		task.wait(SETTLE_SEC)
 		local fight = BossFights.get(BOSS_ARENA)
 		expect("first pop did not make a fighter", fight ~= nil and #fight.list == 1 and fight.activeCount == 1)
 		expect("a lone fighter scaled the boss", humanoid.MaxHealth == BASE, humanoid.MaxHealth)
-		local gained = session:getTimeRemaining() - before
-		-- One clock tick may land between the two readings.
-		expect("first pop added no time", gained >= 44 and gained <= 45, gained)
-
-		session:extendTime(1000, 300)
-		expect("clock passed its cap", session:getTimeRemaining() == 300, session:getTimeRemaining())
 	end,
 
 	verify = function(ctx: Ctx): (boolean, string?)

@@ -55,6 +55,12 @@ function QueueRules.instancedMode(portal: BasePart, findMode: (string) -> any): 
 	return nil
 end
 
+-- How a door to `mode` gathers a team, or nil when it does not.
+function QueueRules.teamStart(mode: any?): { minReady: number, countdownSec: number }?
+	local config = mode and mode.getConfig()
+	return if config and type(config.arenaTemplate) == "string" then config.teamStart else nil
+end
+
 -- The instanced mode that plays `mode` alone, or nil when there is none.
 function QueueRules.soloMode(mode: any?, findMode: (string) -> any): any?
 	local key = mode and mode.getConfig().soloMode
@@ -74,13 +80,22 @@ export type ArenaRequest = {
 	enter: (arenaId: string) -> (),
 }
 
+-- Why someone holding an arena in `heldState` cannot have another, as a key of
+-- Lobby.RefusalText; nil when they hold none.
+function QueueRules.heldRefusal(heldState: string?): string?
+	if not heldState then
+		return nil
+	end
+	return if heldState == "Opening" then Lobby.Refusal.Preparing else Lobby.Refusal.StillClosing
+end
+
 -- A Start press on an instanced portal. Returns nil when an arena is on its
 -- way, else a key of Lobby.RefusalText. The player keeps their place in other
 -- queues unless an arena was actually opened.
 function QueueRules.requestArena(request: ArenaRequest): string?
-	local held = request.heldState()
-	if held then
-		return if held == "Opening" then Lobby.Refusal.Preparing else Lobby.Refusal.StillClosing
+	local refusal = QueueRules.heldRefusal(request.heldState())
+	if refusal then
+		return refusal
 	end
 	local arenaId = request.open()
 	if not arenaId then
@@ -104,6 +119,13 @@ function QueueRules.publish(
 	portal:SetAttribute(ATTR.Occupancy, occupancy)
 	portal:SetAttribute(ATTR.Capacity, if instanced then 0 else capacity or 0)
 	portal:SetAttribute(ATTR.Waiting, waiting)
+end
+
+-- Writes what a team door adds: see Lobby.Attributes. All nil on other doors.
+function QueueRules.publishTeam(portal: BasePart, minReady: number?, startsAt: number?, callerName: string?)
+	portal:SetAttribute(ATTR.TeamMin, minReady)
+	portal:SetAttribute(ATTR.StartsAt, startsAt)
+	portal:SetAttribute(ATTR.Caller, callerName)
 end
 
 -- Forgets the queues of portals that left the world (an instanced arena's

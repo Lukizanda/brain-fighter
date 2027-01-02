@@ -126,9 +126,14 @@ export type ModeConfig = {
 	-- of from a scene slot.
 	arenaTemplate: string?,
 
-	-- Key of an instanced mode that plays this one alone. A portal to an arena
-	-- running this mode then offers Solo beside joining it.
+	-- Key of an instanced mode that plays this one alone. A portal to this mode
+	-- then offers Solo beside joining it.
 	soloMode: string?,
+
+	-- The door to this mode gathers a team: once `minReady` players are ready a
+	-- countdown runs, then they enter a new arena together and nobody joins
+	-- after that. Needs `arenaTemplate`.
+	teamStart: { minReady: number, countdownSec: number }?,
 }
 
 export type GameModeDefinition = {

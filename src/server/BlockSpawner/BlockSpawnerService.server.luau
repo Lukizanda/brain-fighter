@@ -86,7 +86,7 @@ local destroyed = false
 
 -- Builds, starts and registers one arena's pool. nil `boxes` is BlockSpawner's
 -- own fallback box.
-local function openPool(arenaId: string, boxes: { BlockSpawner.BoxDef }?)
+local function openPool(arenaId: string, boxes: { BlockSpawner.BoxDef }?, pace: (() -> ())?)
 	local pool = BlockSpawner.new({
 		arenaId = arenaId,
 		boxes = boxes,
@@ -98,14 +98,14 @@ local function openPool(arenaId: string, boxes: { BlockSpawner.BoxDef }?)
 	-- spawned blocks and connected, and closing the arena must still find it.
 	pools[arenaId] = pool
 	BlockPoolRegistry.register(arenaId, pool)
-	pool:start()
+	pool:start(pace)
 end
 
 ----------------------------------------------------------------------
 -- Arenas opened at runtime
 ----------------------------------------------------------------------
 
-local function onArenaOpened(arenaId: string, model: Model)
+local function onArenaOpened(arenaId: string, model: Model, pace: (() -> ())?)
 	local volumes = BlockVolumes.within(model)
 	BlockVolumes.hide(volumes)
 	for volumeArenaId, boxes in BlockVolumes.byArena(volumes) do
@@ -115,7 +115,10 @@ local function onArenaOpened(arenaId: string, model: Model)
 		elseif pools[arenaId] then
 			log:warn(string.format("[%s] already has a block pool", arenaId))
 		else
-			openPool(arenaId, boxes)
+			openPool(arenaId, boxes, pace)
+			if not pools[arenaId] then
+				return -- closed while it filled
+			end
 			if wordKitWatcher then
 				wordKitWatcher:watchPool(arenaId)
 			end

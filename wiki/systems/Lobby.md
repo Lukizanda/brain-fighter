@@ -1,10 +1,14 @@
 ---
 type: system
 description: The hub and the portals — LobbyService owns who may use a portal, the per-portal queue that fills sessions (one session by TargetArenaId, or every session running a TargetMode), and the Occupancy/Capacity/Waiting counts the signs read; instanced portals (an arena of your own, no queue) and their refusal messages since 2026-12-24; PortalGui draws the signs and the confirm panel client-side and decides nothing. Player state (InLobby/Queued/InArena) is published by SessionRegistry; HUD suppression is HudGate. Written 2026-09-20 as Phase 6 stage 7.
-updated: 2027-01-02
+updated: 2027-01-03
 ---
 
 # Lobby System
+
+> [!NOTE]
+> **2027-01-03:** the Boss Fight door gathers a team and sends it into a private arena; nobody joins a
+> boss fight in progress any more (§ Team doors, [[design/team-gathering]]).
 
 The hub is a session like any other — `Arena.LOBBY_ID = "Lobby"`, running
 `LobbyMode`, `runsRounds = false` — so [[systems/GameMode]] owns *being in*
@@ -18,6 +22,8 @@ and the signs and panel a player sees. Design and the decision record are in
 |---|---|---|
 | Portal vocabulary — tag, attribute names, ranges, cadences | `Lobby` (shared module) | `src/shared/Lobby/init.luau` |
 | Who may use a portal, the queues, the published counts | `LobbyService` (Script) | `src/server/Lobby/LobbyService.server.luau` |
+| A team door's countdown and its prepared arena | `TeamGathering` (module, one per door) | `src/server/Lobby/TeamGathering.luau` |
+| The strip at the top of the hub while a team gathers | `TeamStatusGui`; words in `TeamStatusRules` | `src/client/UI/`, `src/shared/Hud/` |
 | The portal and queue decisions, stateless so a test can reach them | `QueueRules` (module) | `src/server/Lobby/QueueRules.luau` |
 | Moving a player between sessions; the `ArenaId` / `PlayerState` attributes | `SessionRegistry` — the only writer | `src/server/GameMode/Scripts/SessionRegistry.luau` |
 | Whether a session has room (`freeSeats`, `minPlayers`) | `RoundManager`, from its mode config | `Scripts/GameModeService/RoundManager.luau` |
@@ -73,7 +79,22 @@ The modes that do are `PvPBotDuel`, `Tutorial` and `PvEBossSolo`.
 `OffersSolo`, and its panel gets a second button that sends the action `solo`: the same path as Join on
 an instanced portal, for that mode. Today that is the Boss Fight door ([[design/solo-boss]]).
 
+### Team doors (2027-01-03)
+
+A `TargetArenaId` portal to a session whose mode has `teamStart` (today `PvEBoss`) borrows that mode and
+nothing else. Whoever presses Join waits in the portal's queue, and `TeamGathering.update(queue, now)`, called on every
+change and every 0.25 s, decides the rest: countdown, prepared arena, departure. `LobbyService` then empties the queue,
+names the team (`ArenaInstancer.setPlayers`) and runs `enter`.
+
+- **Published on the door:** `TeamMin`, `StartsAt` (server time, while counting) and `Caller` (who waits, while too few).
+  `Occupancy` counts everybody in that mode and its solo mode.
+- **Published on the player:** `WaitingAt`, the `ModeLabel` of the door they wait at, or `departing` from zero until they
+  are in. The panel reads it: `Queued` alone used to make every door offer "Leave queue" while you waited at one.
+- **A failed build is told to the player** (`Unavailable`), for Solo as well.
+
 ## The queue
+
+A player waits in **one** queue at a time (2027-01-03): joining a door leaves the others.
 
 Queues are keyed by the **portal part**, not by an arena id — a pool portal
 has no single arena to key on. `Join` appends the player, sets
@@ -105,8 +126,7 @@ dead portals, each portal's flush, publishing counts) is in its own `pcall`.
 **`intake(session, waiting)`** is the one rule: the session's free seats, but
 only when the queue can bring it up to its minimum. Two duel seats and one
 player waiting is zero — that player stays in the hub with the practice
-blocks rather than alone on a pad. The boss arena has `minPlayers = 1` and no
-cap, so it takes anyone the moment it is not between rounds. This is also
+blocks rather than alone on a pad. This is also
 what makes "a group taking the portal together lands together" hold for
 duels.
 
@@ -118,8 +138,8 @@ topped up before a fresh pad opens.
 capped and running → 0. A capped round fills before it starts — nobody lands
 in a duel already under way.
 
-`Cancel` removes the player from that portal's queue and re-derives the
-`Queued` flag from membership in any queue. Leaving the server removes the
+`Cancel` removes the player from whichever queue they are in and re-derives the
+`Queued` flag. It needs no portal, no range and no cooldown (2027-01-03), so it works across the hub. Leaving the server removes the
 player from every queue. A player who is transferred into an arena is pruned
 from any queue on the next flush. Queues of portals that have left the
 workspace (a closed arena's return pad) are dropped by the heartbeat.

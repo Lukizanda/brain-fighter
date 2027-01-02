@@ -95,7 +95,6 @@ return {
 		task.wait(FIGHT_SEC)
 		local live = BossFights.get(BOSS_ARENA)
 		expect("a living boss has a length", live ~= nil and live.lengthSec == nil)
-		expect("one fighter is not solo", live ~= nil and live.isSolo)
 		-- Two different words, one of them twice; one from the bomb; one death.
 		for _, spelled in { "FIGHTONE", "FIGHTONE", "FIGHTTWO" } do
 			wordMemorizedEvent:Fire(player, spelled, { red = 1 })
@@ -116,6 +115,7 @@ return {
 		bossDefeatedEvent:Fire(BOSS_ARENA)
 		task.wait(SETTLE_SEC)
 		local dead = BossFights.get(BOSS_ARENA)
+		expect("one fighter is not solo", dead ~= nil and dead.isSolo)
 		local length = if dead then dead.lengthSec else nil
 		expect("the fight's length", length ~= nil and math.abs(length - fightSec) < FIGHT_SLACK_SEC, length)
 		local deeds = if dead then dead.deedsOf(player.UserId) else nil

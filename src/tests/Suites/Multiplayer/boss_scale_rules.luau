@@ -3,8 +3,7 @@
 ----------------------------------------------------------------------
 -- boss_scale_rules — the scaling arithmetic
 ----------------------------------------------------------------------
--- Health for N fighters, the time one joiner adds and its round cap, and
--- the late-join line.
+-- Health for N fighters, and the line past which a new one adds none.
 ----------------------------------------------------------------------
 
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -29,14 +28,8 @@ return {
 		end
 		expect("health for nobody", Rules.maxHealth(1500, 0), 1500)
 
-		expect("time at full health", Rules.timeForJoiner(1, 0), 45)
-		expect("time at half health", Rules.timeForJoiner(0.5, 0), 22)
-		expect("time floor", Rules.timeForJoiner(0.2, 0), 15)
-		expect("time near the round cap", Rules.timeForJoiner(1, 100), 20)
-		expect("time past the round cap", Rules.timeForJoiner(1, 120), 0)
-
-		expect("late under 10%", Rules.isLateJoin(0.09), true)
-		expect("not late at 10%", Rules.isLateJoin(0.10), false)
+		expect("late under 10%", Rules.isLateStart(0.09), true)
+		expect("not late at 10%", Rules.isLateStart(0.10), false)
 		expect("health band", Rules.healthBand(0.5), "25-50")
 		expect("health band at full", Rules.healthBand(1), "75-100")
 	end,

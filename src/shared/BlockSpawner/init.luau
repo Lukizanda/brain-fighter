@@ -906,22 +906,27 @@ function BlockSpawner.onGateKitEmptied(self: BlockSpawner, listener: (gate: stri
 	end
 end
 
-function BlockSpawner._maintainCount(self: BlockSpawner)
+-- `pace`, when given, is called after each block and may yield.
+function BlockSpawner._maintainCount(self: BlockSpawner, pace: (() -> ())?)
+	local rest = pace or function() end
 	if #self._boxCumulative > 0 then
 		while self._running and self._densityCount < self._opts.targetCount do
 			self:_spawnOne()
+			rest()
 		end
 	end
 	for _, box in ipairs(self._quotaBoxes) do
 		local quota = box.quota or 0
 		while self._running and box.count < quota do
 			self:_spawnOne(box)
+			rest()
 		end
 	end
 	-- A kit is rolled whole or not at all, so only an empty one is filled.
 	for _, box in ipairs(self._kitBoxes) do
 		if self._running and box.count == 0 then
 			self:_rollKit(box)
+			rest()
 		end
 	end
 end
@@ -1394,7 +1399,7 @@ function BlockSpawner._pruneGone(self: BlockSpawner)
 	end
 end
 
-function BlockSpawner.start(self: BlockSpawner)
+function BlockSpawner.start(self: BlockSpawner, pace: (() -> ())?)
 	if self._destroyed then
 		log:warn(string.format("[%s] Cannot start a destroyed pool", self.arenaId))
 		return
@@ -1432,7 +1437,7 @@ function BlockSpawner.start(self: BlockSpawner)
 	end)
 
 	self._running = true
-	self:_maintainCount()
+	self:_maintainCount(pace)
 	log:info(string.format("[%s] started — %d blocks", self.arenaId, self._activeCount))
 end
 

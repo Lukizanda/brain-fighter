@@ -5,7 +5,7 @@
 ----------------------------------------------------------------------
 -- Which portals are instanced; the prune reading the portal's own target; a
 -- Start press keeping the player's queue places unless an arena opened; what is
--- published; and dead portals' queues being forgotten. Not covered: the
+-- published, team doors included; and dead portals' queues being forgotten. Not covered: the
 -- remote, and the service handing these the right callbacks.
 ----------------------------------------------------------------------
 
@@ -149,6 +149,33 @@ local function checkPublish(): string?
 	return nil
 end
 
+local function checkTeam(): string?
+	local start = { minReady = 2, countdownSec = 10 }
+	local function team(template: string?): any
+		return {
+			getConfig = function()
+				return { arenaTemplate = template, teamStart = start }
+			end,
+		}
+	end
+	if QueueRules.teamStart(team("SomeTemplate")) ~= start then
+		return "a team mode's rules were not found"
+	end
+	if QueueRules.teamStart(team(nil)) or QueueRules.teamStart(MODES.Instanced) or QueueRules.teamStart(nil) then
+		return "a door gathers a team with no arena or no rules behind it"
+	end
+	local part = portal(nil, nil)
+	QueueRules.publishTeam(part, 2, 100, "Ann")
+	if part:GetAttribute(ATTR.TeamMin) ~= 2 or part:GetAttribute(ATTR.StartsAt) ~= 100 or part:GetAttribute(ATTR.Caller) ~= "Ann" then
+		return "a team door was published wrong"
+	end
+	QueueRules.publishTeam(part, nil, nil, nil)
+	if part:GetAttribute(ATTR.TeamMin) ~= nil or part:GetAttribute(ATTR.StartsAt) ~= nil or part:GetAttribute(ATTR.Caller) ~= nil then
+		return "a door kept its team attributes"
+	end
+	return nil
+end
+
 local function checkDeadPortals(live: Part, dead: Part): string?
 	local queues: { [BasePart]: { string } } = { [live] = { "a" }, [dead] = { "b", "c" } }
 	local dropped: { string } = {}
@@ -179,6 +206,7 @@ return {
 			or checkPrune()
 			or checkRequest()
 			or checkPublish()
+			or checkTeam()
 			or checkDeadPortals(ctx.live, portal(nil, nil))
 		return problem == nil, problem
 	end,

@@ -176,11 +176,9 @@ bossDefeatedEvent.Event:Connect(function(arenaId: string)
 	end
 end)
 
-bossScaledEvent.Event:Connect(function(player: Player, addedSec: number, fighters: number, reason: string, healthBand: string)
-	custom(player, Event.BossScaled, addedSec, {
-		[Field.One] = tostring(fighters),
-		[Field.Two] = reason,
-		[Field.Three] = healthBand,
+bossScaledEvent.Event:Connect(function(player: Player, fighters: number, healthBand: string)
+	custom(player, Event.BossScaled, fighters, {
+		[Field.One] = healthBand,
 	})
 end)
 

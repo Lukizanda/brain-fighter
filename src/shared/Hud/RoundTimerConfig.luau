@@ -44,15 +44,6 @@ local RoundTimerConfig = {
 	SUDDEN_DEATH_COLOR = HudTheme.COLOR.CRITICAL,
 
 	POST_ROUND_COLOR = HudTheme.COLOR.HEALTH_TOP,
-
-	-- "+N s" beside the clock when time is added.
-	ADDED_FORMAT = L("round.time_added", "+{1:int} s"),
-	-- From the top middle: just right of the clock board.
-	ADDED_GAP = 8,
-	ADDED_SIZE = UDim2.new(0, 90, 0, 50),
-	ADDED_TEXT_SIZE = HudTheme.TYPE.LABEL,
-	ADDED_COLOR = HudTheme.COLOR.GOLD,
-	ADDED_SHOW_SEC = 3,
 }
 
 return RoundTimerConfig

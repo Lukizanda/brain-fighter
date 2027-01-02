@@ -3,17 +3,18 @@
 ----------------------------------------------------------------------
 -- PvEBoss
 ----------------------------------------------------------------------
--- Co-op boss fight: the arena's round starts when somebody takes the PvE
--- portal, ends when the boss dies or nobody survives sudden death, and the
--- roster goes back to the hub. Phase 6 stage 5 — see `wiki/design/lobby.md`
--- § Stage 5 detail for the five decisions this file is the product of.
+-- Co-op boss fight for one team, on a copy of the island that is theirs alone.
+-- The team gathers at the Boss Fight door (`teamStart`) and arrives together;
+-- the round ends when the boss dies or nobody survives sudden death, and the
+-- roster goes back to the hub. See `wiki/design/team-gathering.md`, and
+-- `wiki/design/lobby.md` § Stage 5 detail for the rest.
 --
 -- Behaviour:
---   - `minPlayers` is the global MIN_PLAYERS (1): a lone player never
---     waits. Anyone taking the portal while the round is Active drops in.
---   - No round countdown: the boss waking up is the wait. Players there for
---     it are held on marks facing the boss (BossService ends the hold);
---     anyone later lands behind cover, and can join until sudden death.
+--   - Nobody joins a fight that has started. `minPlayers` is still the global
+--     MIN_PLAYERS (1): the door already saw to the team's size, and a team
+--     that shrinks to one player on the way in plays on.
+--   - No round countdown: the boss waking up is the wait. Players are held on
+--     marks facing the boss (BossService ends the hold).
 --   - Players keep respawning until the finite `timeLimit` runs out. Then
 --     `suddenDeath`: nobody comes back, meteors fall (Boss/SuddenDeathService),
 --     and the round ends with no winner once nobody is left standing.
@@ -50,6 +51,9 @@ local NO_SCORE_LIMIT = math.huge
 -- Key of the same fight for one player alone; the Boss Fight door offers it.
 local SOLO_MODE = "PvEBossSolo"
 
+-- ArenaInstancerConstants.SCENE_TEMPLATES says where it is copied from.
+local ARENA_TEMPLATE = "BossIsland"
+
 local PvEBoss = {}
 
 PvEBoss.name = "PvE Boss"
@@ -74,6 +78,16 @@ local function timeLimitSec(): number
 	return GameModeConstants.PVE_ROUND_TIME_LIMIT_SEC
 end
 
+local function teamMinReady(): number
+	if RunService:IsStudio() then
+		local override = workspace:GetAttribute(GameModeConstants.PVE_TEAM_MIN_ATTRIBUTE)
+		if type(override) == "number" and override >= 1 then
+			return override
+		end
+	end
+	return GameModeConstants.PVE_TEAM_MIN_READY
+end
+
 function PvEBoss.getConfig()
 	return {
 		scoreLimit = NO_SCORE_LIMIT,
@@ -90,7 +104,9 @@ function PvEBoss.getConfig()
 		holdsThroughOpening = true,
 		openingSpawnTag = Arena.SpawnTags.BossOpening,
 		runsRounds = true,
+		arenaTemplate = ARENA_TEMPLATE,
 		soloMode = SOLO_MODE,
+		teamStart = { minReady = teamMinReady(), countdownSec = GameModeConstants.PVE_TEAM_COUNTDOWN_SEC },
 		allowsPvP = false,
 		intermissionSecByOutcome = {
 			[RoundOutcome.BossDefeated] = GameModeConstants.PVE_VICTORY_INTERMISSION_SEC,

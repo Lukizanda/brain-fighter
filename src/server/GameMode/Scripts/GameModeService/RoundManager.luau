@@ -401,7 +401,7 @@ end
 -- State broadcast
 ----------------------------------------------------------------------
 
-function RoundManager._broadcastState(self: RoundManager, winnerId: number?, winnerName: string?, outcome: string?, timeAdded: number?)
+function RoundManager._broadcastState(self: RoundManager, winnerId: number?, winnerName: string?, outcome: string?)
 	if self._destroyed then
 		return
 	end
@@ -430,8 +430,6 @@ function RoundManager._broadcastState(self: RoundManager, winnerId: number?, win
 		-- Whether this roster leaves the arena when the intermission ends.
 		-- The result card says "Back to the hub" or "Next round" off it.
 		returnsToHub = self._refs.onIntermissionEnd ~= nil,
-		-- Seconds just put on the clock (`extendTime`), on that broadcast only.
-		timeAdded = timeAdded,
 		-- The round is in sudden death: since when (GetServerTimeNow), how many
 		-- of how many are still in it, and, per player, whether they are out.
 		suddenDeathAt = self._suddenDeathAt,
@@ -744,23 +742,6 @@ end
 
 function RoundManager.getTimeRemaining(self: RoundManager): number
 	return self._timeRemaining
-end
-
--- Put time on a running, timed round, never leaving more than
--- `maxRemainingSec` on the clock, and tell the roster at once. Returns the
--- seconds added.
-function RoundManager.extendTime(self: RoundManager, seconds: number, maxRemainingSec: number): number
-	if not self:isActive() or self._suddenDeathAt or not self._refs.modeDefinition.getConfig().timeLimit then
-		return 0
-	end
-	local added = math.floor(math.min(seconds, maxRemainingSec - self._timeRemaining))
-	if added <= 0 then
-		return 0
-	end
-	self._timeRemaining += added
-	log:info(string.format("[%s] +%ds on the clock (%ds left)", self.arenaId, added, self._timeRemaining))
-	self:_broadcastState(nil, nil, nil, added)
-	return added
 end
 
 function RoundManager.isActive(self: RoundManager): boolean

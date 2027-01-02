@@ -46,6 +46,12 @@ Lobby.Attributes = {
 	-- Published by LobbyService on a portal whose mode can also be played alone
 	-- (`soloMode`); the panel then offers Solo as well.
 	OffersSolo = "OffersSolo",
+	-- Published by LobbyService on a door that gathers a team: how many have to
+	-- be ready, and while the countdown runs when it ends (GetServerTimeNow).
+	TeamMin = "TeamMin",
+	StartsAt = "StartsAt",
+	-- Display name of whoever has waited longest there, while more are needed.
+	Caller = "Caller",
 	-- Optional per-portal override for the floating sign's height, in
 	-- studs above the pad centre. Authored on portals whose geometry is
 	-- taller than the default clears -- the lobby arches, whose lintels
@@ -60,6 +66,11 @@ Lobby.Attributes = {
 	-- small for one made to be read across the hub.
 	SignScale = "SignScale",
 }
+
+-- On the player: the ModeLabel of the door they are waiting at, or DEPARTING
+-- from the moment their team's countdown ends until they are in the arena.
+Lobby.WAITING_AT_ATTRIBUTE = "WaitingAt"
+Lobby.DEPARTING = "departing"
 
 -- How close the player must be for the confirm panel to appear. The pad
 -- is 18 studs across, so this is "standing on it or stepping onto it"
@@ -84,12 +95,15 @@ Lobby.REQUEST_COOLDOWN_SEC = 1
 -- players long, and it is the same cadence the round loop ticks at.
 Lobby.QUEUE_FLUSH_SEC = 1
 
+-- How often a gathering team's countdown is looked at.
+Lobby.TEAM_STEP_SEC = 0.25
+
 -- Studs above the pad centre for the floating sign, when the portal does
 -- not carry a `SignHeight` of its own. Tuned for a bare pad ringed by
 -- waist-to-shoulder geometry, which is what the return pads are.
 Lobby.SIGN_HEIGHT_STUDS = 16
 
--- Why an instanced portal did not start an arena. LobbyService sends the key
+-- Why a portal did not start an arena. LobbyService sends the key
 -- back on PortalRequest; the panel shows the text for REFUSAL_SHOW_SEC.
 Lobby.Refusal = {
 	Preparing = "Preparing",
@@ -114,6 +128,7 @@ Lobby.DuelNotes = {
 	L("duel.red_glow", "Red glow? Inferno is coming!"),
 }
 
+-- "cancel" stops waiting wherever the player is waiting; it needs no portal.
 export type Action = "join" | "cancel" | "solo"
 
 return Lobby

@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phased build plan for Brain Fighter's core gameplay systems — construction order, parallel vs sequential dependencies, parallel-session strategy
-updated: 2027-01-02
+updated: 2027-01-03
 ---
 
 # Build Plan
@@ -155,8 +155,8 @@ evaluation threshold.
      returns after a respawn; then swap roles ([[design/no-wait]]).
    - Two bot duels at once: separate arenas, no cross-targeting or popping, one
      leaving closes only their own ([[design/bot-duel]]).
-   - A second player joining a boss fight: bar, "×2", time, ward
-     ([[design/boss-scaling]]).
+   - A boss team of two: ready, countdown, one cancelling, landing together, bar and
+     "×2", one leaving ([[design/team-gathering]]).
 2. **The user's own playtest** of the tuned bot (feel, Frost Nip freeze
    frequency, a novice's experience, loss-tip wording and its 5 s) and of the dressed arena.
 3. **Open decisions:** whether a duel queue place follows a player into a bot
@@ -721,8 +721,13 @@ The boss fight loses its hard time limit. When the clock runs out, meteors rain 
 
 The Boss Fight door offers Solo or Team up; Solo opens a private copy of the boss island, so nobody can walk in and spoil a run for the solo ranking. The load test passed with 20 copies. Facts, rules, stages and what is unchecked: [[design/solo-boss]].
 
+## Phase 25 — Team gathering (decided and built 2027-01-03; two-player check left)
+
+The Boss Fight door gathers a team: two ready start a 10 s countdown, then everybody enters a private copy of the island together and nobody joins later. Copies are built over frames, so opening one no longer freezes the server. Rules, numbers and what is unchecked: [[design/team-gathering]].
+
 ## Plan changelog
 
+- **2027-01-03** (boss teams): **Phase 25 added and built** — reviewing the way into a team fight, the user asked for a countdown once at least two are ready, dropped joining in progress, and asked that opening an arena not freeze the server. Replaces the "boss fight stays shared" decision of Phase 12 and the joining half of Phase 13.
 - **2027-01-02** (meshes): **Phase 20 stage 5 added and built** — the user asked whether Pootunia should be a bespoke model; it became a kit of posed meshes, not one model, so that it can still peel, squash and open.
 - **2027-01-02** (solo boss): **Phase 24 added** — the user asked how a player gets a solo high score when anyone can join the boss fight, and chose a private copy of the arena. The live server size is confirmed as 20 ([[design/solo-boss]]).
 - **2027-01-02** (boss): **Phase 23 added** — asked whether the boss still needs a time limit now that the score rewards speed, the user chose sudden death by meteors over a fixed limit ([[design/sudden-death]]).

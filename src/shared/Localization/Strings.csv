@@ -136,6 +136,7 @@ outcome.winner,{1} wins!,,,¡Gana {1}!
 place.blocked,No room here,,,Aquí no cabe
 place.ready,Tap to place,,,Toca para colocar
 portal.back_to_lobby,Back to Lobby,,,Volver al vestíbulo
+portal.cancel_wait,Cancel,,,Cancelar
 portal.enter,Enter,,,Entrar
 portal.join_queue,Join queue,,,Ponerse en la cola
 portal.leave_queue,Leave queue,,,Salir de la cola
@@ -145,12 +146,13 @@ portal.playing_of,{1:int}/{2:int} playing,,,{1:int}/{2:int} jugando
 portal.preparing,Preparing...,,,Preparando...
 portal.solo,Solo,,,En solitario
 portal.start,Start,,,Empezar
+portal.team_need,"{1:int} ready, need {2:int} more",,,Listos: {1:int}. Faltan: {2:int}
+portal.team_starting,"{1:int} ready, starting in {2:int}",,,Listos: {1:int}. Empieza en {2:int}
 portal.team_up,Team up,,,En equipo
 portal.waiting,{1} - {2} waiting,,,{1} - {2} esperando
 results.stats,{1:int} K / {2:int} D / {3:int} A,,,{1:int} B / {2:int} M / {3:int} A
 round.get_ready,Get ready!,,,¡Preparaos!
 round.starting_in,Starting in {1:int}...,,,Empieza en {1:int}...
-round.time_added,+{1:int} s,,,+{1:int} s
 round.waiting,Waiting for players...,,,Esperando jugadores...
 score.alive,Staying alive,,,Supervivencia
 score.deaths,{1:int} deaths,,,{1:int} muertes
@@ -203,6 +205,12 @@ CANCELAR"
 sudden_death.rule,No more comebacks. Dodge the meteors!,,,¡Ya nadie vuelve! ¡Esquivad los meteoritos!
 sudden_death.standing,{1:int} of {2:int} still standing,,,Quedan {1:int} de {2:int} en pie
 sudden_death.title,SUDDEN DEATH,,,MUERTE SÚBITA
+team.call,{1} wants a team for {2}!,,,¡{1} busca equipo para {2}!
+team.call_starting,{1} starts in {2:int}. Join in!,,,{1} empieza en {2:int}. ¡Apúntate!
+team.cancel,Cancel,,,Cancelar
+team.departing,Here we go!,,,¡Allá vamos!
+team.need_more,{1}: waiting for {2:int} more,,,{1}: faltan {2:int}
+team.starting_in,{1} starts in {2:int},,,{1} empieza en {2:int}
 tip.blizzard,Walls don't stop a Blizzard. Walk out of the ring!,,,Los muros no paran la Ventisca. ¡Sal del círculo!
 tip.default,Rival powering up? Hide! Then spell your next word behind cover.,,,¿Tu rival carga un hechizo? ¡Escóndete! Luego deletrea a cubierto.
 tip.firebolt,Walls stop Firebolts. Keep moving and use cover!,,,Los muros paran el Dardo de fuego. ¡Muévete y cúbrete!

@@ -32,8 +32,11 @@ BotConstants.REQUEST_CAST_NAME = "RequestCast"
 -- How long to wait for the two bindables a script creates at start.
 BotConstants.BINDABLE_WAIT_SEC = 10
 
--- Portal action word the server expects (Lobby.Action).
+-- Portal action words the server expects (Lobby.Action). The boss is fought
+-- alone: a team door would wait for a second player.
 BotConstants.JOIN_ACTION = "join"
+BotConstants.BOSS_JOIN_ACTION = "solo"
+BotConstants.isArena = PlaytestContract.isArena
 
 -- Loop period.
 BotConstants.TICK_SEC = 0.1

@@ -21,7 +21,6 @@ export type RoundTimer = {
 	showWaiting: (self: RoundTimer) -> (),
 	showCountdown: (self: RoundTimer, secondsLeft: number) -> (),
 	showActive: (self: RoundTimer, secondsLeft: number) -> (),
-	showTimeAdded: (self: RoundTimer, seconds: number) -> (),
 	-- `standing` of `teamSize` are still in it; said only of a team.
 	showSuddenDeath: (self: RoundTimer, standing: number, teamSize: number) -> (),
 	showPostRound: (
@@ -89,18 +88,6 @@ function RoundTimerBuilder.build(): RoundTimer
 	end
 	paint(Locale.text(RoundTimerConfig.WAITING_TEXT), RoundTimerConfig.WAITING_COLOR, "", false)
 
-	local addedLabel = HudKit.label({
-		name = "AddedLabel",
-		size = RoundTimerConfig.ADDED_TEXT_SIZE,
-		color = RoundTimerConfig.ADDED_COLOR,
-		xAlign = Enum.TextXAlignment.Left,
-	})
-	addedLabel.Size = RoundTimerConfig.ADDED_SIZE
-	addedLabel.Position = UDim2.new(0.5, RoundTimerConfig.CLOCK_WIDTH / 2 + RoundTimerConfig.ADDED_GAP, 0, 0)
-	addedLabel.Visible = false
-	addedLabel.Parent = container
-	local addedToken = 0
-
 	local handle: RoundTimer = {
 		screenGui = screenGui,
 
@@ -129,18 +116,6 @@ function RoundTimerBuilder.build(): RoundTimer
 				color = RoundTimerConfig.WARN_COLOR
 			end
 			paint(formatClock(secondsLeft), color, "", true)
-		end,
-
-		showTimeAdded = function(_self, seconds: number)
-			addedToken += 1
-			local token = addedToken
-			addedLabel.Text = Locale.format(RoundTimerConfig.ADDED_FORMAT, { math.floor(seconds) })
-			addedLabel.Visible = true
-			task.delay(RoundTimerConfig.ADDED_SHOW_SEC, function()
-				if token == addedToken then
-					addedLabel.Visible = false
-				end
-			end)
 		end,
 
 		showSuddenDeath = function(_self, standing: number, teamSize: number)

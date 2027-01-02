@@ -27,7 +27,7 @@ local Modes: { [string]: GameModeDefinition } = {
 	-- hub when it ends (Phase 6 stage 5). Also the default, so a place file
 	-- with no "ActiveGameMode" attribute boots into the fight.
 	PvEBoss = require(script.PvEBoss) :: any,
-	-- The same fight alone, on a copy of the island. Only ever opened by
+	-- The same fight alone. Both play on copies of the island, opened by
 	-- ArenaInstancer.
 	PvEBossSolo = require(script.PvEBossSolo) :: any,
 	-- 1v1 on a duel pad: kill limit + clock, exactly two players, PvP on.
@@ -72,6 +72,16 @@ function Registry.find(key: any): (GameModeDefinition?, string?)
 		return Modes[key], key
 	end
 	return nil, nil
+end
+
+-- The key `mode` is registered under, or nil.
+function Registry.keyOf(mode: any): string?
+	for key, registered in Modes do
+		if registered == mode then
+			return key
+		end
+	end
+	return nil
 end
 
 -- Is `arenaId` a duel? Asked of the arena's scene slot, which both sides can

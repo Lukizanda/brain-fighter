@@ -10,7 +10,9 @@
 -- Plain callback lists, called synchronously in the order they subscribed,
 -- each in a pcall. Deliberately not a BindableEvent: teardown order matters,
 -- and a deferred signal would run the listeners after the Model is gone.
--- A listener must therefore not yield.
+-- A listener must therefore not yield, except an opened one that is handed a
+-- `pace`: calling it between small pieces of work spreads them over frames
+-- (FramePacer). The arena may be gone when it returns.
 --
 -- Contract for listeners:
 --   onOpened(arenaId, model)  the model is already in Workspace, stamped and
@@ -25,7 +27,7 @@ local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 
 local log = Logger.new("ArenaLifecycle")
 
-export type OpenedListener = (arenaId: string, model: Model) -> ()
+export type OpenedListener = (arenaId: string, model: Model, pace: (() -> ())?) -> ()
 export type ClosingListener = (arenaId: string) -> ()
 
 local openedListeners: { OpenedListener } = {}
@@ -53,10 +55,10 @@ function ArenaLifecycle.onClosing(listener: ClosingListener): () -> ()
 end
 
 -- False when any listener failed: the arena is then not fit to play in.
-function ArenaLifecycle.opened(arenaId: string, model: Model): boolean
+function ArenaLifecycle.opened(arenaId: string, model: Model, pace: (() -> ())?): boolean
 	local allOk = true
 	for _, listener in table.clone(openedListeners) do
-		local ok, err = pcall(listener, arenaId, model)
+		local ok, err = pcall(listener, arenaId, model, pace)
 		if not ok then
 			allOk = false
 			log:error(string.format("[%s] an opened listener failed: %s", arenaId, tostring(err)))

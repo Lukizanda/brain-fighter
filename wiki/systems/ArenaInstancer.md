@@ -1,7 +1,7 @@
 ---
 type: system
 description: Arenas cloned on demand — ArenaInstancer opens a template on a grid cell for one player, gives it a session, streams it in, moves the player and tears it down when its roster empties; ArenaLifecycle tells block pools, NPCs and the bot. Built 2026-12-24; live for the bot duel (PvPBotDuel, template BotDuel), checked with one client on localhost.
-updated: 2027-01-02
+updated: 2027-01-03
 ---
 
 # ArenaInstancer
@@ -26,11 +26,31 @@ updated: 2027-01-02
 | Module | Owns |
 |---|---|
 | `ArenaInstancer.luau` | which instanced arenas exist, their state (`Opening` / `Open` / `Closing`), `open`, `enter`, `close`, the sweep (`start` / `stop()` / `isSweeping()`) |
+| `ArenaCopy.luau` | copying a big template, and removing a copy, a piece at a time |
+| `server/Utility/FramePacer.luau` | the 4 ms of each frame that all paced work shares |
 | `ArenaGrid.luau` | pure cell allocation, quarantine, cap |
 | `ArenaTemplate.luau` | `validate` and `stamp` over a Model |
 | `SceneTemplates.luau` | templates copied at boot from an arena in the scene (`SCENE_TEMPLATES`): the boss island, for the solo fight ([[design/solo-boss]]) |
 | `ArenaLifecycle.luau` | `onOpened` / `onClosing` callback lists |
 | `ArenaInstancerConstants.luau` | grid, timeouts, names, tag lists |
+
+## Big arenas are built over frames (2027-01-03)
+
+`prepare(mode, player?)` is what the doors call. It reserves a cell and returns the id at once; a template over
+`SPLIT_ABOVE_INSTANCES` (1,000) is then copied on its own thread, with a pause whenever this frame's 4 ms are spent.
+Smaller ones, and everything opened with `open`, are still made in one go. Numbers: [[design/team-gathering]] § The freeze.
+
+- **A piece** is anything that is not a Folder, with all it holds. Gameplay parts go into the world first, then the art.
+- **Not split** if something links two pieces (a weld, a constraint, a PrimaryPart): `Clone` would drop the link.
+  `ArenaCopy.canSplit` checks at boot and a warning names the culprit.
+- **Letters** are paced too: an opened listener is handed `pace`, and `BlockSpawner.start(pace)` calls it after each block.
+- **Closed while building:** the builder notices at its next pause and stops. `enter` waits for a build to finish.
+- **Removal** of a split copy runs on its own thread; the 15 s cell quarantine covers it.
+- **A template found by name is validated once,** at boot, not at every opening.
+
+**Teams.** `prepare(mode)` with no player makes an arena for a team; `setPlayers` names it, `preload` starts streaming
+early, and `enter` moves everybody who still can go in one step and returns who was left behind. Once they are in, the
+arena belongs to nobody, so leaving a fight that goes on does not block the next one.
 
 ## Lifecycle
 
@@ -80,7 +100,7 @@ A template too big for this grid has its own in `TEMPLATE_GRIDS`. `BossIsland`: 
 | `NPCService` ([[systems/NPC]]) | — | drops the arena's set |
 | `BotDuelService` ([[systems/BotDuel]]) | — | ends the duel |
 
-A listener must not yield, so this is not a BindableEvent: a deferred signal
+A listener must not yield (except through `pace`, above), so this is not a BindableEvent: a deferred signal
 would run after the Model is gone. Word kits and fossil walls work in
 templates since 2027-01-02: `BlockSpawnerService` tells both watchers about a new
 arena's pool. `ARENA_TAGS` includes the breakable gate-zone tag
@@ -104,7 +124,8 @@ mid-round. No `RoundEnded` is fired. Test: `round_cut_short_tells_mode`.
 ## Tests
 
 The `arena_*`, `instancer_*`, `boot_scan_*`, `pool_*`, `close_*` and
-`sweep_close_rule` tests in `Suites/Arena/`, plus `bot_duel_template_is_valid`
+`sweep_close_rule` tests in `Suites/Arena/`, plus `arena_copy_matches_a_clone`, `boss_island_opens_over_frames`,
+`instancer_team_enter` and `bot_duel_template_is_valid`
 for the authored template ([[systems/Tests]]).
 
 On a client (2026-12-24, one client, localhost): three joins opened `BotDuel-11`,

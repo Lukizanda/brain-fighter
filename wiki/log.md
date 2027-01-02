@@ -2906,3 +2906,35 @@ The user found the tall flames and ice blades circling a charging caster weird a
 ## [2027-01-02] ingest | Pootunia is made of modelled meshes
 
 The stink onion and its baby onion bomb are now 9 Blender meshes (model asset 96621294734593) posed by the same rig, in place of stretched spheres: a smooth ribbed bulb, curled husks that peel off, forked roots, a five-petal petunia. Size, colours, timing and server code are unchanged; the bulb now swells as one instead of bottom first. Suites 313/313; shot, hurt, kill, wilt, bombs and the fade seen live in Studio with staged plants, a rival's only in Edit. Not seen in a real fight or on a phone; frame time not measured. Details: [[systems/SkillPipeline]] § Pootunia.
+
+## [2027-01-02] ingest | Pootunia farts and splats
+
+The user found Pootunia's sounds too electronic and asked for organic, "splatoon and farts". All seven were remade without the console model (lane `pootunia`), uploaded and wired; the bomb has its own splat instead of the seed-hit placeholder, and shots, hurts and splats vary more in pitch. A recorded exception to the one-palette rule. Every cue seen playing on a client with a staged plant; not yet heard by the user, and not tried in a real fight. Details: [[design/AudioDirection]] rule 3, [[design/audio-sfx-synthesis]].
+
+## [2027-01-02] ingest | Pootunia's sprout pops in time with its picture
+
+The sprout is now two sounds, chosen by the user by ear: a flick as the seed leaves the hand (`C.Vfx.THROW`, played by `PootuniaSeedVfx`) and a short fart-and-pop timed to the bulb breaking the surface. Changing `RISE_SEC` needs a new render. New habit in docs/agents/audio-sfx.md: animate the motion beside the takes when a sound follows a picture. Details: [[design/audio-sfx-synthesis]].
+
+## [2027-01-03] ingest | Pootunia wilts like a dying fart
+
+The wilt sound was rebuilt from measurements of real, openly licensed recordings (analysis only) and picked by the user by ear. Same key (`SFX.plantWilt`), new asset, volume 0.3. New rule in docs/agents/audio-sfx.md: for a sound everyone knows, measure real ones first. Details: [[design/audio-sfx-synthesis]].
+
+## [2027-01-03] ingest | Pootunia strains, then lets go
+
+The shot sound was redone on the measured fart model and picked by the user by ear. It now starts 0.37 s before the bomb leaves (`SHOT_SOUND_LEAD_SEC`, was 0.08), so it is heard as a warning too. Details: [[design/audio-sfx-synthesis]].
+
+## [2027-01-03] ingest | Pootunia tries to hold it in when killed
+
+The kill sound was redone on the measured fart model and picked by the user by ear. It now starts at the kill (`C.Vfx.SWELL`), not when the plant is let go, and bursts at 0.97 s. Changing `KILL_SWELL_SEC` or `DEFLATE_SEC` needs a new render. Details: [[design/audio-sfx-synthesis]].
+
+## [2027-01-03] ingest | Charging a spell makes a sound
+
+The user asked for sounds for the three charge shrouds. Each colour has a loop that swells with the charge and an accent at tiers 2 and 3: six synthesized files (lane `charge`), uploaded and wired through the new `ShroudSound`. Best guess, unheard by the user. Details: [[systems/AudioSFX]].
+
+## [2027-01-03] ingest | Every Pootunia sound is now picked by ear
+
+Hurt (a slap and a short fart), the bomb (goo, no fart) and the heal (one bubble) were redone and picked by the user. Same keys, new assets, volumes 0.73, 0.52 and 0.24. Details: [[design/audio-sfx-synthesis]].
+
+## [2027-01-03] ingest | Boss teams gather at the door and nobody joins later
+
+Two ready players start a 10 s countdown; then the team enters its own copy of the island together. Joining in progress, added time and the shared boss arena are gone; a player toughens the boss only once they act. Every door knows which one you wait at, and Cancel works anywhere. Big arenas are copied and removed a few pieces a frame (`ArenaCopy`, `FramePacer`): longest piece about 4 ms, was one 143 ms frame. Suites 318/318; Solo and a one-player countdown seen on a client, two players not. Page: [[design/team-gathering]] (Phase 25).

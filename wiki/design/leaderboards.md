@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 22 plan (2027-01-02, partly built) — saved personal bests, then two class noticeboards in the lobby, this week's and all-time, with three weekly top-10 rankings (best solo Brain score, best team Brain score, duels won), all-time champions in the trophy cabinet, and a ribbon for players on the board. Counting rules, storage, owners, stages.
-updated: 2027-01-02
+updated: 2027-01-03
 ---
 
 # Leaderboards
@@ -28,7 +28,7 @@ The reward is earned only, never sold, and gives no gameplay advantage ([[design
 
 | Ranking | Counts | Does not count |
 |---|---|---|
-| **Best solo score** | The Brain score (below) of a win whose fight had exactly one fighter | Any fight where a second player ever became a fighter, late joiners included |
+| **Best solo score** | The Brain score (below) of a win whose fight had exactly one fighter | Any fight a second player was in, even one who never acted (2027-01-03) |
 | **Best team score** | The player's own Brain score in a win with two or more fighters | A player who did not help enough (below) |
 | **Duels won** | A `PvPDuel` win by kill limit, clock or forfeit, at most 3 a day against the same opponent | Bot duels, draws, abandoned rounds |
 
@@ -51,7 +51,7 @@ Example: 2:10, one death, 14 words = 2,000 + 600 + 280 = 2,880.
 - **Same formula in a team:** the time is shared; deaths and words are the player's own.
   So teammates get different scores, and each row is a player, not a team: a row for a
   team would put several players' ids in one key, which automatic erasure cannot handle.
-- **330 s is fixed,** not the round's clock, because late joiners add time to that.
+- **330 s is fixed,** not the round's clock, so scores compare across fights (until 2027-01-03 joiners could add time to the clock).
 - **Helping enough** (from [[design/boss-scaling]]): in the arena at the
   end, became a fighter while the boss had at least 25% health, and dealt 150 damage or
   memorized 3 different words. Without it there is no team score, and the card says why.

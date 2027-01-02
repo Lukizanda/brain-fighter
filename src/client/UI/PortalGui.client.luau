@@ -32,6 +32,7 @@ local Modes = require(ReplicatedStorage.Shared.GameMode.Modes)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local PortalPanelBuilder = require(ReplicatedStorage.Shared.Hud.PortalPanelBuilder)
 local PortalPanelConfig = require(ReplicatedStorage.Shared.Hud.PortalPanelConfig)
+local TeamStatusRules = require(ReplicatedStorage.Shared.Hud.TeamStatusRules)
 local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 local WorldText = require(ReplicatedStorage.Shared.Localization.WorldText)
 
@@ -97,13 +98,35 @@ local function labelOf(portal: BasePart): string
 	return type(label) == "string" and WorldText.textFor(label) or portal.Name
 end
 
+-- Nil for a door that gathers no team.
+local function teamMinOf(portal: BasePart): number?
+	local teamMin = portal:GetAttribute(ATTR.TeamMin)
+	return if type(teamMin) == "number" then teamMin else nil
+end
+
+local function startsAtOf(portal: BasePart): number?
+	local startsAt = portal:GetAttribute(ATTR.StartsAt)
+	return if type(startsAt) == "number" then startsAt else nil
+end
+
 -- "2/2 playing - 1 waiting" for a capped portal, "3 playing" for an
--- uncapped one. A portal with no numbers on it reads as broken when
+-- uncapped one; on a team door, where the team stands once somebody is ready.
+-- A portal with no numbers on it reads as broken when
 -- nobody else is on, which is why the zero case still prints.
 local function countsTextFor(portal: BasePart): string
 	local occupancy = readNumber(portal, ATTR.Occupancy)
 	local capacity = readNumber(portal, ATTR.Capacity)
 	local waiting = readNumber(portal, ATTR.Waiting)
+
+	local teamMin = teamMinOf(portal)
+	if teamMin and waiting > 0 then
+		local startsAt = startsAtOf(portal)
+		if startsAt then
+			local left = TeamStatusRules.secondsLeft(startsAt, workspace:GetServerTimeNow())
+			return Locale.format(PortalPanelConfig.TEAM_STARTING_TEXT, { waiting, left })
+		end
+		return Locale.format(PortalPanelConfig.TEAM_NEED_TEXT, { waiting, math.max(1, teamMin - waiting) })
+	end
 
 	local head: string
 	if capacity > 0 then
@@ -135,7 +158,7 @@ local function addSign(portal: BasePart)
 	local sign = PortalPanelBuilder.buildSign(portal, signHeightOf(portal), signMountOf(portal), signScaleOf(portal))
 
 	local connections = {}
-	for _, name in { ATTR.ModeLabel, ATTR.Occupancy, ATTR.Capacity, ATTR.Waiting } do
+	for _, name in { ATTR.ModeLabel, ATTR.Occupancy, ATTR.Capacity, ATTR.Waiting, ATTR.TeamMin, ATTR.StartsAt } do
 		table.insert(connections, portal:GetAttributeChangedSignal(name):Connect(function()
 			refreshSign(portal)
 		end))
@@ -168,7 +191,7 @@ local nearestPortal: BasePart? = nil
 -- and the button reads as broken.
 local dismissedPortal: BasePart? = nil
 -- The portal whose Start or Solo was last pressed. `Queued` alone does not
--- say the arena is being prepared: the player may be in a duel queue.
+-- say the arena is being prepared: the player may be in a queue.
 local startedPortal: BasePart? = nil
 -- The server's last refusal, shown in place of the counts until it expires.
 local refusal: { portal: BasePart, text: Locale.Line, expiresAt: number }? = nil
@@ -203,10 +226,16 @@ local function offersSolo(portal: BasePart): boolean
 	return portal:GetAttribute(ATTR.OffersSolo) == true
 end
 
-local function isQueuedHere(): boolean
-	-- The client cannot see the queue table, only its own state. That is
-	-- enough to label the button, and the server re-derives the truth.
-	return HudGate.getState() == Arena.PlayerState.Queued
+-- LobbyService says which door the player is waiting at, by its label.
+local function isWaitingAt(portal: BasePart): boolean
+	local waitingAt = player:GetAttribute(Lobby.WAITING_AT_ATTRIBUTE)
+	return waitingAt ~= nil and waitingAt == portal:GetAttribute(ATTR.ModeLabel)
+end
+
+-- An arena is on its way: the one asked for at this door, or a team's.
+local function isPreparing(portal: BasePart): boolean
+	return player:GetAttribute(Lobby.WAITING_AT_ATTRIBUTE) == Lobby.DEPARTING
+		or (startedPortal == portal and not isWaitingAt(portal) and HudGate.getState() == Arena.PlayerState.Queued)
 end
 
 local function refreshPanel()
@@ -223,7 +252,8 @@ local function refreshPanel()
 	panel:setStatus(statusFor(portal))
 	panel:setNotes(notesFor(portal))
 
-	local preparing = startedPortal == portal and isQueuedHere()
+	local preparing = isPreparing(portal)
+	local waitingHere = isWaitingAt(portal)
 	panel:setSoloText(
 		if not offersSolo(portal) then nil
 			elseif preparing then PortalPanelConfig.PREPARING_LABEL
@@ -234,12 +264,16 @@ local function refreshPanel()
 		panel:setPrimaryText(if preparing then PortalPanelConfig.PREPARING_LABEL else PortalPanelConfig.START_LABEL)
 	elseif targetArenaId == "" then
 		panel:setPrimaryText(
-			if isQueuedHere() then PortalPanelConfig.LEAVE_QUEUE_LABEL else PortalPanelConfig.JOIN_QUEUE_LABEL
+			if waitingHere then PortalPanelConfig.LEAVE_QUEUE_LABEL else PortalPanelConfig.JOIN_QUEUE_LABEL
 		)
 	elseif targetArenaId == Arena.LOBBY_ID then
 		panel:setPrimaryText(PortalPanelConfig.BACK_TO_LOBBY_LABEL)
-	elseif offersSolo(portal) then
-		panel:setPrimaryText(PortalPanelConfig.TEAM_LABEL)
+	elseif teamMinOf(portal) then
+		panel:setPrimaryText(
+			if preparing then PortalPanelConfig.PREPARING_LABEL
+				elseif waitingHere then PortalPanelConfig.CANCEL_WAIT_LABEL
+				else PortalPanelConfig.TEAM_LABEL
+		)
 	else
 		panel:setPrimaryText(PortalPanelConfig.PRIMARY_LABEL)
 	end
@@ -268,6 +302,12 @@ local function updateProximity()
 			refreshPanel()
 		end
 		return
+	end
+
+	for portal in signs do
+		if startsAtOf(portal) then
+			refreshSign(portal) -- a countdown; the rest changes with its attributes
+		end
 	end
 
 	local playerArenaId = player:GetAttribute(Arena.ID_ATTRIBUTE)
@@ -309,13 +349,11 @@ local function onConfirmed()
 	if not portal then
 		return
 	end
-	local action = isQueuedHere() and "cancel" or "join"
 	if isInstanced(portal) then
 		-- There is no queue to leave; the server refuses a second request.
 		startedPortal = portal
-		action = "join"
 	end
-	portalRequestRemote:FireServer(portal, action)
+	portalRequestRemote:FireServer(portal, if isWaitingAt(portal) then "cancel" else "join")
 end
 
 local function onSoloChosen()
@@ -341,7 +379,7 @@ end
 
 local function onCancelled()
 	-- Dismiss only. Queue membership is untouched — that is what the
-	-- primary button is for when it reads "Leave queue".
+	-- primary button is for when it reads "Leave queue" or "Cancel".
 	dismissedPortal = nearestPortal
 	nearestPortal = nil
 	panel:setShown(false)
@@ -381,6 +419,7 @@ local function enable()
 	end
 
 	table.insert(connections, HudGate.stateChanged:Connect(refreshPanel))
+	table.insert(connections, player:GetAttributeChangedSignal(Lobby.WAITING_AT_ATTRIBUTE):Connect(refreshPanel))
 
 	proximityPoll = task.spawn(function()
 		while true do

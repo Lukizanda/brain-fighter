@@ -1,7 +1,7 @@
 ---
 type: system
 description: Full boss system — custom non-humanoid rig (BossBrain) on an invisible R15 skeleton, AI state machine, phase scaffolding, two attack types, and client HUD. One boss cycle per arena session, started on RoundStarted and stopped on RoundEnded; HUD remotes, perception and skill targets are all scoped to the BossPoint's arena (Phase 6 stage 3 + refactor chunk 9).
-updated: 2027-01-02
+updated: 2027-01-03
 ---
 
 # Boss
@@ -748,29 +748,27 @@ are unsimulated starting values.
 | Module (`server/Boss/Scripts/`) | Owns |
 |---|---|
 | `BossScaleRules` | the arithmetic |
-| `BossScaling` | one fight's fighters, peak and added time; clock, presence and round clock are injected |
+| `BossScaling` | one fight's fighters and peak; clock and presence are injected |
 | `BossFights` | the live fight per arena and the events feeding it; `get(arenaId)` is read-only. `enable()` / `disable()` / `destroy()` (2026-12-30): a module, it enables itself on require and binds `destroy` to `game:BindToClose` |
-| `BossHudSync` | catching up a late joiner |
+| `BossHudSync` | sending the boss bar to a player who arrives with a boss already alive |
 
-- The roster at boss spawn counts at once. Anyone else becomes a fighter on a
-  **letter pop or a hit on the boss**; words and casts only keep a fighter
-  active.
-- **Scale = the peak number of counted fighters present and not idle (60 s) at
-  one moment.** Health only rises. A leaver drops out of the count immediately
-  (there is no leave grace), so a replacement raises it only past the peak.
+- **Changed 2027-01-03** ([[design/team-gathering]]): nobody joins a fight in progress, and a player counts
+  from their own first **letter pop or hit on the boss**, also one who was there from the start. Somebody
+  who stands by makes it no harder. Words and casts only keep a fighter active.
+- **Scale = the peak number of fighters present and not idle (60 s) at
+  one moment.** Health only rises. First acting below 10% boss health adds nothing.
+- A win is solo only if nobody else was there when the boss appeared and nobody else ever acted.
 - Max health = unscaled × (1 + 0.75 per fighter past one), via
   `applyDamage.rescale`; the bar's fill does not move. Ward floor follows
   (`BossWard.onMaxHealthChanged`).
-- **Time is per new fighter, once:** `max(15, floor(45 × health fraction))` s,
-  at most 120 a round, never leaving more than 330 on the clock. Below 10%
-  health a joiner adds nothing and does not count.
+- **No time is added any more.** `extendTime`, the "+N s" beside the clock and their constants were removed with joining.
 - `BossPuppet` flinches on a drop in health **fraction**, so a rescale does not
   read as a hit; `PlaytestRecorder` reads max health live.
 - Fires `BossScaled` for analytics ([[systems/Analytics]]).
 - **Not built:** refill delay, attack cooldown, ward letter count and target
   rotation do not scale yet (stage 3); no vote or rewards.
 - **Tests:** `boss_scale_rules`, `boss_scale_fighters`,
-  `boss_scale_mid_round_join`, `boss_scale_moves_ward_line`,
+  `boss_scale_first_pop`, `boss_scale_moves_ward_line`,
   `boss_hud_syncs_late_joiner` (Multiplayer).
 
 ## Future Work

@@ -1,7 +1,7 @@
 ---
 type: system
 description: Phase 5.4 analytics (2026-09-22) — the onboarding funnel (joined → first_pop → first_memorize → first_cast → first_boss_damage → boss_kill) and the loop-health custom events (word_memorized, memorize_fizzle, spell_cast, round_played, blocks_popped, session_length), sent to Roblox AnalyticsService by one listening Script. Gameplay domains fire their own BindableEvents on the accept branch; AnalyticsReporter subscribes, OnboardingFunnel enforces once-and-in-order, AnalyticsSink budgets and pcalls every send. Funnel step and event count are published as Player attributes.
-updated: 2026-12-30
+updated: 2027-01-03
 ---
 
 # Analytics
@@ -55,8 +55,8 @@ so one token bucket covers them (see § Rules that matter, Budget).
 `first_visit` / `door`. `tutorial_end` — value = seconds inside; field = `finished` /
 `skipped` / `disconnected`. Sent by `TutorialService` through `AnalyticsSink.shared()`.
 
-**Boss scaling** (2026-12-24): `boss_scaled` — value = seconds added to the
-round; fields = fighters, reason (`start` / `join`), boss health band. Sent by
+**Boss scaling** (2026-12-24): `boss_scaled` — value = fighters the
+boss is now scaled for; field = boss health band (2027-01-03; it was seconds added, fighters, reason, band). Sent by
 `AnalyticsReporter` from the `BossScaled` BindableEvent.
 
 ## Ownership

@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 23 (built 2027-01-02) — the boss fight's hard time limit becomes sudden death. When the clock runs out, meteors rain on the players faster and faster, and a player who falls stays out.
-updated: 2027-01-02
+updated: 2027-01-03
 ---
 
 # Sudden death
@@ -18,7 +18,7 @@ user's verdict. Not tried with two real players or on a real phone.
 
 | Question | Answer | Why |
 |---|---|---|
-| When it starts | When the clock reaches zero: 5:30, later if late joiners added time | Most fights end before it. The Brain score's speed points run out at 5:30 too |
+| When it starts | When the clock reaches zero, at 5:30 | Most fights end before it. The Brain score's speed points run out at 5:30 too |
 | Falling | No respawn from then on: the player is out and watches. Anyone already waiting to respawn comes back once | Players otherwise respawn for ever, so the fight would have no way to end |
 | How it ends | The Brain dies: an ordinary win with an ordinary score. Everyone is out: the Brain wins, as on time-out today | |
 | Joining | Closed once it starts | |

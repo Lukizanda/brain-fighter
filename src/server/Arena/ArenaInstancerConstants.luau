@@ -45,6 +45,11 @@ ArenaInstancerConstants.SPARE_CELLS = 4
 -- Wall) is gone before the next one lands there.
 ArenaInstancerConstants.CELL_QUARANTINE_SEC = 15
 
+-- A template with more instances than this is copied, and its copies removed,
+-- over several frames (ArenaCopy). The duel arena has about 480, the boss
+-- island about 4,000.
+ArenaInstancerConstants.SPLIT_ABOVE_INSTANCES = 1000
+
 ----------------------------------------------------------------------
 -- Timeouts
 ----------------------------------------------------------------------
@@ -67,7 +72,8 @@ ArenaInstancerConstants.INSTANCE_FOLDER_NAME = "InstancedArenas"
 
 -- Templates copied from an arena in the scene when first asked for, so the two
 -- cannot drift apart. `arenaId` is the slot's; `art` names Workspace folders
--- that belong to it; `modeKey` is the mode its copies run.
+-- that belong to it; `modeKey` is the mode its copies run unless ArenaInstancer
+-- is asked for another.
 ArenaInstancerConstants.SCENE_TEMPLATES = {
 	BossIsland = { arenaId = "IslandReview", art = { "IslandReviewArt" }, modeKey = "PvEBossSolo" },
 } :: { [string]: { arenaId: string, art: { string }, modeKey: string } }
