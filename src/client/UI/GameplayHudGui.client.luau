@@ -25,11 +25,12 @@ local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
 
 local log = Logger.new("GameplayHudGui")
 
--- BottomCenter stacking order (higher LO = lower on screen with VerticalAlignment.Bottom)
+-- BottomCenter stacking order (higher is lower on screen). ABSORB is at the
+-- bottom: a finger on it covers what is under it, which must not be the letters.
 local LAYOUT = {
-	TILES  = 2,   -- BufferDisplay  (letter tiles, topmost)
-	HEALTH = 3,   -- Health bar
-	ABSORB = 1,   -- MemorizeButton (closest to thumb zone)
+	TILES  = 1,   -- BufferDisplay (letter tiles)
+	HEALTH = 2,   -- Health bar, arenas only
+	ABSORB = 3,   -- MemorizeButton
 }
 
 local session = PlayerSession.get()

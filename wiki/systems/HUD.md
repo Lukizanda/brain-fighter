@@ -123,6 +123,8 @@ grey; `Unit/hud_kit_tests` refuses a font outside the theme. What the look is an
 - Text that must shrink to its box uses `HudKit.fitText`, never a bare
   `UITextSizeConstraint`, which ignores `UIScale` ([[reference/roblox-engine]]).
 - Icons (the Leave door, the settings gear) are drawn from Frames with `HudKit.iconPiece`. Nothing is uploaded.
+- Bottom middle, top to bottom: letters, health (arenas), ABSORB. ABSORB is lowest at the user's
+  request (2027-01-02): a finger on it used to cover the letters.
 - With touch input the spell column stands at the right edge. The `TopRight` stack moves left of
   it (`touchPosition`) and its icons grow (`growOnTouch`). A unit check holds the column to the
   height of a 390 px phone.

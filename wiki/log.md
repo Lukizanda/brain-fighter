@@ -2782,3 +2782,7 @@ Phase 21 ([[design/tutorial]]): a new player starts in a private room, spells FI
 ## [2027-01-02] ingest | Professor Brain's halves and folds are meshes
 
 Phase 20 stage 3 ([[design/build-plan]]): 6 Blender meshes (8,780 triangles) replace 162 ellipsoids; the user approved the renders. Winding folds with a bumpy outline, same size, same skeleton and hitboxes. The fold-stepping code went with the 160 parts. Fire and ice now sit on the lobes only. Seen in a bot boss round: idle, laser, frozen, burning, exposed, phase 2, death burst. Tests 292/293; the one failure is `NPC enters Combat when player is within engage range` (got Patrol), which does not involve the boss and was not rerun. Frame time not measured. The game page's images still show the old folds. Updated systems/Boss, design/game-page.
+
+## [2027-01-02] ingest | ABSORB moved under the letters
+
+The user's finger covered the letter row when pressing ABSORB. The bottom stack is now letters, health, ABSORB ([[systems/HUD]]), set by `LAYOUT` in `GameplayHudGui`. Seen in the hub and in a boss round on the phone simulator.
