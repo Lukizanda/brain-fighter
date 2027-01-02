@@ -18,9 +18,9 @@ The user found the cubes jarring and too big on screen. A block is now a sphere,
 
 | Part | In the arena | Job |
 |---|---|---|
-| `Cube` (kept name, now a ball) | 3.6 studs, clear Glass (0.55) | the shell; the animator, tow tether and tests find a block's body by this name |
-| `Core` | 3.2 studs, Neon | carries the mana colour |
-| `Rim` | 4.1 studs, a 0.08-stud-thin disc part in HUD ink through the ball's middle | the outline every HUD piece has; the ball hides all but its edge. Turned to the camera every frame |
+| `Cube` (kept name, now a ball drawn as a flat lens) | 3.6 studs, clear Glass (0.55) | the shell; the animator, tow tether and tests find a block's body by this name |
+| `Core` (also a lens) | 3.2 studs, Neon | carries the mana colour |
+| `Rim` | 4.1 studs, a 0.08-stud-thin disc part in HUD ink through the ball's middle | the outline every HUD piece has; the ball hides all but its edge. Kept parallel to the screen every frame |
 | `Hitbox` | 5.1 studs, invisible | takes the raycast, and is what `tumbleDiameter()` reports, so orbs may stand 5.1 studs apart where cubes needed 10.4 |
 | `Glyph` (BillboardGui) | one white Fredoka One letter with an ink stroke, and one hard-edged shine | always upright, so N/Z and M/W cannot be confused |
 | `Mana` motes | from the glass, near white to tint | rate and size still follow the letter's value |
@@ -40,7 +40,8 @@ With the HUD rebuilt as Toy Box ([[design/ui-visual-direction]]), the orb was th
 
 Turned down: **A, a solid glossy ball**, because red and gold go dull in the gym's shade (only Neon ignores the light); **C, an ink plate behind the letter** like the tile's, because it leaves only a ring of mana colour, the same fault a plate had on 2026-12-30.
 
-- **The rim is a part, not a gui.** It first shipped as a BillboardGui disc fitted to the ball's outline by math. The user saw it come loose from orbs toward the sides of the screen, with the ball jittering inside it: the engine does not draw a billboard exactly where the math says. Now `OrbBody.rimCFrame` turns a thin cylinder square to the line of sight, so disc and ball are circles round one line and the rim is even anywhere on screen. Over 240 frames with the camera turning, the disc stayed on the ball's centre and within 0.05 degrees. Test `orb_rim_fits_ball`; it cannot see the screen, so look at orbs near the sides after a change.
+- **The rim is a part, not a gui.** It first shipped as a BillboardGui disc fitted to the ball's outline by math. The user saw it come loose from orbs toward the sides of the screen, with the ball jittering inside it: the engine does not draw a billboard exactly where the math says. It was then turned square to the line of sight; since the lens change below it is parallel to the screen instead.
+- **The ball is a lens, so it stays round near the sides (2027-01-02).** The user saw orbs go slanted and long toward the screen edges. That is the camera's perspective: at the default 70 degree field of view a true sphere is drawn 1.6 times longer at the side edge of a 16:9 screen, 1.7 in the corner. A flat circle parallel to the screen is not stretched at all. So shell and core carry a `SpecialMesh` sphere squashed to `LENS_DEPTH_SCALE` 0.2, and `OrbBody.faceCamera` pivots the whole block to the camera's rotation each frame (not toward the camera's position, which would stretch again). Worst stretch now 1.04. The parts are still balls and the hitbox is unchanged. Turned down: a narrower field of view, which zooms the whole game in and only softens it. Test `orb_round_on_screen`; it checks the math, not the screen. The animator no longer spins an orb, so `faceCamera` is the only writer of its rotation. Seen in the lobby: an orb 11 studs away in the corner of the screen is a round disc with an even rim, and 2,295 readings with the camera turning stayed parallel to it. **Not checked:** a boss fight, a duel, a phone.
 - **An inside-out sphere does not work as an outline.** A `SpecialMesh` of type Sphere with a negative scale still draws its outside and hides the ball.
 - **Every round Frame is one draw call per orb**, so there is one highlight and not two (40 fewer with 40 orbs on screen). The rim part costs no measurable draw calls: 40 orbs add 162 with it and without it. The old look added 166 (measured in Edit, the new one in play).
 - **Fredoka One against Gotham Heavy:** about as readable at 65 and 124 studs. Weakest is Q, whose tail is smaller, so far away it is closer to an O.

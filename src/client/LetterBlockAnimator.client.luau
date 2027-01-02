@@ -130,6 +130,8 @@ local GLYPH_RENDER_PRIORITY = Enum.RenderPriority.Camera.Value + 1
 
 local log = Logger.new("LetterBlockAnimator")
 
+local isOrbStyle = LetterBlocks.isOrbStyle()
+
 -- One numeric property to drive from fully transparent back to the
 -- value the block replicated in with. Captured per instance so the
 -- intro restores authored values instead of assuming zero.
@@ -577,9 +579,13 @@ local function onHeartbeat(dt: number)
 
 			if shouldUpdate then
 				local bobOffset = math.sin((now + state.phaseOffset) * BOB_FREQUENCY) * BOB_AMPLITUDE_STUDS
+				-- An orb does not tumble: its rotation belongs to
+				-- OrbBody.faceCamera, which keeps it parallel to the screen.
+				local turn = if isOrbStyle
+					then block:GetPivot().Rotation
+					else CFrame.fromAxisAngle(state.spinAxis, state.rotation)
 				block:PivotTo(
-					CFrame.new(state.basePosition + Vector3.new(0, bobOffset, 0) + trembleOffset)
-					* CFrame.fromAxisAngle(state.spinAxis, state.rotation)
+					turn + state.basePosition + Vector3.new(0, bobOffset, 0) + trembleOffset
 				)
 			end
 		else
@@ -611,7 +617,7 @@ local function enable()
 	end))
 	table.insert(connections, CollectionService:GetInstanceRemovedSignal(LetterBlocks.TAG):Connect(onRemoved))
 
-	if LetterBlocks.isOrbStyle() then
+	if isOrbStyle then
 		RunService:BindToRenderStep(GLYPH_RENDER_STEP_NAME, GLYPH_RENDER_PRIORITY, faceGlyphs)
 		glyphsBound = true
 	end

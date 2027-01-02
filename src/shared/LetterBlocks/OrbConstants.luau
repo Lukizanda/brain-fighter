@@ -33,8 +33,15 @@ OrbConstants.CORE_MATERIAL = Enum.Material.Neon
 -- Neon renders brighter than its colour; this brings it back to the tint.
 OrbConstants.CORE_DARKEN = 0.15
 
+-- Shell and core are drawn as lenses parallel to the screen (see OrbBody).
+-- This is their depth as a share of their width: at 0.2 an orb at the side
+-- edge of a 16:9 screen is 3% wider than tall, where a full ball was 60%.
+-- Much thinner and core, rim and shell would fight over the same depth.
+OrbConstants.LENS_NAME = "Lens"
+OrbConstants.LENS_DEPTH_SCALE = 0.2
+
 -- The ink outline every HUD piece has: a thin disc through the ball's
--- middle, turned to the camera every frame by OrbBody. The ball hides all of
+-- middle, kept parallel to the screen by OrbBody. The ball hides all of
 -- it but the edge. A real part and not a gui: a BillboardGui disc slid off
 -- the ball toward the sides of the screen and jittered (2027-01-02).
 OrbConstants.RIM_NAME = "Rim"

@@ -8,6 +8,11 @@
 -- and one glyph that always faces the camera, in place of the cube and its
 -- six lettered faces.
 --
+-- The "ball" is drawn as a lens: flat, and always parallel to the screen.
+-- The camera stretches a true sphere into a slanted oval toward the sides
+-- of the screen (1.6 times at the edge of a 16:9 view); a flat circle
+-- parallel to the screen stays a circle anywhere on it.
+--
 -- Why one camera-facing glyph: a cube has to be big enough for a letter
 -- to survive being seen at an angle, and because it tumbles, N/Z and M/W
 -- can be read as each other. A glyph that never turns away stays legible
@@ -30,7 +35,8 @@ local CENTER = UDim2.fromScale(0.5, 0.5)
 local CENTER_ANCHOR = Vector2.new(0.5, 0.5)
 local HALF = 0.5
 local FULLY_ROUND = UDim.new(0.5, 0)
--- Turns a cylinder's axis (X) onto the look direction (-Z).
+-- Turns a cylinder's axis (X) onto the look direction (-Z), the way the
+-- lenses are thin.
 local RIM_AXIS_TO_LOOK = CFrame.Angles(0, math.pi / 2, 0)
 
 local OrbBody = {}
@@ -52,6 +58,17 @@ local function buildHitbox(block: Model, body: BasePart)
 	hitbox.Parent = block
 end
 
+-- Draws a ball part as a lens, thin along its own Z. The part itself stays
+-- a ball. Model:ScaleTo leaves this Scale alone (measured 2027-01-02),
+-- which is right: it is relative to the part's size.
+local function flatten(ball: Part)
+	local lens = Instance.new("SpecialMesh")
+	lens.Name = C.LENS_NAME
+	lens.MeshType = Enum.MeshType.Sphere
+	lens.Scale = Vector3.new(1, 1, C.LENS_DEPTH_SCALE)
+	lens.Parent = ball
+end
+
 -- A ball that is only looked at: no taps, no collision, no shadow.
 local function buildLayer(block: Model, body: BasePart, name: string, diameter: number, material: Enum.Material)
 	local layer = Instance.new("Part")
@@ -65,6 +82,7 @@ local function buildLayer(block: Model, body: BasePart, name: string, diameter: 
 	layer.CanQuery = false
 	layer.CastShadow = false
 	layer.CFrame = body.CFrame
+	flatten(layer)
 	layer.Parent = block
 end
 
@@ -100,7 +118,7 @@ local function buildRim(block: Model, body: BasePart)
 	rim.CanTouch = false
 	rim.CanQuery = false
 	rim.CastShadow = false
-	rim.CFrame = body.CFrame
+	rim.CFrame = body.CFrame * RIM_AXIS_TO_LOOK
 	rim.Parent = block
 end
 
@@ -179,6 +197,7 @@ local function build(block: Model, body: Part)
 	body.Material = C.SHELL_MATERIAL
 	body.Transparency = C.SHELL_TRANSPARENCY
 	body.Reflectance = C.SHELL_REFLECTANCE
+	flatten(body)
 	buildLayer(block, body, C.CORE_NAME, C.CORE_DIAMETER_STUDS, C.CORE_MATERIAL)
 	shapeMotes(body)
 	buildHitbox(block, body)
@@ -240,18 +259,14 @@ local function letterFillFor(distanceStuds: number): number
 	return math.round(fill / C.LETTER_FILL_STEP) * C.LETTER_FILL_STEP
 end
 
--- Where the rim goes for an eye at `eye`: through the ball's centre, its
--- face square to the line of sight. Seen from there the disc and the ball are
--- circles round one line, so the rim is even wherever the ball is on screen.
-function OrbBody.rimCFrame(center: Vector3, eye: Vector3): CFrame
-	return CFrame.lookAt(center, eye) * RIM_AXIS_TO_LOOK
-end
-
 -- Moves the glyph onto the line between the ball and the camera.
 -- StudsOffset runs along the camera's look direction, so a fixed offset
 -- slides the letter off the ball toward the edges of the screen (seen
--- 2026-12-29). Also grows the letter with distance and turns the
--- ink rim to the camera. Client only, once per rendered frame.
+-- 2026-12-29). Also grows the letter with distance and turns the whole
+-- block parallel to the screen: to the screen and not to the camera's
+-- position, or the lens would stretch like a sphere. This is the only writer
+-- of an orb's rotation; LetterBlockAnimator moves it but does not spin it.
+-- Client only, once per rendered frame.
 function OrbBody.faceCamera(gui: BillboardGui, body: BasePart, camera: Camera)
 	local toCamera = camera.CFrame.Position - body.Position
 	if toCamera.Magnitude < C.MIN_FACING_DISTANCE_STUDS then
@@ -259,9 +274,9 @@ function OrbBody.faceCamera(gui: BillboardGui, body: BasePart, camera: Camera)
 	end
 	gui.StudsOffset = camera.CFrame:VectorToObjectSpace(toCamera.Unit)
 		* (body.Size.X * HALF * C.GLYPH_OFFSET_RADII)
-	local rim = (body.Parent :: Instance):FindFirstChild(C.RIM_NAME)
-	if rim and rim:IsA("BasePart") then
-		rim.CFrame = OrbBody.rimCFrame(body.Position, camera.CFrame.Position)
+	local block = body.Parent
+	if block and block:IsA("Model") then
+		block:PivotTo(camera.CFrame.Rotation + body.Position)
 	end
 
 	local label = gui:FindFirstChild(C.LETTER_NAME)
