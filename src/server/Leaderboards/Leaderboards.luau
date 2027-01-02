@@ -30,6 +30,7 @@ local NameCache = require(script.Parent.NameCache)
 local ScoreCodec = require(script.Parent.ScoreCodec)
 local ScoreWriter = require(script.Parent.ScoreWriter)
 local StoreConstants = require(script.Parent.LeaderboardStoreConstants)
+local TeamMates = require(script.Parent.TeamMates)
 
 type RankingId = LeaderboardTypes.RankingId
 type Scope = StoreConstants.Scope
@@ -50,6 +51,14 @@ export type Dependencies = {
 	-- The store calls make one attempt each: they may yield and may error.
 	update: (storeName: string, key: string, transform: (old: number?) -> number?) -> (),
 	readTop: (storeName: string, minScore: number, maxScore: number, count: number) -> { Item },
+	-- Teammates: a memory store's hash map, one attempt each.
+	getMates: (mapName: string, key: string) -> TeamMates.Entry?,
+	updateMates: (
+		mapName: string,
+		key: string,
+		transform: (old: TeamMates.Entry?) -> TeamMates.Entry?,
+		expirySec: number
+	) -> (),
 	hasWriteBudget: () -> boolean,
 	hasReadBudget: () -> boolean,
 	fetchNames: (userIds: { number }) -> { NameCache.UserInfo },
@@ -79,6 +88,7 @@ export type Leaderboards = typeof(setmetatable(
 		_deps: Dependencies,
 		_writer: ScoreWriter.ScoreWriter,
 		_names: NameCache.NameCache,
+		_mates: TeamMates.TeamMates,
 		_stores: { StoreState },
 		-- By store name, then user id. Kept after a player leaves until a read
 		-- that began after their last write has brought the score back.
@@ -147,10 +157,20 @@ function Leaderboards.new(dependencies: Dependencies): Leaderboards
 			end
 		end,
 	})
+	local names = NameCache.new({ fetch = dependencies.fetchNames, clock = dependencies.clock })
 	self = setmetatable({
 		_deps = dependencies,
 		_writer = writer,
-		_names = NameCache.new({ fetch = dependencies.fetchNames, clock = dependencies.clock }),
+		_names = names,
+		_mates = TeamMates.new({
+			now = dependencies.now,
+			clock = dependencies.clock,
+			get = dependencies.getMates,
+			update = dependencies.updateMates,
+			hasAccount = function(userId: number): boolean
+				return names:has(userId)
+			end,
+		}),
 		_stores = stores,
 		_local = localScores,
 		_present = {},
@@ -178,6 +198,25 @@ function Leaderboards._rowsOf(self: Leaderboards, store: StoreState): { BoardRow
 	return BoardRows.build(store.entries, scores, minScore, maxScore, ROW_COUNT)
 end
 
+-- Nil with nobody to name. A teammate whose account is gone is left out.
+function Leaderboards._teammatesOf(
+	self: Leaderboards,
+	spec: StoreSpec,
+	row: BoardRows.RankedEntry
+): LeaderboardTypes.Teammates?
+	local entry = if spec.ranking == "teamScore" then self._mates:get(spec.name, row.userId, row.score) else nil
+	if not entry then
+		return nil
+	end
+	local names: { string } = {}
+	for _, userId in entry.mates do
+		if self._names:has(userId) then
+			table.insert(names, self._names:get(userId))
+		end
+	end
+	return if #names > 0 then { names = names, more = entry.more } else nil
+end
+
 function Leaderboards._buildBoards(self: Leaderboards): LeaderboardTypes.Boards
 	local boards: LeaderboardTypes.Boards = {}
 	for _, ranking: RankingId in LeaderboardConstants.RANKINGS do
@@ -193,6 +232,7 @@ function Leaderboards._buildBoards(self: Leaderboards): LeaderboardTypes.Boards
 				userId = entry.userId,
 				displayName = self._names:get(entry.userId),
 				value = ScoreCodec.decode(spec.scope, entry.score),
+				teammates = self:_teammatesOf(spec, entry),
 			}
 		end
 		if spec.scope == "weekly" then
@@ -309,6 +349,22 @@ function Leaderboards.onStatsChanged(self: Leaderboards, player: Player, stats: 
 	end
 end
 
+-- A win in a team, with the others who helped. Comes after onStatsChanged, and
+-- counts only when it is the player's best.
+function Leaderboards.onTeamScored(self: Leaderboards, player: Player, total: number, week: number, mates: { number })
+	for _, store in self._stores do
+		local spec = store.spec
+		if spec.ranking ~= "teamScore" then
+			continue
+		end
+		local own = self._local[spec.name][player.UserId]
+		if own and own.score == ScoreCodec.encode(spec.scope, total, week) then
+			self._mates:set(spec.name, player.UserId, own.score, mates)
+			self._isStale = true
+		end
+	end
+end
+
 -- Yields until the player's waiting scores have been tried.
 function Leaderboards.removePlayer(self: Leaderboards, player: Player)
 	local userId = player.UserId
@@ -388,6 +444,10 @@ function Leaderboards._fetchNames(self: Leaderboards)
 	for _, store in self._stores do
 		for _, row in self:_rowsOf(store) do
 			table.insert(userIds, row.userId)
+			local entry = self._mates:get(store.spec.name, row.userId, row.score)
+			if entry then
+				table.move(entry.mates, 1, #entry.mates, #userIds + 1, userIds)
+			end
 		end
 	end
 	if self._names:fetchMissing(userIds) then
@@ -395,8 +455,19 @@ function Leaderboards._fetchNames(self: Leaderboards)
 	end
 end
 
--- Once a second: every read that is due, as far as the budget goes, then names,
--- then whatever changed is sent. What the budget refuses is tried next time.
+function Leaderboards._syncMates(self: Leaderboards)
+	for _, store in self._stores do
+		if store.isLoaded and store.spec.ranking == "teamScore" then
+			local canRenew = not self._isStale and not self._names.isIncomplete
+			if self._mates:sync(store.spec, self:_rowsOf(store), canRenew) then
+				self._isStale = true
+			end
+		end
+	end
+end
+
+-- Once a second: every read that is due, as far as the budget goes, then the
+-- teammates and names, then whatever changed is sent. What the budget refuses is tried next time.
 -- Also empties the weekly boards when Monday comes. Yields.
 function Leaderboards.step(self: Leaderboards)
 	for _, store in self._stores do
@@ -407,6 +478,7 @@ function Leaderboards.step(self: Leaderboards)
 			self:_read(store)
 		end
 	end
+	self:_syncMates()
 	if self._isStale or self._names.isIncomplete then
 		self:_fetchNames()
 	end

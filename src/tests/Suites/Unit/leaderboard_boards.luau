@@ -14,10 +14,12 @@ local LeaderboardConstants = require(ReplicatedStorage.Shared.Leaderboards.Leade
 
 local server = ServerScriptService.Server
 local Leaderboards = require(server.Leaderboards.Leaderboards)
+local MemoryHashMap = require(server.Leaderboards.MemoryHashMap)
 local MemoryOrderedStore = require(server.Leaderboards.MemoryOrderedStore)
 local ScoreCodec = require(server.Leaderboards.ScoreCodec)
 local StatsCalendar = require(server.PlayerStats.StatsCalendar)
 local StoreConstants = require(server.Leaderboards.LeaderboardStoreConstants)
+local TeamMates = require(server.Leaderboards.TeamMates)
 
 local MONDAY = 1799020800 -- 2027-01-04 00:00:00 UTC
 local WEEK_SEC = 7 * 86400
@@ -48,6 +50,7 @@ end
 local WEEKLY_SOLO = storeName("soloScore", "weekly")
 local EVER_SOLO = storeName("soloScore", "allTime")
 local WEEKLY_TEAM = storeName("teamScore", "weekly")
+local EVER_TEAM = storeName("teamScore", "allTime")
 
 local function fakePlayer(userId: number): any
 	return { UserId = userId, Name = `user{userId}`, DisplayName = `Player {userId}`, Parent = game }
@@ -65,11 +68,15 @@ local function statsOf(solo: number, team: number?, duels: number?, soloEver: nu
 	}
 end
 
-local function newWorld(stores: { [string]: any }?): any
+local function newWorld(stores: { [string]: any }?, maps: { [string]: any }?): any
 	local world: any = {
 		time = MONDAY,
 		clock = 0,
 		stores = stores or {},
+		maps = maps or {},
+		matesFail = false,
+		mateReads = 0,
+		goneIds = {} :: { [number]: boolean },
 		readsFail = false,
 		readBudget = math.huge,
 		writesFail = false,
@@ -96,6 +103,14 @@ local function newWorld(stores: { [string]: any }?): any
 	local function addTo(list: { [any]: { any } }, player: any, payload: any)
 		list[player] = list[player] or {}
 		table.insert(list[player], payload)
+	end
+
+	local function mapNamed(name: string): any
+		if world.matesFail then
+			error("teammates failed on purpose", 0)
+		end
+		world.maps[name] = world.maps[name] or MemoryHashMap.new()
+		return world.maps[name]
 	end
 
 	local boards = Leaderboards.new({
@@ -128,6 +143,13 @@ local function newWorld(stores: { [string]: any }?): any
 			end
 			return world.stores[name]:GetSortedAsync(false, count, low, high):GetCurrentPage()
 		end,
+		getMates = function(name: string, key: string): any
+			world.mateReads += 1
+			return mapNamed(name):GetAsync(key)
+		end,
+		updateMates = function(name: string, key: string, transform: any, expirySec: number)
+			mapNamed(name):UpdateAsync(key, transform, expirySec)
+		end,
 		hasWriteBudget = function(): boolean
 			return world.writeBudget >= 1
 		end,
@@ -141,7 +163,7 @@ local function newWorld(stores: { [string]: any }?): any
 			end
 			local infos = {}
 			for _, userId in userIds do
-				if userId < 1000 then -- the others have no account
+				if userId < 1000 and not world.goneIds[userId] then -- the others have no account
 					table.insert(infos, { Id = userId, DisplayName = `Fetched {userId}` })
 				end
 			end
@@ -182,6 +204,15 @@ local function newWorld(stores: { [string]: any }?): any
 	function world.stored(name: string, userId: number): number?
 		return world.stores[name].values[ScoreCodec.keyOf(userId)]
 	end
+	-- A win in a team, as PlayerStats reports it.
+	function world.teamWin(player: any, total: number, mates: { number })
+		boards:onStatsChanged(player, statsOf(0, total))
+		boards:onTeamScored(player, total, WEEK, mates)
+	end
+	function world.storedMates(name: string, userId: number): any
+		local map = world.maps[TeamMates.mapNameOf(name)]
+		return if map then map.values[ScoreCodec.keyOf(userId)] else nil
+	end
 	-- What a client is holding.
 	function world.seenBy(player: any): any
 		local sent = world.boardsSent[player]
@@ -207,9 +238,104 @@ local function listed(rows: { any }): string
 	return table.concat(parts, " ")
 end
 
+-- "Ben, Cho", or "none".
+local function matesIn(row: any): string
+	return if row.teammates then table.concat(row.teammates.names, ", ") else "none"
+end
+
 type Case = { name: string, run: () -> ...any }
 
 local cases: { Case } = {
+	{ name = "teammates of a best team score", run = function()
+		local world = newWorld()
+		local watcher = world.watch()
+		local ava = world.join(1)
+		world.join(2)
+		world.run(ROUND_SEC)
+		world.teamWin(ava, 2000, { 2, 3 })
+		world.run(2)
+		local team = world.seenBy(watcher).teamScore
+		same("this week", matesIn(team.weekly[1]), "Player 2, Fetched 3")
+		same("ever", matesIn(team.allTime[1]), "Player 2, Fetched 3")
+		world.teamWin(ava, 1500, { 4 })
+		world.run(2)
+		same("a worse win later", matesIn(world.seenBy(watcher).teamScore.weekly[1]), "Player 2, Fetched 3")
+		world.teamWin(ava, 2500, {})
+		world.run(2)
+		same("a better one with nobody", matesIn(world.seenBy(watcher).teamScore.weekly[1]), "none")
+		world.teamWin(ava, 3000, { 1001, 5 })
+		world.run(2)
+		same("an account that is gone", matesIn(world.seenBy(watcher).teamScore.weekly[1]), "Fetched 5")
+		world.teamWin(ava, 3100, { 11, 12, 13, 14, 15, 16, 17 })
+		world.run(2)
+		local crowd = world.seenBy(watcher).teamScore.weekly[1].teammates
+		same("a crowd, named", #crowd.names, StoreConstants.MAX_MATES)
+		same("a crowd, counted", crowd.more, 7 - StoreConstants.MAX_MATES)
+	end },
+	{ name = "teammates on another server", run = function()
+		local world = newWorld()
+		world.run(ROUND_SEC)
+		world.teamWin(world.join(1), 2000, { 2 })
+		world.run(ROUND_SEC)
+		world.boards:flush()
+		same("weekly entry goes by itself", world.maps[TeamMates.mapNameOf(WEEKLY_TEAM)].expiries[ScoreCodec.keyOf(1)],
+			StoreConstants.MATES_EXPIRY_SEC["weekly" :: any])
+		local other = newWorld(world.stores, world.maps)
+		local watcher = other.watch()
+		other.run(ROUND_SEC)
+		same("seen there", matesIn(other.seenBy(watcher).teamScore.weekly[1]), "Fetched 2")
+		local reads = other.mateReads
+		other.run(ROUND_SEC)
+		same("known ones are not read again", other.mateReads, reads)
+		-- A better score whose teammates have not arrived: the old ones are not its.
+		other.seed("teamScore", 1, 2600)
+		other.run(ROUND_SEC)
+		same("another score's teammates", matesIn(other.seenBy(watcher).teamScore.weekly[1]), "none")
+	end },
+	{ name = "teammates are saved for the board only", run = function()
+		local world = newWorld()
+		for userId = 11, 20 do
+			world.seed("teamScore", userId, 3000 + userId)
+		end
+		world.run(ROUND_SEC)
+		world.teamWin(world.join(1), 2000, { 2 })
+		world.run(ROUND_SEC)
+		same("off the board", world.storedMates(WEEKLY_TEAM, 1), nil)
+		local reads = world.mateReads
+		world.run(StoreConstants.MATES_LOOK_AGAIN_SEC - ROUND_SEC)
+		assert(world.mateReads - reads <= 20, `{world.mateReads - reads} reads for rows without teammates`)
+	end },
+	{ name = "teammates survive a failing store", run = function()
+		local world = newWorld()
+		local watcher = world.watch()
+		world.run(ROUND_SEC)
+		world.matesFail = true
+		world.teamWin(world.join(1), 2000, { 2 })
+		world.run(ROUND_SEC)
+		same("shown here anyway", matesIn(world.seenBy(watcher).teamScore.weekly[1]), "Fetched 2")
+		world.matesFail = false
+		world.run(StoreConstants.MATES_RETRY_SEC + 1)
+		same("saved later", world.storedMates(WEEKLY_TEAM, 1).mates[1], 2)
+	end },
+	{ name = "all-time teammates are renewed without gone accounts", run = function()
+		local world = newWorld()
+		world.run(ROUND_SEC)
+		world.teamWin(world.join(1), 2000, { 2, 3 })
+		world.run(2)
+		local before = world.storedMates(EVER_TEAM, 1)
+		local later = newWorld(world.stores, world.maps)
+		world.boards:flush()
+		later.time = world.time + StoreConstants.MATES_RENEW_SEC
+		later.goneIds[3] = true
+		later.namesFail = true
+		later.run(ROUND_SEC)
+		same("not while names are missing", later.storedMates(EVER_TEAM, 1).savedAt, before.savedAt)
+		later.namesFail = false
+		later.run(ROUND_SEC)
+		local renewed = later.storedMates(EVER_TEAM, 1)
+		assert(renewed.savedAt > before.savedAt, "not renewed")
+		same("who is left", table.concat(renewed.mates, ","), "2")
+	end },
 	{ name = "ordering and champions", run = function()
 		local world = newWorld()
 		world.seed("teamScore", 1, 2000)

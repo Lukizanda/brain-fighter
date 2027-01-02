@@ -42,6 +42,9 @@ export type Dependencies = {
 	onChanged: (player: Player, kind: Constants.Kind) -> (),
 	-- A player's result for a beaten boss, saved or not.
 	onScored: (player: Player, message: BrainScoreTypes.Message) -> (),
+	-- A team score, best or not, and the others who got one in the same
+	-- win. After onChanged.
+	onTeamScored: (player: Player, total: number, week: number, mates: { number }) -> (),
 }
 
 local StatsRules = {}
@@ -100,6 +103,7 @@ function StatsRules.onBossDefeated(self: StatsRules, arenaId: string)
 	end
 	local lengthSec = fight.lengthSec
 	local week = self:_week()
+	local teamWins: { [Player]: number } = {}
 	for _, player in self._deps.rosterOf(arenaId) do
 		local deeds = fight.deedsOf(player.UserId)
 		local isFighter = deeds.joinedFraction ~= nil
@@ -122,9 +126,23 @@ function StatsRules.onBossDefeated(self: StatsRules, arenaId: string)
 				self._deps.onChanged(player, Constants.KIND.BossKill)
 			end
 		end
+		if score and score.kind == "team" then
+			teamWins[player] = score.total
+		end
 		if score or refusal then
 			self._deps.onScored(player, { score = score, refusal = refusal })
 		end
+	end
+
+	for player, total in teamWins do
+		local mates: { number } = {}
+		for other in teamWins do
+			if other ~= player then
+				table.insert(mates, other.UserId)
+			end
+		end
+		table.sort(mates)
+		self._deps.onTeamScored(player, total, week, mates)
 	end
 end
 

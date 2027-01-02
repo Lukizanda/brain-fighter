@@ -72,6 +72,8 @@ local function newWorld(): any
 		changes = {} :: { string },
 		-- The last message of each player.
 		scored = {} :: { [number]: any },
+		-- "total: mates" of each player with a team score.
+		teamScored = {} :: { [number]: string },
 		data = data,
 	}
 	world.rules = StatsRules.new({
@@ -102,6 +104,9 @@ local function newWorld(): any
 		onScored = function(player: Player, message: any)
 			world.scored[player.UserId] = message
 		end,
+		onTeamScored = function(player: Player, total: number, _week: number, mates: { number })
+			world.teamScored[player.UserId] = `{total}: {table.concat(mates, ",")}`
+		end,
 	})
 	function world.join(userId: number): any
 		local player = fakePlayer(userId)
@@ -118,6 +123,7 @@ local function newWorld(): any
 			isFighter[player.UserId] = true
 		end
 		world.scored = {}
+		world.teamScored = {}
 		world.fight = {
 			isSolo = #players == 1,
 			lengthSec = lengthSec,
@@ -224,6 +230,19 @@ local cases: { Case } = {
 		same("this week's best", world.stats(player).week.bestSoloScore, 300 + 900 + 100)
 		same("best ever, still", world.stats(player).bestSoloScore, 3220)
 		same("not a new best", world.scored[1].score.isNewBest, false)
+	end },
+	{ name = "who a team score was made with", run = function()
+		local world = newWorld()
+		local one, two, three, idler = world.join(1), world.join(2), world.join(3), world.join(4)
+		world.roster = { three, one, idler, two }
+		world.kill({ one, two, three, idler }, 100, { [4] = { words = 0, damage = 0 } })
+		for userId, mates in { [1] = "2,3", [2] = "1,3", [3] = "1,2" } do
+			same(`mates of {userId}`, world.teamScored[userId], `{world.scored[userId].score.total}: {mates}`)
+		end
+		same("one who did not help", world.teamScored[4], nil)
+		world.roster = { one }
+		world.kill({ one }, 100)
+		same("a solo win", world.teamScored[1], nil)
 	end },
 	{ name = "a team score", run = function()
 		local world = newWorld()

@@ -63,6 +63,16 @@ return {
 		same("viewer's row", rows[VIEWER].isViewer, true)
 		same("someone else's row", rows[1].isViewer, false)
 
+		-- teammates
+		same("nobody named", rows[2].with, nil)
+		full.weekly[2].teammates = { names = { "Ben" }, more = 0 }
+		full.weekly[3].teammates = { names = { "Ben", "Cho", "Dee" }, more = 0 }
+		full.weekly[4].teammates = { names = { "Ben", "Cho", "Dee" }, more = 2 }
+		rows = BoardText.rows("weekly", full, VIEWER)
+		same("one teammate", rows[2].with, Locale.format(C.WITH, { "Ben" }))
+		same("three teammates", rows[3].with, Locale.format(C.WITH, { "Ben, Cho, Dee" }))
+		same("five teammates", rows[4].with, Locale.format(C.WITH_MORE, { "Ben, Cho", 3 }))
+
 		-- part full and empty
 		rows = BoardText.rows("weekly", boardOf({ 3640, 2880 }), VIEWER)
 		same("part full: rows", #rows, ROWS)

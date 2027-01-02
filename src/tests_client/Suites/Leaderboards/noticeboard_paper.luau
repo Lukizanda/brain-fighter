@@ -72,7 +72,7 @@ return {
 			hang(gui, PAPER_SIZE)
 			assert(label(gui, "Loading").Visible, "a new paper does not say it is loading")
 
-			local weekly = {}
+			local weekly: { any } = {}
 			for index = 1, LeaderboardConstants.ROW_COUNT do
 				weekly[index] = { rank = index, userId = -index, displayName = LONG_NAME, value = BIG_VALUES[ranking] }
 			end
@@ -87,6 +87,21 @@ return {
 			assert(name.AbsolutePosition.X + name.AbsoluteSize.X <= value.AbsolutePosition.X, "a name can run into the score")
 			assert((row:FindFirstChild("Medal") :: Frame).Visible, "first place has no medal")
 			assert(not label(gui, "Loading").Visible, "still says it is loading")
+
+			-- A teammates line under the name, and the same row without one again.
+			local plainHeight = name.AbsoluteSize.Y
+			weekly[1].teammates = { names = { LONG_NAME, LONG_NAME }, more = 2 }
+			paper:setRows(BoardText.rows("weekly", { isLoaded = true, weekly = weekly }, -1))
+			task.wait(SETTLE_SEC)
+			local with = label(row, "With")
+			assert(with.Visible, "the teammates do not show")
+			assert(name.AbsolutePosition.Y + name.TextBounds.Y <= with.AbsolutePosition.Y + C.NAME_GAP, "the name covers the teammates")
+			assert(with.AbsolutePosition.Y + with.AbsoluteSize.Y <= row.AbsolutePosition.Y + row.AbsoluteSize.Y, "the teammates leave their row")
+			assert(with.AbsolutePosition.X + with.AbsoluteSize.X <= value.AbsolutePosition.X, "the teammates can run into the score")
+			weekly[1].teammates = nil
+			paper:setRows(BoardText.rows("weekly", { isLoaded = true, weekly = weekly }, -1))
+			task.wait(SETTLE_SEC)
+			assert(not with.Visible and name.AbsoluteSize.Y == plainHeight, "a row keeps its teammates layout")
 
 			paper:setRows(BoardText.rows("weekly", { isLoaded = true, weekly = {} }, -1))
 			task.wait(SETTLE_SEC)

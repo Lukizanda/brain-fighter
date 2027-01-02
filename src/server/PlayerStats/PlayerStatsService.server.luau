@@ -40,6 +40,11 @@ local bossDefeatedEvent = ReplicatedStorage.Shared.Boss.BossEvents.BossDefeated 
 -- (player: Player, kind: PlayerStatsConstants.Kind, stats: StatFields.Summary)
 local statsChangedEvent = script.Parent.Events.StatsChanged :: BindableEvent
 
+-- (player: Player, total: number, week: number, mates: { number }): after the
+-- StatsChanged of the same win. `mates` are user ids, which must not be saved
+-- under the player's key (Leaderboards/TeamMates).
+local teamScoredEvent = script.Parent.Events.TeamScored :: BindableEvent
+
 local brainScoredRemote = ReplicatedStorage.Shared.PlayerStats.Remotes.BrainScored :: RemoteEvent
 
 local function onChanged(player: Player, kind: PlayerStatsConstants.Kind)
@@ -110,6 +115,9 @@ local rules = StatsRules.new({
 	recordDuelWin = PlayerData.recordDuelWin,
 	onChanged = onChanged,
 	onScored = onScored,
+	onTeamScored = function(player: Player, total: number, week: number, mates: { number })
+		teamScoredEvent:Fire(player, total, week, mates)
+	end,
 })
 
 local connections: { RBXScriptConnection } = {}

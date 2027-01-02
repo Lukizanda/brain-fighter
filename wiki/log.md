@@ -2938,3 +2938,7 @@ Hurt (a slap and a short fart), the bomb (goo, no fart) and the heal (one bubble
 ## [2027-01-03] ingest | Boss teams gather at the door and nobody joins later
 
 Two ready players start a 10 s countdown; then the team enters its own copy of the island together. Joining in progress, added time and the shared boss arena are gone; a player toughens the boss only once they act. Every door knows which one you wait at, and Cancel works anywhere. Big arenas are copied and removed a few pieces a frame (`ArenaCopy`, `FramePacer`): longest piece about 4 ms, was one 143 ms frame. Suites 318/318; Solo and a one-player countdown seen on a client, two players not. Page: [[design/team-gathering]] (Phase 25).
+
+## [2027-01-03] ingest | The team board names who you won with
+
+The user asked how teams are shown. Rows stay one player each, and a team row now adds "with Ben, Cho". The ids are kept in a memory store that forgets by itself, because Roblox's automatic erasure cannot find them under another player's key. Full suites 319/319, then the board suites 4/4 after the last text change; seen with stand-in rows in English and Spanish. Not seen after a real team win, or with the live store. Details: [[design/leaderboards]] § Teammates.

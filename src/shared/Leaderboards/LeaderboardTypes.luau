@@ -11,6 +11,9 @@
 
 export type RankingId = "soloScore" | "teamScore" | "duelsWon"
 
+-- At least one name; `more` teammates are not named.
+export type Teammates = { names: { string }, more: number }
+
 export type Row = {
 	-- Equal values share a rank: 1, 2, 2, 4. Use the row's index for its place on
 	-- the paper and `rank` for the number and the medal.
@@ -19,6 +22,8 @@ export type Row = {
 	-- LeaderboardConstants.UNKNOWN_NAME while the name cannot be fetched.
 	displayName: string,
 	value: number,
+	-- teamScore only: who helped in that win. Nil with nobody to name.
+	teammates: Teammates?,
 }
 
 export type Board = {

@@ -26,6 +26,8 @@ export type PlayerRow = {
 	userId: number,
 	name: string,
 	value: string,
+	-- "with Ben, Cho"; nil for a row with nobody to name.
+	with: string?,
 	isViewer: boolean,
 }
 export type OpenRow = { kind: "open", rank: number, medal: number? }
@@ -40,6 +42,19 @@ local BoardText = {}
 
 local function medalFor(rank: number): number?
 	return if Config.MEDALS[rank] then rank else nil
+end
+
+local function withText(teammates: LeaderboardTypes.Teammates?): string?
+	if not teammates then
+		return nil
+	end
+	local names = teammates.names
+	if teammates.more == 0 then
+		return Locale.format(Config.WITH, { table.concat(names, ", ") })
+	end
+	-- Fewer names, or the count would be cut off the end of the line.
+	local shown = math.min(#names, Config.WITH_MORE_NAMES)
+	return Locale.format(Config.WITH_MORE, { table.concat(names, ", ", 1, shown), teammates.more + #names - shown })
 end
 
 -- The server's rows, or nil while the board is loading.
@@ -73,6 +88,7 @@ function BoardText.rows(
 				userId = row.userId,
 				name = row.displayName,
 				value = tostring(row.value),
+				with = withText(row.teammates),
 				isViewer = row.userId == viewerId,
 			}
 		else

@@ -20,6 +20,8 @@ board.team_rule,Two or more players,,,Dos o más jugadores
 board.team_title,Best team score,,,Mejor puntuación en equipo
 board.title,This Week's Results,,,Resultados de la semana
 board.title_all_time,All-Time Best,,,Los mejores de siempre
+board.with,with {1},,,con {1}
+board.with_more,with {1} and {2:int} more,,,con {1} y {2:int} más
 bomb.get_closer,Get closer!,,,¡Acércate!
 bomb.penalty,-{1}s,,,-{1}s
 bomb.pop,POP,,,PULSA

@@ -23,6 +23,8 @@ export type StoreSpec = {
 -- A new scoring starts new boards.
 local SCORE_VERSION = BrainScoreConstants.VERSION
 
+local DAY_SEC = 86400
+
 local STORES: { StoreSpec } = {
 	{ name = `Leaderboard_Weekly_SoloScore_v{SCORE_VERSION}`, ranking = "soloScore", scope = "weekly" },
 	{ name = `Leaderboard_Weekly_TeamScore_v{SCORE_VERSION}`, ranking = "teamScore", scope = "weekly" },
@@ -51,6 +53,19 @@ return table.freeze({
 	SHUTDOWN_WORKERS = 8,
 
 	NAME_RETRY_SEC = 60,
+
+	-- Teammates, in a memory store named after the board's store. Each entry goes
+	-- by itself: a weekly one outlives its week, an all-time one is renewed while
+	-- its row is on the board. Roblox allows 45 days at most.
+	MATES_SUFFIX = "_Mates",
+	MATES_EXPIRY_SEC = { weekly = 8 * DAY_SEC, allTime = 30 * DAY_SEC } :: { [Scope]: number },
+	-- Named per row; any others are only counted.
+	MAX_MATES = 3,
+	MATES_RENEW_SEC = 7 * DAY_SEC,
+	-- A row without teammates: another server may still be saving them.
+	MATES_LOOK_AGAIN_SEC = 600,
+	MATES_RETRY_SEC = 60,
+
 	-- Longer than PlayerData's own limit, which answers first.
 	DATA_WAIT_SEC = 180,
 

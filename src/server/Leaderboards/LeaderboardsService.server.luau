@@ -12,6 +12,7 @@
 ----------------------------------------------------------------------
 
 local DataStoreService = game:GetService("DataStoreService")
+local MemoryStoreService = game:GetService("MemoryStoreService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -29,8 +30,10 @@ local StatFields = require(server.PlayerData.StatFields)
 local StatsCalendar = require(server.PlayerStats.StatsCalendar)
 
 local Leaderboards = require(script.Parent.Leaderboards)
+local MemoryHashMap = require(script.Parent.MemoryHashMap)
 local MemoryOrderedStore = require(script.Parent.MemoryOrderedStore)
 local StoreConstants = require(script.Parent.LeaderboardStoreConstants)
+local TeamMates = require(script.Parent.TeamMates)
 
 local log = Logger.new("LeaderboardsService")
 
@@ -41,11 +44,16 @@ local requestState = remotes.RequestState :: RemoteEvent
 -- Reads all the boards again at once. Studio's stand-in rows fire it.
 local refreshRequestedEvent = script.Parent.Events.RefreshRequested :: BindableEvent
 local statsChangedEvent = server.PlayerStats.Events.StatsChanged :: BindableEvent
+local teamScoredEvent = server.PlayerStats.Events.TeamScored :: BindableEvent
 
 local isStudio = RunService:IsStudio()
 
 local function storeNamed(name: string): any
 	return if isStudio then MemoryOrderedStore.named(name) else DataStoreService:GetOrderedDataStore(name)
+end
+
+local function mapNamed(name: string): any
+	return if isStudio then MemoryHashMap.named(name) else MemoryStoreService:GetHashMap(name)
 end
 
 local function budgetOf(requestType: Enum.DataStoreRequestType): number
@@ -81,6 +89,12 @@ local boards = Leaderboards.new({
 	readTop = function(storeName: string, minScore: number, maxScore: number, count: number): { Leaderboards.Item }
 		local isAscending = false
 		return storeNamed(storeName):GetSortedAsync(isAscending, count, minScore, maxScore):GetCurrentPage()
+	end,
+	getMates = function(mapName: string, key: string): TeamMates.Entry?
+		return mapNamed(mapName):GetAsync(key)
+	end,
+	updateMates = function(mapName: string, key: string, transform: any, expirySec: number)
+		mapNamed(mapName):UpdateAsync(key, transform, expirySec)
 	end,
 	hasWriteBudget = hasWriteBudget,
 	hasReadBudget = hasReadBudget,
@@ -142,6 +156,10 @@ function LeaderboardsService.enable()
 			if stats then
 				boards:onStatsChanged(player, stats)
 			end
+		end))
+	table.insert(connections, teamScoredEvent.Event:Connect(
+		function(player: Player, total: number, week: number, mates: { number })
+			boards:onTeamScored(player, total, week, mates)
 		end))
 	table.insert(connections, requestState.OnServerEvent:Connect(function(player: Player)
 		if limiter:consume(player) then

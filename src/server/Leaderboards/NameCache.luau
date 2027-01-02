@@ -49,6 +49,11 @@ function NameCache.get(self: NameCache, userId: number): string
 	return self._names[userId] or LeaderboardConstants.UNKNOWN_NAME
 end
 
+-- False while the name is not known, and for an account that is gone.
+function NameCache.has(self: NameCache, userId: number): boolean
+	return self:get(userId) ~= LeaderboardConstants.UNKNOWN_NAME
+end
+
 -- Yields when a name is missing. After a failure nothing is asked for a while.
 -- True when names were learned.
 function NameCache.fetchMissing(self: NameCache, userIds: { number }): boolean

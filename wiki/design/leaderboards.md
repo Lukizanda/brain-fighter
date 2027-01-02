@@ -75,6 +75,8 @@ Example: 2:10, one death, 14 words = 2,000 + 600 + 280 = 2,880.
 
 - **The board:** three papers on one noticeboard. Each has a title,
   ten rows (rank, avatar picture, display name, score) and a marked top three.
+- **A team row names who helped** (user, 2027-01-03): "with Ben, Cho" in small print under
+  the player's name, up to three names, or two and "and 3 more". Rows stay one player each. See § Teammates.
 - **Nobody is shown as last.** Under each section, the viewer's own line: their best
   this week and how far it is from the board.
 - **Empty rows invite:** "This spot is open". A new game and every Monday start empty.
@@ -130,6 +132,23 @@ scores, best solo time, set of words and duels won. Only the scores and duels ar
 On join, a player's saved scores are written again if the board could have missed them.
 In Studio the boards use an in-memory store, as `PlayerData` does. Limits and erasure
 rules were read from Roblox's docs on 2027-01-02.
+
+### Teammates
+
+- **Their ids are not in any data store.** They are other people's ids under one player's
+  key, and Roblox's automatic erasure only finds the id in the key. They are in a memory
+  store (`<board store>_Mates`, key `User_<UserId>`), whose entries go by themselves: a weekly
+  one after 8 days, an all-time one after 30. No erasure template is needed for it.
+- **An all-time entry is renewed** every 7 days while its row is on the board, without the
+  accounts that no longer exist. If no server runs for 30 days the names go and the scores stay.
+- **Only rows on a board are saved,** so there are at most a few dozen entries: a small game
+  gets little memory-store space.
+- **An entry carries the score it was made with.** Teammates of another score are not shown.
+- **Who is named:** the others who helped enough for a team score in that win and were still
+  in the arena at the end. In Studio the store is in this server's memory (`MemoryHashMap`).
+- **Flow:** `StatsRules` → `PlayerStats.Events.TeamScored` → `Leaderboards.onTeamScored` →
+  `TeamMates`, which saves, reads and renews → `Row.teammates` → `BoardText` and `NoticeboardBuilder`.
+- **Left out:** the trophy cups and ribbons name one player.
 
 **Roblox's built-in Friends and Global list** can show one of these stores later without
 new storage. Not planned: the built-in list is off (`SHOW_PLAYER_LIST`).

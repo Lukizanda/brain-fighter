@@ -39,6 +39,7 @@ type RowView = {
 	ribbons: { Frame },
 	avatar: ImageLabel,
 	name: TextLabel,
+	with: TextLabel,
 	value: TextLabel,
 	open: TextLabel,
 }
@@ -187,6 +188,12 @@ local function buildRow(parent: Instance, index: number): RowView
 	name.Size = UDim2.new(1, -Config.NAME_X - Config.VALUE_WIDTH - Config.NAME_GAP, 1, 0)
 	name.TextTruncate = Enum.TextTruncate.AtEnd
 
+	local with = newLabel(frame, "With", Config.WITH_TEXT_SIZE, Config.INK, LEFT, false)
+	with.Position = UDim2.fromOffset(Config.NAME_X, Config.WITH_Y)
+	with.Size = UDim2.new(1, -Config.NAME_X - Config.VALUE_WIDTH - Config.NAME_GAP, 0, Config.WITH_HEIGHT)
+	with.TextTransparency = Config.WITH_TRANSPARENCY
+	with.TextTruncate = Enum.TextTruncate.AtEnd
+
 	local value = newLabel(frame, "Value", Config.ROW_TEXT_SIZE, Config.INK, RIGHT, false)
 	value.AnchorPoint = Vector2.new(1, 0)
 	value.Position = UDim2.fromScale(1, 0)
@@ -209,6 +216,7 @@ local function buildRow(parent: Instance, index: number): RowView
 		ribbons = ribbons,
 		avatar = avatar,
 		name = name,
+		with = with,
 		value = value,
 		open = open,
 	}
@@ -233,10 +241,15 @@ local function writeRow(view: RowView, row: BoardText.Row)
 	view.avatar.Visible = isPlayer
 	view.name.Visible = isPlayer
 	view.value.Visible = isPlayer
+	view.with.Visible = row.kind == "player" and row.with ~= nil
 	view.open.Visible = not isPlayer
 	if row.kind == "player" then
 		view.highlight.Visible = row.isViewer
 		view.name.Text = row.name
+		view.with.Text = row.with or ""
+		local isAbove = row.with ~= nil
+		view.name.TextSize = if isAbove then Config.NAME_ABOVE_TEXT_SIZE else Config.ROW_TEXT_SIZE
+		view.name.Size = UDim2.new(view.name.Size.X, if isAbove then UDim.new(0, Config.NAME_ABOVE_HEIGHT) else UDim.new(1, 0))
 		view.value.Text = row.value
 		-- Studio's test players have ids below 1 and no picture.
 		view.avatar.Image = if row.userId > 0 then string.format(Config.AVATAR_IMAGE, row.userId) else ""
