@@ -40,6 +40,7 @@ local SHAPE_PROPORTIONS: { [string]: Vector3 } = {
 	flame = Vector3.new(0.3, 1, 0.3),
 	crystal = Vector3.new(0.5, 1, 0.5),
 	snowflake = Vector3.new(1, 1, 0.12),
+	frostShard = Vector3.new(0.5, 1, 0.3),
 }
 local DEFAULT_FLAMES: { VfxTypes.FlameName } = { "lick", "fork", "blaze" }
 -- A flame shoots up out of its foot, then climbs and thins as it burns. Its

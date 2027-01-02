@@ -2,8 +2,9 @@
 ----------------------------------------------------------------------
 -- VfxMesh — the modelled shapes effects draw, one part of each to clone.
 ----------------------------------------------------------------------
--- Built by tools/meshart/props/flame.py and blizzard.py. Model
--- assets: "Inferno Flames" 105180164117019, "Blizzard Storm" 97860996629793.
+-- Built by tools/meshart/props/flame.py, blizzard.py and frost_shard.py. Model
+-- assets: "Inferno Flames" 105180164117019, "Blizzard Storm" 97860996629793,
+-- "Frost Nip Shard" 111330838655474.
 -- Loading a mesh yields, and an effect cannot wait, so `load` runs once when
 -- the client starts and `get` answers nil until a shape is ready.
 --
@@ -21,11 +22,13 @@ local log = Logger.new("VfxMesh")
 export type Name =
 	"lick" | "fork" | "blaze"
 	| "cloud" | "wind" | "snowflake" | "icicle" | "crystal"
+	| "frostShard"
 
 -- Flames stand about 10 studs tall, foot down. lick: one tall tongue and a
 -- small one. fork: three in a fan. blaze: five, standing round.
 -- cloud: a hurricane seen from any side, 20 across. wind: a ribbon winding up
 -- a cone. icicle and crystal: clusters, points up.
+-- frostShard: one jagged blade with a small spur, point up.
 local MESHES: { [Name]: string } = {
 	lick      = "rbxassetid://75789924419979",
 	fork      = "rbxassetid://87290436550331",
@@ -35,6 +38,7 @@ local MESHES: { [Name]: string } = {
 	snowflake = "rbxassetid://124639881798574",
 	icicle    = "rbxassetid://134708381607472",
 	crystal   = "rbxassetid://88788076158060",
+	frostShard = "rbxassetid://124646353555961",
 }
 
 local VfxMesh = {}

@@ -82,7 +82,8 @@ export type SoundSpec = {
 -- slightly uneven sides. ball: a sphere. leaf: a flat oval.
 -- flame: a modelled flame (Vfx/VfxMesh) that flickers, tip along its long side.
 -- crystal: a modelled cluster of ice. snowflake: a modelled six-pointed flake.
-export type SolidShape = "shard" | "chunk" | "ball" | "leaf" | "flame" | "crystal" | "snowflake"
+-- frostShard: a modelled single blade of ice.
+export type SolidShape = "shard" | "chunk" | "ball" | "leaf" | "flame" | "crystal" | "snowflake" | "frostShard"
 export type FlameName = "lick" | "fork" | "blaze"
 
 -- One tinted copy of a flame, stacked on the others at the same foot.

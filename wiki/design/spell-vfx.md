@@ -133,7 +133,7 @@ An effect entry may carry `solids`, drawn by `Vfx/SolidBurst` (client only).
 Types are in `Vfx/VfxTypes`; worked examples are the three `probe_*` entries in
 `Vfx/Effects/Probe.luau` (Studio only).
 
-- **Shapes:** `shard` (wedge), `chunk` (block), `ball`, `leaf` (flattened sphere) are native parts; `flame`, `crystal` and `snowflake` are modelled (`Vfx/VfxMesh`, 2027-01-02).
+- **Shapes:** `shard` (wedge), `chunk` (block), `ball`, `leaf` (flattened sphere) are native parts; `flame`, `crystal`, `snowflake` and `frostShard` are modelled (`Vfx/VfxMesh`, 2027-01-02).
 - **Motions:** `burst` (thrown outward, falls, shrinks), `crown` (snaps into a ring round the point, holds, shrinks), `rise` (drifts up with a sway), `ring` (a flat ground ring that grows, drawn by `CosmeticRing`).
 - **Budget:** `PERF.maxSolidPieces = 120` live pieces per client; past it new pieces are dropped. Reduced effects thins pieces, not rings. Parts are pooled.
 - **Pieces stay where they spawned.** A crown cast round a moving caster does not follow, and solids on a projectile fire once at launch.
@@ -207,7 +207,10 @@ left behind, no new console errors.
 ### Blue
 
 - Frost Nip hit: a crown of 12 shards in three blues, 6 break off. Chill hit:
-  smaller, with `freezeHit` pitched up and quieter.
+  smaller, with `freezeHit` pitched up and quieter. Since 2027-01-02 both draw
+  `frostShard`, one jagged modelled blade (`tools/meshart/props/frost_shard.py`),
+  not wedges. It is slimmer, so the chill pieces grew by about 30%. It is one blade
+  on purpose: Blizzard's `crystal` is a cluster, too busy in a ring this small.
 - Stasis hit (`impact_freeze_t3`): floor ring at 0 s, a dark casing 7–8 studs
   tall closed at 0.30 s. It hides the target for about 1.3 s.
 - Lasting ice: deeper blue body with a pale outline. Ice ending:
