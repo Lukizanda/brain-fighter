@@ -471,6 +471,10 @@ local function addFlame(
 		local layerTurn = firstTurn + math.rad(layer.turnDeg)
 		local part = acquire(shape)
 		part.Color = layer.color
+		if part:IsA("MeshPart") then
+			-- Cleared as well as set: a pooled flame keeps its last image.
+			part.TextureID = spec.texture or ""
+		end
 		part.Material = spec.material or DEFAULT_MATERIAL
 		add({
 			part = part,

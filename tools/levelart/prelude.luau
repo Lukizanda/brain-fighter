@@ -303,7 +303,7 @@ end
 -- Small props modelled in Blender (tools/meshart). One mesh per palette role:
 -- `size` and `center` are in studs at scale 1, from the prop's manifest, with the
 -- origin at the middle of the prop's underside.
-type MeshPiece = { role: string, mesh: string, size: Vector3, center: Vector3 }
+type MeshPiece = { role: string, mesh: string, size: Vector3, center: Vector3, material: Enum.Material? } -- material: in place of the role's own
 ART.MESHES = {
 	-- 1.68 wide, 2.24 tall. Model asset 92612544883251.
 	training_cone = {
@@ -350,7 +350,7 @@ ART.MESHES = {
 	},
 	-- 2.3 wide, 2.6 tall. Model asset 99206553625343.
 	backpack = {
-		{ role = "GymWainscot", mesh = "rbxassetid://108328919109650", size = Vector3.new(1.9548, 2.4, 1.2367), center = Vector3.new(-0, 1.2, 0.1) },
+		{ role = "GymWainscot", mesh = "rbxassetid://108328919109650", size = Vector3.new(1.9548, 2.4, 1.2367), center = Vector3.new(-0, 1.2, 0.1), material = M.Fabric },
 		{ role = "GymVinylLight", mesh = "rbxassetid://115664232012708", size = Vector3.new(2.2931, 1.2, 1.371), center = Vector3.new(0, 0.72, -0.1727) },
 		{ role = "GymPaint", mesh = "rbxassetid://132266139391022", size = Vector3.new(1.8241, 2.6121, 1.8907), center = Vector3.new(-0.0002, 1.4439, 0.1053) },
 		{ role = "GymSteelLight", mesh = "rbxassetid://114582919289731", size = Vector3.new(0.48, 0.42, 0.5), center = Vector3.new(0.66, 1.07, -0.65) },
@@ -394,8 +394,8 @@ ART.MESHES = {
 	},
 	-- 7.8 long, 6.3 tall. Model asset 90127294860131.
 	pommel_horse = {
-		{ role = "GymVinyl", mesh = "rbxassetid://71613364644084", size = Vector3.new(7.8, 2.2256, 2.4839), center = Vector3.new(0, 4, 0) },
-		{ role = "GymVinylLight", mesh = "rbxassetid://129950990309513", size = Vector3.new(6.78, 2.3448, 2.5833), center = Vector3.new(0, 4, 0) },
+		{ role = "GymVinyl", mesh = "rbxassetid://71613364644084", size = Vector3.new(7.8, 2.2256, 2.4839), center = Vector3.new(0, 4, 0), material = M.Leather },
+		{ role = "GymVinylLight", mesh = "rbxassetid://129950990309513", size = Vector3.new(6.78, 2.3448, 2.5833), center = Vector3.new(0, 4, 0), material = M.Leather },
 		{ role = "GymTimber", mesh = "rbxassetid://97700650537167", size = Vector3.new(4.0468, 1.3618, 0.4), center = Vector3.new(0, 5.6791, 0) },
 		{ role = "GymSteel", mesh = "rbxassetid://86868350528235", size = Vector3.new(6.6, 3.1268, 3.56), center = Vector3.new(0, 1.5634, 0) },
 		{ role = "GymSteelLight", mesh = "rbxassetid://94699125775963", size = Vector3.new(5.4996, 5.0503, 0.68), center = Vector3.new(0, 2.7149, 0) },
@@ -404,7 +404,7 @@ ART.MESHES = {
 	vaulting_box = {
 		{ role = "GymTimber", mesh = "rbxassetid://123322334598858", size = Vector3.new(9.1528, 5.02, 4.3783), center = Vector3.new(0, 2.54, 0) },
 		{ role = "GymTimberDark", mesh = "rbxassetid://97320760354982", size = Vector3.new(9.1, 4.13, 4.4025), center = Vector3.new(0, 2.54, 0) },
-		{ role = "GymVinyl", mesh = "rbxassetid://129540944552883", size = Vector3.new(7.04, 1.06, 3.54), center = Vector3.new(0, 5.57, 0) },
+		{ role = "GymVinyl", mesh = "rbxassetid://129540944552883", size = Vector3.new(7.04, 1.06, 3.54), center = Vector3.new(0, 5.57, 0), material = M.Leather },
 		{ role = "GymLine", mesh = "rbxassetid://80527517001264", size = Vector3.new(4.4, 0.12, 3.6), center = Vector3.new(0, 5.36, 0) },
 	},
 	-- 4.8 wide, its high end toward +Z. Model asset 116377654418296.
@@ -439,7 +439,7 @@ ART.MESHES = {
 	-- 12.1 square, 1.45 thick. The piping (GymLine) is 0.4% under its modelled
 	-- size, which keeps it beneath the corner patches. Model asset 98770070185747.
 	crash_mat = {
-		{ role = "GymPaint", mesh = "rbxassetid://81357611020542", size = Vector3.new(12.1, 1.45, 12.1), center = Vector3.new(0, 0.725, 0) },
+		{ role = "GymPaint", mesh = "rbxassetid://81357611020542", size = Vector3.new(12.1, 1.45, 12.1), center = Vector3.new(0, 0.725, 0), material = M.Leather },
 		{ role = "GymLine", mesh = "rbxassetid://73415530827237", size = Vector3.new(12.2, 1.129, 12.2), center = Vector3.new(0, 0.9107, 0) },
 		{ role = "GymWainscot", mesh = "rbxassetid://122231326006755", size = Vector3.new(12.24, 1.43, 12.24), center = Vector3.new(0, 0.777, 0) },
 		{ role = "GymSteelLight", mesh = "rbxassetid://140310177502134", size = Vector3.new(12.86, 0.371, 12.86), center = Vector3.new(0, 0.7255, 0) },
@@ -497,7 +497,7 @@ function ART.meshProp(parent: Instance, prop: string, prefix: string, origin: CF
 		part.Name = prefix .. "_" .. piece.role
 		part.Anchored = true
 		part.Massless = true
-		part.Material = pal[1]
+		part.Material = piece.material or pal[1]
 		part.Color = (colors and colors[piece.role]) or pal[2]
 		part.Size = piece.size * by
 		part.CFrame = origin * CFrame.new(piece.center * by)

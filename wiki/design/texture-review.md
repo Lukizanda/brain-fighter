@@ -1,6 +1,6 @@
 ---
 type: design
-description: Review (2027-01-02) of every uploaded mesh the game uses, and whether each would gain from its own image texture. One yes (the crash mat), seven maybe (school bell, three Inferno flames, three padded vinyl props), 23 fine flat. Includes how tinting works on a MeshPart and what a texture costs here. The crash mat, pommel horse, vaulting box and backpack were fixed the same day with built-in materials; bell and flame textures exist as previews only.
+description: Review (2027-01-02) of every uploaded mesh the game uses, and whether each would gain from its own image texture. One yes (the crash mat), seven maybe (school bell, three Inferno flames, three padded vinyl props), 23 fine flat. Includes how tinting works on a MeshPart and what a texture costs here. The crash mat, pommel horse, vaulting box and backpack were fixed the same day with built-in materials; the Inferno flames got a colour image; the bell stays flat.
 updated: 2027-01-02
 ---
 
@@ -17,15 +17,15 @@ bare is large, smooth and close to the player, and only the crash mat is all thr
 
 ## What was done (2027-01-02)
 
-The user picked all five suggestions. Nothing has been uploaded.
+The user picked all five suggestions, then agreed to leave the bell.
 
 | Pick | Result |
 |---|---|
 | Crash mat | **Done without a texture.** `Leather` gives creases and mottling, so no image is needed |
 | Pommel horse, vaulting box top | **Done:** `Leather` in place of Fabric |
 | Backpack body | **Done:** `Fabric`, matching its pockets |
-| Inferno flames | **Preview only.** One faded flame replaces up to three stacked ones and looks better. Waits for an upload approval and for the flame code to be committed |
-| School bell | **Preview only.** Good upright, but the wear hardly shows from the mouth side, which faces the island. Recommended: leave it |
+| Inferno flames | **Done:** one image on all three shapes, so a flame is one part where it was two or three ([[design/spell-vfx]] § Inferno and Blizzard on modelled shapes) |
+| School bell | **Left flat.** The preview looked good upright, but the wear hardly shows from the mouth side, which faces the island |
 
 A piece in `ART.MESHES` can now carry its own `material`. Previews come from
 [`tools/meshart/texture_looks.py`](../../tools/meshart/texture_looks.py).

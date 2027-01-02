@@ -1,7 +1,8 @@
 """Inferno's flames: three clumps of curling tongues, drawn by Vfx/SolidBurst.
 
-Each shape is one mesh. The effect stacks tinted copies of it, each lower and
-slightly wider than the last, for a hot base under cooler tips. Only the mesh ids
+Each shape is one mesh, laid out so an image's bottom row is its foot and the
+top row its tip: Inferno puts one colour fade on all three (texture_looks.py
+paints it). Without an image a shape takes a plain tint. Only the mesh ids
 are used in game, so the shapes stand side by side here for the preview.
 """
 import math
@@ -110,6 +111,17 @@ def melt(bm, name):
     return out
 
 
+def lay_out(obj):
+    """Seen from the front: u across the shape, v from foot to tip."""
+    points = [v.co for v in obj.data.vertices]
+    left, low = min(p.x for p in points), min(p.z for p in points)
+    wide, tall = max(p.x for p in points) - left, max(p.z for p in points) - low
+    uv = obj.data.uv_layers.new(name="UV").data
+    for loop in obj.data.loops:
+        p = points[loop.vertex_index]
+        uv[loop.index].uv = (p.x - left) / wide, (p.z - low) / tall
+
+
 def build():
     parts = {}
     for index, (name, tongues) in enumerate(SHAPES.items()):
@@ -123,5 +135,6 @@ def build():
             edge.use_edge_sharp = False
         if obj.data.validate(verbose=True):
             raise SystemExit(f"{name}: Blender had to repair the mesh")
+        lay_out(obj)
         parts[name] = obj
     return parts

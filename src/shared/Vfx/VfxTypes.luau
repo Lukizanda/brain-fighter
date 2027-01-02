@@ -112,6 +112,9 @@ export type SolidPieceSpec = {
 	-- layer is a piece of its own against the piece cap.
 	flames: { FlameName }?,
 	layers: { FlameLayer }?,
+	-- flame: an image that colours it from foot to tip. It covers the tints,
+	-- which then show only while the modelled flame has not loaded.
+	texture: string?,
 
 	material: Enum.Material?,
 	-- Sides as fractions of `size`, replacing the shape's own. Y is the

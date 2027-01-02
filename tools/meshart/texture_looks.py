@@ -32,7 +32,7 @@ CRACK_WANDER = 0.1  # radians
 FLAME_SIZE = 256
 FADE = [(0.0, (255, 214, 64)), (0.22, (255, 176, 30)), (0.5, (250, 104, 10)), (0.8, (222, 52, 10)), (1.0, (186, 30, 8))]
 LICKS, LICK_REACH = 3, 0.06  # waves across the image, and how far they move the fade
-# What Inferno stacks today (Effects/Red.luau FLAME_LAYERS): colour, width, height, turn
+# What Inferno stacked before the image: colour, width, height, turn
 LAYERS = [((222, 52, 10), 1, 1, 0), ((255, 128, 10), 1.14, 0.74, 40), ((255, 206, 50), 1.26, 0.5, 86)]
 
 
@@ -236,10 +236,6 @@ def flame(out):
         low, high = co.min(axis=0), co.max(axis=0)
         middle = (low + high) / 2
         obj.data.transform(Matrix.Translation((-middle[0], -middle[1], -low[2])))
-        uv = obj.data.uv_layers.new(name="UV").data
-        for loop in obj.data.loops:
-            p = obj.data.vertices[loop.vertex_index].co
-            uv[loop.index].uv = p.x / (high[0] - low[0]) + 0.5, p.z / (high[2] - low[2])
         for mat, (_, width, height, turn) in zip(layers, LAYERS):
             copy(obj, mat, (spot, 0, 0), None, (width, width, height), turn)
         copy(obj, faded, (spot + 30, 0, 0))

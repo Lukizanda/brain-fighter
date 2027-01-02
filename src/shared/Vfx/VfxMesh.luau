@@ -11,6 +11,7 @@
 ----------------------------------------------------------------------
 
 local AssetService      = game:GetService("AssetService")
+local ContentProvider   = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
@@ -26,9 +27,9 @@ export type Name =
 -- cloud: a hurricane seen from any side, 20 across. wind: a ribbon winding up
 -- a cone. icicle and crystal: clusters, points up.
 local MESHES: { [Name]: string } = {
-	lick      = "rbxassetid://132617124698615",
-	fork      = "rbxassetid://139638061964492",
-	blaze     = "rbxassetid://126785382522174",
+	lick      = "rbxassetid://75789924419979",
+	fork      = "rbxassetid://87290436550331",
+	blaze     = "rbxassetid://77184033833845",
 	cloud     = "rbxassetid://97550936708984",
 	wind      = "rbxassetid://115601840135332",
 	snowflake = "rbxassetid://124639881798574",
@@ -38,6 +39,10 @@ local MESHES: { [Name]: string } = {
 
 local VfxMesh = {}
 
+-- Yellow foot to red tip, for the three flames. Painted by
+-- tools/meshart/texture_looks.py; asset "Inferno Flames - Colour Fade".
+VfxMesh.FLAME_FADE = "rbxassetid://126752254528006"
+
 local templates: { [string]: MeshPart } = {}
 local loading = false
 
@@ -46,6 +51,10 @@ function VfxMesh.load()
 		return
 	end
 	loading = true
+	-- Or the first Inferno is drawn before its image arrives.
+	task.spawn(function()
+		ContentProvider:PreloadAsync({ VfxMesh.FLAME_FADE })
+	end)
 	for name, mesh in MESHES do
 		task.spawn(function()
 			local ok, result = pcall(function()

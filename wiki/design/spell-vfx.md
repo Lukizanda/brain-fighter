@@ -287,9 +287,12 @@ built from primitives. Their shapes are now modelled in Blender by script
 `Vfx/VfxMesh`. Look only: damage, timing, range and sounds are unchanged.
 
 - **Inferno:** one 17-19 stud flame on the target, seven smaller ones opening
-  round it, thrown flames, a racing ring and a scorch. Each flame is two or three
-  tinted layers standing on one foot, and flickers by stretching from it. The
-  cast is a ring of small flames.
+  round it, thrown flames, a racing ring and a scorch. Each flame is one
+  part coloured by an image, yellow at the foot to red at the tip, and flickers by
+  stretching from its foot (until later the same day it was two or three tinted
+  parts). The cast is a ring of small flames. A spec asks for the image with
+  `texture`; without it a flame takes its tints, as the charge shroud does. The
+  impact's light is dim (0.8): at 2.5 it bleached the image to plain yellow.
 - **Blizzard:** a layered cloud, wind ribbons, snowflakes, falling icicles and a
   crown of crystals on the edge (`client/Vfx/StormVfx`, `StormSky`). Cast, start
   and end use the same crystals and snow. The thaw (`status_freeze_end`,
@@ -298,8 +301,9 @@ built from primitives. Their shapes are now modelled in Blender by script
 - **Keeping the view:** `clearsCamera` and the storm's own fade hide pieces close
   to the camera.
 - **Boss bombs** keep Inferno's old look as `bomb_burst`.
-- **Assets:** "Inferno Flames" `105180164117019`, "Blizzard Storm"
-  `97860996629793`.
+- **Assets:** "Inferno Flames" `105180164117019`, its image "Inferno Flames - Colour
+  Fade" `126752254528006` (painted by `tools/meshart/texture_looks.py`), "Blizzard
+  Storm" `97860996629793`.
 - **Measured in Studio on the PC:** two storms and an Inferno every second ran at
   60 fps, worst frame 20.5 ms, before the cast, start, end and thaw moved to
   crystals.

@@ -21,6 +21,7 @@
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local VfxMesh = require(ReplicatedStorage.Shared.Vfx.VfxMesh)
 local VfxTypes = require(ReplicatedStorage.Shared.Vfx.VfxTypes)
 
 -- The flame body is drawn on the FireSmoke template on purpose. It plays the
@@ -62,20 +63,14 @@ local DROP_PROPORTIONS = Vector3.new(0.45, 1, 0.45)
 
 local SCORCH_COLORS = { Color3.fromRGB(255, 96, 0), Color3.fromRGB(120, 26, 6) }
 
--- Inferno's flames: red tips, orange inside them, yellow at the foot.
+-- Inferno's flames: the image runs from yellow at the foot to red tips, so one
+-- part is the whole flame. Widened, or it reads thin from across the arena.
 local FLAME_LAYERS: { VfxTypes.FlameLayer } = {
-	{ color = Color3.fromRGB(222, 52, 10), width = 1, height = 1, turnDeg = 0 },
-	{ color = Color3.fromRGB(255, 128, 10), width = 1.14, height = 0.74, turnDeg = 40 },
-	{ color = Color3.fromRGB(255, 206, 50), width = 1.26, height = 0.5, turnDeg = 86 },
+	{ color = Color3.fromRGB(255, 128, 10), width = 1.2, height = 1, turnDeg = 0 },
 }
 local DROP_FLAMES: { VfxTypes.FlameName } = { "lick" }
 local CAST_FLAMES: { VfxTypes.FlameName } = { "lick", "fork" }
 local PILLAR_FLAMES: { VfxTypes.FlameName } = { "blaze" }
--- Small and fast, so two layers say as much as three.
-local FLAME_DROP_LAYERS: { VfxTypes.FlameLayer } = {
-	{ color = Color3.fromRGB(230, 66, 8), width = 1.1, height = 1, turnDeg = 0 },
-	{ color = Color3.fromRGB(255, 190, 40), width = 1.25, height = 0.55, turnDeg = 0 },
-}
 local SPARK_COLORS = { Color3.fromRGB(255, 170, 30), DROP_COLORS[1] }
 local FIRE_RING_COLORS = { DROP_COLORS[1] }
 -- Rings are lifted off painted floors, and the racing one above the scorch so
@@ -123,7 +118,8 @@ local function thrownFlames(
 	spec.shape = "flame"
 	spec.proportions = nil
 	spec.flames = DROP_FLAMES
-	spec.layers = FLAME_DROP_LAYERS
+	spec.layers = FLAME_LAYERS
+	spec.texture = VfxMesh.FLAME_FADE
 	return spec
 end
 
@@ -273,6 +269,7 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 					shape = "flame",
 					flames = CAST_FLAMES,
 					layers = FLAME_LAYERS,
+					texture = VfxMesh.FLAME_FADE,
 					count = 7,
 					size = NumberRange.new(3.4, 6),
 					disorder = 0.6,
@@ -360,6 +357,7 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 					shape = "flame",
 					flames = PILLAR_FLAMES,
 					layers = FLAME_LAYERS,
+					texture = VfxMesh.FLAME_FADE,
 					clearsCamera = true,
 					count = 1,
 					size = NumberRange.new(17, 19),
@@ -397,6 +395,7 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 					motion = "crown",
 					shape = "flame",
 					layers = FLAME_LAYERS,
+					texture = VfxMesh.FLAME_FADE,
 					clearsCamera = true,
 					count = 7,
 					size = NumberRange.new(6, 11),
@@ -433,7 +432,8 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 					shrinkSec = 0.5,
 				},
 			} :: { VfxTypes.SolidSpec },
-			light = { color = fire.light, brightness = 2.5, durationSec = 0.8 },
+			-- Dim: a brighter light bleaches the flames' image to plain yellow.
+			light = { color = fire.light, brightness = 0.8, durationSec = 0.8 },
 			sound = { soundId = context.sfx.infernoEruption, volume = 1.0 },
 			totalDurationSec = 2.5,
 			upward = true,

@@ -2854,3 +2854,7 @@ The user asked for it. The heart's number is now health plus shield, and the shi
 ## [2027-01-02] ingest | Sudden death built for the boss fight
 
 When the boss fight's clock runs out, meteors fall on the players faster and faster, nobody respawns, and the round ends when the Brain or the last player falls. Played in Studio to a win and a loss, full suites 311/311; teams were tested only with stand-ins and a real phone not at all. The victory card stays up longer, so the finished Brain score can be read. Details: [[design/sudden-death]].
+
+## [2027-01-02] ingest | Inferno's flames are coloured by an image
+
+One image, yellow at the foot to red at the tip, sits on all three flame shapes, so a flame is one part where it was two or three. The impact's light went from 2.5 to 0.8 because it bleached the image to plain yellow. The school bell stays flat. Seen on the effect stage in Studio; not in a real fight or on a phone, and no suites run. Details: [[design/spell-vfx]] § Inferno and Blizzard on modelled shapes.
