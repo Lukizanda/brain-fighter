@@ -2786,3 +2786,11 @@ Phase 20 stage 3 ([[design/build-plan]]): 6 Blender meshes (8,780 triangles) rep
 ## [2027-01-02] ingest | ABSORB moved under the letters
 
 The user's finger covered the letter row when pressing ABSORB. The bottom stack is now letters, health, ABSORB ([[systems/HUD]]), set by `LAYOUT` in `GameplayHudGui`. Seen in the hub and in a boss round on the phone simulator.
+
+## [2027-01-02] ingest | Uploaded textures are allowed
+
+The user dropped the "no uploaded textures" rule: a model may have one when it needs it, it looks better and it fits. Flat palette colour stays the starting point. Updated design/ArtDirection, design/build-plan, the meshart and levelart READMEs, and the lobby art audit, which now accepts a `SurfaceAppearance`. Nothing is textured yet.
+
+## [2027-01-02] ingest | The rest of the level props are meshes
+
+Phase 20 stage 4 ([[design/build-plan]]): the user asked for a pass over every level object. 25 Blender props replace primitive ones: bell, lockers, coats, sneakers, bags, trophies, balls, cooler, pennants, gym apparatus, mats, dummy stand, door pads, floodlights, lamp shades, chairs and small desk items. What stays primitive, and why, is listed under the stage. The tutorial's crash mat is an invisible collider under the mesh. Lobby and tutorial room seen in play (all 107 lobby meshes loaded, 59 fps in the lobby on the dev PC); island and duel floors in Edit only. Test suites not run. Updated systems/Lobby, design/tutorial, the meshart README.

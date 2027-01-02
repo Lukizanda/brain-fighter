@@ -558,7 +558,7 @@ local function buildRoof(ctx: Ctx)
 		for _, z in LAMP_Z do
 			local y = LAMP_Y
 			disc(m, "GymLamp", "LampGlow", x, z, 3.6, y, y + 0.4, false)
-			disc(m, "GymLampShade", "LampShade", x, z, 4.8, y + 0.35, y + 1.7, false)
+			ART.lampShade(m.folder, m.origin * CFrame.new(x, y - 0.05, z), 4.8, 1.75)
 			disc(m, "GymTimberDark", "LampCord", x, z, 0.3, y + 1.65, CHORD_Y0 + 0.1, false)
 		end
 	end
@@ -764,8 +764,8 @@ local function audit(model: Instance, origin: CFrame): string
 			if #CollectionService:GetTags(d) > 0 or next(d:GetAttributes()) ~= nil then
 				problem(d.Name .. " carries a tag or an attribute")
 			end
-			if d:IsA("MeshPart") or d:IsA("UnionOperation") then
-				problem(d.Name .. " is not a primitive")
+			if (d:IsA("MeshPart") and not ART.isMeshProp(d)) or d:IsA("UnionOperation") then
+				problem(d.Name .. " is not a primitive or a mesh prop")
 			end
 			local lo, hi = extents(d, origin)
 			if d.Material == Enum.Material.Neon and (d.Name ~= "LampGlow" or lo.Y < 25.99) then

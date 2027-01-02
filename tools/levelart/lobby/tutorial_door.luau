@@ -31,7 +31,8 @@ local HALF, OPEN_HALF, LEAF_HALF = 11.5, 5.5, 4.6
 local DOOR_TOP, HEAD_TOP = 22, 24
 local SEAM_U, SEAM_Y, SEAM_W = 5.05, 21.4, 0.4
 local CROWN_D = 13.6
-local CAP_TILT = math.rad(34) -- toward the hall, so the board reads from below
+local CAP_BAND_R = 4.3
+local CAP_TILT = math.rad(28) -- toward the hall, so the board reads from below
 
 ----------------------------------------------------------------------
 -- Gameplay parts
@@ -137,32 +138,9 @@ end
 
 -- A graduation cap: skull, tilted square board, button and tassel.
 local function buildCap(model: Instance)
-	local base = HEAD_TOP + 0.55
-	local function upright(role, name, dia, y0, y1, u, d): BasePart
-		return ART.prim(model, {
-			role = role,
-			name = name,
-			shape = "Cylinder",
-			size = V3(y1 - y0, dia, dia),
-			cf = CFrame.new(at(u, (y0 + y1) / 2, d)) * CFrame.Angles(0, 0, math.pi / 2),
-		})
-	end
-	upright("GymPaint", "Cap_Band", 8.2, base, base + 1.2, 0, CROWN_D)
-	upright("GymPaint", "Cap_Skull", 7.6, base + 1.15, base + 3.6, 0, CROWN_D)
-
-	local board = CFrame.new(at(0, base + 4.4, CROWN_D)) * CFrame.Angles(CAP_TILT, 0, 0)
-	local function onBoard(role, name, size: Vector3, offset: CFrame, color: Color3?): BasePart
-		return ART.prim(model, { role = role, name = name, size = size, cf = board * offset, color = color })
-	end
-	local turned = CFrame.Angles(0, math.pi / 4, 0)
-	onBoard("GymPaint", "Cap_Board", V3(12.4, 0.9, 12.4), turned, ART.shade("GymPaint", 0.05))
-	onBoard("GymLine", "Cap_Button", V3(1.8, 0.6, 1.8), CFrame.new(0, 0.7, 0) * turned)
-	-- the cord runs out to the right-hand corner and hangs from it
-	local corner = 8.5
-	onBoard("GymLine", "Cap_Cord", V3(corner, 0.3, 0.45), CFrame.new(corner / 2, 0.55, 0))
-	local tip = (board * CFrame.new(corner, 0.55, 0)).Position
-	ART.prim(model, { role = "GymLine", name = "Cap_Hang", size = V3(0.45, 3.2, 0.45), cf = CFrame.new(tip - V3(0, 1.5, 0)) })
-	ART.prim(model, { role = "GymLine", name = "Cap_Tassel", size = V3(1.5, 2.2, 1.5), cf = CFrame.new(tip - V3(0, 4, 0)) })
+	-- tipped about its middle, so the band's front edge is what rests on the head
+	local foot = HEAD_TOP + 0.55 + CAP_BAND_R * math.sin(CAP_TILT)
+	ART.meshProp(model, "mortarboard", "Cap", CFrame.new(at(0, foot, CROWN_D)) * CFrame.Angles(CAP_TILT, 0, 0), 1)
 end
 
 -- Painted "stand here" panel, from the bay to the pad's north edge.

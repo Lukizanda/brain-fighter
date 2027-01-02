@@ -48,9 +48,7 @@ local PAD_BORDER = 1
 
 local DUMMY_X = -575
 local MAT_TOP = 204.5
-local MAT_SIZE = 12.1 -- off the floor boards' joints
 local DUMMY_FEET = 206.5 -- where the anchored dummy's feet hang
-local MAT_BODY_TOP = FLOOR + 1.15
 local BACKSTOP_HALF = 4.8 -- clear of the door plinths either side
 local BACKSTOP_Y0, BACKSTOP_Y1 = FLOOR + 0.95, FLOOR + 13.6
 
@@ -94,16 +92,6 @@ local function post(parent, role, name, diameter, y0, y1, x, z)
 	})
 end
 
-local function ball(parent, role, name, diameter, x, y, z)
-	return ART.prim(parent, {
-		role = role,
-		name = name,
-		shape = "Ball",
-		size = V3(diameter, diameter, diameter),
-		cf = CFrame.new(x, y, z),
-	})
-end
-
 ----------------------------------------------------------------------
 -- The wall, in the hall's recipe
 ----------------------------------------------------------------------
@@ -131,34 +119,14 @@ local function crownBell(model: Model, z: number, base: number)
 		box(model, "GymBrick", "ArchPost", CROWN_X - 1.1, CROWN_X + 1.1, base - 0.05, 235.65, z + s * 7.1 - 1.1, z + s * 7.1 + 1.1)
 	end
 	box(model, "GymTimber", "ArchBeam", CROWN_X - 1.4, CROWN_X + 1.4, 235.6, 236.95, z - 9, z + 9)
-	post(model, "GymSteel", "Yoke", 1.6, 235, 235.75, CROWN_X, z)
-	ball(model, "GymSteel", "Crown", 5.2, CROWN_X, 232.8, z)
-	post(model, "GymSteel", "Shoulder", 5.6, 231.3, 232.95, CROWN_X, z)
-	post(model, "GymSteel", "Waist", 7, 230.4, 231.4, CROWN_X, z)
-	post(model, "GymSteelLight", "Lip", 9.2, 229.55, 230.5, CROWN_X, z)
-	ball(model, "GymSteel", "Clapper", 1.5, CROWN_X, 229.45, z)
+	-- its casting loops run up into the beam
+	ART.meshProp(model, "school_bell", "Bell", CFrame.new(CROWN_X, 229.3, z), 0.74)
 end
 
 -- Two pennants on poles, flying toward each other.
 local function crownPennants(model: Model, z: number, base: number)
-	local poleZ, run, half, mid = 9.5, 8, 3.3, 232.4
 	for _, s in { -1, 1 } do
-		local pz = z + s * poleZ
-		post(model, "GymSteelLight", "Pole", 0.7, base - 0.05, 236.2, CROWN_X, pz)
-		ball(model, "GymSteelLight", "Finial", 1.1, CROWN_X, 236.4, pz)
-		for _, hang in { false, true } do
-			ART.wedge(model, {
-				role = "GymPaint",
-				name = "Pennant",
-				width = 0.5,
-				height = half,
-				run = run,
-				center = V3(CROWN_X, mid + (if hang then -half / 2 else half / 2), pz - s * (0.2 + run / 2)),
-				highToward = V3(0, 0, s),
-				hang = hang,
-			})
-		end
-		box(model, "GymLine", "PennantStripe", CROWN_X - 0.35, CROWN_X + 0.35, mid - 2.5, mid + 2.5, pz - s * 1.7 - 0.45, pz - s * 1.7 + 0.45)
+		ART.meshProp(model, "pennant", "Pennant", CFrame.new(CROWN_X, base - 0.05, z + s * 9.5) * CFrame.Angles(0, s * math.pi / 2, 0), 0.97)
 	end
 end
 
@@ -167,8 +135,7 @@ local function crownBall(model: Model, z: number, base: number)
 	box(model, "GymSteel", "BracketPlate", CROWN_X - 1.8, CROWN_X + 1.8, base - 0.05, base + 0.7, z - 3, z + 3)
 	post(model, "GymSteel", "BracketStem", 2.2, base + 0.65, 229.55, CROWN_X, z)
 	post(model, "GymSteel", "BracketCup", 4.2, 229.5, 230.3, CROWN_X, z)
-	ball(model, "GymWainscot", "Ball", 6.8, CROWN_X, 233.3, z)
-	post(model, "GymLine", "BallBand", 6.95, 232.95, 233.65, CROWN_X, z)
+	ART.ball(model, "Ball", CFrame.new(CROWN_X, 233.3, z) * CFrame.Angles(0, math.rad(70), math.rad(12)), 6.8, "GymWainscot")
 end
 
 local CROWNS = {
@@ -233,69 +200,15 @@ end
 -- Padding in the lobby is navy vinyl with white seams and teal patches, not
 -- pale canvas: pale slabs read as greybox in daylight.
 ----------------------------------------------------------------------
--- A folding crash mat, x by z, top at MAT_TOP.
+-- A folding crash mat centred on x, z, top at MAT_TOP.
 local function crashMat(parent: Instance, x: number, z: number)
 	local model = group(parent, "CrashMat")
-	local h = MAT_SIZE / 2
-	local top = h - 0.35 -- the top layer is inset, so the edge looks rounded
-	local function slab(role, name, x0, x1, y0, y1, z0, z1, color: Color3?)
-		box(model, role, name, x + x0, x + x1, y0, y1, z + z0, z + z1, color)
-	end
-	slab("GymPaint", "Body", -h, h, FLOOR - 0.05, MAT_BODY_TOP, -h, h)
-	slab("GymPaint", "Top", -top, top, MAT_BODY_TOP - 0.05, MAT_TOP - 0.12, -top, top, ART.shade("GymPaint", 0.06))
-
-	-- white piping round the top, and the two fold seams across it
-	local lip = top - 0.05 -- just inside the top layer's side
-	local edge = lip - 0.3
-	for _, s in { -1, 1 } do
-		slab("GymLine", "Piping_Side", -lip, lip, MAT_TOP - 0.2, MAT_TOP - 0.05, math.min(s * edge, s * lip), math.max(s * edge, s * lip))
-		slab("GymLine", "Piping_End", math.min(s * edge, s * lip), math.max(s * edge, s * lip), MAT_TOP - 0.2, MAT_TOP - 0.05, -edge, edge)
-		slab("GymLine", "FoldSeam", -edge, edge, MAT_TOP - 0.2, MAT_TOP - 0.05, s * 1.9 - 0.18, s * 1.9 + 0.18)
-		-- piping round the sides of the body
-		slab("GymLine", "SideSeam_X", -h + 1.4, h - 1.4, MAT_BODY_TOP - 0.25, MAT_BODY_TOP - 0.07, math.min(s * (h - 0.1), s * (h + 0.06)), math.max(s * (h - 0.1), s * (h + 0.06)))
-		slab("GymLine", "SideSeam_Z", math.min(s * (h - 0.1), s * (h + 0.06)), math.max(s * (h - 0.1), s * (h + 0.06)), MAT_BODY_TOP - 0.25, MAT_BODY_TOP - 0.07, -h + 1.4, h - 1.4)
-	end
-
-	-- teal corner patches, wrapped down the sides
-	for _, sx in { -1, 1 } do
-		for _, sz in { -1, 1 } do
-			local function corner(name, inner, outer, y0, y1)
-				slab("GymWainscot", name, math.min(sx * inner, sx * outer), math.max(sx * inner, sx * outer), y0, y1, math.min(sz * inner, sz * outer), math.max(sz * inner, sz * outer))
-			end
-			corner("CornerWrap", h - 1.5, h + 0.1, FLOOR + 0.05, MAT_BODY_TOP + 0.05)
-			corner("CornerPatch", top - 1.5, top + 0.1, MAT_BODY_TOP - 0.1, MAT_TOP)
-		end
-	end
-
-	-- two carry handles on every side
-	for _, s in { -1, 1 } do
-		for _, along in { -2.6, 2.6 } do
-			for _, axis in { "X", "Z" } do
-				-- out0..out1 away from the mat's centre, a0..a1 along the side
-				local function piece(name, out0, out1, a0, a1, y0, y1)
-					local lo, hi = math.min(s * out0, s * out1), math.max(s * out0, s * out1)
-					if axis == "X" then
-						slab("GymSteelLight", name, lo, hi, y0, y1, along + a0, along + a1)
-					else
-						slab("GymSteelLight", name, along + a0, along + a1, y0, y1, lo, hi)
-					end
-				end
-				piece("Handle_Grip", h + 0.3, h + 0.55, -1, 1, FLOOR + 0.4, FLOOR + 0.75)
-				piece("Handle_Stub", h - 0.05, h + 0.35, -0.95, -0.65, FLOOR + 0.45, FLOOR + 0.7)
-				piece("Handle_Stub", h - 0.05, h + 0.35, 0.65, 0.95, FLOOR + 0.45, FLOOR + 0.7)
-			end
-		end
-	end
+	ART.meshProp(model, "crash_mat", "Mat", CFrame.new(x, FLOOR, z), V3(1, (MAT_TOP - FLOOR) / 1.45, 1))
 end
 
 -- The dummy hangs over the mat: a weighted round base carries its feet.
 local function dummyBase(parent: Instance, x: number, z: number)
-	local model = group(parent, "DummyBase")
-	post(model, "GymSteel", "Weight", 4.4, MAT_TOP - 0.1, MAT_TOP + 0.7, x, z)
-	post(model, "GymWainscot", "Ring", 3.6, MAT_TOP + 0.65, MAT_TOP + 1.0, x, z)
-	post(model, "GymSteel", "Dome", 2.6, MAT_TOP + 0.95, MAT_TOP + 1.3, x, z)
-	post(model, "GymSteelLight", "Post", 0.8, MAT_TOP + 1.25, DUMMY_FEET - 0.25, x, z)
-	box(model, "GymSteel", "FootPlate", x - 0.9, x + 0.9, DUMMY_FEET - 0.3, DUMMY_FEET - 0.02, z - 1.3, z + 1.3)
+	ART.meshProp(group(parent, "DummyBase"), "dummy_base", "Base", CFrame.new(x, DUMMY_FEET - 2, z), 1)
 end
 
 -- Wall padding: three tufted panels in a timber frame on the wall.
@@ -311,18 +224,10 @@ local function wallPadding(parent: Instance, z: number)
 	end
 
 	local width, gap = 2.6, 0.25
-	local y0, y1 = BACKSTOP_Y0 + 0.95, BACKSTOP_Y1 - 1.15
-	local cushion = ART.shade("GymPaint", 0.07)
+	local y0 = BACKSTOP_Y0 + 0.95
 	for i = -1, 1 do
-		local c = z + i * (width + gap)
-		box(model, "GymPaint", "Panel", WALL_FACE - 1.45, WALL_FACE - 0.7, y0, y1, c - width / 2, c + width / 2)
-		box(model, "GymPaint", "Cushion", WALL_FACE - 1.7, WALL_FACE - 1.4, y0 + 0.3, y1 - 0.3, c - width / 2 + 0.25, c + width / 2 - 0.25, cushion)
-		for _, y in { y0 + 0.5, y1 - 0.68 } do
-			box(model, "GymLine", "Seam", WALL_FACE - 1.77, WALL_FACE - 1.65, y, y + 0.18, c - width / 2 + 0.34, c + width / 2 - 0.34)
-		end
-		for _, y in { y0 + 2.2, y0 + 4, y1 - 2.2 } do
-			ball(model, "GymLine", "Button", 0.55, WALL_FACE - 1.7, y, c)
-		end
+		local foot = CFrame.new(WALL_FACE - 0.75, y0, z + i * (width + gap)) * CFrame.Angles(0, math.pi / 2, 0)
+		ART.meshProp(model, "tufted_pad", "Pad", foot, 1)
 	end
 	-- one teal strap buckled across all three
 	local strap = y0 + 5.7

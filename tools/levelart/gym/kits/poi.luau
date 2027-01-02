@@ -258,18 +258,10 @@ end
 -- Trophy case (20 x 16 x 8, stands on a wall top)
 ----------------------------------------------------------------------
 -- A two-handled cup standing on `y`; `s` scales it.
+local CUP_SCALE = 2.2
+
 local function cup(model, origin, x: number, y: number, s: number)
-	local function disc(dia, y0, y1, name)
-		put(model, origin, "GymSteelLight", V3((y1 - y0) * s, dia * s, dia * s), V3(x, y + (y0 + y1) / 2 * s, -0.3), { shape = "Cylinder", axisUp = true, name = name })
-	end
-	disc(2.4, 0, 0.5, "CupFoot")
-	disc(0.6, 0.5, 2, "CupStem")
-	put(model, origin, "GymSteelLight", V3(2.6, 2.6, 2.6) * s, V3(x, y + 3 * s, -0.3), { shape = "Ball", name = "CupBelly" })
-	disc(2.6, 3, 5, "CupBowl")
-	disc(3, 5, 5.35, "CupLip")
-	for _, sx in { -1, 1 } do
-		box(model, origin, "GymSteelLight", x + (sx * 1.5 - 0.25) * s, x + (sx * 1.5 + 0.25) * s, y + 2.9 * s, y + 4.7 * s, -0.55, -0.05, "CupHandle")
-	end
+	ART.meshProp(model, "trophy_cup", "Cup", origin * CFrame.new(x, y, -0.3), s * CUP_SCALE)
 end
 
 local function buildTrophy(model: Model, origin: CFrame)
@@ -303,9 +295,8 @@ end
 -- Mouth toward the Spit walkway and the court, 30 degrees up (dress yaw 41).
 local BELL_AXIS = V3(0.568, 0.5, -0.654).Unit -- crown toward mouth
 local BELL_CENTER = V3(0, 5, 0)
-local LIP_SEGMENTS = 16
-local LIP_OUTER = 9
-local LIP_INNER = 7.1
+local BELL_SCALE = 1.9
+local BELL_MOUTH_X = 7.6 -- along the axis from its centre
 
 local function buildBell(model: Model, origin: CFrame)
 	-- outcrop
@@ -317,31 +308,7 @@ local function buildBell(model: Model, origin: CFrame)
 	-- the bell's frame: local +X runs from the crown to the mouth
 	local side = BELL_AXIS:Cross(Vector3.yAxis).Unit
 	local bell = origin * CFrame.fromMatrix(BELL_CENTER, BELL_AXIS, side:Cross(BELL_AXIS))
-	local function disc(role, dia, x0, x1, name, shift)
-		put(model, bell, role, V3(x1 - x0, dia, dia), V3((x0 + x1) / 2, 0, 0), {
-			shape = "Cylinder",
-			name = name,
-			color = if shift then ART.shade(role, shift) else nil,
-		})
-	end
-	-- rounded crown, waist, then three rings stepping out to the lip
-	put(model, bell, "GymSteel", V3(8.6, 8.6, 8.6), V3(-5.2, 0, 0), { shape = "Ball", name = "Crown" })
-	disc("GymSteel", 9.6, -5.4, -3.6, "Shoulder", 0.05)
-	disc("GymSteel", 10.4, -3.6, 1, "Waist")
-	disc("GymSteelLight", 10.9, -2.8, -2.2, "Band")
-	disc("GymSteel", 12.2, 1, 3, "Flare_1", 0.05)
-	disc("GymSteel", 14, 3, 4.8, "Flare_2")
-	disc("GymSteel", 16, 4.8, 6.6, "Flare_3", 0.05)
-	-- the lip is a real ring, so the mouth inside it is recessed
-	local mid = (LIP_OUTER + LIP_INNER) / 2
-	local chord = 2 * LIP_OUTER * math.tan(math.pi / LIP_SEGMENTS)
-	for i = 1, LIP_SEGMENTS do
-		local a = 360 / LIP_SEGMENTS * i
-		put(model, bell, "GymSteelLight", V3(2.2, LIP_OUTER - LIP_INNER, chord), V3(7.6, math.cos(rad(a)) * mid, math.sin(rad(a)) * mid), { rot = V3(a, 0, 0), name = "Lip" })
-	end
-	disc("GymSteel", LIP_INNER * 2 + 0.3, 6.5, 6.8, "Mouth", -0.06)
-	rod(model, bell, "GymSteel", V3(6.6, 0, 0), V3(9, -3.8, 0), 1, "ClapperRod")
-	put(model, bell, "GymSteelLight", V3(3.6, 3.6, 3.6), V3(9.4, -4.5, 0), { shape = "Ball", name = "Clapper" })
+	ART.meshProp(model, "school_bell", "Bell", bell * CFrame.new(BELL_MOUTH_X, 0, 0) * CFrame.Angles(0, 0, math.pi / 2), BELL_SCALE)
 	-- timber yoke across the crown, set high so the ground never hides it
 	box(model, bell, "GymTimber", -10.4, -8.2, -0.8, 2.8, -8, 8, "Yoke")
 	for _, z in { -2.8, 2.8 } do

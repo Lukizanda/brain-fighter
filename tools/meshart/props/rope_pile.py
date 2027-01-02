@@ -8,7 +8,7 @@ import math
 import bmesh
 from mathutils import Vector
 
-from meshkit import finish, to_blender
+from meshkit import catmull, finish, resample, to_blender
 
 MAX_TRIS = 1500
 PREVIEW_RGB = {"GymMatDark": (180, 168, 146), "GymTimberDark": (98, 80, 64)}
@@ -45,18 +45,6 @@ def loop_at(turn):
     return Vector((x + r * math.cos(angle), y, z + r * math.sin(angle)))
 
 
-def catmull(points, per_span=12):
-    out = []
-    pts = [points[0] * 2 - points[1]] + points + [points[-1] * 2 - points[-2]]
-    for p0, p1, p2, p3 in zip(pts, pts[1:], pts[2:], pts[3:]):
-        for s in range(per_span):
-            t = s / per_span
-            out.append(0.5 * (2 * p1 + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t
-                              + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3))
-    out.append(points[-1])
-    return out
-
-
 def path():
     tail = [Vector((x, TAIL_Y, z)) for x, z in reversed(TAIL)]
     tail[-1] = loop_at(0)
@@ -64,21 +52,6 @@ def path():
     samples = round(END_TURN * SAMPLES_PER_TURN)
     dense += [loop_at(END_TURN * i / samples) for i in range(samples + 1)]
     return resample(dense, STEP)
-
-
-def resample(points, step):
-    length = sum((b - a).length for a, b in zip(points, points[1:]))
-    gap = length / round(length / step)
-    out, carried = [points[0]], 0
-    for a, b in zip(points, points[1:]):
-        span = (b - a).length
-        while carried + span >= gap - 1e-9 and len(out) <= round(length / step):
-            a = a.lerp(b, (gap - carried) / span)
-            span = (b - a).length
-            carried = 0
-            out.append(a)
-        carried += span
-    return out
 
 
 def point(v):

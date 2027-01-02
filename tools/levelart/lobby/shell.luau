@@ -442,8 +442,7 @@ local function buildTruss(folder: Instance, x: number)
 		local lamp = model(m, "PendantLamp")
 		local y = LAMP_BOTTOM
 		local glow = disc(lamp, "GymLamp", x, z, 5, y, y + 0.5, "LampGlow", false)
-		disc(lamp, "GymLampShade", x, z, 6.2, y + 0.5, y + 2.2, "LampShade", false)
-		disc(lamp, "GymLampShade", x, z, 3.2, y + 2.2, y + 3.1, "LampCollar", false).Color = ART.shade("GymLampShade", -0.05)
+		ART.lampShade(lamp, CFrame.new(x, y - 0.05, z), 6.2, 3.2)
 		disc(lamp, "GymTimberDark", x, z, 0.4, y + 3.1, BEARING_Y1 + 0.1, "LampCord", false)
 		local light = Instance.new("PointLight")
 		light.Color = ART.PAL.GymLamp[2]

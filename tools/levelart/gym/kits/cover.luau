@@ -443,7 +443,7 @@ local function coreCage(model, origin)
 	local balls = { { -4.2, -1 }, { 0, -1 }, { 4.2, -1 }, { -2.3, 1 }, { 2.3, 1 } }
 	for n, b in balls do
 		local role = if n % 2 == 0 then "GymWainscot" else "GymSteelLight"
-		P(role, "Ball", "Ball_" .. n, V(2.3, 2.3, 2.3), V(b[1], 3.95, b[2] * 3.9))
+		ART.ball(model, "Ball_" .. n, origin * CFrame.new(b[1], 3.95, b[2] * 3.9) * CFrame.Angles(n * 1.3, n, 0), 2.3, role)
 	end
 	P("GymSteelLight", "Block", "Bar", V(13.6, 0.3, 10.7), V(0, 3.9, 0))
 end

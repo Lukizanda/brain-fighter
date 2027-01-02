@@ -307,6 +307,157 @@ ART.MESHES = {
 		{ role = "GymMatDark", mesh = "rbxassetid://78088575777455", size = Vector3.new(5.8025, 0.96, 3.9614), center = Vector3.new(1.0492, 0.46, 0.1293) },
 		{ role = "GymTimberDark", mesh = "rbxassetid://91027871366343", size = Vector3.new(0.4512, 0.48, 0.4811), center = Vector3.new(3.95, 0.19, 1.9) },
 	},
+	-- A hollow cast bell, mouth down: 10 across the mouth, 8.7 tall. Model asset 122001197876928.
+	school_bell = {
+		{ role = "GymSteel", mesh = "rbxassetid://81919658271780", size = Vector3.new(10, 8.4252, 10), center = Vector3.new(0, 4.5126, 0) },
+		{ role = "GymSteelLight", mesh = "rbxassetid://71623607895750", size = Vector3.new(10.2, 6.34, 10.2), center = Vector3.new(0, 2.82, 0) },
+	},
+	-- One locker of a run, 3 wide, 9.4 tall. Recolour GymPaint, the painted steel. Model asset 89195713985253.
+	locker = {
+		{ role = "GymPaint", mesh = "rbxassetid://111737071604530", size = Vector3.new(2.98, 8.35, 2.98), center = Vector3.new(0, 4.775, -0.09) },
+		{ role = "GymSteel", mesh = "rbxassetid://109062738369831", size = Vector3.new(3, 9.4, 3.17), center = Vector3.new(0, 4.7, -0.035) },
+		{ role = "GymSteelLight", mesh = "rbxassetid://105030217068422", size = Vector3.new(1.32, 1.7, 0.34), center = Vector3.new(0.16, 4.8, -1.55) },
+	},
+	-- A toggle coat on a peg 3.2 over its origin. Recolour GymVinyl, the cloth. Model asset 79451827060148.
+	coat_hooded = {
+		{ role = "GymVinyl", mesh = "rbxassetid://85469695135388", size = Vector3.new(2.7457, 3.53, 1.0125), center = Vector3.new(0, 1.765, 0.0462) },
+		{ role = "GymLine", mesh = "rbxassetid://122520098792503", size = Vector3.new(0.4266, 1.9812, 0.16), center = Vector3.new(0, 1.6956, -0.44) },
+		{ role = "GymPaint", mesh = "rbxassetid://136525360966020", size = Vector3.new(2.8, 3.241, 0.6653), center = Vector3.new(0, 1.6795, -0.1473) },
+	},
+	-- A varsity jacket on a peg 3.2 over its origin. Recolour GymVinyl, the cloth. Model asset 96649000603735.
+	coat_varsity = {
+		{ role = "GymVinyl", mesh = "rbxassetid://135633422294463", size = Vector3.new(1.9878, 2.07, 0.8343), center = Vector3.new(0, 1.985, 0.0228) },
+		{ role = "GymLine", mesh = "rbxassetid://73786687677517", size = Vector3.new(2.8487, 2.1267, 0.8898), center = Vector3.new(0, 1.6563, -0.0751) },
+		{ role = "GymPaint", mesh = "rbxassetid://132237907010163", size = Vector3.new(2.7638, 2.9, 0.87), center = Vector3.new(-0.0081, 1.79, -0.035) },
+	},
+	-- One high-top, 1.95 long. Model asset 122638321858123.
+	sneaker = {
+		{ role = "GymPaint", mesh = "rbxassetid://87970822146039", size = Vector3.new(0.8617, 1.06, 1.83), center = Vector3.new(0, 0.77, -0.265) },
+		{ role = "GymLine", mesh = "rbxassetid://91488354995981", size = Vector3.new(0.9227, 1.2248, 1.94), center = Vector3.new(0, 0.6124, -0.27) },
+	},
+	-- 2.3 wide, 2.6 tall. Model asset 99206553625343.
+	backpack = {
+		{ role = "GymWainscot", mesh = "rbxassetid://108328919109650", size = Vector3.new(1.9548, 2.4, 1.2367), center = Vector3.new(-0, 1.2, 0.1) },
+		{ role = "GymVinylLight", mesh = "rbxassetid://115664232012708", size = Vector3.new(2.2931, 1.2, 1.371), center = Vector3.new(0, 0.72, -0.1727) },
+		{ role = "GymPaint", mesh = "rbxassetid://132266139391022", size = Vector3.new(1.8241, 2.6121, 1.8907), center = Vector3.new(-0.0002, 1.4439, 0.1053) },
+		{ role = "GymSteelLight", mesh = "rbxassetid://114582919289731", size = Vector3.new(0.48, 0.42, 0.5), center = Vector3.new(0.66, 1.07, -0.65) },
+	},
+	-- A gym bag along X, 4.4 long. Model asset 105630909552007.
+	duffel = {
+		{ role = "GymVinyl", mesh = "rbxassetid://110573969909236", size = Vector3.new(4.28, 1.9394, 2.36), center = Vector3.new(0, 0.9897, 0) },
+		{ role = "GymPaint", mesh = "rbxassetid://84749945686310", size = Vector3.new(4.4, 2.6131, 2.226), center = Vector3.new(0, 1.2966, 0) },
+		{ role = "GymLine", mesh = "rbxassetid://136164398351269", size = Vector3.new(4.0741, 1.8611, 2.0051), center = Vector3.new(0, 0.95, 0) },
+		{ role = "GymSteelLight", mesh = "rbxassetid://82847398975343", size = Vector3.new(3.5, 0.16, 0.2), center = Vector3.new(0, 1.98, 0) },
+	},
+	-- 2.35 tall, 2.4 across the handles. Model asset 94150117863014.
+	trophy_cup = {
+		{ role = "GymSteelLight", mesh = "rbxassetid://71489768827256", size = Vector3.new(2.3694, 2.01, 1.72), center = Vector3.new(0, 1.345, 0) },
+		{ role = "GymTimberDark", mesh = "rbxassetid://134062398640618", size = Vector3.new(1.3, 0.36, 1.3), center = Vector3.new(0, 0.18, 0) },
+	},
+	-- 1 across, on its origin. Use ART.ball. Model asset 84178958454756.
+	practice_ball = {
+		{ role = "GymVinyl", mesh = "rbxassetid://88390582641605", size = Vector3.new(0.9998, 0.9987, 0.9916), center = Vector3.new(0, 0.5, 0) },
+		{ role = "GymLine", mesh = "rbxassetid://112748020156972", size = Vector3.new(0.9971, 0.965, 0.9585), center = Vector3.new(0, 0.5, 0) },
+	},
+	-- 2.7 wide, 7.8 tall. Crystal is the bottle. Model asset 120927997798841.
+	water_cooler = {
+		{ role = "GymSteel", mesh = "rbxassetid://140446739131269", size = Vector3.new(2.4, 2.39, 2.44), center = Vector3.new(0, 1.195, -0.12) },
+		{ role = "GymDoor", mesh = "rbxassetid://75271077627042", size = Vector3.new(2.6, 4.27, 2.51), center = Vector3.new(0, 2.485, -0.055) },
+		{ role = "GymPaint", mesh = "rbxassetid://96596366628669", size = Vector3.new(2, 1.4, 0.7), center = Vector3.new(0, 2.9, -0.85) },
+		{ role = "GymSteelLight", mesh = "rbxassetid://74463769640459", size = Vector3.new(1.7, 1.1684, 0.8788), center = Vector3.new(0, 2.8042, -0.9806) },
+		{ role = "GymWainscot", mesh = "rbxassetid://114512699482241", size = Vector3.new(0.32, 0.2, 0.48), center = Vector3.new(-0.45, 3.38, -0.96) },
+		{ role = "Crystal", mesh = "rbxassetid://86699599408992", size = Vector3.new(2.3, 3.25, 2.3), center = Vector3.new(0, 6.175, 0) },
+	},
+	-- A pole with its flag toward +X, 9.6 tall. Model asset 120037064040649.
+	pennant = {
+		{ role = "GymSteelLight", mesh = "rbxassetid://81206023179810", size = Vector3.new(1.1, 9.6, 1.0724), center = Vector3.new(0, 4.8, 0) },
+		{ role = "GymPaint", mesh = "rbxassetid://138674641148425", size = Vector3.new(8.7225, 6.68, 1.0329), center = Vector3.new(3.9613, 5.1, -0.0423) },
+		{ role = "GymLine", mesh = "rbxassetid://110090033966608", size = Vector3.new(0.7429, 5.656, 0.5406), center = Vector3.new(1.9142, 5.0859, 0.1588) },
+	},
+	-- A hank of rope hung from its origin, 3.6 long. Model asset 80793770968116.
+	rope_coil = {
+		{ role = "GymMatDark", mesh = "rbxassetid://110296527309520", size = Vector3.new(2.8973, 3.8218, 0.7383), center = Vector3.new(-0.0108, -1.7133, 0.0021) },
+		{ role = "GymTimberDark", mesh = "rbxassetid://124984836230322", size = Vector3.new(0.5064, 0.4363, 0.4964), center = Vector3.new(0.9069, -2.6003, 0.0542) },
+	},
+	-- 7.8 long, 6.3 tall. Model asset 90127294860131.
+	pommel_horse = {
+		{ role = "GymVinyl", mesh = "rbxassetid://71613364644084", size = Vector3.new(7.8, 2.2256, 2.4839), center = Vector3.new(0, 4, 0) },
+		{ role = "GymVinylLight", mesh = "rbxassetid://129950990309513", size = Vector3.new(6.78, 2.3448, 2.5833), center = Vector3.new(0, 4, 0) },
+		{ role = "GymTimber", mesh = "rbxassetid://97700650537167", size = Vector3.new(4.0468, 1.3618, 0.4), center = Vector3.new(0, 5.6791, 0) },
+		{ role = "GymSteel", mesh = "rbxassetid://86868350528235", size = Vector3.new(6.6, 3.1268, 3.56), center = Vector3.new(0, 1.5634, 0) },
+		{ role = "GymSteelLight", mesh = "rbxassetid://94699125775963", size = Vector3.new(5.4996, 5.0503, 0.68), center = Vector3.new(0, 2.7149, 0) },
+	},
+	-- 9.2 long, 6.1 tall. Model asset 71701761232269.
+	vaulting_box = {
+		{ role = "GymTimber", mesh = "rbxassetid://123322334598858", size = Vector3.new(9.1528, 5.02, 4.3783), center = Vector3.new(0, 2.54, 0) },
+		{ role = "GymTimberDark", mesh = "rbxassetid://97320760354982", size = Vector3.new(9.1, 4.13, 4.4025), center = Vector3.new(0, 2.54, 0) },
+		{ role = "GymVinyl", mesh = "rbxassetid://129540944552883", size = Vector3.new(7.04, 1.06, 3.54), center = Vector3.new(0, 5.57, 0) },
+		{ role = "GymLine", mesh = "rbxassetid://80527517001264", size = Vector3.new(4.4, 0.12, 3.6), center = Vector3.new(0, 5.36, 0) },
+	},
+	-- 4.8 wide, its high end toward +Z. Model asset 116377654418296.
+	springboard = {
+		{ role = "GymSteel", mesh = "rbxassetid://96039084564504", size = Vector3.new(4.24, 0.22, 3.1), center = Vector3.new(0, 0.11, 0.05) },
+		{ role = "GymSteelLight", mesh = "rbxassetid://109423131706783", size = Vector3.new(3.6575, 1.0587, 0.6243), center = Vector3.new(0.0011, 0.62, 0.9513) },
+		{ role = "GymTimber", mesh = "rbxassetid://102787613457223", size = Vector3.new(4.8, 1.2741, 3.2981), center = Vector3.new(0, 0.8406, 0.0227) },
+		{ role = "GymPaint", mesh = "rbxassetid://129186982289945", size = Vector3.new(4.1, 0.9754, 2.579), center = Vector3.new(-0, 1.0411, 0.3714) },
+		{ role = "GymLine", mesh = "rbxassetid://104848583618274", size = Vector3.new(4.1, 0.1228, 0.2062), center = Vector3.new(0, 1.3975, 1.1812) },
+	},
+	-- 1.2 across. Model asset 79505750780325.
+	desk_bell = {
+		{ role = "GymSteel", mesh = "rbxassetid://86062843299495", size = Vector3.new(1.2, 1.03, 1.2), center = Vector3.new(0, 0.515, 0) },
+		{ role = "GymSteelLight", mesh = "rbxassetid://129843466520481", size = Vector3.new(1.06, 0.55, 1.06), center = Vector3.new(0, 0.535, 0) },
+	},
+	-- Two towels, 2.2 wide. Model asset 89751480087916.
+	folded_towel = {
+		{ role = "GymWainscot", mesh = "rbxassetid://115262674477931", size = Vector3.new(2.2, 0.465, 1.9075), center = Vector3.new(0, 0.2325, 0) },
+		{ role = "GymLine", mesh = "rbxassetid://134203498664890", size = Vector3.new(1.9, 0.3075, 1.5038), center = Vector3.new(0, 0.6262, -0.0769) },
+	},
+	-- 1.95 tall. Model asset 101787340356117.
+	sports_bottle = {
+		{ role = "GymVinyl", mesh = "rbxassetid://115253498046687", size = Vector3.new(0.84, 1.42, 0.8272), center = Vector3.new(0, 0.71, 0) },
+		{ role = "GymPaint", mesh = "rbxassetid://90534070283270", size = Vector3.new(0.76, 0.59, 0.7485), center = Vector3.new(0, 1.675, 0) },
+		{ role = "GymLine", mesh = "rbxassetid://134143490989409", size = Vector3.new(0.87, 0.26, 0.8568), center = Vector3.new(0, 0.33, 0) },
+	},
+	-- A graduation cap: board 12.4 square, tassel at +X. Model asset 131301955489399.
+	mortarboard = {
+		{ role = "GymPaint", mesh = "rbxassetid://83623877073460", size = Vector3.new(17.354, 4.7, 17.354), center = Vector3.new(0, 2.35, 0) },
+		{ role = "GymLine", mesh = "rbxassetid://128096316742924", size = Vector3.new(10.7713, 6.1967, 2), center = Vector3.new(4.3856, 2.1816, 0) },
+	},
+	-- 12.1 square, 1.45 thick. The piping (GymLine) is 0.4% under its modelled
+	-- size, which keeps it beneath the corner patches. Model asset 98770070185747.
+	crash_mat = {
+		{ role = "GymPaint", mesh = "rbxassetid://81357611020542", size = Vector3.new(12.1, 1.45, 12.1), center = Vector3.new(0, 0.725, 0) },
+		{ role = "GymLine", mesh = "rbxassetid://73415530827237", size = Vector3.new(12.2, 1.129, 12.2), center = Vector3.new(0, 0.9107, 0) },
+		{ role = "GymWainscot", mesh = "rbxassetid://122231326006755", size = Vector3.new(12.24, 1.43, 12.24), center = Vector3.new(0, 0.777, 0) },
+		{ role = "GymSteelLight", mesh = "rbxassetid://140310177502134", size = Vector3.new(12.86, 0.371, 12.86), center = Vector3.new(0, 0.7255, 0) },
+	},
+	-- The training dummy's foot, 4.4 across, 1.98 tall. Model asset 87431420994420.
+	dummy_base = {
+		{ role = "GymSteel", mesh = "rbxassetid://129166190950470", size = Vector3.new(4.4, 1.98, 4.4), center = Vector3.new(0, 0.99, 0) },
+		{ role = "GymWainscot", mesh = "rbxassetid://123402498563876", size = Vector3.new(4, 0.26, 4), center = Vector3.new(0, 0.85, 0) },
+		{ role = "GymSteelLight", mesh = "rbxassetid://99394869649269", size = Vector3.new(2.66, 0.75, 2.3036), center = Vector3.new(0, 1.375, 0) },
+	},
+	-- A buttoned wall pad, 2.6 by 10.55, back on z = 0. Model asset 118681624013522.
+	tufted_pad = {
+		{ role = "GymPaint", mesh = "rbxassetid://117330554978046", size = Vector3.new(2.6, 10.55, 0.95), center = Vector3.new(0, 5.275, -0.475) },
+		{ role = "GymLine", mesh = "rbxassetid://115677893215826", size = Vector3.new(0.5, 8.05, 0.22), center = Vector3.new(0, 5.275, -0.66) },
+	},
+	-- Six lamps on a post, 11.6 wide, facing -Z. Model asset 110689981704820.
+	floodlight = {
+		{ role = "GymSteel", mesh = "rbxassetid://100143197689265", size = Vector3.new(11, 9.5312, 4.4), center = Vector3.new(0, 4.7656, 0) },
+		{ role = "GymSteelLight", mesh = "rbxassetid://84510265183915", size = Vector3.new(10.995, 8.9317, 3.785), center = Vector3.new(0, 5.0158, 0) },
+		{ role = "Crystal", mesh = "rbxassetid://123265439893778", size = Vector3.new(10.47, 3.7419, 0.9192), center = Vector3.new(0, 7.5127, -0.6167) },
+	},
+	-- A hollow lampshade, 6.2 across, 2.6 tall. Use ART.lampShade. Model asset 77579016037119.
+	pendant_shade = {
+		{ role = "GymLampShade", mesh = "rbxassetid://106548414320975", size = Vector3.new(6.2, 2.6, 6.2), center = Vector3.new(0, 1.3, 0) },
+	},
+	-- 2.4 wide, 5 tall. Model asset 82154295923372.
+	school_chair = {
+		{ role = "GymTimber", mesh = "rbxassetid://121806727881538", size = Vector3.new(2.3, 2.95, 2.38), center = Vector3.new(0, 3.425, -0.01) },
+		{ role = "GymSteel", mesh = "rbxassetid://100018992074559", size = Vector3.new(2.2725, 4.5912, 2.5333), center = Vector3.new(-0, 2.3179, 0.0172) },
+		{ role = "GymPaint", mesh = "rbxassetid://93474774220061", size = Vector3.new(2.3701, 0.235, 2.6332), center = Vector3.new(0, 0.0996, 0.0176) },
+	},
 } :: { [string]: { MeshPiece } }
 
 local meshTemplates: { [string]: MeshPart } = {}
@@ -364,6 +515,30 @@ end
 -- names start with "Cone": the scatter pass finds them by it.
 function ART.cone(parent: Instance, origin: CFrame, scale: number)
 	ART.meshProp(parent, "training_cone", "Cone", origin, scale)
+end
+
+local PALE_BALL = 0.75 -- HSV value over which white seams stop showing
+
+-- A panelled practice ball centred on `center`, whose rotation turns the seams.
+function ART.ball(parent: Instance, prefix: string, center: CFrame, diameter: number, role: string)
+	local color = ART.PAL[role][2]
+	local _, _, value = color:ToHSV()
+	ART.meshProp(parent, "practice_ball", prefix, center * CFrame.new(0, -diameter / 2, 0), diameter, {
+		GymVinyl = color,
+		GymLine = if value > PALE_BALL then ART.PAL.GymPaint[2] else nil,
+	})
+end
+
+local SHADE_WIDTH, SHADE_HEIGHT = 6.2, 2.6
+
+-- A pendant lampshade. `rim` is the middle of its open underside: the glowing
+-- disc sits just inside. Keeps the name the dress and lighting passes look for.
+function ART.lampShade(parent: Instance, rim: CFrame, width: number, height: number): MeshPart
+	local across = width / SHADE_WIDTH
+	local shade = ART.meshProp(parent, "pendant_shade", "Lamp", rim, Vector3.new(across, height / SHADE_HEIGHT, across))[1]
+	shade.Name = "LampShade"
+	shade.CastShadow = false
+	return shade
 end
 
 ----------------------------------------------------------------------
@@ -1639,7 +1814,7 @@ function ART.lobbyAudit(pass: string): string
 			if (d:IsA("MeshPart") and not ART.isMeshProp(d)) or d:IsA("UnionOperation") then
 				problem(d:GetFullName() .. " is not a primitive or a mesh prop")
 			end
-		elseif not (d:IsA("Model") or d:IsA("Folder")) then
+		elseif not (d:IsA("Model") or d:IsA("Folder") or d:IsA("SurfaceAppearance")) then
 			problem(d:GetFullName() .. " is a " .. d.ClassName)
 		end
 	end

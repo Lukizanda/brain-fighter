@@ -83,8 +83,8 @@ local function post(parent: Instance, role: string, name: string, dia: number, y
 	})
 end
 
-local function ball(parent: Instance, role: string, name: string, dia: number, x, y, z): BasePart
-	return ART.prim(parent, { role = role, name = name, shape = "Ball", size = V3(dia, dia, dia), cf = at(x, y, z) })
+local function ball(parent: Instance, role: string, name: string, dia: number, x, y, z)
+	ART.ball(parent, name, at(x, y, z) * CFrame.Angles(x, z, x * 2), dia, role)
 end
 
 -- An invisible gameplay part: a pad or a volume.
@@ -286,27 +286,17 @@ end
 ----------------------------------------------------------------------
 -- The dummy's station: a crash mat and a weighted base, as in the lobby
 ----------------------------------------------------------------------
+local MAT_TOP = 1.45
+
 local function buildStation(parent: Instance)
 	local x, h = DUMMY_X, 4.5
-	local body = box(parent, "GymPaint", "Mat", x - h, x + h, 0, 1.15, -h, h)
+	-- the mesh is the look; this block is what feet and spells meet
+	local body = box(parent, "GymPaint", "Mat", x - h, x + h, 0, MAT_TOP, -h, h)
+	body.Transparency = 1
 	body.CanCollide = true
 	body.CanQuery = true
-	box(parent, "GymPaint", "MatTop", x - h + 0.35, x + h - 0.35, 1.1, 1.38, -h + 0.35, h - 0.35, ART.shade("GymPaint", 0.06))
-	for _, s in { -1, 1 } do
-		local e = h - 0.6
-		box(parent, "GymLine", "Piping_Side", x - e, x + e, 1.3, 1.45, s * e - 0.15, s * e + 0.15)
-		box(parent, "GymLine", "Piping_End", x + s * e - 0.15, x + s * e + 0.15, 1.3, 1.45, -e + 0.15, e - 0.15)
-		for _, sz in { -1, 1 } do
-			-- wrapped down the sides, just proud of the mat's top
-			local cx, cz = x + s * (h - 0.6), sz * (h - 0.6)
-			box(parent, "GymWainscot", "CornerPatch", cx - 0.68, cx + 0.68, 0.05, 1.42, cz - 0.68, cz + 0.68)
-		end
-	end
-	post(parent, "GymSteel", "Weight", 4.4, 1.4, 2.2, x, 0)
-	post(parent, "GymWainscot", "Ring", 3.6, 2.15, 2.5, x, 0)
-	post(parent, "GymSteel", "Dome", 2.6, 2.45, 2.8, x, 0)
-	post(parent, "GymSteelLight", "Post", 0.8, 2.75, 3.25, x, 0)
-	box(parent, "GymSteel", "FootPlate", x - 0.9, x + 0.9, 3.2, 3.48, -1.3, 1.3)
+	ART.meshProp(parent, "crash_mat", "MatArt", at(x, 0, 0), V3(h / 6.05, 1, h / 6.05))
+	ART.meshProp(parent, "dummy_base", "Base", at(x, MAT_TOP - 0.02, 0), V3(1, 1.03, 1))
 end
 
 ----------------------------------------------------------------------
@@ -353,7 +343,7 @@ local function buildRoof(parent: Instance)
 		if LAMP_TRUSS[x] then
 			for _, z in LAMP_Z do
 				box(parent, "GymTimberDark", "LampCord", x - 0.1, x + 0.1, TRUSS_Y - 3, TRUSS_Y - 0.55, z - 0.1, z + 0.1)
-				post(parent, "GymLampShade", "LampShade", 2.8, TRUSS_Y - 3.8, TRUSS_Y - 2.95, x, z)
+				ART.lampShade(parent, at(x, TRUSS_Y - 4.1, z), 2.8, 1.15)
 				local glow = post(parent, "GymLamp", "LampGlow", 2.2, TRUSS_Y - 4.05, TRUSS_Y - 3.75, x, z)
 				local light = Instance.new("PointLight")
 				light.Color = Color3.new(1, 0.886, 0.667)

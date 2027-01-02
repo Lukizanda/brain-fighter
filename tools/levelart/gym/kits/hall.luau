@@ -297,22 +297,9 @@ local MARKER_T, MARKER_H, MARKER_L = 10, 18, 26
 local function markerSpit(model: Model, origin: CFrame)
 	local top = MARKER_H
 	put(model, origin, "GymSteel", V3(0.8, 4, 4), V3(0, top + 0.4, -3), nil, { shape = "Cylinder", axisUp = true, name = "PoleFoot" })
-	put(model, origin, "GymSteelLight", V3(10.2, 0.9, 0.9), V3(0, top + 5.1, -3), nil, { shape = "Cylinder", axisUp = true, name = "Pole" })
-	put(model, origin, "GymSteelLight", V3(1.4, 1.4, 1.4), V3(0, top + 10.3, -3), nil, { shape = "Ball", name = "Finial" })
-	-- pennant: two wedges make the triangle, tall edge on the pole
-	local len, half = 9, 2.6
-	for i, hang in { false, true } do
-		ART.wedge(model, {
-			role = "GymVinyl",
-			name = "Pennant_" .. i,
-			width = 0.4,
-			height = half,
-			run = len,
-			center = origin:PointToWorldSpace(V3(0, top + 6.9 + (if hang then -half / 2 else half / 2), -3 + len / 2 + 0.3)),
-			highToward = origin:VectorToWorldSpace(V3(0, 0, -1)),
-			hang = hang,
-		})
-	end
+	ART.meshProp(model, "pennant", "Pennant", origin * CFrame.new(0, top, -3) * CFrame.Angles(0, -math.pi / 2, 0), 1.14, {
+		GymPaint = ART.PAL.GymVinyl[2],
+	})
 end
 
 local function markerStones(model: Model, origin: CFrame)
@@ -323,8 +310,7 @@ local function markerStones(model: Model, origin: CFrame)
 		{ "GymMatDark", V3(0, MARKER_H + d / 2 - 0.1 + d * 0.866, 0) },
 	}
 	for i, b in balls do
-		put(model, origin, b[1], V3(d, d, d), b[2], nil, { shape = "Ball", name = "Ball_" .. i })
-		put(model, origin, "GymTimberDark", V3(0.6, d + 0.12, d + 0.12), b[2], nil, { shape = "Cylinder", axisUp = true, name = "Band_" .. i })
+		ART.ball(model, "Ball_" .. i, origin * CFrame.new(b[2]) * CFrame.Angles(i * 1.3, i, 0), d, b[1])
 	end
 end
 

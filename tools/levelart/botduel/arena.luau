@@ -228,8 +228,7 @@ local function buildRoof()
 			put(roof, "LampCord", "GymTimberDark", x, TRUSS_Y - 1.8, z, V3(0.2, 2.4, 0.2))
 			-- Cylinders lie along X: stood up, as the old lamps were.
 			local up = CFrame.Angles(0, 0, math.pi / 2)
-			ART.prim(roof, { role = "GymLampShade", name = "LampShade", shape = "Cylinder", shadow = false,
-				size = V3(0.8, 2.8, 2.8), cf = at(x, TRUSS_Y - 3.4, z) * up })
+			ART.lampShade(roof, at(x, TRUSS_Y - 4.1, z), 2.8, 1.15)
 			local glow = ART.prim(roof, { role = "GymLamp", name = "LampGlow", shape = "Cylinder", shadow = false,
 				size = V3(0.3, 2.2, 2.2), cf = at(x, TRUSS_Y - 3.9, z) * up })
 			local light = Instance.new("PointLight")

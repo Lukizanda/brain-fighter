@@ -78,28 +78,28 @@ def _edge_directions(mesh):
 def render(path, objs):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
-    scene.cycles.samples = 32
-    scene.render.resolution_x, scene.render.resolution_y = 900, 900
+    scene.cycles.samples = 12
+    scene.render.resolution_x, scene.render.resolution_y = 640, 640
     scene.view_settings.view_transform = "Standard"
     for obj in objs:
         for mat in obj.data.materials:
             mat.use_backface_culling = True
-    bpy.ops.mesh.primitive_plane_add(size=200)
+    pts = [v.co for o in objs for v in o.data.vertices]
+    lo = Vector(map(min, zip(*pts)))
+    hi = Vector(map(max, zip(*pts)))
+    bpy.ops.mesh.primitive_plane_add(size=200, location=(0, 0, lo.z - 0.01))
     world = bpy.data.worlds.new("Preview")
     world.use_nodes = True
     next(n for n in world.node_tree.nodes if n.type == "BACKGROUND").inputs[1].default_value = 0.6
     scene.world = world
     sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
     sun.data.energy = 2.5
-    sun.rotation_euler = (math.radians(45), 0, math.radians(35))
+    sun.rotation_euler = (math.radians(45), 0, math.radians(215))  # from the front, Roblox -Z
     cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
     for o in (sun, cam):
         scene.collection.objects.link(o)
-    pts = [v.co for o in objs for v in o.data.vertices]
-    lo = Vector(map(min, zip(*pts)))
-    hi = Vector(map(max, zip(*pts)))
     target, reach = (lo + hi) / 2, (hi - lo).length
-    cam.location = target + Vector((0.7, -1.3, 0.75)).normalized() * reach * 2.2
+    cam.location = target + Vector((-0.7, 1.3, 0.6)).normalized() * reach * 1.9
     cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
     scene.camera = cam
     scene.render.filepath = str(path)

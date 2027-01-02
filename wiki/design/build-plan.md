@@ -698,6 +698,9 @@ The user saw that the training cones were visibly stacked from primitives. Small
 | 1 | Pipeline, and every training cone: 2 meshes (458 triangles) in place of 20 parts. Lobby and boss island 5,950 to 5,286 parts | ✅ built 2027-01-02, lobby seen in play, island in Edit only |
 | 2 | Giant pencils' sharpened ends (113, 8 parts to 2 each) and the lobby's rope pile (53 to 2). Dumbbell and potted plant meshes were tried and dropped: the primitive ones are rounder and crisper | ✅ built 2027-01-02. Lobby and boss island: 5,950 parts before Phase 20, 4,557 after |
 | 3 | Professor Brain's two halves and folds: about 6 meshes in place of 162 parts. Joints, eyes and hitboxes unchanged | ✅ built 2027-01-02 after the user approved the renders: 6 meshes, 8,780 triangles. Seen in a bot boss round: idle, laser, frozen, burning, exposed, phase 2, death burst. Frame time and a phone not measured ([[systems/Boss]] § The professor look) |
+| 4 | Every other prop whose shape primitives could only fake, after the user asked for a pass over all level objects: 25 props for the lobby, boss island, duel, bot duel and tutorial rooms, listed in `ART.MESHES`. Lobby 1,421 to 1,223 parts, island 3,175 to 3,051 | ✅ built 2027-01-02. Lobby and tutorial room seen in play; island and both duel floors in Edit only. Test suites, a phone and the island's frame time not run |
+
+**Left as primitives on purpose (stage 4):** walls, floors, doors, windows, trusses, benches, cabinet, reception, rack and cart frames, easel, goal frame, wall bars, clock and clock tower, grandstand, paper planes, podiums and the breakable cover stacks. Their real shapes are boxes and bars, or the game breaks them part by part. Dumbbells and potted plants stay from stage 2.
 
 ## Phase 21 — Tutorial room (built 2027-01-02)
 
@@ -705,6 +708,8 @@ A private practice room for each player, where they spell FIRE, absorb it and hi
 
 ## Plan changelog
 
+- **2027-01-02** (meshes): **Phase 20 stage 4 added and built** — the user still saw props made of primitives (bell, lockers, coats, shoes), so every level object was audited and 25 more became meshes.
+- **2027-01-02** (textures): **uploaded textures are allowed** — the user dropped the "no uploaded textures" rule: use one where a model needs it, it looks better and it fits ([[design/ArtDirection]] § Level art). No model has one yet.
 - **2027-01-02** (tutorial): **Phase 21 added and built** — the user asked for the tutorial now rather than after the first outside playtest, and chose a private room with its own hub door over prompts in the shared hub ([[design/tutorial]]).
 - **2027-01-02** (monetization): **launch sells nothing; one optional supporter pass may follow** — never sell power, randomness or pressure, and mastery cosmetics stay earned-only ([[design/monetization]]). Relaxes the "no Robux" line of Phase 5.5.
 - **2027-01-02** (meshes): **Phase 20 stage 3 built** — the user approved the refined brain renders, so Professor Brain's halves and folds are meshes now.

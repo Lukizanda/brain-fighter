@@ -468,8 +468,7 @@ local function buildTruss(model: Model, o: CFrame)
 	end
 	for _, x in LAMP_X do
 		drum(model, o, "GymTimberDark", x, 0, 0.5, 46.4, CHORD_Y - 1.1, "LampCord", nil, false)
-		drum(model, o, "GymLampShade", x, 0, 4, 45.4, 46.6, "LampCollar", ART.shade("GymLampShade", -0.05), false)
-		drum(model, o, "GymLampShade", x, 0, 8, 43.2, 45.4, "LampShade", nil, false)
+		ART.lampShade(model, o * CFrame.new(x, 42.55, 0), 8, 3.95)
 		drum(model, o, "GymLamp", x, 0, 6.6, 42.6, 43.2, "LampGlow", nil, false)
 	end
 end
@@ -478,34 +477,7 @@ end
 -- Floodlight (rim crystal slot, 12 x 10 x 6)
 ----------------------------------------------------------------------
 local function buildFloodlight(model: Model, o: CFrame)
-	box(model, o, "GymSteel", -2.6, 2.6, 0, 0.9, -2.2, 2.2, "Base")
-	box(model, o, "GymSteelLight", -1.3, 1.3, 0.9, 1.5, -1.3, 1.3, "Collar")
-	drum(model, o, "GymSteel", 0, 0.6, 1.2, 1.5, 7.4, "Pole")
-	for _, s in { -1, 1 } do
-		ART.prim(model, {
-			role = "GymSteel",
-			name = "Brace",
-			size = Vector3.new(0.45, 4.2, 0.45),
-			cf = o * CFrame.new(s * 1.3, 2.6, 0.6) * CFrame.Angles(0, 0, rad(s * 34)),
-		})
-	end
-	-- The head bank, tipped down toward the court.
-	local head = o * CFrame.new(0, 7.6, -0.2) * CFrame.Angles(rad(-12), 0, 0)
-	box(model, head, "GymSteel", -5.6, 5.6, -0.35, 0.35, 0.2, 0.9, "Yoke")
-	for _, y in { -1, 1 } do
-		for i = -1, 1 do
-			local x = i * 3.8
-			box(model, head, "GymSteelLight", x - 1.7, x + 1.7, y - 0.9, y + 0.9, -0.8, 0.4, "LampCase")
-			ART.prim(model, {
-				role = "Crystal",
-				name = "Lens",
-				size = Vector3.new(2.8, 1.3, 0.3),
-				cf = head * CFrame.new(x, y, -0.9),
-				transparency = 0.1,
-				reflectance = 0.1,
-			})
-		end
-	end
+	ART.meshProp(model, "floodlight", "Floodlight", o, 1)
 end
 
 ----------------------------------------------------------------------

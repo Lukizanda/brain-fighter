@@ -74,6 +74,11 @@ local function ball(model, o: CFrame, role: string, x, y, z, dia, name: string?,
 	})
 end
 
+-- A practice ball; its place turns the seams, so no two in a row match.
+local function practiceBall(model, o: CFrame, role: string, x, y, z, dia, name: string)
+	ART.ball(model, name, o * CFrame.new(x, y, z) * CFrame.Angles(x * 1.7, y + z, x + y), dia, role)
+end
+
 local function collider(model, o: CFrame, x0, x1, y0, y1, z0, z1)
 	ART.lobbyCollide(
 		model,
@@ -105,14 +110,7 @@ end
 ----------------------------------------------------------------------
 -- A two-handled cup standing on y.
 local function cup(model, o: CFrame, x, y, s)
-	drum(model, o, "GymSteelLight", x, 0, 1.3 * s, y, y + 0.3 * s, "CupFoot")
-	drum(model, o, "GymSteelLight", x, 0, 0.4 * s, y + 0.3 * s, y + 1.1 * s, "CupStem")
-	drum(model, o, "GymSteelLight", x, 0, 1.5 * s, y + 1.1 * s, y + 2.1 * s, "CupBowl")
-	drum(model, o, "GymSteelLight", x, 0, 1.75 * s, y + 2.1 * s, y + 2.35 * s, "CupLip")
-	for _, side in { -1, 1 } do
-		local a, b = x + side * 0.6 * s, x + side * 1.1 * s
-		box(model, o, "GymSteelLight", math.min(a, b), math.max(a, b), y + 1.35 * s, y + 1.9 * s, -0.15, 0.15, "CupHandle")
-	end
+	ART.meshProp(model, "trophy_cup", "Cup", o * CFrame.new(x, y, 0), s)
 end
 
 local function trophyCabinet(model, o: CFrame)
@@ -140,7 +138,7 @@ local function trophyCabinet(model, o: CFrame)
 	cup(model, o, 0, 2.8, 1.1)
 	cup(model, o, 4.3, 2.8, 0.85)
 	cup(model, o, -3.4, 5.95, 0.9)
-	ball(model, o, "GymVinyl", 0.6, 6.85, 0, 1.8, "PrizeBall")
+	practiceBall(model, o, "GymVinyl", 0.6, 6.85, 0, 1.8, "PrizeBall")
 	cup(model, o, 4.1, 5.95, 0.75)
 	collider(model, o, -7.2, 7.2, 0, 9.8, -1.95, 1.9)
 end
@@ -176,6 +174,16 @@ local function benchParts(model, o: CFrame, len: number)
 	box(model, o, "GymTimberDark", -h + 1.35, h - 1.35, 0.7, 1.05, -0.2, 0.2, "Stretcher")
 end
 
+local PEG_TIP_Y = 7.9
+local COAT_DROP = 3.2 -- a coat's origin is this far under its peg
+-- An empty peg between coats: the sleeves are wider than one gap.
+local COATS = {
+	{ x = -7.2, prop = "coat_hooded", cloth = "GymVinyl" },
+	{ x = -2.4, prop = "coat_varsity", cloth = "GymWainscot" },
+	{ x = 2.4, prop = "coat_hooded", cloth = "GymTimber" },
+	{ x = 7.2, prop = "coat_varsity", cloth = "GymVinylLight" },
+}
+
 local function cubbies(model, o: CFrame)
 	box(model, o, "GymTimberDark", -8.9, 8.9, 0, 0.45, -1.3, 1.45, "Plinth")
 	box(model, o, "GymTimber", -9.2, 9.2, 0.45, 0.85, -1.55, 1.5, "Floor")
@@ -190,27 +198,17 @@ local function cubbies(model, o: CFrame)
 	end
 	box(model, o, "GymTimber", -9.3, 9.3, 9, 9.55, 0.1, 1.65, "Shelf")
 	box(model, o, "GymTimberDark", -8.6, 8.6, 7.4, 8.1, 0.55, 0.85, "HookRail")
-	for _, x in { -7.2, -4.8, -2.4, 0, 2.4, 4.8, 7.2 } do
-		rod(model, o, "GymSteelLight", V3(x, 7.7, 0.6), V3(x, 7.9, -0.15), 0.3, "Peg")
+	for _, x in { -4.8, 0, 4.8 } do -- the other four are inside the coats
+		rod(model, o, "GymSteelLight", V3(x, 7.7, 0.6), V3(x, PEG_TIP_Y, -0.15), 0.3, "Peg")
 	end
-	-- coats on some pegs: a body, two sleeves and a hood
-	for _, c in { { -7.2, "GymVinyl" }, { -4.8, "GymPaint" }, { 0, "GymWainscot" }, { 4.8, "GymVinylLight" } } do
-		local x, role = c[1], c[2]
-		box(model, o, role, x - 0.75, x + 0.75, 4.55, 7.35, -0.25, 0.45, "Coat")
-		for _, sx in { -1, 1 } do
-			box(model, o, role, x + sx * 0.9 - 0.25, x + sx * 0.9 + 0.25, 4.8, 7.05, -0.15, 0.35, "Sleeve", ART.shade(role, -0.04))
-		end
-		ball(model, o, role, x, 7.3, 0.1, 1.1, "Hood", ART.shade(role, 0.03))
+	for _, c in COATS do
+		ART.meshProp(model, c.prop, "Coat", o * CFrame.new(c.x, PEG_TIP_Y - COAT_DROP, 0.02), 1, { GymVinyl = ART.PAL[c.cloth][2] })
 	end
-	-- bags and shoes in three of the four cubbies
-	box(model, o, "GymVinyl", -8, -5.3, 0.85, 2.7, -1.15, 0.8, "Bag")
-	box(model, o, "GymPaint", -7.3, -6, 2.7, 3, -0.45, 0.1, "BagHandle")
-	box(model, o, "GymWainscot", -3.3, -1.2, 0.85, 3, -0.95, 0.75, "Bag")
-	box(model, o, "GymVinylLight", -3.05, -1.45, 1.1, 2.1, -1.15, -0.9, "BagPocket")
-	for _, x in { 1.5, 2.9 } do
-		box(model, o, "GymPaint", x - 0.45, x + 0.45, 0.85, 1.45, -1.2, 0.5, "Shoe")
-		box(model, o, "GymLine", x - 0.5, x + 0.5, 0.82, 1.05, -1.3, 0.6, "Sole")
-	end
+	-- a gym bag, a backpack and a pair of shoes in three of the four cubbies
+	ART.meshProp(model, "duffel", "Bag", o * CFrame.new(-6.67, 0.85, -0.15), 0.85)
+	ART.meshProp(model, "backpack", "Backpack", o * CFrame.new(-2.25, 0.85, -0.1), 0.95)
+	ART.meshProp(model, "sneaker", "Shoe", o * CFrame.new(1.65, 0.85, 0) * CFrame.Angles(0, rad(4), 0), 1)
+	ART.meshProp(model, "sneaker", "Shoe", o * CFrame.new(2.85, 0.85, -0.1) * CFrame.Angles(0, rad(-9), 0), 1)
 	collider(model, o, -9.3, 9.3, 0, 9.55, -1.55, 1.65)
 end
 
@@ -279,9 +277,7 @@ local function reception(model, o: CFrame)
 	end
 	box(model, o, "GymTimber", -6.4, 6.4, 3.5, 4, -1.9, 1.5, "Top")
 	-- a call bell, two stacks of blank slips, a cash tin
-	drum(model, o, "GymSteel", -3.8, -0.6, 1.2, 4, 4.2, "BellBase")
-	ball(model, o, "GymSteelLight", -3.8, 4.25, -0.6, 0.9, "Bell")
-	drum(model, o, "GymSteel", -3.8, -0.6, 0.25, 4.65, 4.9, "BellButton")
+	ART.meshProp(model, "desk_bell", "Bell", o * CFrame.new(-3.8, 4, -0.6), 1)
 	box(model, o, "GymLine", -1.4, 0.1, 4, 4.55, -0.9, 0.3, "Slips")
 	box(model, o, "GymDoor", 0.5, 1.9, 4, 4.3, -0.6, 0.6, "Slips")
 	box(model, o, "GymPaint", 3, 5, 4, 5, -0.7, 0.7, "Tin")
@@ -290,12 +286,7 @@ local function reception(model, o: CFrame)
 end
 
 local function chair(model, o: CFrame)
-	for _, sx in { -1, 1 } do
-		box(model, o, "GymSteel", sx * 0.85 - 0.18, sx * 0.85 + 0.18, 0, 2, -1, -0.64, "Leg")
-		box(model, o, "GymSteel", sx * 0.85 - 0.18, sx * 0.85 + 0.18, 0, 5, 0.66, 1.02, "BackLeg")
-	end
-	box(model, o, "GymTimber", -1.2, 1.2, 2, 2.4, -1.15, 1.08, "Seat")
-	box(model, o, "GymTimber", -1.15, 1.15, 3.5, 4.8, 0.55, 0.95, "Backrest")
+	ART.meshProp(model, "school_chair", "Chair", o, 1)
 	collider(model, o, -1.2, 1.2, 0, 5, -1.15, 1.08)
 end
 
@@ -317,48 +308,32 @@ local LOCKER_W = 3
 
 local function lockers(model, o: CFrame)
 	local half = LOCKERS * LOCKER_W / 2
-	box(model, o, "GymSteel", -half + 0.1, half - 0.1, 0, 0.6, -1.2, 1.35, "Plinth")
 	for i = 1, LOCKERS do
 		local x = -half + (i - 0.5) * LOCKER_W
 		local role = if i % 2 == 0 then "GymVinyl" else "GymVinylLight"
-		box(model, o, role, x - 1.45, x + 1.45, 0.6, 8.9, -1.3, 1.4, "Locker")
-		box(model, o, role, x - 1.2, x + 1.2, 0.95, 8.55, -1.45, -1.25, "Door", ART.shade(role, 0.035))
-		for _, y in { 7.6, 7 } do
-			box(model, o, "GymSteel", x - 0.7, x + 0.7, y, y + 0.25, -1.52, -1.4, "Vent")
-		end
-		box(model, o, "GymSteelLight", x + 0.6, x + 0.9, 4, 5.1, -1.68, -1.4, "Handle")
+		ART.meshProp(model, "locker", "Locker", o * CFrame.new(x, 0, 0), 1, { GymPaint = ART.PAL[role][2] })
 	end
-	box(model, o, "GymSteel", -half - 0.2, half + 0.2, 8.9, 9.4, -1.55, 1.55, "Cap")
 	collider(model, o, -half - 0.2, half + 0.2, 0, 9.4, -1.6, 1.55)
 end
 
+local BOTTLE_TRANSPARENCY = 0.35
+
 local function cooler(model, o: CFrame)
-	box(model, o, "GymSteel", -1.35, 1.35, 0, 0.35, -1.25, 1.25, "Foot")
-	box(model, o, "GymDoor", -1.25, 1.25, 0.35, 4.2, -1.15, 1.15, "Cabinet")
-	box(model, o, "GymPaint", -0.9, 0.9, 2.3, 3.7, -1.25, -1.1, "Niche")
-	box(model, o, "GymSteelLight", -0.8, 0.8, 2.2, 2.45, -1.6, -1.15, "Tray")
-	for _, x in { -0.4, 0.4 } do
-		box(model, o, "GymSteelLight", x - 0.18, x + 0.18, 3.15, 3.5, -1.5, -1.2, "Tap")
+	for _, part in ART.meshProp(model, "water_cooler", "Cooler", o, 1) do
+		if part.Name == "Cooler_Crystal" then
+			part.Transparency = BOTTLE_TRANSPARENCY
+		end
 	end
-	drum(model, o, "GymDoorDark", 0, 0, 1.6, 4.2, 4.7, "Collar")
-	drum(model, o, "Crystal", 0, 0, 2.3, 4.7, 7.4, "Bottle").Transparency = 0.35
-	drum(model, o, "Crystal", 0, 0, 1.7, 7.4, 7.8, "BottleTop").Transparency = 0.35
 	collider(model, o, -1.35, 1.35, 0, 7.8, -1.6, 1.25)
 end
 
 local function towelAndBottle(model, o: CFrame)
-	box(model, o, "GymWainscot", -4.6, -2.4, 2.4, 2.8, -0.9, 0.9, "Towel")
-	box(model, o, "GymLine", -4.4, -2.6, 2.8, 3.05, -0.75, 0.75, "Towel")
-	drum(model, o, "GymVinyl", 3.4, 0.3, 0.8, 2.4, 3.9, "Bottle")
-	drum(model, o, "GymPaint", 3.4, 0.3, 0.45, 3.9, 4.3, "BottleCap")
+	ART.meshProp(model, "folded_towel", "Towel", o * CFrame.new(-3.5, 2.4, 0) * CFrame.Angles(0, rad(5), 0), 1)
+	ART.meshProp(model, "sports_bottle", "Bottle", o * CFrame.new(3.4, 2.4, 0.3), 1)
 end
 
 local function duffel(model, o: CFrame)
-	rod(model, o, "GymVinyl", V3(-1.9, 1, 0), V3(1.9, 1, 0), 2, "Bag")
-	for _, sx in { -1, 1 } do
-		rod(model, o, "GymPaint", V3(sx * 1.85, 1, 0), V3(sx * 2.15, 1, 0), 1.7, "End")
-	end
-	box(model, o, "GymPaint", -0.8, 0.8, 1.9, 2.3, -0.2, 0.2, "Handle")
+	ART.meshProp(model, "duffel", "Duffel", o, 1)
 	collider(model, o, -2.15, 2.15, 0, 2.3, -1, 1)
 end
 
@@ -377,7 +352,7 @@ local function ballRack(model, o: CFrame)
 	for row, y in { 1.5, 4.5 } do
 		for i = 0, 3 do
 			if not (row == 2 and i == 2) then -- one out on loan
-				ball(model, o, roles[(i + row) % 4 + 1], -3.9 + i * 2.55, y + BALL_DIA / 2, 0, BALL_DIA, "Ball")
+				practiceBall(model, o, roles[(i + row) % 4 + 1], -3.9 + i * 2.55, y + BALL_DIA / 2, 0, BALL_DIA, "Ball")
 			end
 		end
 	end
@@ -385,39 +360,17 @@ local function ballRack(model, o: CFrame)
 end
 
 local function vaultingBox(model, o: CFrame)
-	for i = 0, 3 do
-		local w, d = 4.6 - i * 0.4, 2.2 - i * 0.18
-		local y = i * 1.25
-		box(model, o, "GymTimber", -w, w, y, y + 1.05, -d, d, "Tier", ART.shade("GymTimber", if i % 2 == 0 then 0.04 else -0.02))
-		box(model, o, "GymTimberDark", -w + 0.3, w - 0.3, y + 1.05, y + 1.25, -d + 0.3, d - 0.3, "Gap")
-	end
-	box(model, o, "GymVinyl", -3.3, 3.3, 5, 6.1, -1.65, 1.65, "Pad")
+	ART.meshProp(model, "vaulting_box", "VaultingBox", o, 1)
 	collider(model, o, -4.6, 4.6, 0, 6.1, -2.2, 2.2)
 end
 
 local function springboard(model, o: CFrame)
-	box(model, o, "GymSteel", -2.2, 2.2, 0, 0.25, -1.4, 1.4, "Base")
-	rod(model, o, "GymSteelLight", V3(-1.9, 0.6, 0.1), V3(1.9, 0.6, 0.1), 0.8, "Spring")
-	local deck = o * CFrame.new(0, 0.85, 0) * CFrame.Angles(rad(-13), 0, 0)
-	box(model, deck, "GymTimber", -2.4, 2.4, -0.15, 0.2, -1.6, 1.6, "Deck")
-	box(model, deck, "GymPaint", -2.0, 2.0, 0.1, 0.27, -0.2, 1.35, "Grip")
+	ART.meshProp(model, "springboard", "Springboard", o, 1)
 	collider(model, o, -2.4, 2.4, 0, 1.2, -1.6, 1.6)
 end
 
--- A hanging loop of rope: chords round a circle in the local XY plane.
-local COIL_SIDES = 10
-local COIL_DIA, COIL_SAG = 0.6, 1.15 -- the hanging coils' rope, and how far they stretch down
-
-local function coil(model, o: CFrame, x, y, z, radius, role, shift)
-	local color = ART.shade(role, shift)
-	for i = 0, COIL_SIDES - 1 do
-		local a, b = rad(360 / COIL_SIDES * i), rad(360 / COIL_SIDES * (i + 1))
-		local p = V3(x + math.cos(a) * radius, y + math.sin(a) * radius * COIL_SAG, z)
-		local q = V3(x + math.cos(b) * radius, y + math.sin(b) * radius * COIL_SAG, z)
-		local over = (q - p).Unit * (COIL_DIA / 4)
-		rod(model, o, role, p - over, q + over, COIL_DIA, "Rope", color)
-	end
-end
+-- The hanks' rope rides over its peg: this far above the peg's middle.
+local COIL_OVER_PEG = 0.36
 
 local function ropeStand(model, o: CFrame)
 	for _, sx in { -1, 1 } do
@@ -428,8 +381,11 @@ local function ropeStand(model, o: CFrame)
 	for _, x in { -1.8, 1.8 } do
 		rod(model, o, "GymSteelLight", V3(x, 6.85, -0.4), V3(x, 7, -1.2), 0.35, "Peg")
 	end
-	coil(model, o, -1.8, 5.1, -0.85, 1.4, "GymWallLight", 0)
-	coil(model, o, 1.8, 4.85, -0.85, 1.6, "GymTimber", 0.06)
+	local hook = o * CFrame.new(0, 6.95 + COIL_OVER_PEG, -0.85)
+	ART.meshProp(model, "rope_coil", "Rope", hook * CFrame.new(-1.8, 0, 0), 1)
+	ART.meshProp(model, "rope_coil", "Rope", hook * CFrame.new(1.8, 0, 0) * CFrame.Angles(0, math.pi, 0), 1.08, {
+		GymMatDark = ART.shade("GymTimber", 0.06),
+	})
 	collider(model, o, -3.9, 3.9, 0, 7.6, -1.4, 1.4)
 end
 
@@ -457,18 +413,7 @@ local function coneStacks(model, o: CFrame)
 end
 
 local function pommelHorse(model, o: CFrame)
-	for _, sx in { -1, 1 } do
-		box(model, o, "GymSteel", sx * 2.4 - 0.4, sx * 2.4 + 0.4, 0.3, 3, -0.4, 0.4, "Leg")
-		box(model, o, "GymSteelLight", sx * 2.4 - 0.7, sx * 2.4 + 0.7, 0, 0.3, -1.6, 1.6, "Foot")
-		rod(model, o, "GymVinylLight", V3(sx * 3.3, 4, 0), V3(sx * 3.9, 4, 0), 2.1, "Nose")
-		-- pommel loop
-		local x = sx * 1.1
-		for _, dx in { -0.55, 0.55 } do
-			rod(model, o, "GymTimber", V3(x + dx, 4.9, 0), V3(x + dx, 6, 0), 0.35, "PommelPost")
-		end
-		rod(model, o, "GymTimber", V3(x - 0.75, 6.05, 0), V3(x + 0.75, 6.05, 0), 0.45, "PommelGrip")
-	end
-	rod(model, o, "GymVinyl", V3(-3.3, 4, 0), V3(3.3, 4, 0), 2.5, "Body")
+	ART.meshProp(model, "pommel_horse", "PommelHorse", o, 1)
 	collider(model, o, -3.9, 3.9, 0, 6.3, -1.6, 1.6)
 end
 
@@ -496,7 +441,7 @@ local function ballCart(model, o: CFrame)
 		{ -1, 4.2, 0.1, "GymVinylLight" },
 		{ 1.3, 4.25, -0.1, "GymVinyl" },
 	} do
-		ball(model, o, b[4], b[1], b[2], b[3], BALL_DIA, "Ball")
+		practiceBall(model, o, b[4], b[1], b[2], b[3], BALL_DIA, "Ball")
 	end
 	collider(model, o, -3.6, 3.6, 0, 5.4, -1.9, 1.9)
 end
