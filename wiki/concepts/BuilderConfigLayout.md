@@ -29,14 +29,14 @@ Game state (Humanoid.HealthChanged)
   ↓
 Coordinator GUI script (GameplayHudGui — healthConnections table)
   ↓ updates
-Builder output (AttributeBar instance from AttributeBarBuilder)
+Builder output (HealthHeart from HealthHeartBuilder)
 ```
 
-> Historical note: this used to be a standalone **Adapter** sidecar module (`src/client/PlayerHud/Adapters/HealthAdapter.luau`). That `PlayerHud/` indirection was stripped on 2026-05-20 — the health bar is now built directly in `GameplayHudGui.client.luau` with an inline `healthConnections` table. See [[systems/HUD]].
+> Historical note: this used to be a standalone **Adapter** sidecar module (`src/client/PlayerHud/Adapters/HealthAdapter.luau`). That `PlayerHud/` indirection was stripped on 2026-05-20 — health is now built directly in `GameplayHudGui.client.luau` with an inline `healthConnections` table. See [[systems/HUD]].
 
 ## Where this is in use
 
-- AttributeBar (Health) — [[systems/HUD]]
+- HealthHeart — [[systems/HUD]] § The health heart
 - BufferDisplay, MemorizeButton, SpellMenu, MindFullIndicator, DashButton (Phase 4 gameplay widgets)
 - (BuffTray was removed 2026-12-30: an empty scaffold nothing fed)
 - RoundTimer, Settings (gear + panel), Nameplate and PortalPanel (world-space) — also Builder + Config pairs in `src/shared/Hud/`

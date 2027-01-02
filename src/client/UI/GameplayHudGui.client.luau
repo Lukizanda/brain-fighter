@@ -3,7 +3,8 @@
 -- GameplayHudGui  (BottomCenter coordinator)
 ----------------------------------------------------------------------
 -- Single source of truth for BottomCenter stacking order.
--- Edit LAYOUT here to reorder the three elements.
+-- Edit LAYOUT here to reorder the rows: the letters, then ABSORB with the
+-- health heart on its left.
 ----------------------------------------------------------------------
 
 local Players           = game:GetService("Players")
@@ -14,14 +15,15 @@ local Logger                = require(ReplicatedStorage.Shared.Core.Logger)
 local HudLayoutManager      = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local BufferDisplayBuilder  = require(ReplicatedStorage.Shared.Hud.BufferDisplayBuilder)
 local Colors = require(ReplicatedStorage.Shared.Core.Colors)
-local AttributeBarBuilder   = require(ReplicatedStorage.Shared.Hud.AttributeBarBuilder)
-local AttributeBarConfig    = require(ReplicatedStorage.Shared.Hud.AttributeBarConfig)
+local HealthHeartBuilder    = require(ReplicatedStorage.Shared.Hud.HealthHeartBuilder)
+local LowHealth             = require(ReplicatedStorage.Shared.Hud.LowHealth)
 local MemorizeButtonBuilder = require(ReplicatedStorage.Shared.Hud.MemorizeButtonBuilder)
 local Dictionary            = require(ReplicatedStorage.Shared.Dictionary)
 local PlayerSession         = require(script.Parent.Parent.PlayerSession)
 local FizzleSound           = require(script.Parent.Parent.FizzleSound)
 local EconomyReport         = require(script.Parent.Parent.EconomyReport)
 local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
+local Settings = require(ReplicatedStorage.Shared.Settings)
 
 local log = Logger.new("GameplayHudGui")
 
@@ -29,9 +31,11 @@ local log = Logger.new("GameplayHudGui")
 -- bottom: a finger on it covers what is under it, which must not be the letters.
 local LAYOUT = {
 	TILES  = 1,   -- BufferDisplay (letter tiles)
-	HEALTH = 2,   -- Health bar, arenas only
-	ABSORB = 3,   -- MemorizeButton
+	ACTION = 2,   -- MemorizeButton, and the health heart in arenas
 }
+-- Between the heart and ABSORB: wide enough that a thumb on one does not cover
+-- the other.
+local HEART_GAP = 36
 
 local session = PlayerSession.get()
 
@@ -43,23 +47,27 @@ local display = BufferDisplayBuilder.build({
 		session.wordBuffer:remove(idx)
 	end,
 })
-local healthBar = AttributeBarBuilder.build({
-	name          = "Health",
-	color         = AttributeBarConfig.HEALTH_COLOR,
-	warningColor  = AttributeBarConfig.HEALTH_WARNING_COLOR,
-	criticalColor = AttributeBarConfig.HEALTH_CRITICAL_COLOR,
-})
+local heart = HealthHeartBuilder.build()
 local btn = MemorizeButtonBuilder.build()
 
 display.gui.LayoutOrder  = LAYOUT.TILES
-healthBar.gui.LayoutOrder = LAYOUT.HEALTH
-btn.gui.LayoutOrder      = LAYOUT.ABSORB
+
+-- As big as ABSORB alone, so ABSORB stays centred; the heart hangs off its left.
+local actionRow = Instance.new("Frame")
+actionRow.Name = "ActionRow"
+actionRow.Size = btn.gui.Size
+actionRow.BackgroundTransparency = 1
+actionRow.LayoutOrder = LAYOUT.ACTION
+btn.gui.Parent = actionRow
+heart.gui.AnchorPoint = Vector2.new(1, 0.5)
+heart.gui.Position = UDim2.new(0, -HEART_GAP, 0.5, 0)
+heart.gui.Parent = actionRow
 
 HudLayoutManager:register("BottomCenter", display.gui, HudGate.Policy.Always)
-HudLayoutManager:register("BottomCenter", healthBar.gui, HudGate.Policy.ArenaOnly)
-HudLayoutManager:register("BottomCenter", btn.gui, HudGate.Policy.Always)
+HudLayoutManager:register("BottomCenter", actionRow, HudGate.Policy.Always)
+HudGate.bindElement(heart.gui, HudGate.Policy.ArenaOnly)
 
--- Health adapter: subscribe Humanoid properties and the shield pool → bar,
+-- Health adapter: subscribe Humanoid properties and the shield pool → heart,
 -- torn down on respawn
 local player = Players.LocalPlayer
 local healthConnections: { RBXScriptConnection } = {}
@@ -72,12 +80,15 @@ end
 local function attachHealth(character: Model)
 	detachHealth()
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
-	local function push() healthBar:setValue(humanoid.Health, humanoid.MaxHealth) end
+	local function push()
+		heart:setValue(humanoid.Health, humanoid.MaxHealth)
+		heart:setLow(LowHealth.isLow(humanoid.Health, humanoid.MaxHealth), Settings.isReducedVfx())
+	end
 	table.insert(healthConnections, humanoid:GetPropertyChangedSignal("Health"):Connect(push))
 	table.insert(healthConnections, humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(push))
 	local function pushShield()
 		local pool = character:GetAttribute(HealthConstants.SHIELD_ATTRIBUTE)
-		healthBar:setShield(if typeof(pool) == "number" then pool else 0)
+		heart:setShield(if typeof(pool) == "number" then pool else 0)
 	end
 	table.insert(healthConnections, character:GetAttributeChangedSignal(HealthConstants.SHIELD_ATTRIBUTE):Connect(pushShield))
 	push()

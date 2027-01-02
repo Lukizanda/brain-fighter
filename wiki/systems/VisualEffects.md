@@ -582,7 +582,7 @@ REJECT_TWEEN       = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirec
 
 ### 3.2 Energy bars (`src/shared/Hud/AttributeBarBuilder.luau` + `AttributeBarConfig.luau`)
 
-> **Stale — do not build as written.** Every trigger below hangs off `ReservoirBarsBuilder:setEnergy`, and `ReservoirBarsBuilder` / `ReservoirBarsConfig` were **deleted** in Phase 4.8 R-2. The mana fill has belonged to [[systems/ChargeCast]]'s circular spell panels since; a gain sweep and a drain ripple on a disc that fills from the centre are different effects, not the same ones re-pointed. Kept for the timings and the delta thresholds.
+> **Stale — do not build as written.** `AttributeBarBuilder` itself was deleted 2027-01-02 ([[systems/HUD]] § The health heart). Every trigger below hangs off `ReservoirBarsBuilder:setEnergy`, and `ReservoirBarsBuilder` / `ReservoirBarsConfig` were **deleted** in Phase 4.8 R-2. The mana fill has belonged to [[systems/ChargeCast]]'s circular spell panels since; a gain sweep and a drain ripple on a disc that fills from the centre are different effects, not the same ones re-pointed. Kept for the timings and the delta thresholds.
 
 The builder **already tweens fill width** on `:setValue` (line 162) using `Defaults.FILL_TWEEN`. Two additions:
 

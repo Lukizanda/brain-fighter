@@ -74,9 +74,7 @@ duel.spells_harder,Spells hit harder.,,,Los hechizos pegan más fuerte.
 duel.stone_wall_charges,Stone Wall charges at your rival.,,,El Muro de piedra embiste a tu rival.
 hud.absorb,ABSORB,,,ABSORBER
 hud.dash,DASH,,,CORRER
-hud.health,HEALTH,,,VIDA
 hud.mind_full,MIND FULL! Press {1},,,¡MENTE LLENA! Pulsa {1}
-hud.shield,SHIELD {1:int},,,ESCUDO {1:int}
 killfeed.cause,[{1}],,,[{1}]
 killfeed.environment,Environment,,,Entorno
 killfeed.oops,[Oops!],,,[¡Ups!]

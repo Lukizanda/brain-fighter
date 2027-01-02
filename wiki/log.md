@@ -2814,3 +2814,7 @@ New page design/texture-review covers 31 meshes. Built-in Leather and Fabric fix
 ## [2027-01-02] ingest | Level sweep: grey and unfinished pieces
 
 After the trophy cabinet the user asked for a sweep of all level objects, then picked what to fix. Dummies (lobby and tutorial) have a chest target, belt, straps and button eyes (`lobby/dummy.luau`). The island's gates are pale timber and its shutter pale planks (`GateDoor`, `GateShutter`), still flat where letters are drawn; the stray joint pieces and slat tabs are gone. The island's trophy case has gold, silver and bronze cups. The reception desk has forms, a clipboard and a lost-property box; notices carry grey rules; coat pegs are brass; the lobby and duel clocks have hands. Left alone: the island's pale cover. Applied in place in Studio; the passes and kits have not been rerun, so the gate and trophy case copies in the showcase are old. Seen in Edit view only, no playtest.
+
+## [2027-01-02] ingest | Health is a heart, and low health warns
+
+The health bar row is gone. The user chose a draining heart left of ABSORB from four mocked-up shapes and asked for a warning when health is low: the heart beats and the screen's edges pulse red at 35% and under ([[systems/HUD]] § The health heart). `AttributeBarBuilder` and its two strings are deleted. A first version of the red edges tinted the mana circles, so they moved under the HUD. Seen in a boss round on desktop and the phone simulator.

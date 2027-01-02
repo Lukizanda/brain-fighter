@@ -39,7 +39,7 @@ flowchart LR
   end
 
   subgraph COORD["Coordinator LocalScripts (src/client/UI/, src/client/)"]
-    GHUD["GameplayHudGui<br/>sole BottomCenter coordinator<br/>LAYOUT { TILES, HEALTH, ABSORB }"]:::coord
+    GHUD["GameplayHudGui<br/>sole BottomCenter coordinator<br/>LAYOUT { TILES, ACTION }"]:::coord
     SMG["SpellMenuGui"]:::coord
     DBG["DashButtonGui<br/>(touch-only, BottomRight)"]:::coord
     MFI["MindFullIndicatorGui"]:::coord
@@ -54,7 +54,7 @@ flowchart LR
   end
 
   subgraph BLD["Builders (src/shared/Hud/, pure modules)"]
-    ABB["AttributeBarBuilder"]:::builder
+    ABB["HealthHeartBuilder"]:::builder
     BDB["BufferDisplayBuilder"]:::builder
     MBB["MemorizeButtonBuilder"]:::builder
     SMB["SpellMenuBuilder"]:::builder
@@ -85,7 +85,7 @@ flowchart LR
   BDT --> BDTB
 
   %% --- coordinator → HudLayoutManager region ---
-  GHUD -- "register(BottomCenter, ×3)" --> BC
+  GHUD -- "register(BottomCenter, ×2)" --> BC
   SMG -- "register(BottomRight)" --> BR
   MFI -- "register(TopCenter)" --> TC
   KFG -- "register(TopRight)" --> TR
@@ -123,7 +123,7 @@ grey; `Unit/hud_kit_tests` refuses a font outside the theme. What the look is an
 - Text that must shrink to its box uses `HudKit.fitText`, never a bare
   `UITextSizeConstraint`, which ignores `UIScale` ([[reference/roblox-engine]]).
 - Icons (the Leave door, the settings gear) are drawn from Frames with `HudKit.iconPiece`. Nothing is uploaded.
-- Bottom middle, top to bottom: letters, health (arenas), ABSORB. ABSORB is lowest at the user's
+- Bottom middle: letters, then ABSORB with the health heart on its left (arenas). ABSORB is lowest at the user's
   request (2027-01-02): a finger on it used to cover the letters.
 - With touch input the spell column stands at the right edge. The `TopRight` stack moves left of
   it (`touchPosition`) and its icons grow (`growOnTouch`). A unit check holds the column to the
@@ -264,8 +264,9 @@ src/shared/Hud/
   HudConstants.luau               — shared sizes / colors / margins
   HudGate.luau                    — per-element policy (Always / ArenaOnly / LobbyOnly); see [[concepts/HudGate]]
   PortalPanelBuilder/Config.luau, NameplateBuilder/Config.luau — world-space BillboardGuis (see § World-space builders)
-  AttributeBarBuilder.luau        — Health / Stamina / Shield bars
-  AttributeBarConfig.luau
+  HealthHeartBuilder.luau         — the health heart (+ HealthHeartConfig)
+  LowHealth.luau                  — when health counts as low
+  LowHealthEdgeBuilder.luau       — the red screen edges (+ LowHealthEdgeConfig)
   SettingsBuilder.luau            — settings panel + gear button (2026-09-20, LobbyOnly)
   SettingsConfig.luau
   -- Own-ScreenGui elements (refactor chunk 12):
@@ -303,7 +304,7 @@ src/shared/Hud/
   DashButtonConfig.luau
 
 src/client/UI/
-  GameplayHudGui.client.luau      — BottomCenter coordinator: single LAYOUT table owns tile/health/ABSORB
+  GameplayHudGui.client.luau      — BottomCenter coordinator: single LAYOUT table owns tile/ABSORB
                                     stacking order; also owns CharacterAdded → adapter wiring
   DamageFeedbackGui.client.luau   — full-screen damage flash; own ScreenGui at HudConstants.LAYERS.Feedback
   DeathScreenGui.client.luau      — death overlay; own ScreenGui at HudConstants.LAYERS.Modal
@@ -339,9 +340,17 @@ The first four read state through `PlayerSession.get()` and subscribe to signals
 | MindFullIndicator | TopCenter | `mindFull` / `mindFreed` | show/hide warning |
 | DashButton | BottomRight | `InputCategorizer` (touch toggle) | tap → `DashApi.requestDash()` (mobile-only, hidden on KBM) |
 
-## Health bar wiring
+## The health heart (2027-01-02)
 
-`GameplayHudGui` builds the health bar directly via `AttributeBarBuilder.build({name="Health", ...})` and takes its three bar colours from `AttributeBarConfig.HEALTH_COLOR` / `HEALTH_WARNING_COLOR` / `HEALTH_CRITICAL_COLOR`. It maintains a `healthConnections` table of `RBXScriptConnection`s. On each `CharacterAdded` it disconnects old connections and re-subscribes to the new character's `Humanoid.HealthChanged` and `Humanoid.MaxHealthChanged`. No separate Adapter module.
+Health is a heart left of ABSORB, the user's pick from four shapes: it empties from the top,
+holds the number, and has a blue rim while a shield holds (the shield's amount is no longer
+written out). `HealthHeartBuilder` draws it from Frames; `GameplayHudGui` pushes the values and
+re-subscribes on each `CharacterAdded`. It hangs off `ActionRow`, which is as big as ABSORB alone,
+so ABSORB stays centred. It replaced `AttributeBarBuilder`, which had no other user and is deleted.
+
+At or under `LowHealth.FRACTION` (0.35) it beats over a red glow, and `LowHealthGui` pulses red at the
+screen's edges. Those edges are on the lowest layer, so they never tint a mana colour. Reduced
+effects holds both still.
 
 ## WeaponRolodex — REMOVED (2026-06-22, commit `6610291`)
 
