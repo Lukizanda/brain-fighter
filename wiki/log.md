@@ -2898,3 +2898,7 @@ The user shortened the advice on the Ground Slam and Jump Slam cards. Everyone r
 ## [2027-01-02] ingest | The lobby's potted plants are meshes after all
 
 The user asked for a bespoke mesh, reversing the drop in Phase 20 stage 2. Each of the three pots is now an agave of 5 meshes (1,334 triangles) in place of 64 art parts; model asset 71126951118068, source `tools/meshart/props/potted_plant.py`. Placed by hand in Studio with the same values as the build script; two of the three seen in Edit, none in a playtest. Details: [[systems/Lobby]].
+
+## [2027-01-02] ingest | Red and blue charges wear small flat pieces
+
+The user found the tall flames and ice blades circling a charging caster weird and distracting, but liked green's leaves. Red now has small flat flames and blue has snowflakes, both winding up the body like the leaves; green is unchanged. The ring of small pieces round the spell name is gone for all three schools, also at the user's request. Details: [[systems/ChargeCast]] § The shroud.

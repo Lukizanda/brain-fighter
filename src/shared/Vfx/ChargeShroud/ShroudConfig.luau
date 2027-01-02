@@ -6,20 +6,27 @@
 ----------------------------------------------------------------------
 -- A `NumberRange` here is a ramp over the charge, not a random band: Min is
 -- the look at tier 1 and Max the look at the roster's top tier.
+--
+-- Keep every piece small, and flat where it can be. Tall flames and ice
+-- blades standing round the feet were tried, and the user found them
+-- distracting; the leaves were the part that worked.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
+local VfxMesh = require(ReplicatedStorage.Shared.Vfx.VfxMesh)
 local VfxTypes = require(ReplicatedStorage.Shared.Vfx.VfxTypes)
 
--- One kind of solid piece. Two `layers` are two nested parts on one foot.
+-- One kind of solid piece.
 export type Look = {
-	shape: "flame" | "shard" | "chunk" | "leaf",
-	-- Width, height and depth for a height of 1. A flame mesh brings its own.
+	shape: "flame" | "snowflake" | "chunk" | "leaf",
+	-- Width, height and depth for a height of 1. With a `mesh` it is only the
+	-- stand-in until that shape has loaded.
 	proportions: Vector3,
-	flames: { VfxTypes.FlameName }?,
-	layers: { VfxTypes.FlameLayer }?,
+	mesh: VfxMesh.Name?,
+	-- Squashes the mesh, so a round shape can be worn as a flat one.
+	flatten: Vector3?,
 	colors: { Color3 },
 	material: Enum.Material,
 }
@@ -59,10 +66,6 @@ export type Element = {
 	textTop: Color3,
 	textBottom: Color3,
 	textStroke: Color3,
-	-- What circles the name.
-	ornament: Look,
-	ornamentLength: NumberRange,
-	ornamentTumbleDegPerSec: number,
 }
 
 local function keys(first: number, middle: number, last: number): NumberSequence
@@ -74,58 +77,40 @@ local function keys(first: number, middle: number, last: number): NumberSequence
 end
 
 ----------------------------------------------------------------------
--- Red: flames standing round the feet, small ones torn off upward
+-- Red: small flat flames winding up the body
 ----------------------------------------------------------------------
 
-local FLAME_LAYERS: { VfxTypes.FlameLayer } = {
-	{ color = Color3.fromRGB(232, 62, 10), width = 1, height = 1, turnDeg = 0 },
-	{ color = Color3.fromRGB(255, 176, 36), width = 1.2, height = 0.58, turnDeg = 50 },
+local FLAME_COLORS = {
+	Color3.fromRGB(236, 70, 12),
+	Color3.fromRGB(255, 120, 14),
+	Color3.fromRGB(255, 184, 40),
 }
 
-local FLAME: Look = {
+-- Thin toward the body, so its face is turned outward.
+local FLAME_FLAKE: Look = {
 	shape = "flame",
-	proportions = Vector3.new(0.3, 1, 0.3),
-	flames = { "lick", "fork" } :: { VfxTypes.FlameName },
-	layers = FLAME_LAYERS,
-	colors = { FLAME_LAYERS[1].color },
-	material = Enum.Material.SmoothPlastic,
-}
-
-local FLAME_SCRAP: Look = {
-	shape = "flame",
-	proportions = Vector3.new(0.3, 1, 0.3),
-	flames = { "lick" } :: { VfxTypes.FlameName },
-	colors = { Color3.fromRGB(255, 120, 14), Color3.fromRGB(255, 176, 36) },
+	proportions = Vector3.new(0.12, 1, 0.45),
+	mesh = "lick",
+	flatten = Vector3.new(0.3, 1, 1),
+	colors = FLAME_COLORS,
 	material = Enum.Material.SmoothPlastic,
 }
 
 local red: Element = {
 	rings = {
 		{
-			look = FLAME,
-			count = NumberRange.new(5, 10),
-			length = NumberRange.new(2.2, 5.6),
-			radius = NumberRange.new(2.1, 2.9),
-			heightStuds = 0,
-			orbitDegPerSec = 45,
-			leanDeg = 8,
+			look = FLAME_FLAKE,
+			count = NumberRange.new(9, 26),
+			length = NumberRange.new(0.9, 1.7),
+			radius = NumberRange.new(1.9, 2.6),
+			heightStuds = 0.5,
+			orbitDegPerSec = 120,
+			leanDeg = 10,
 			standing = true,
 			bobStuds = 0,
 			tumbleDegPerSec = 0,
-		},
-		{
-			look = FLAME_SCRAP,
-			count = NumberRange.new(0, 7),
-			length = NumberRange.new(0.8, 1.5),
-			radius = NumberRange.new(1.8, 2.5),
-			heightStuds = 1,
-			orbitDegPerSec = 110,
-			leanDeg = 0,
-			standing = true,
-			bobStuds = 0,
-			tumbleDegPerSec = 0,
-			climbStuds = NumberRange.new(4, 7),
-			climbPerSec = 0.8,
+			climbStuds = NumberRange.new(4.5, 7),
+			climbPerSec = 0.6,
 		},
 	},
 	emitters = {
@@ -141,7 +126,7 @@ local red: Element = {
 				spreadAngle = Vector2.new(12, 12),
 				transparency = keys(0.75, 0.5, 1),
 			},
-			rate = NumberRange.new(8, 34),
+			rate = NumberRange.new(12, 55),
 			lightEmission = 0.3,
 		},
 		{
@@ -153,7 +138,7 @@ local red: Element = {
 				speed = NumberRange.new(5, 11),
 				spreadAngle = Vector2.new(30, 30),
 			},
-			rate = NumberRange.new(6, 36),
+			rate = NumberRange.new(8, 45),
 			lightEmission = 0.6,
 		},
 	},
@@ -162,54 +147,35 @@ local red: Element = {
 	textTop = Color3.fromRGB(255, 190, 40),
 	textBottom = Color3.fromRGB(255, 44, 0),
 	textStroke = Color3.fromRGB(54, 8, 4),
-	ornament = FLAME,
-	ornamentLength = NumberRange.new(0.8, 1.3),
-	ornamentTumbleDegPerSec = 0,
 }
 
 ----------------------------------------------------------------------
--- Blue: two cages of ice blades turning against each other, cold mist
+-- Blue: snowflakes winding up the body, cold mist
 ----------------------------------------------------------------------
 
-local ICE: Look = {
-	shape = "shard",
-	proportions = Vector3.new(0.18, 1, 0.34),
-	colors = { Color3.fromRGB(36, 124, 255), Color3.fromRGB(140, 214, 255), Color3.fromRGB(18, 78, 210) },
-	material = Enum.Material.SmoothPlastic,
-}
-
-local ICE_CHIP: Look = {
-	shape = "shard",
-	proportions = Vector3.new(0.3, 1, 0.5),
-	colors = { Color3.fromRGB(140, 214, 255), Color3.fromRGB(232, 248, 255) },
+local SNOWFLAKE: Look = {
+	shape = "snowflake",
+	proportions = Vector3.new(1, 1, 0.12),
+	mesh = "snowflake",
+	colors = { Color3.fromRGB(84, 170, 255), Color3.fromRGB(150, 216, 255), Color3.fromRGB(232, 248, 255) },
 	material = Enum.Material.SmoothPlastic,
 }
 
 local blue: Element = {
 	rings = {
 		{
-			look = ICE,
-			count = NumberRange.new(5, 10),
-			length = NumberRange.new(1.8, 4.6),
-			radius = NumberRange.new(2.4, 3.1),
-			heightStuds = 2.4,
-			orbitDegPerSec = 70,
-			leanDeg = 10,
+			look = SNOWFLAKE,
+			count = NumberRange.new(8, 24),
+			length = NumberRange.new(0.8, 1.5),
+			radius = NumberRange.new(2, 2.8),
+			heightStuds = 0.5,
+			orbitDegPerSec = 90,
+			leanDeg = 15,
 			standing = false,
-			bobStuds = 0.25,
-			tumbleDegPerSec = 0,
-		},
-		{
-			look = ICE_CHIP,
-			count = NumberRange.new(0, 9),
-			length = NumberRange.new(0.6, 1.2),
-			radius = NumberRange.new(2, 2.5),
-			heightStuds = 4.2,
-			orbitDegPerSec = -130,
-			leanDeg = -25,
-			standing = false,
-			bobStuds = 0.5,
-			tumbleDegPerSec = 0,
+			bobStuds = 0.2,
+			tumbleDegPerSec = 110,
+			climbStuds = NumberRange.new(4.5, 7),
+			climbPerSec = 0.35,
 		},
 	},
 	emitters = {
@@ -223,7 +189,7 @@ local blue: Element = {
 				spreadAngle = Vector2.new(60, 60),
 				transparency = keys(0.9, 0.72, 1),
 			},
-			rate = NumberRange.new(5, 20),
+			rate = NumberRange.new(8, 34),
 			lightEmission = 0.1,
 		},
 		{
@@ -235,7 +201,7 @@ local blue: Element = {
 				speed = NumberRange.new(0.5, 2),
 				spreadAngle = Vector2.new(180, 180),
 			},
-			rate = NumberRange.new(6, 30),
+			rate = NumberRange.new(9, 45),
 			lightEmission = 0.5,
 		},
 	},
@@ -244,9 +210,6 @@ local blue: Element = {
 	textTop = Color3.fromRGB(190, 240, 255),
 	textBottom = Color3.fromRGB(0, 120, 255),
 	textStroke = Color3.fromRGB(6, 20, 62),
-	ornament = ICE_CHIP,
-	ornamentLength = NumberRange.new(0.6, 0.95),
-	ornamentTumbleDegPerSec = 120,
 }
 
 ----------------------------------------------------------------------
@@ -315,9 +278,6 @@ local green: Element = {
 	textTop = Color3.fromRGB(214, 255, 110),
 	textBottom = Color3.fromRGB(20, 180, 40),
 	textStroke = Color3.fromRGB(8, 40, 14),
-	ornament = LEAF,
-	ornamentLength = NumberRange.new(0.6, 0.95),
-	ornamentTumbleDegPerSec = 140,
 }
 
 local ShroudConfig = {}

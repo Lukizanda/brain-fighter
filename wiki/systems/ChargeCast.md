@@ -99,7 +99,7 @@ hold runs out like any other spell's.
 | `src/client/UI/SpellMenuGui.client.luau` | the local shroud, the `ChargeState` relay, the fired flash / fizzle sound; forwards `castRequested` to `SpellCastController` |
 | `src/client/SpellCastController/init.client.luau` | target resolution at release, `CastAction.castSpecific`, the `SpellCastServer` relay (via the `RequestCast` BindableFunction) |
 | `src/shared/Vfx/StatusVisuals/ChargeShroudVfx.luau` | a charge's life on screen: intensity, particles, light, motes, endings ([[systems/VisualEffects]]) |
-| `src/shared/Vfx/ChargeShroud/` | `ShroudConfig` (every look), `ShroudPieces` (rings round the body), `SpellNameTag` (the name and its ornaments), `ShroudPart` (one piece, and the part cap) |
+| `src/shared/Vfx/ChargeShroud/` | `ShroudConfig` (every look), `ShroudPieces` (rings round the body), `SpellNameTag` (the name), `ShroudPart` (one piece, and the part cap) |
 | `src/client/Vfx/ChargeShroudController.client.luau` | draws *other* players' and tagged rigs' shrouds from the replicated attributes |
 | `src/shared/SpellCast/Remotes/ChargeState.model.json` | C→S `(phase, color, tier)` |
 | `src/server/SpellCast/ChargeStateService.server.luau` | validates a client's charge payload |
@@ -178,19 +178,22 @@ A consequence of N = 1 worth knowing before tuning it: at 8.3% and 16.7% of the 
 
 Since 2027-01-02 the charge wraps the body; until then it was a neon ball over the head (the user: "a ball on top of the player").
 
-| School | Round the body | Round the name |
-|---|---|---|
-| Red | modelled flames (`FlameMesh`) standing round the feet, small ones torn off upward, fire and embers | small flames |
-| Blue | two cages of ice blades turning against each other, cold mist, frost sparks | ice chips |
-| Green | leaves winding up the body, stones lifted off the floor, rising sparks | leaves |
+| School | Round the body |
+|---|---|
+| Red | small flat flames winding up the body, fire and embers |
+| Blue | small snowflakes winding up the body, cold mist, frost sparks |
+| Green | leaves winding up the body, stones lifted off the floor, rising sparks |
 
+- **Pieces stay small and flat.** The first version stood tall flames and ice blades round the feet of red and blue; the user found them "weird and distracting" but liked green's leaves (2027-01-02). Red and blue now work the way the leaves do: under 2.5 studs, climbing the body, nothing standing on the floor.
 - **One number drives it.** Intensity is 0 at T1 and 1 at the roster's top tier. Each ring has more pieces, longer, wider and faster as it climbs; the ranges are `NumberRange` ramps in `ShroudConfig`. It is scaled to the *roster's* top tier, so a rival reads how much is coming.
 - **Each tier crossed kicks the shroud outward**, and at the affordability ceiling it shakes and turns faster.
 - **Endings:** a cast throws it outward (0.22 s), a cancel lets it sink into the body (0.16 s), a refused cast breaks it. An ended charge plays out on its own, so a fast second press gets its own shroud.
 - **The caster's own is see-through** (`ChargeInputs.seeThrough`), and any piece fades within 8 studs of the camera.
 - **Budget:** 220 parts, 12 emitters and 48 motes over every charging player a client draws; past a cap shrouds get thinner. Reduced effects halves pieces, particles and motes and drops the light.
 
-**Seen (2027-01-02):** all three schools at T1, T2 and T3 on rigs driven by the attributes, and the caster's own at T3 through the real press; cancel, cast and a rig destroyed mid-charge leave nothing behind. **Not seen:** two real clients, a phone, frame time with several casters, a dusk arena, Reduced effects.
+**Seen by the user in play (2027-01-02):** the small flames and snowflakes, accepted.
+
+**Seen with the first, larger pieces (2027-01-02):** all three schools at T1, T2 and T3 on rigs driven by the attributes, and the caster's own at T3 through the real press; cancel, cast and a rig destroyed mid-charge leave nothing behind. **Not seen:** two real clients, a phone, frame time with several casters, a dusk arena, Reduced effects.
 
 ## Why it is an attribute
 
@@ -223,7 +226,7 @@ The bot's charges go through the same path. Numbers: `ChargeWarningConstants`.
 
 ## The name label
 
-A `BillboardGui` over the head, in the school's colours with small pieces of its element circling it, naming the spell **this release would fire right now** — `Firebolt`, then `Flame Cloak`, then `Inferno` as the charge climbs. It pops in from zero scale on every crossing (`Back, Out`, which is the spring) and dissipates upward on release.
+A `BillboardGui` over the head, in the school's colours, naming the spell **this release would fire right now** — `Firebolt`, then `Flame Cloak`, then `Inferno` as the charge climbs. It pops in from zero scale on every crossing (`Back, Out`, which is the spring) and dissipates upward on release.
 
 This is where the spell name went when the panels became circles. Putting it over the head rather than back on the HUD does two things the panel could not: it lands where the player is already looking mid-charge instead of in the corner they are pressing, and **an opponent reads it too**. That second one is free — the name for each tier of the charging colour is handed to `ChargeShroudVfx.start` as part of `ChargeInputs` (chunk 10; it used to query `SpellRegistry` from inside the visual), and `ChargeShroudController` already drives `setTier` off the replicated attributes, so the remote path needed no new wiring at all.
 
@@ -231,7 +234,7 @@ Four decisions worth keeping:
 
 - **`AlwaysOnTop` is off.** The caster is hidden by cover and the name is hidden with them. A label that reads through a wall turns a PvP tell into a wallhack.
 - **`MaxDistance = 120` studs**, well inside the shroud's own visibility. At range an opponent should read *that* you are charging and roughly how big, not exactly what.
-- **The ornaments never cover a letter.** They are real parts on a ring that faces the camera and tips toward it: the near half passes under the words, the far half over them. A notice ("Can't see them!", "Let go to cancel") is one plain colour with no ornaments.
+- **Nothing circles the words.** The first version had small pieces of the element on a ring round the name; the user had them removed (2027-01-02). A notice ("Can't see them!", "Let go to cancel") is one plain colour.
 - **Fixed height, above a rival's nameplate.** The name lifts away on a cast (0.3 s) and outlives the shroud.
 - **`spellNameFor` bounds the tier with `tierCount`, not `getSpell` alone.** `getSpell` validates against the roster maximum, which has never been the same thing as a given colour's depth: green topped out at 3 while the ladder allowed 4, so `getSpell("green", 4)` passed validation and returned **nil**, and reading `.name` off that is the crash the guard exists to avoid. Parking T4 closes today's instance of the gap (every school is now exactly `NUM_TIERS` deep) without closing the class of it — the same off-by-one the tier rings dodge by counting from `tierCount`.
 

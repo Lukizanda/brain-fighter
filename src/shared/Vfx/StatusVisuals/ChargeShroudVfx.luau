@@ -10,7 +10,7 @@
 -- This module owns a charge's life: `start`, `setTier`, then `release` or
 -- `stop`. It feeds one intensity to the parts that draw:
 --   Vfx/ChargeShroud/ShroudPieces   the solid rings round the body
---   Vfx/ChargeShroud/SpellNameTag   the name and its ornaments
+--   Vfx/ChargeShroud/SpellNameTag   the name over the head
 --   here                            particles, light, motes drawn inward
 -- The looks are in Vfx/ChargeShroud/ShroudConfig.
 --
@@ -436,7 +436,7 @@ local function step(character: Model, entry: Entry, dt: number)
 		ShroudPieces.destroy(entry.pieces)
 	end
 	local tag = entry.tag
-	if tag and not SpellNameTag.step(tag, dt, entry.intensity, batch) then
+	if tag and not SpellNameTag.step(tag, dt) then
 		entry.tag = nil
 	end
 	ShroudPart.flush(batch)
@@ -564,7 +564,7 @@ local function refreshWords(character: Model, entry: Entry)
 		if not head then
 			return
 		end
-		tag = SpellNameTag.new(head, entry.element, entry.countScale)
+		tag = SpellNameTag.new(head, entry.element)
 		entry.tag = tag
 	end
 	SpellNameTag.show(tag :: SpellNameTag.Tag, words, plainColor)
@@ -642,11 +642,11 @@ end
 
 -- A notice with no charge under it, so it runs itself.
 local function showNotice(head: BasePart, words: string, color: Color3)
-	local tag = SpellNameTag.new(head, ShroudConfig.elementFor(""), 1)
+	local tag = SpellNameTag.new(head, ShroudConfig.elementFor(""))
 	SpellNameTag.show(tag, words, color)
 	local connection: RBXScriptConnection
 	connection = RunService.Heartbeat:Connect(function(dt: number)
-		if not SpellNameTag.step(tag, dt, 0, ShroudPart.newBatch()) then
+		if not SpellNameTag.step(tag, dt) then
 			connection:Disconnect()
 		end
 	end)
