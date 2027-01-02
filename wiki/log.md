@@ -2894,3 +2894,7 @@ Roblox draws a `BillboardGui` only at whole pixels, so letters jumped in front o
 ## [2027-01-02] ingest | Both slam warnings say "Watch out!"
 
 The user shortened the advice on the Ground Slam and Jump Slam cards. Everyone reads the same words; only the pointer still differs between a leap's target and bystanders. The warning cards (`BossWarningConfig`) are now free to translate. Details: [[systems/Boss]], [[design/localization]].
+
+## [2027-01-02] ingest | The lobby's potted plants are meshes after all
+
+The user asked for a bespoke mesh, reversing the drop in Phase 20 stage 2. Each of the three pots is now an agave of 5 meshes (1,334 triangles) in place of 64 art parts; model asset 71126951118068, source `tools/meshart/props/potted_plant.py`. Placed by hand in Studio with the same values as the build script; two of the three seen in Edit, none in a playtest. Details: [[systems/Lobby]].

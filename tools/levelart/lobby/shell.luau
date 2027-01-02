@@ -14,28 +14,14 @@ local IN_W, IN_S, IN_N = WEST_X + WALL_T / 2, SOUTH_Z + WALL_T / 2, NORTH_Z - WA
 local MID_Z = (SOUTH_Z + NORTH_Z) / 2
 
 -- Floor. All heights are over the collision floor's top.
-local BOARD_TOP, PAINT_TOP, LINE_TOP = 0.15, 0.2, 0.25
-local INLAY = 0.2
+local BOARD_TOP = 0.15
 local BOARD_BOTTOM = -0.2
 local BORDER = 7 -- from the wall centre line: 5 of it shows inside the walls
 local BOARD_ROWS = 28
 local BOARD_PIECES = 3
 local BOARD_JOINT = 0.06
 local DARK_EVERY = 11
-local LINE_END_X = -584 -- paint stops here; the doors' side is theirs
-local LINE_W = 0.6
-local BAYS = { { x0 = -654, x1 = -590, z0 = 44, z1 = 84 }, { x0 = -654, x1 = -590, z0 = -28, z1 = 12 } }
-local KEY_DEPTH, KEY_HALF = 10, 8
-local SPAWN_X, SPAWN_Z = -655, 28
--- The spawn stands on a basketball centre circle: thin lines on bare boards. No
--- nested discs or studs round the rim: that read as a flying saucer (user, 2026-12-29).
-local CIRCLE_DIA = 31 -- outside edge of the painted ring
-local CIRCLE_CHORDS = 72
-local CHORD_LIFT = 0.01 -- every other chord, so overlapping ends never share a plane
-local JUMP_DIA = 9 -- the solid circle in the middle, over its own white line
-local AISLE_Z = { 16, 40 }
-local AISLE_X0 = -643
-local AISLE_BAND = 1.6
+local SPAWN_X, SPAWN_Z = -655, 28 -- the middle of the painted centre circle
 
 -- Walls. `n` is measured inward from the collision face (negative = inside it).
 -- `pier` is the half width of the corner pier at the same height band, so a
@@ -160,78 +146,11 @@ local function buildFloor(folder: Instance)
 		end
 	end
 
+	-- the painted lines, laid out in tools/meshart/props/lobby_court.py
 	local lines = model(folder, "CourtLines")
-	local function line(a, b, c, d, name)
-		box(lines, "GymLine", a, b, LINE_TOP - INLAY, LINE_TOP, c, d, name, nil, false)
+	for _, part in ART.meshProp(lines, "lobby_court", "Court", CFrame.new(SPAWN_X, FY + BOARD_TOP, SPAWN_Z), 1) do
+		part.CastShadow = false
 	end
-	local function paint(a, b, c, d, name)
-		box(lines, "GymPaint", a, b, PAINT_TOP - INLAY, PAINT_TOP, c, d, name, nil, false)
-	end
-
-	-- boundary of the hall floor, stopping short of the doors' side
-	local e0, e1, s0 = z0 + 0.1, z1 - 0.1, x0 + 0.1
-	line(s0, LINE_END_X, e0, e0 + LINE_W, "Boundary_South")
-	line(s0, LINE_END_X, e1 - LINE_W, e1, "Boundary_North")
-	line(s0, s0 + LINE_W, e0 + LINE_W, e1 - LINE_W, "Boundary_West")
-
-	-- the two practice courts
-	for i, bay in BAYS do
-		local tag = "Bay" .. i .. "_"
-		local mid = (bay.z0 + bay.z1) / 2
-		line(bay.x0, bay.x1, bay.z0, bay.z0 + LINE_W, tag .. "Side")
-		line(bay.x0, bay.x1, bay.z1 - LINE_W, bay.z1, tag .. "Side")
-		line(bay.x0, bay.x0 + LINE_W, bay.z0 + LINE_W, bay.z1 - LINE_W, tag .. "End")
-		line(bay.x1 - LINE_W, bay.x1, bay.z0 + LINE_W, bay.z1 - LINE_W, tag .. "End")
-		local cx = (bay.x0 + bay.x1) / 2
-		line(cx - LINE_W / 2, cx + LINE_W / 2, bay.z0 + LINE_W, bay.z1 - LINE_W, tag .. "Centre")
-		for _, s in { -1, 1 } do
-			local outer = if s < 0 then bay.x0 + LINE_W else bay.x1 - LINE_W
-			local inner = outer - s * KEY_DEPTH
-			paint(math.min(outer, inner), math.max(outer, inner), mid - KEY_HALF, mid + KEY_HALF, tag .. "Key")
-			local edge = inner - s * LINE_W
-			line(math.min(inner, edge), math.max(inner, edge), mid - KEY_HALF - LINE_W, mid + KEY_HALF + LINE_W, tag .. "KeyEnd")
-			for _, k in { -1, 1 } do
-				local za, zb = mid + k * KEY_HALF, mid + k * (KEY_HALF + LINE_W)
-				line(math.min(outer, inner), math.max(outer, inner), math.min(za, zb), math.max(za, zb), tag .. "KeySide")
-			end
-		end
-	end
-
-	-- the aisle from the spawn circle to the middle door
-	for i, z in AISLE_Z do
-		local toCentre = if z < SPAWN_Z then 1 else -1
-		paint(AISLE_X0, LINE_END_X, z - AISLE_BAND / 2, z + AISLE_BAND / 2, "Aisle_Band_" .. i)
-		local za = z + toCentre * AISLE_BAND / 2
-		local zb = za + toCentre * LINE_W
-		line(AISLE_X0, LINE_END_X, math.min(za, zb), math.max(za, zb), "Aisle_Line_" .. i)
-	end
-
-	-- the centre circle under the spawn. The ring is chords, not a disc, so the
-	-- boards show inside it.
-	local mid = CIRCLE_DIA / 2 - LINE_W / 2
-	local chord = CIRCLE_DIA * math.tan(math.pi / CIRCLE_CHORDS)
-	for i = 0, CIRCLE_CHORDS - 1 do
-		local top = LINE_TOP + if i % 2 == 0 then 0 else CHORD_LIFT
-		ART.prim(lines, {
-			role = "GymLine",
-			name = "CentreCircle_Ring",
-			size = V3(LINE_W, INLAY, chord),
-			cf = CFrame.new(SPAWN_X, FY + top - INLAY / 2, SPAWN_Z)
-				* CFrame.Angles(0, 2 * math.pi * i / CIRCLE_CHORDS, 0)
-				* CFrame.new(mid, 0, 0),
-			shadow = false,
-		})
-	end
-	-- the halfway line, from the ring to the jump circle on both sides
-	local jump = JUMP_DIA / 2
-	for _, s in { -1, 1 } do
-		local za, zb = SPAWN_Z + s * (jump - LINE_W / 2), SPAWN_Z + s * (CIRCLE_DIA / 2 - LINE_W)
-		line(SPAWN_X - LINE_W / 2, SPAWN_X + LINE_W / 2, math.min(za, zb), math.max(za, zb), "CentreCircle_Halfway")
-	end
-	local lineTop = LINE_TOP + 0.05
-	local paintTop = lineTop + 0.05
-	disc(lines, "GymLine", SPAWN_X, SPAWN_Z, JUMP_DIA, lineTop - INLAY, lineTop, "CentreCircle_JumpLine", false)
-	disc(lines, "GymPaint", SPAWN_X, SPAWN_Z, JUMP_DIA - 2 * LINE_W, paintTop - INLAY, paintTop, "CentreCircle_Jump", false)
 end
 
 ----------------------------------------------------------------------

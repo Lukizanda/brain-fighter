@@ -29,6 +29,7 @@ CAMERA_REACH = 1.7  # camera distance over the pair's diagonal
 PAL = {
     "Fang": (206, 200, 188), "FangDark": (128, 124, 120), "GymSteel": (70, 76, 90),
     "GymWainscot": (108, 142, 136), "GymTimberDark": (98, 80, 64), "GymMatDark": (180, 168, 146),
+    "GymLampShade": (96, 128, 122), "GymDoor": (198, 196, 190), "GymDoorDark": (160, 160, 158),
 }
 
 _materials = {}
@@ -165,6 +166,42 @@ def old_rope_pile(made):
     rod(made, tail[-1] - d * 0.15, tail[-1] + d * 0.35, dia + 0.04, PAL["GymTimberDark"])
 
 
+# yaw, lean from upright, stalk foot height, blade length, width, role, shade
+PLANT_LEAVES = [
+    (0, 46, 3.3, 3.1, 2, "GymWainscot", -0.05), (51, 40, 3.7, 3, 1.9, "GymLampShade", 0),
+    (103, 50, 3.2, 3.1, 2, "GymWainscot", 0), (154, 42, 3.6, 3, 1.9, "GymLampShade", -0.04),
+    (206, 48, 3.3, 3.1, 2, "GymWainscot", -0.02), (257, 39, 3.8, 2.9, 1.9, "GymLampShade", 0.02),
+    (309, 49, 3.4, 3, 2, "GymWainscot", -0.04), (25, 20, 4.3, 3.1, 1.8, "GymWainscot", 0.04),
+    (115, 24, 4.1, 3, 1.8, "GymLampShade", 0.04), (205, 18, 4.5, 3, 1.7, "GymWainscot", 0.02),
+    (295, 23, 4.2, 3, 1.8, "GymLampShade", 0.02), (90, 3, 4.9, 2.8, 1.5, "GymWainscot", 0.06),
+]
+
+
+def old_potted_plant(made):
+    def drum(role, dia, y0, y1):
+        cylinder(made, cf(0, (y0 + y1) / 2, 0) @ angles(z=math.pi / 2), (y1 - y0, dia, dia), PAL[role])
+
+    drum("GymTimberDark", 2.4, 0, 0.5)
+    drum("GymDoorDark", 2.9, 0.5, 2.4)
+    drum("GymDoor", 3.3, 2.4, 2.9)
+    drum("GymTimberDark", 2.6, 2.6, 3.05)
+    for yaw, lean, foot_y, length, width, role, delta in PLANT_LEAVES:
+        yaw, lean = math.radians(yaw), math.radians(lean)
+        flat = Vector((math.cos(yaw), 0, math.sin(yaw)))
+        along = flat * math.sin(lean) + Vector((0, math.cos(lean), 0))
+        side = Vector((-flat.z, 0, flat.x))
+        foot = flat * 0.35 + Vector((0, foot_y, 0))
+        rgb = shade(role, delta)
+        rod(made, Vector((0, 2.85, 0)), foot + along * 0.2, 0.3, rgb)
+        widest = foot + along * (length * 0.4)
+        for end in (foot, foot + along * length):
+            for s in (-1, 1):
+                leg_a, leg_b = end - widest, side * (s * width / 2)
+                y, z = leg_a.normalized(), -leg_b.normalized()
+                frame = from_axes(widest + (leg_a + leg_b) / 2, y.cross(z), y)
+                wedge(made, frame, (0.1, leg_a.length, leg_b.length), rgb)
+
+
 def new_version(name, made):
     prop = importlib.import_module(name)
     parts = prop.build()
@@ -177,9 +214,9 @@ def new_version(name, made):
             obj.data.transform(Matrix.Translation((0, 0, lift)))
 
 
-OLD = {"pencil_tip": old_pencil_tip, "rope_pile": old_rope_pile}
+OLD = {"pencil_tip": old_pencil_tip, "rope_pile": old_rope_pile, "potted_plant": old_potted_plant}
 # Camera direction per prop (Blender axes); the default matches build.py.
-VIEWS = {"rope_pile": (0.5, -1.0, 1.05)}
+VIEWS = {"rope_pile": (0.5, -1.0, 1.05), "potted_plant": (0.5, -1.3, 0.45)}
 # Further looks at the mesh alone: suffix to camera direction. "low" is a player's eye.
 EXTRA_VIEWS = {"rope_pile": {"top": (0, -0.001, 1), "low": (0.25, -1.0, 0.45)}}
 

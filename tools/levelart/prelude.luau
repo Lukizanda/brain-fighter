@@ -303,8 +303,22 @@ end
 -- Small props modelled in Blender (tools/meshart). One mesh per palette role:
 -- `size` and `center` are in studs at scale 1, from the prop's manifest, with the
 -- origin at the middle of the prop's underside.
-type MeshPiece = { role: string, mesh: string, size: Vector3, center: Vector3, material: Enum.Material? } -- material: in place of the role's own
+type MeshPiece = { role: string, mesh: string, size: Vector3, center: Vector3, material: Enum.Material?, precise: boolean? } -- material: in place of the role's own; precise: never simplified with distance
 ART.MESHES = {
+	-- The lobby's painted floor lines, 112.9 by 125.8: flat sheets 0.02 over the
+	-- boards, origin at the middle of the spawn circle. Model asset 82081013080813.
+	lobby_court = {
+		{ role = "GymLine", mesh = "rbxassetid://88689314791331", size = Vector3.new(112.9, 0.12, 125.8), center = Vector3.new(14.55, -0.04, 0), precise = true },
+		{ role = "GymPaint", mesh = "rbxassetid://127837350614611", size = Vector3.new(74.9, 0.12, 88), center = Vector3.new(33.55, -0.04, 0), precise = true },
+	},
+	-- A potted agave, 5.3 wide, 7.4 tall. Model asset 71126951118068.
+	potted_plant = {
+		{ role = "GymTimberDark", mesh = "rbxassetid://114675082990985", size = Vector3.new(2.6, 3.14, 2.6), center = Vector3.new(0, 1.57, 0) },
+		{ role = "GymDoorDark", mesh = "rbxassetid://92032429684830", size = Vector3.new(3.04, 1.97, 3.04), center = Vector3.new(0, 1.435, 0) },
+		{ role = "GymDoor", mesh = "rbxassetid://80595145963803", size = Vector3.new(3.3, 0.58, 3.3), center = Vector3.new(0, 2.65, 0) },
+		{ role = "GymWainscot", mesh = "rbxassetid://125729509473697", size = Vector3.new(5.3447, 4.2149, 4.9196), center = Vector3.new(0.1334, 4.8547, 0.3618) },
+		{ role = "GymLampShade", mesh = "rbxassetid://113108523727292", size = Vector3.new(4.4088, 4.5155, 5.3319), center = Vector3.new(-0.3242, 5.0007, -0.379) },
+	},
 	-- 1.68 wide, 2.24 tall. Model asset 92612544883251.
 	training_cone = {
 		{ role = "GymCone", mesh = "rbxassetid://87382787663724", size = Vector3.new(1.68, 2.24, 1.68), center = Vector3.new(0, 1.12, 0) },
@@ -488,7 +502,7 @@ function ART.meshProp(parent: Instance, prop: string, prefix: string, origin: CF
 		if not template then
 			template = AssetService:CreateMeshPartAsync(Content.fromUri(piece.mesh), {
 				CollisionFidelity = Enum.CollisionFidelity.Box,
-				RenderFidelity = Enum.RenderFidelity.Automatic,
+				RenderFidelity = if piece.precise then Enum.RenderFidelity.Precise else Enum.RenderFidelity.Automatic,
 			})
 			meshTemplates[piece.mesh] = template
 		end

@@ -254,56 +254,11 @@ local function cubbies(model, o: CFrame)
 	collider(model, o, -9.3, 9.3, 0, 9.55, -1.55, 1.65)
 end
 
--- A potted plant: broad leaves on short stalks, each a flat diamond made of
--- four wedges. Leaf rows are { yaw, lean from upright, stalk foot height, blade
--- length, blade width, role, shade }.
-local LEAVES = {
-	{ 0, 46, 3.3, 3.1, 2, "GymWainscot", -0.05 },
-	{ 51, 40, 3.7, 3, 1.9, "GymLampShade", 0 },
-	{ 103, 50, 3.2, 3.1, 2, "GymWainscot", 0 },
-	{ 154, 42, 3.6, 3, 1.9, "GymLampShade", -0.04 },
-	{ 206, 48, 3.3, 3.1, 2, "GymWainscot", -0.02 },
-	{ 257, 39, 3.8, 2.9, 1.9, "GymLampShade", 0.02 },
-	{ 309, 49, 3.4, 3, 2, "GymWainscot", -0.04 },
-	{ 25, 20, 4.3, 3.1, 1.8, "GymWainscot", 0.04 },
-	{ 115, 24, 4.1, 3, 1.8, "GymLampShade", 0.04 },
-	{ 205, 18, 4.5, 3, 1.7, "GymWainscot", 0.02 },
-	{ 295, 23, 4.2, 3, 1.8, "GymLampShade", 0.02 },
-	{ 90, 3, 4.9, 2.8, 1.5, "GymWainscot", 0.06 },
-}
-local LEAF_THICK = 0.1
-local LEAF_WIDEST = 0.4 -- along the blade from its foot
-local STALK_DIA = 0.3
-local SOIL_TOP = 3.05
-
-local function leaf(model, o: CFrame, l, turn: number, shift: number)
-	local yaw, lean = rad(l[1] + turn), rad(l[2])
-	local flat = V3(math.cos(yaw), 0, math.sin(yaw))
-	local along = flat * math.sin(lean) + Vector3.yAxis * math.cos(lean)
-	local side = V3(-flat.Z, 0, flat.X)
-	local foot = flat * 0.35 + V3(0, l[3], 0)
-	local length, half, role = l[4], l[5] / 2, l[6]
-	local color = ART.shade(role, math.clamp(l[7] + shift, -0.06, 0.06))
-	rod(model, o, role, V3(0, SOIL_TOP - 0.2, 0), foot + along * 0.2, STALK_DIA, "Stalk", color)
-	local widest = foot + along * (length * LEAF_WIDEST)
-	local corner = o:PointToWorldSpace(widest)
-	for _, endPoint in { foot, foot + along * length } do
-		local toEnd = o:VectorToWorldSpace(endPoint - widest)
-		for _, s in { -1, 1 } do
-			ART.tri(model, role, corner, toEnd, o:VectorToWorldSpace(side * (s * half)), LEAF_THICK, "Leaf", color)
-		end
-	end
-end
-
-local function plant(leafShift: number, turn: number)
+-- A potted agave (tools/meshart/props/potted_plant.py). `turn` degrees about Y,
+-- so no two stand alike.
+local function plant(turn: number)
 	return function(model, o: CFrame)
-		drum(model, o, "GymTimberDark", 0, 0, 2.4, 0, 0.5, "PotFoot")
-		drum(model, o, "GymDoorDark", 0, 0, 2.9, 0.5, 2.4, "Pot")
-		drum(model, o, "GymDoor", 0, 0, 3.3, 2.4, 2.9, "PotRim")
-		drum(model, o, "GymTimberDark", 0, 0, 2.6, 2.6, SOIL_TOP, "Soil")
-		for _, l in LEAVES do
-			leaf(model, o, l, turn, leafShift)
-		end
+		ART.meshProp(model, "potted_plant", "Plant", o * CFrame.Angles(0, rad(-turn), 0), 1)
 		collider(model, o, -1.65, 1.65, 0, 8, -1.65, 1.65)
 	end
 end
@@ -528,18 +483,18 @@ return ART.lobbyPass(PASS, function(folder)
 	place("WelcomeMat", -682.5, 28, 0, welcomeMat)
 
 	-- foyer, north of the entrance doors
-	place("Plant_DoorNorth", -698, 47, 0, plant(0, 0))
+	place("Plant_DoorNorth", -698, 47, 0, plant(0))
 	place("TrophyCabinet", -698.4, 59, FACE_EAST, trophyCabinet)
 	place("CoatCubbies", -698.6, 79, FACE_EAST, cubbies)
 	place("CubbyBench", -693.5, 79, FACE_EAST, bench(13))
 	place("Noticeboard", -692, 91, -45, noticeboard) -- in the corner, clear of the trophy plates
 
 	-- foyer, south of the entrance doors
-	place("Plant_DoorSouth", -698, 9, 0, plant(0.01, 37))
+	place("Plant_DoorSouth", -698, 9, 0, plant(37))
 	place("FoyerBench", -699, -0.5, FACE_EAST, bench(11))
 	place("Reception", -689, -11, FACE_EAST, reception)
 	place("ReceptionChair", -693.6, -10, FACE_EAST, chair)
-	place("Plant_Corner", -696.5, -24, 0, plant(-0.01, 71))
+	place("Plant_Corner", -696.5, -24, 0, plant(71))
 
 	-- north wall, west to east; the class noticeboard (noticeboard.luau) hangs from
 	-- x -658 to -602, so nothing stands there

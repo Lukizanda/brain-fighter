@@ -126,8 +126,11 @@ moves, change `CABINET` in this file too.
   value contrast with the wall, each door a different silhouette above the lintel.
 - **Nothing passes through anything else** unless it is into a wall's blind side or
   the floor (the clipping rule, `../gym/README.md`).
-- **No flicker:** two faces never share a plane. Lift painted lines 0.05 over the
-  boards and separate layers by 0.05 or more.
+- **Painted lines are flat meshes** (user, 2027-01-02: raised blocks looked like
+  plates). `tools/meshart/props/lobby_court.py` owns the layout; to change it, edit
+  and upload that. The sheets sit 0.02 over the boards, white and navy at one height,
+  so the two never overlap.
+- **No flicker:** two faces never share a plane. Separate other layers by 0.05 or more.
 - **Budget:** shell 900 parts, doors 500, furniture 500.
 
 ## Not built yet
