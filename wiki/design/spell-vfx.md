@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 15 plan (2026-12-25; direction decided by the user; capture stage, solid pieces and a first pass of all three schools built; unseen in a real cast) — the spell VFX overhaul. An audit in the gym found effects wash out on bright walls, green and blue share one sparkle, and most impacts are specks. Direction is "chunky toy magic": solid low-poly shapes first, particles second, one material per school. Holds the audit, the rules, a target per spell, the team and file ownership, and the stages.
-updated: 2026-12-30
+updated: 2027-01-02
 ---
 
 # Spell VFX Overhaul
@@ -108,7 +108,7 @@ toy box.
 |---|---|---|
 | Firebolt | Flame bolt; weak sparkle hit | A hit with a small fire burst and one dark smoke puff |
 | Fireball | Flame orb; impact bleaches white | Same layers, graded for the gym: deeper orange body, dark smoke behind it |
-| Inferno | Eruption, then burning limbs | Same; the eruption keeps its colour on cream |
+| Inferno (rebuilt 2027-01-02, below) | Eruption, then burning limbs | Same; the eruption keeps its colour on cream |
 | Frost Nip | Sparkle hit; pale ice shell | A cluster of shards snapping onto the target; in duels an **ice shot** that can be dodged |
 | Shield | Faint bubble; sparkle on cast | A faceted glass shell with a visible rim; in duels a **shockwave ring** on cast |
 | Stasis (replaced by Blizzard 2026-12-31; its casing now shows on a frozen boss) | Same ice as Frost Nip | A full crystal casing, larger and darker than Frost Nip's shards, with a frost ring on the floor |
@@ -132,7 +132,7 @@ An effect entry may carry `solids`, drawn by `Vfx/SolidBurst` (client only).
 Types are in `Vfx/VfxTypes`; worked examples are the three `probe_*` entries in
 `Vfx/Effects/Probe.luau` (Studio only).
 
-- **Shapes:** `shard` (wedge), `chunk` (block), `ball`, `leaf` (flattened sphere). Native parts, no uploads.
+- **Shapes:** `shard` (wedge), `chunk` (block), `ball`, `leaf` (flattened sphere) are native parts; `flame`, `crystal` and `snowflake` are modelled (`Vfx/VfxMesh`, 2027-01-02).
 - **Motions:** `burst` (thrown outward, falls, shrinks), `crown` (snaps into a ring round the point, holds, shrinks), `rise` (drifts up with a sway), `ring` (a flat ground ring that grows, drawn by `CosmeticRing`).
 - **Budget:** `PERF.maxSolidPieces = 120` live pieces per client; past it new pieces are dropped. Reduced effects thins pieces, not rings. Parts are pooled.
 - **Pieces stay where they spawned.** A crown cast round a moving caster does not follow, and solids on a projectile fire once at launch.
@@ -278,6 +278,35 @@ left behind, no new console errors.
 - `lightEmission` on `EmitterSpec`.
 - A hard-edged projectile body shape, and flight sounds stopped on a hit.
 
+## Inferno and Blizzard on modelled shapes (2027-01-02)
+
+The user found both spells underwhelming, then too symmetrical, then plainly
+built from primitives. Their shapes are now modelled in Blender by script
+(`tools/meshart/props/flame.py`, `blizzard.py`) and loaded once per client by
+`Vfx/VfxMesh`. Look only: damage, timing, range and sounds are unchanged.
+
+- **Inferno:** one 17-19 stud flame on the target, seven smaller ones opening
+  round it, thrown flames, a racing ring and a scorch. Each flame is two or three
+  tinted layers standing on one foot, and flickers by stretching from it. The
+  cast is a ring of small flames.
+- **Blizzard:** a layered cloud, wind ribbons, snowflakes, falling icicles and a
+  crown of crystals on the edge (`client/Vfx/StormVfx`, `StormSky`). Cast, start
+  and end use the same crystals and snow. The thaw (`status_freeze_end`,
+  `status_chill_end`) drops crystals too, so Frost Nip's thaw changed with it.
+- **Against symmetry:** `disorder` on a crown varies gaps, girth, lean and height.
+- **Keeping the view:** `clearsCamera` and the storm's own fade hide pieces close
+  to the camera.
+- **Boss bombs** keep Inferno's old look as `bomb_burst`.
+- **Assets:** "Inferno Flames" `105180164117019`, "Blizzard Storm"
+  `97860996629793`.
+- **Measured in Studio on the PC:** two storms and an Inferno every second ran at
+  60 fps, worst frame 20.5 ms, before the cast, start, end and thaw moved to
+  crystals.
+
+**Open:** not seen in a real boss fight or duel, on a phone, or with Reduced
+effects. A frozen target's limbs are still wrapped in box ice (`FreezeVfx`), and
+the boss freeze casing (`impact_freeze_t3`) still uses wedge shards.
+
 ## Sound
 
 Reviewed with the audio session on 2026-12-25 against [[design/AudioDirection]].
@@ -306,7 +335,7 @@ Timing rules the artists build to, so picture and sound stay in step:
 - Ice ending has two effect ids, `status_freeze_end` and `status_chill_end`.
 - **The shield shell, ice and melting ice must break differently to the eye**:
   the shell bursts outward as thin panes with a puff of air, ice drops as
-  thick chunks, melting ice slumps and steams.
+  lumps of crystal, melting ice slumps and steams.
 - No sound per solid piece.
 
 ### Sounds built (2026-12-25, wired the same day, unheard)

@@ -38,6 +38,10 @@ export type EmitterSpec = {
 	size: NumberSequence?,
 	speed: NumberRange?,
 	spreadAngle: Vector2?,
+	-- Thrown up in a cone of `spreadAngle`. The fire templates emit off a
+	-- sphere, in every direction whatever the spread. Needs `upward` on the
+	-- effect.
+	jet: boolean?,
 	rotation: NumberRange?,
 	transparency: NumberSequence?,
 	emitCount: number?,
@@ -76,7 +80,20 @@ export type SoundSpec = {
 
 -- shard: a wedge blade, pointed along its long side. chunk: a block with
 -- slightly uneven sides. ball: a sphere. leaf: a flat oval.
-export type SolidShape = "shard" | "chunk" | "ball" | "leaf"
+-- flame: a modelled flame (Vfx/VfxMesh) that flickers, tip along its long side.
+-- crystal: a modelled cluster of ice. snowflake: a modelled six-pointed flake.
+export type SolidShape = "shard" | "chunk" | "ball" | "leaf" | "flame" | "crystal" | "snowflake"
+export type FlameName = "lick" | "fork" | "blaze"
+
+-- One tinted copy of a flame, stacked on the others at the same foot.
+export type FlameLayer = {
+	color: Color3,
+	-- Against the piece's own width and height.
+	width: number,
+	height: number,
+	-- About the long side, so the layers' tongues do not line up.
+	turnDeg: number,
+}
 
 export type SolidPieceSpec = {
 	-- burst: fly out in a cone, fall, spin, shrink away.
@@ -87,9 +104,14 @@ export type SolidPieceSpec = {
 	count: number,
 	-- Longest side of a piece.
 	size: NumberRange,
-	-- One is picked per piece.
+	-- One is picked per piece. Not read when `layers` is set.
 	colors: { Color3 },
 	lifetime: NumberRange,
+
+	-- flame: which ones to pick from, and its colours from tip to foot. Each
+	-- layer is a piece of its own against the piece cap.
+	flames: { FlameName }?,
+	layers: { FlameLayer }?,
 
 	material: Enum.Material?,
 	-- Sides as fractions of `size`, replacing the shape's own. Y is the
@@ -97,6 +119,9 @@ export type SolidPieceSpec = {
 	proportions: Vector3?,
 	-- Over each piece's own life.
 	transparency: NumberSequence?,
+	-- Fades a piece that is close to the viewer's camera. For pieces big
+	-- enough to fill the screen of someone casting at arm's length.
+	clearsCamera: boolean?,
 	-- Moves the point, in the anchor's space. Applied after `onGround`.
 	offset: Vector3?,
 	-- Drop the point to the floor below the anchor first.
@@ -122,6 +147,9 @@ export type SolidPieceSpec = {
 	tiltDeg: number?,
 	-- crown: random turn of each piece about its long side.
 	twistDeg: number?,
+	-- crown: 0 (the default) is an even ring, 1 a wild one: gaps and clumps,
+	-- mixed girths and leans, and one side taller than the other.
+	disorder: number?,
 	-- rise.
 	swayStuds: number?,
 	swayHz: number?,

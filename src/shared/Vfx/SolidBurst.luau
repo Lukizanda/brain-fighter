@@ -19,6 +19,7 @@ local RunService        = game:GetService("RunService")
 local Logger       = require(ReplicatedStorage.Shared.Core.Logger)
 local CosmeticRing = require(ReplicatedStorage.Shared.Vfx.CosmeticRing)
 local VfxConfig    = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
+local VfxMesh      = require(ReplicatedStorage.Shared.Vfx.VfxMesh)
 local makeInert    = require(ReplicatedStorage.Shared.Vfx.makeInert)
 local VfxTypes     = require(ReplicatedStorage.Shared.Vfx.VfxTypes)
 
@@ -35,7 +36,20 @@ local SHAPE_PROPORTIONS: { [string]: Vector3 } = {
 	chunk = Vector3.new(0.85, 1, 0.9),
 	ball  = Vector3.new(1, 1, 1),
 	leaf  = Vector3.new(0.6, 1, 0.14),
+	-- Only until the meshes load; a modelled shape keeps its own proportions.
+	flame = Vector3.new(0.3, 1, 0.3),
+	crystal = Vector3.new(0.5, 1, 0.5),
+	snowflake = Vector3.new(1, 1, 0.12),
 }
+local DEFAULT_FLAMES: { VfxTypes.FlameName } = { "lick", "fork", "blaze" }
+-- A flame keeps its foot and stretches: taller and thinner, then back.
+local FLICKER_HZ = NumberRange.new(4, 6.5)
+local FLICKER_HEIGHT_SHARE = 0.13
+local FLICKER_GIRTH_SHARE = 0.07
+-- It dies by thinning first: height follows the closing shrink to this power.
+local FLAME_DEATH_HEIGHT_POWER = 0.45
+-- Slow turn while it burns, either way.
+local FLAME_TURN_DEG_PER_SEC = 70
 -- How far each side of a chunk may differ from its proportion.
 local CHUNK_UNEVENNESS = 0.2
 local DEFAULT_MATERIAL = Enum.Material.SmoothPlastic
@@ -50,6 +64,14 @@ local DEFAULT_RADIUS = 2
 local DEFAULT_SWAY_HZ = 0.8
 -- A crown starts this far in from its radius and snaps outward.
 local CROWN_SNAP_START = 0.55
+-- What a crown's `disorder` of 1 does to each piece, either way.
+local DISORDER_ANGLE_SHARE = 0.9 -- of the gap to the next piece
+local DISORDER_RADIUS_SHARE = 0.45
+local DISORDER_TILT_DEG = 18
+local DISORDER_SIDEWAYS_DEG = 20
+local DISORDER_GIRTH_SHARE = 0.35
+-- Length gained on the crown's heavy side and lost on the far one.
+local DISORDER_HEAVY_SHARE = 0.3
 -- Overshoot of the pop-in (the usual "back out" ease constant).
 local POP_OVERSHOOT = 1.7
 
@@ -63,12 +85,15 @@ local RING_MIN_DIAMETER_STROKES = 4
 local GROUND_RAY_LIFT = 1
 local GROUND_RAY_STUDS = 60
 local GROUND_RAY_MAX_SKIPS = 8
+-- A `clearsCamera` piece is gone this near the camera, and whole from CLEAR on.
+local CAMERA_HIDE_STUDS = 9
+local CAMERA_CLEAR_STUDS = 18
 -- Used when no floor is found: about a character root's height.
 local GROUND_FALLBACK_DROP = 3
 
 type Piece = {
 	part: BasePart,
-	-- nil for a ring, which is destroyed rather than pooled.
+	-- Which pool it goes back to; nil for a ring, which is destroyed.
 	shape: string?,
 	-- Negative while the piece is still waiting to appear.
 	age: number,
@@ -78,8 +103,11 @@ type Piece = {
 	flat: boolean,
 	scale: number,
 	scaleAt: (t: number) -> number,
+	-- Replaces size * scale, for a piece that stretches.
+	sizeAt: ((t: number, scale: number) -> Vector3)?,
 	cframeAt: ((t: number, scale: number) -> CFrame)?,
 	transparency: NumberSequence?,
+	clearsCamera: boolean?,
 	fade: ((t: number) -> ())?,
 }
 
@@ -104,7 +132,10 @@ end
 
 local function createPart(shape: string): BasePart
 	local part: BasePart
-	if shape == "shard" then
+	local modelled = VfxMesh.get(shape :: VfxMesh.Name)
+	if modelled then
+		part = modelled:Clone()
+	elseif shape == "shard" then
 		part = Instance.new("WedgePart")
 	else
 		local block = Instance.new("Part")
@@ -161,6 +192,23 @@ local function fadeAt(sequence: NumberSequence, fraction: number): number
 	return keypoints[#keypoints].Value
 end
 
+-- How much of a piece the camera's distance leaves, 0 to 1. Measured to the
+-- nearest point of the piece: a tall one is close long before its middle is.
+local function cameraShare(part: BasePart, cframe: CFrame): number
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return 1
+	end
+	local eye = cframe:PointToObjectSpace(camera.CFrame.Position)
+	local half = part.Size / 2
+	local nearest = eye:Max(-half):Min(half)
+	return math.clamp(
+		((eye - nearest).Magnitude - CAMERA_HIDE_STUDS) / (CAMERA_CLEAR_STUDS - CAMERA_HIDE_STUDS),
+		0,
+		1
+	)
+end
+
 -- Poses one piece for its current age. Returns the CFrame to move it to, or
 -- nil while it is hidden or never moves.
 local function pose(piece: Piece): CFrame?
@@ -170,7 +218,9 @@ local function pose(piece: Piece): CFrame?
 		return nil
 	end
 	local scale = math.max(piece.scaleAt(t), 0)
-	if scale ~= piece.scale then
+	if piece.sizeAt then
+		piece.part.Size = piece.sizeAt(t, scale)
+	elseif scale ~= piece.scale then
 		piece.scale = scale
 		local size = piece.size
 		piece.part.Size = if piece.flat
@@ -184,7 +234,12 @@ local function pose(piece: Piece): CFrame?
 			then fadeAt(piece.transparency, math.min(t / piece.life, 1))
 			else 0
 	end
-	return if piece.cframeAt then piece.cframeAt(t, scale) else nil
+	local cframe = if piece.cframeAt then piece.cframeAt(t, scale) else nil
+	if cframe and piece.clearsCamera then
+		local part = piece.part
+		part.Transparency = 1 - (1 - part.Transparency) * cameraShare(part, cframe)
+	end
+	return cframe
 end
 
 local function stop()
@@ -263,6 +318,11 @@ local function sample(range: NumberRange): number
 	return random:NextNumber(range.Min, range.Max)
 end
 
+-- Anywhere from -reach to reach.
+local function either(reach: number): number
+	return random:NextNumber(-reach, reach)
+end
+
 local function backOut(x: number): number
 	local u = x - 1
 	return 1 + (POP_OVERSHOOT + 1) * u * u * u + POP_OVERSHOOT * u * u
@@ -290,7 +350,7 @@ local function alignY(up: Vector3, xHint: Vector3): CFrame
 	return CFrame.fromMatrix(Vector3.zero, x.Unit, up)
 end
 
-local function burstPath(spec: VfxTypes.SolidPieceSpec, anchor: CFrame, point: Vector3): (number, number) -> CFrame
+local function burstPath(spec: VfxTypes.SolidPieceSpec, anchor: CFrame, point: Vector3): (number) -> CFrame
 	local spread = math.rad(spec.spreadDeg or DEFAULT_SPREAD_DEG)
 	local cosine = random:NextNumber(math.cos(spread), 1)
 	local sine = math.sqrt(math.max(1 - cosine * cosine, 0))
@@ -301,6 +361,15 @@ local function burstPath(spec: VfxTypes.SolidPieceSpec, anchor: CFrame, point: V
 	local start = point + random:NextUnitVector() * random:NextNumber(0, spec.radius or 0)
 	local velocity = direction * sample(spec.speed or DEFAULT_BURST_SPEED)
 	local fall = Vector3.new(0, -(spec.gravity or DEFAULT_GRAVITY), 0)
+	if spec.shape == "flame" then
+		-- Foot first with the tip trailing behind, like a comet.
+		local hint = random:NextUnitVector()
+		return function(t: number): CFrame
+			local heading = velocity + fall * t
+			local trailing = if heading.Magnitude > 1e-3 then -heading.Unit else Vector3.yAxis
+			return CFrame.new(start + velocity * t + fall * (t * t / 2)) * alignY(trailing, hint)
+		end
+	end
 	local rotation = alignY(direction, random:NextUnitVector())
 	local spinAxis = random:NextUnitVector()
 	local spin = math.rad(spec.spinDegPerSec or 0)
@@ -315,25 +384,34 @@ local function crownPath(
 	spec: VfxTypes.SolidPieceSpec,
 	anchor: CFrame,
 	point: Vector3,
-	angle: number,
-	length: number
-): (number, number) -> CFrame
+	angle: number
+): (number) -> CFrame
 	local outward = anchor:VectorToWorldSpace(Vector3.new(math.cos(angle), 0, math.sin(angle)))
-	local tilt = math.rad(spec.tiltDeg or 0)
-	local direction = anchor.UpVector * math.cos(tilt) + outward * math.sin(tilt)
+	local disorder = spec.disorder or 0
+	local tilt = math.rad((spec.tiltDeg or 0) + either(DISORDER_TILT_DEG * disorder))
+	local sideways = math.rad(either(DISORDER_SIDEWAYS_DEG * disorder))
+	local around = anchor.UpVector:Cross(outward)
+	local direction = (anchor.UpVector * math.cos(tilt) + outward * math.sin(tilt)) * math.cos(sideways)
+		+ around * math.sin(sideways)
 	local twist = math.rad(spec.twistDeg or 0)
 	-- X (a shard's thin side) faces outward, so a ring shows its blades.
 	local rotation = alignY(direction, outward) * CFrame.Angles(0, random:NextNumber(-twist, twist), 0)
-	local radius = spec.radius or DEFAULT_RADIUS
+	local radius = (spec.radius or DEFAULT_RADIUS) * (1 + either(DISORDER_RADIUS_SHARE * disorder))
 	local popSec = spec.popSec or DEFAULT_POP_SEC
-	return function(t: number, scale: number): CFrame
+	return function(t: number): CFrame
 		local reach = CROWN_SNAP_START + (1 - CROWN_SNAP_START) * math.min(t / popSec, 1)
-		-- The piece stands on its base, so it grows out of the ring.
-		return CFrame.new(point + outward * (radius * reach) + direction * (length * scale / 2)) * rotation
+		return CFrame.new(point + outward * (radius * reach)) * rotation
 	end
 end
 
-local function risePath(spec: VfxTypes.SolidPieceSpec, anchor: CFrame, point: Vector3): (number, number) -> CFrame
+-- The piece stands on its base, so it grows out of the ring.
+local function standing(foot: (number) -> CFrame, length: number): (number, number) -> CFrame
+	return function(t: number, scale: number): CFrame
+		return foot(t) * CFrame.new(0, length * scale / 2, 0)
+	end
+end
+
+local function risePath(spec: VfxTypes.SolidPieceSpec, anchor: CFrame, point: Vector3): (number) -> CFrame
 	local angle = random:NextNumber(0, math.pi * 2)
 	local distance = math.sqrt(random:NextNumber()) * (spec.radius or DEFAULT_RADIUS)
 	local start = point
@@ -354,9 +432,70 @@ local function risePath(spec: VfxTypes.SolidPieceSpec, anchor: CFrame, point: Ve
 	end
 end
 
+-- How one layer of a flame stretches as it burns.
+local function flameSize(size: Vector3, life: number, shrinkSec: number): (number, number) -> Vector3
+	local omega = math.pi * 2 * sample(FLICKER_HZ)
+	local phase = random:NextNumber(0, math.pi * 2)
+	return function(t: number, scale: number): Vector3
+		local wave = math.sin(omega * t + phase)
+		local girth = scale * (1 - FLICKER_GIRTH_SHARE * wave)
+		local height = scale * (1 + FLICKER_HEIGHT_SHARE * wave)
+		local left = if shrinkSec > 0 then math.clamp((life - t) / shrinkSec, 0, 1) else 1
+		if left > 0 then
+			height *= left ^ (FLAME_DEATH_HEIGHT_POWER - 1)
+		end
+		return Vector3.new(size.X * girth, size.Y * height, size.Z * girth)
+	end
+end
+
+-- A flame is its layers, each a piece, all standing on one moving foot.
+local function addFlame(
+	spec: VfxTypes.SolidPieceSpec,
+	name: VfxTypes.FlameName,
+	size: Vector3,
+	age: number,
+	life: number,
+	scaleAt: (number) -> number,
+	foot: (number) -> CFrame
+)
+	local shape: string = if VfxMesh.get(name) then name else "leaf"
+	local shrinkSec = spec.shrinkSec or DEFAULT_SHRINK_SEC
+	local turnPerSec = math.rad(either(FLAME_TURN_DEG_PER_SEC))
+	local firstTurn = random:NextNumber(0, math.pi * 2)
+	local layers: { VfxTypes.FlameLayer } = spec.layers
+		or { { color = spec.colors[random:NextInteger(1, #spec.colors)], width = 1, height = 1, turnDeg = 0 } }
+
+	for _, layer in layers do
+		local layerSize = size * Vector3.new(layer.width, layer.height, layer.width)
+		local sizeAt = flameSize(layerSize, life, shrinkSec)
+		local layerTurn = firstTurn + math.rad(layer.turnDeg)
+		local part = acquire(shape)
+		part.Color = layer.color
+		part.Material = spec.material or DEFAULT_MATERIAL
+		add({
+			part = part,
+			shape = shape,
+			age = age,
+			life = life,
+			size = layerSize,
+			flat = false,
+			scale = 1,
+			scaleAt = scaleAt,
+			sizeAt = sizeAt,
+			cframeAt = function(t: number, scale: number): CFrame
+				local turn = CFrame.Angles(0, layerTurn + turnPerSec * t, 0)
+				return foot(t) * turn * CFrame.new(0, sizeAt(t, scale).Y / 2, 0)
+			end,
+			transparency = spec.transparency,
+			clearsCamera = spec.clearsCamera,
+		})
+	end
+end
+
 local function playPieces(spec: VfxTypes.SolidPieceSpec, anchor: CFrame, countScale: number)
 	local count = math.max(1, math.floor(spec.count * countScale))
-	local room = VfxConfig.PERF.maxSolidPieces - #live
+	local layerCount = if spec.layers then #spec.layers else 1
+	local room = math.floor((VfxConfig.PERF.maxSolidPieces - #live) / layerCount)
 	if room <= 0 then
 		return
 	end
@@ -369,11 +508,21 @@ local function playPieces(spec: VfxTypes.SolidPieceSpec, anchor: CFrame, countSc
 		point += anchor:VectorToWorldSpace(spec.offset)
 	end
 
-	local proportions = spec.proportions or SHAPE_PROPORTIONS[spec.shape]
+	local modelled = VfxMesh.get((spec.shape :: string) :: VfxMesh.Name)
+	local proportions = spec.proportions
+		or (if modelled then modelled.Size / modelled.Size.Y else SHAPE_PROPORTIONS[spec.shape])
 	local firstAngle = random:NextNumber(0, math.pi * 2)
+	local heavyAngle = random:NextNumber(0, math.pi * 2)
 
 	for index = 1, math.min(count, room) do
 		local length = sample(spec.size)
+		local flame: VfxTypes.FlameName? = nil
+		if spec.shape == "flame" then
+			local names = spec.flames or DEFAULT_FLAMES
+			flame = names[random:NextInteger(1, #names)]
+			local mesh = VfxMesh.get(flame :: VfxTypes.FlameName)
+			proportions = if mesh then mesh.Size / mesh.Size.Y else SHAPE_PROPORTIONS.flame
+		end
 		local size = proportions * length
 		if spec.shape == "chunk" then
 			size *= Vector3.new(
@@ -384,19 +533,37 @@ local function playPieces(spec: VfxTypes.SolidPieceSpec, anchor: CFrame, countSc
 		end
 		local life = sample(spec.lifetime)
 
+		-- Where the middle of the piece goes, and for a flame where its foot does.
 		local path: (number, number) -> CFrame
+		local foot: (number) -> CFrame
 		local popSec = 0
 		if spec.motion == "crown" then
 			popSec = spec.popSec or DEFAULT_POP_SEC
 			-- Spaced by the count actually drawn, so a thinned ring stays whole.
-			local angle = firstAngle + (index - 1) * math.pi * 2 / math.min(count, room)
-			path = crownPath(spec, anchor, point, angle, size.Y)
+			local gap = math.pi * 2 / math.min(count, room)
+			local disorder = spec.disorder or 0
+			local angle = firstAngle + (index - 1) * gap + either(gap * DISORDER_ANGLE_SHARE * disorder)
+			local girth = 1 + either(DISORDER_GIRTH_SHARE * disorder)
+			local heavy = 1 + math.cos(angle - heavyAngle) * DISORDER_HEAVY_SHARE * disorder
+			size *= Vector3.new(girth, 1, girth) * heavy
+			local ring = crownPath(spec, anchor, point, angle)
+			foot = ring
+			path = standing(ring, size.Y)
 		elseif spec.motion == "rise" then
 			popSec = spec.popSec or DEFAULT_POP_SEC
-			path = risePath(spec, anchor, point)
+			local rise = risePath(spec, anchor, point)
+			path, foot = rise, rise
 		else
 			popSec = spec.popSec or 0
-			path = burstPath(spec, anchor, point)
+			local burst = burstPath(spec, anchor, point)
+			path, foot = burst, burst
+		end
+
+		local age = -((spec.delaySec or 0) + random:NextNumber(0, spec.staggerSec or 0))
+		local scaleAt = popAndShrink(life, popSec, spec.shrinkSec or DEFAULT_SHRINK_SEC)
+		if flame then
+			addFlame(spec, flame, size, age, life, scaleAt, foot)
+			continue
 		end
 
 		local part = acquire(spec.shape)
@@ -407,14 +574,15 @@ local function playPieces(spec: VfxTypes.SolidPieceSpec, anchor: CFrame, countSc
 		add({
 			part = part,
 			shape = spec.shape,
-			age = -((spec.delaySec or 0) + random:NextNumber(0, spec.staggerSec or 0)),
+			age = age,
 			life = life,
 			size = size,
 			flat = false,
 			scale = 1,
-			scaleAt = popAndShrink(life, popSec, spec.shrinkSec or DEFAULT_SHRINK_SEC),
+			scaleAt = scaleAt,
 			cframeAt = path,
 			transparency = spec.transparency,
+			clearsCamera = spec.clearsCamera,
 		})
 	end
 end
@@ -498,6 +666,10 @@ function SolidBurst.play(spec: VfxTypes.SolidSpec, anchor: CFrame, countScale: n
 	else
 		playPieces(spec :: VfxTypes.SolidPieceSpec, anchor, countScale)
 	end
+end
+
+if RunService:IsClient() then
+	VfxMesh.load()
 end
 
 return SolidBurst

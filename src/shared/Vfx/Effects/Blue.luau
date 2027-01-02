@@ -8,7 +8,7 @@
 -- VfxConfig; take what you need from `context` (VfxTypes.EffectContext).
 --
 -- Three breaks that must not look alike: a shield bursts outward as thin
--- panes, ice drops as thick chunks, melting ice slumps and steams.
+-- panes, ice drops as lumps of crystal, melting ice slumps and steams.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,11 +34,12 @@ local PANE = Vector3.new(0.07, 1, 0.8)
 return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpec }
 	local C = context.colors
 	local SFX = context.sfx
+	local BLUE = C.blue
 
 	local function sparks(count: number): VfxTypes.EmitterSpec
 		return {
 			template    = "ImpactBurst",
-			color       = C.blue,
+			color       = BLUE,
 			emitCount   = count,
 			lifetime    = NumberRange.new(0.25, 0.45),
 			size        = NumberSequence.new({
@@ -82,11 +83,11 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 		}
 	end
 
-	-- Thick chunks falling off a rig as its ice gives out.
-	local function chunkDrop(count: number, size: NumberRange, scatter: number, height: number): VfxTypes.SolidSpec
+	-- Lumps of crystal falling off a rig as its ice gives out.
+	local function iceDrop(count: number, size: NumberRange, scatter: number, height: number): VfxTypes.SolidSpec
 		return {
 			motion = "burst",
-			shape = "chunk",
+			shape = "crystal",
 			count = count,
 			size = size,
 			colors = { MID, MID, DEEP, PALE },
@@ -142,7 +143,58 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 		}
 	end
 
+	-- Blizzard's cast: a ring of ice snaps round the caster, kept low and wide
+	-- so it never covers their view. Sound and volume are the shared cast's.
+	local blizzardCast = context.castEntry(BLUE, 3, SFX.castBlizzard, context.quietCastVolumeScale)
+	blizzardCast.emitters = { sparks(16) }
+	blizzardCast.solids = {
+		{
+			motion = "ring",
+			radius = 6,
+			colors = { DEEP, PALE },
+			lifetime = NumberRange.new(0.55, 0.55),
+			startFraction = 0.4,
+			growSec = 0.15,
+			fadeSec = 0.25,
+			strokeStuds = 0.8,
+			fillTransparency = 0.7,
+			offset = Vector3.new(0, 0.2, 0),
+		} :: VfxTypes.SolidSpec,
+		{
+			motion = "crown",
+			shape = "crystal",
+			count = 10,
+			disorder = 0.5,
+			size = NumberRange.new(2.6, 3.2),
+			colors = ICE_BODY,
+			lifetime = NumberRange.new(0.52, 0.58),
+			onGround = true,
+			radius = 4.6,
+			tiltDeg = 32,
+			twistDeg = 180,
+			popSec = 0.1,
+			shrinkSec = 0.16,
+		},
+		{
+			motion = "crown",
+			shape = "crystal",
+			count = 6,
+			disorder = 0.5,
+			size = NumberRange.new(1.4, 1.9),
+			colors = ICE_EDGE,
+			lifetime = NumberRange.new(0.48, 0.54),
+			onGround = true,
+			radius = 3.6,
+			tiltDeg = 20,
+			twistDeg = 180,
+			popSec = 0.1,
+			shrinkSec = 0.16,
+		},
+	}
+
 	return {
+		cast_blue_t3 = blizzardCast,
+
 		-- The duel Frost Nip shot in flight. Its solid is
 		-- VfxConfig.PROJECTILE_BODIES under the same id; on a hit it uses
 		-- impact_chill.
@@ -302,47 +354,82 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 			anchor = "targetHumanoidRootPart",
 		},
 
-		-- Blizzard freezing a boss (blue T3, found by resolveImpactId): a dark casing closes
-		-- over the target and a frost ring opens on the floor.
+		-- Blizzard freezing a boss (blue T3, found by resolveImpactId): a tall dark
+		-- casing closes over it, a frost ring races out and an outer crown of
+		-- crystals stands up round the whole.
 		impact_freeze_t3 = {
 			solids = {
 				{
 					motion = "ring",
-					radius = 6.5,
+					radius = 17,
+					colors = { MID, PALE },
+					lifetime = NumberRange.new(0.8, 0.8),
+					startFraction = 0.15,
+					growSec = 0.25,
+					fadeSec = 0.45,
+					strokeStuds = 1.3,
+					fillTransparency = 0.82,
+					-- Clear of the gym's painted floor and the ring under it.
+					offset = Vector3.new(0, 0.25, 0),
+				} :: VfxTypes.SolidSpec,
+				{
+					motion = "ring",
+					radius = 10.5,
 					colors = { DEEP, PALE },
 					lifetime = NumberRange.new(1.6, 1.6),
 					startFraction = 0.6,
 					growSec = 0.12,
-					strokeStuds = 0.8,
+					strokeStuds = 0.9,
 					fillTransparency = 0.45,
+					offset = Vector3.new(0, 0.2, 0),
 				},
 				{
 					motion = "crown",
 					shape = "shard",
-					count = 7,
-					size = NumberRange.new(7, 8.2),
-					proportions = Vector3.new(0.3, 1, 0.42),
+					count = 11,
+					size = NumberRange.new(13, 15.5),
+					proportions = Vector3.new(0.28, 1, 0.42),
 					colors = CASING_BODY,
-					transparency = NumberSequence.new(0.15),
+					transparency = NumberSequence.new(0.25),
+					clearsCamera = true,
 					lifetime = NumberRange.new(1.3, 1.35),
 					onGround = true,
-					radius = 2.6,
-					tiltDeg = -16,
+					-- Outside the Brain, which is about 10 studs wide.
+					radius = 7,
+					tiltDeg = -13,
 					twistDeg = 20,
 					-- Fully closed at 0.30 s, with the sound's thunk.
 					popSec = 0.3,
 					shrinkSec = 0.18,
 				},
+				-- The outer crown.
 				{
 					motion = "crown",
 					shape = "shard",
-					count = 6,
-					size = NumberRange.new(2.6, 3.4),
+					count = 10,
+					size = NumberRange.new(6, 9),
+					clearsCamera = true,
+					proportions = Vector3.new(0.24, 1, 0.32),
+					colors = { DEEP, MID, PALE },
+					lifetime = NumberRange.new(1.2, 1.3),
+					onGround = true,
+					delaySec = 0.06,
+					radius = 10,
+					tiltDeg = 24,
+					twistDeg = 20,
+					popSec = 0.18,
+					shrinkSec = 0.22,
+				},
+				{
+					motion = "crown",
+					shape = "shard",
+					count = 8,
+					size = NumberRange.new(3.4, 4.4),
 					proportions = CRYSTAL,
 					colors = { MID, PALE },
 					lifetime = NumberRange.new(1.3, 1.35),
 					onGround = true,
-					radius = 2.8,
+					radius = 8,
 					tiltDeg = 42,
 					twistDeg = 20,
 					popSec = 0.2,
@@ -351,20 +438,20 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 				{
 					motion = "crown",
 					shape = "shard",
-					count = 4,
-					size = NumberRange.new(2.2, 2.8),
+					count = 5,
+					size = NumberRange.new(3, 4),
 					proportions = CRYSTAL,
 					colors = ICE_EDGE,
 					lifetime = NumberRange.new(1.15, 1.2),
-					offset = Vector3.new(0, 2.6, 0),
+					offset = Vector3.new(0, 7, 0),
 					delaySec = 0.18,
-					radius = 0.8,
+					radius = 2.5,
 					tiltDeg = 30,
 					popSec = 0.12,
 					shrinkSec = 0.18,
 				},
 			},
-			emitters = { sparks(14) },
+			emitters = { sparks(24) },
 			-- The thunk in the file is at 0.30 s, as the casing closes.
 			sound = { soundId = SFX.iceCasing, volume = 0.9 },
 			totalDurationSec = 0.7,
@@ -379,32 +466,98 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 			totalDurationSec = 0.6,
 			anchor = "worldPosition",
 		} :: VfxTypes.EffectSpec,
-		-- It starts to hurt: ice bursts up low and the wind hits.
+		-- It starts to hurt: ice bursts up, a cold flash, and the wind hits. The
+		-- crown on the edge is StormVfx's.
 		storm_arm = {
 			solids = {
 				{
 					motion = "burst",
-					shape = "shard",
-					count = 10,
-					size = NumberRange.new(0.9, 1.6),
-					proportions = CRYSTAL,
-					colors = { MID, PALE },
-					lifetime = NumberRange.new(0.45, 0.6),
-					offset = Vector3.new(0, 0.5, 0),
+					shape = "crystal",
+					count = 13,
+					size = NumberRange.new(1.4, 2.6),
+					colors = { MID, DEEP, PALE },
+					lifetime = NumberRange.new(0.5, 0.7),
+					offset = Vector3.new(0, 1, 0),
 					radius = 5,
-					speed = NumberRange.new(10, 16),
-					spreadDeg = 50,
-					gravity = 45,
+					speed = NumberRange.new(16, 26),
+					spreadDeg = 60,
+					gravity = 55,
 					spinDegPerSec = 240,
+					shrinkSec = 0.2,
+				} :: VfxTypes.SolidSpec,
+				{
+					motion = "burst",
+					shape = "snowflake",
+					count = 10,
+					size = NumberRange.new(1, 1.8),
+					colors = { PALE, FROST },
+					lifetime = NumberRange.new(0.4, 0.6),
+					offset = Vector3.new(0, 1, 0),
+					radius = 4,
+					speed = NumberRange.new(20, 30),
+					spreadDeg = 80,
+					gravity = 45,
+					spinDegPerSec = 180,
 					shrinkSec = 0.2,
 				},
 			},
+			light = { color = PALE, brightness = 5, durationSec = 0.35 },
 			sound = { soundId = SFX.stormArm, volume = 0.95 },
 			totalDurationSec = 0.6,
 			anchor = "worldPosition",
 		} :: VfxTypes.EffectSpec,
-		-- It is over: the wind drops. StormVfx plays the loop until then.
+		-- It is over, or cut short: the last ice bursts outward from the funnel
+		-- and the edge, the cloud shrinks away and the wind drops. StormVfx
+		-- plays the loop until then.
 		storm_end = {
+			solids = {
+				{
+					motion = "burst",
+					shape = "crystal",
+					count = 12,
+					size = NumberRange.new(1.4, 2.4),
+					colors = { MID, PALE, DEEP },
+					lifetime = NumberRange.new(0.5, 0.7),
+					offset = Vector3.new(0, 11, 0),
+					radius = 5,
+					speed = NumberRange.new(18, 28),
+					spreadDeg = 110,
+					gravity = 35,
+					spinDegPerSec = 240,
+					shrinkSec = 0.25,
+				} :: VfxTypes.SolidSpec,
+				-- The cloud comes apart as snow.
+				{
+					motion = "burst",
+					shape = "snowflake",
+					count = 18,
+					size = NumberRange.new(1.2, 2.4),
+					colors = { PALE, FROST },
+					lifetime = NumberRange.new(0.7, 1),
+					offset = Vector3.new(0, 16, 0),
+					radius = 7,
+					speed = NumberRange.new(6, 14),
+					spreadDeg = 110,
+					gravity = 12,
+					spinDegPerSec = 200,
+					shrinkSec = 0.4,
+				},
+				{
+					motion = "burst",
+					shape = "crystal",
+					count = 9,
+					size = NumberRange.new(1, 1.8),
+					colors = { MID, PALE },
+					lifetime = NumberRange.new(0.4, 0.55),
+					offset = Vector3.new(0, 1.5, 0),
+					radius = 1.5,
+					speed = NumberRange.new(24, 34),
+					spreadDeg = 85,
+					gravity = 50,
+					spinDegPerSec = 200,
+					shrinkSec = 0.2,
+				},
+			},
 			sound = { soundId = SFX.stormEnd, volume = 0.4 },
 			totalDurationSec = 0.8,
 			anchor = "worldPosition",
@@ -413,13 +566,13 @@ return function(context: VfxTypes.EffectContext): { [string]: VfxTypes.EffectSpe
 		-- A freeze or a chill running out (no melt). The chill's shatter is
 		-- the freeze's, quieter and higher.
 		status_freeze_end = {
-			solids = { chunkDrop(12, NumberRange.new(1.1, 2), 1.8, 0) },
+			solids = { iceDrop(12, NumberRange.new(1.1, 2), 1.8, 0) },
 			sound = { soundId = SFX.iceShatter, volume = 0.8 },
 			totalDurationSec = 0.7,
 			anchor = "targetHumanoidRootPart",
 		},
 		status_chill_end = {
-			solids = { chunkDrop(6, NumberRange.new(0.7, 1.2), 1.1, -1.4) },
+			solids = { iceDrop(6, NumberRange.new(0.7, 1.2), 1.1, -1.4) },
 			sound = { soundId = SFX.iceShatter, volume = 0.45, pitchRange = NumberRange.new(1.17, 1.23) },
 			totalDurationSec = 0.7,
 			anchor = "targetHumanoidRootPart",

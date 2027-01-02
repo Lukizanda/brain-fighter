@@ -2,7 +2,7 @@
 type: system
 description: Visual effects — particle effects for spell casts/impacts (the caster's client predicts the cast cue off SpellResolved; the authoritative run broadcasts cast + impact cues over the one VfxBroadcast → WorldVfxEvent lane), projectile bodies and trails, persistent status visuals (shield / freeze / burn / charge orb) bound by one shared CharacterAttributeWatcher, boss windup telegraphs, UI feedback animations, and per-color theming. Core and the block-pop collect stream are shipped; most of the planned PERF guardrails are not (unenforced budget keys removed 2026-12-30, work open).
 status: implemented
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # Visual Effects
@@ -33,7 +33,7 @@ updated: 2027-01-01
 
 ## Solid pieces and school files (2026-12-25)
 
-`EffectSpec.solids` draws solid low-poly pieces through `Vfx/SolidBurst` (client only, refuses on the server like `spawnEffect`): shards, chunks, balls and leaves that burst, form a crown or rise, plus a growing ground ring. Pieces are anchored, never collide, are never queried and cast no shadow; `PERF.maxSolidPieces` (120) caps them per client. Types moved to `Vfx/VfxTypes` and are re-exported by `VfxConfig`. `Vfx/Effects/Red|Green|Blue.luau` return entries that replace the inline entry of the same id; `Effects/Probe.luau` holds Studio-only examples. Audition effects with the `VfxStage` dev tool. Direction, limits and measurements: [[design/spell-vfx]].
+`EffectSpec.solids` draws solid low-poly pieces through `Vfx/SolidBurst` (client only, refuses on the server like `spawnEffect`): shards, chunks, balls, leaves and modelled flames, crystals and snowflakes (`Vfx/VfxMesh`, loaded once per client; 2027-01-02) that burst, form a crown or rise, plus a growing ground ring. Pieces are anchored, never collide, are never queried and cast no shadow; `PERF.maxSolidPieces` (120) caps them per client. Types moved to `Vfx/VfxTypes` and are re-exported by `VfxConfig`. `Vfx/Effects/Red|Green|Blue.luau` return entries that replace the inline entry of the same id; `Effects/Probe.luau` holds Studio-only examples. Audition effects with the `VfxStage` dev tool. Direction, limits and measurements: [[design/spell-vfx]].
 
 > **2026-12-25:** the fire impacts, ice, shield and heal looks described further down this page were reworked in the Phase 15 first pass. Fire impact bodies are no longer additive (drawn on `FireSmoke` with `lightInfluence = 0`), the peak sizes quoted below are out of date, and blue and green hits are solid pieces. Current state: [[design/spell-vfx]] § First pass.
 

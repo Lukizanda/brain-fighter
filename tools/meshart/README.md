@@ -32,7 +32,7 @@ The preview looks at the front, which is Roblox -Z.
 
 ## Getting it into the game
 1. Copy the `.glb` to `build/sfx/upload/`, the folder Studio lets the agent upload
-   from. Uploads are permanent and need the user's approval.
+   from. Uploads are permanent, so look at the preview first.
 2. Upload it with `open_cloud_invoke` as a `Model`, and insert it into
    `ServerStorage.DevContent` to read each part's `MeshId`. Scale and up axis arrive
    right (1 glTF unit = 1 stud); colour is dropped and yaw is arbitrary, which is fine.

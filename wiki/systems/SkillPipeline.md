@@ -1,7 +1,7 @@
 ---
 type: system
 description: Unified data + dispatch pipeline shared by player spells and boss attacks. SkillSpec (data) + SkillEffects (effects) + SkillDelivery (deliveries), with caller-resolved origin so any caster (player, boss, future NPC) plugs in the same way.
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # Skill Pipeline
@@ -400,8 +400,8 @@ its own would go (it reuses the stone cues).
 - **Ends** when its time is up, the caster dies, leaves or changes arena, the round
   ends or the arena closes (`server/SpellCast/SpellTeardown`).
 - **Drawing:** the server parents one invisible part tagged `SkillStorm` with
-  server-clock stamps; `StormVfxController` and `StormVfx` draw from it and clear
-  when it goes. The ring's outer edge is the exact radius.
+  server-clock stamps; `StormVfxController` and `StormVfx` (sky in `StormSky`) draw from
+  it and clear when it goes. The ring's outer edge is the exact radius.
 - Tests: `Skills/blizzard`, `BotDuel/bot_and_blizzards`.
 
 ### Pootunia — the `plant` delivery (2026-12-31)

@@ -107,6 +107,12 @@ local function applyEmitterOverrides(emitter: ParticleEmitter, spec: VfxConfig.E
 	if spec.size         then emitter.Size         = spec.size         end
 	if spec.speed        then emitter.Speed        = spec.speed        end
 	if spec.spreadAngle  then emitter.SpreadAngle  = spec.spreadAngle  end
+	if spec.jet then
+		emitter.Shape = Enum.ParticleEmitterShape.Box
+		emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+		-- `upward` turns the attachment's front to the sky.
+		emitter.EmissionDirection = Enum.NormalId.Front
+	end
 	if spec.rotation     then emitter.Rotation     = spec.rotation     end
 	if spec.transparency then emitter.Transparency = spec.transparency end
 	if spec.rate         then emitter.Rate         = spec.rate         end

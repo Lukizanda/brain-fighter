@@ -2834,3 +2834,7 @@ The user dropped the boss fight's hard time limit for meteors that fall on the p
 ## [2027-01-02] ingest | Leaderboards: the Brain score
 
 Phase 22 stage 4c: a beaten boss gives a score (speed, deaths, different words), counted up on the victory card and ranked solo and in a team on both noticeboards; fastest time and different words are no longer ranked. Owners and what was tested: design/leaderboards § Stage 4c as built.
+
+## [2027-01-02] ingest | Inferno and Blizzard drawn with modelled shapes
+
+The user found both spells underwhelming and visibly made of primitives. Flames, cloud, wind, snow and ice are now Blender meshes loaded by `Vfx/VfxMesh`; `SolidBurst` gained flame, crystal and snowflake pieces, `disorder` and `clearsCamera`. Blizzard's square chunks at the end, start and thaw are crystals. Boss bombs keep the old burst as `bomb_burst`. Skills 30/30; not seen in a real fight, on a phone or with Reduced effects. Details: [[design/spell-vfx]] § Inferno and Blizzard on modelled shapes.

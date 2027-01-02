@@ -314,7 +314,7 @@ local BombConstants = {
 	POP_VFX = "scramble_tap", -- accepted tap; a chasing pop
 	REFUSED_VFX = "impact_damage", -- refused tap
 	HATCH_VFX = "scramble_hatch", -- a letter hatches (per seeker)
-	BURST_VFX = "impact_damage_t3", -- a seeker bursts
+	BURST_VFX = "bomb_burst", -- a seeker bursts
 	DEFUSE_VFX = "scramble_defuse", -- the word is sent back at the boss
 	-- The lob's pod and landing marker (VfxBroadcast.lob). The violet MUST match
 	-- TelegraphConstants.LOB_TINT on the client (src/client/Vfx/BossPoses), so
