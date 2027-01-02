@@ -41,6 +41,7 @@ tooling, conventions and designer rulings on this page apply to both.
 | `greybox/reach_check.luau` | Read-only check: floods a level from its spawns with a Flame Cloak body (32 studs/s, 12-stud jump, air dash) and lists the falls, the spots with no way back, and how each high part is reached. Options flood one gate finely, or start from outside the gates. Run after any layout change |
 | `dress/hazards.luau` | The fall pits' art (`Dress_Hazards`): fangs, jaw rim, underside. Run after `greybox/hazards.luau` |
 | `dress/lighting.luau` | Local lights on the island (dais, cave, rim crystals). Run after `dress/setpieces.luau`. The sky, sun and haze are game code, not here: `client/Arena/ArenaLighting` |
+| `loose_props.luau` | Makes the cones and dumbbells loose, so they can be kicked and blown about ([LooseProps](../../wiki/systems/LooseProps.md)). **Run it last, after anything that rebuilds `lobby/furniture.luau` or the island's floor scatter**, or those props go back to being fixed |
 | `botduel/arena.luau`, `botduel/preview.luau` | The bot duel arena's layout (floor, cover, pads, letter zones, lamps), and a preview copy in the Workspace |
 | `duel/dress.luau` | The two 1v1 duel arenas (`Workspace.DuelPads`): court, walls, windows, roof, home ends, exit door. Self-contained, with its own audit and undo (see its header) |
 
@@ -113,7 +114,8 @@ The `:Clone()` is required: Edit mode caches `require` results across calls
   `CanTouch` off. The greybox box stays the collision and raycast truth. Pass
   `collide = true` only where the rulings below say so.
 - **No gameplay tags or attributes.** Art parts carry no CollectionService tag and no
-  attribute the game reads (`ArenaId`, `MaxHealth`, `RegenSec`, `GateId`, …).
+  attribute the game reads (`ArenaId`, `MaxHealth`, `RegenSec`, `GateId`, …). One
+  exception: `loose_props.luau` tags the props that can be knocked about.
 - **Deterministic.** Use `Random.new(<fixed seed>)`, never `math.random`, so a re-run
   gives the same rock.
 - **Stay in your strip.** `ART.ROWS[<row>]` gives each kit its Z line and X range.

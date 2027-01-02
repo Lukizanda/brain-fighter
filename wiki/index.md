@@ -74,6 +74,7 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[systems/BlockSpawner]] — server populator: Scrabble-weighted letters plus wildcards, colour weights, auto-refill, `BlockSpawnVolume` arena bounds, letter zones, word kits, fossil letters and tows
 - [[systems/ArenaEntry]] — **REMOVED 2026-12-30**; was the teleporter from the boss ready room onto the island. Players now land on the island
 - [[systems/BreakableWalls]] — walls tagged `BreakableWall` that boss fireballs and Ground Slams wear down; server owns health and collision, client the look. Not yet verified under real boss fire
+- [[systems/LooseProps]] — cones and dumbbells that players kick over and spells throw; each client simulates its own, the server sees scenery. Not yet seen in a boss fight
 - [[systems/Wildcard]] — the gold ★ block that stands in for any letter (`D★G` → DOG); ASCII `*` internally / `★` on screen, uncapped per word, length-indexed dictionary matcher, energy spread across all three reservoirs
 - [[systems/BotDuel]] — the duel bot: `BotDuelService` + `DuelBot`, an R15 rig that pops, memorizes and casts through the real pipeline under a negative combatant id
 - [[systems/ArenaInstancer]] — arenas cloned on demand on a 500-stud grid, with `ArenaLifecycle` callbacks; used by the bot duel
