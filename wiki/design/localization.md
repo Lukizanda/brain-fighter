@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 18 plan (2027-01-01, awaiting the user's four decisions): make every player-facing line translatable and prove it with one test language. Inventory of every line and how it is built, the Roblox facts we checked, the Locale module and repo CSV design, what must stay English, the coverage test, stages, owners, risks, and how to add a line or a language.
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # Localization
@@ -64,7 +64,7 @@ placeholder), `list` (one of several lines), `place` (authored in the Studio pla
 | `BossDialogueConfig` | 38 speech-bubble lines (#1–38), 11 triggers | list | 50-grapheme limit (`MAX_LINE_CHARS`) tested per line in `Unit/boss_dialogue_rules`; the typing time and hold scale with `utf8.len`, so they follow the translation. Bubble wraps at 340 px (`TEXT_MAX_WIDTH`). |
 | `BossIntroConfig` | 3 intro lines, NAME, TITLE, TIP (#39–44) | plain | `NAME` also feeds the cutscene name card. Decision 3. |
 | `BossDeathConfig` | NAME "VICTORY!", TITLE (#45–46) | plain | |
-| `BossWarningConfig` | 5 attacks × title + advice, one `adviceNotTarget`, the default card (#47–54) | plain | **Modified and uncommitted by the "Game lines review" session.** Not assigned until it lands. |
+| `BossWarningConfig` | 5 attacks × title + advice, one `adviceNotTarget`, the default card (#47–54) | plain | Copy landed 2027-01-02 (both slams say "Watch out!"). Still English only: free to convert. |
 | `BossHudConfig` | `PHASE_LABELS` I–V, "Phase I", `×%d`, `+%d HP`, ward lines (#55–60) | format, concat (`"Phase " .. label`) | **Room:** the boss bar name reads `BossConstants.LABEL_TEXT`. Roman numerals stay. |
 | `RoundOutcomeCopy` | 7 titles, 5 sub-lines, `%s wins!`, `Next round in %d...`, `Back to the lobby in %d...` (#72–83) | plain, format | `%s` is a player name: pass it as a string parameter, never translate it. |
 | `RoundTimerConfig` | Waiting, `Starting in %d...`, Get ready!, `+%d s` (#66–68) | plain, format | `formatClock` (`%d:%02d`) is digits only; stays as is. |
@@ -244,7 +244,7 @@ About four sessions of work. Stage 1 is a half day; stage 2 is the bulk.
 
 ## Risks
 
-- **Other sessions' uncommitted edits** in `BossWarningConfig`, `HudConstants`, `BossDialogueGui`,
+- **Other sessions' uncommitted edits** in `BossWarningConfig` (landed 2027-01-02), `HudConstants`, `BossDialogueGui`,
   `CutsceneSkip*`. Stage 2 worker A waits for them; `git status` before every assignment.
 - **`RobloxLocaleId` in the Player Emulator.** If it does not change, the slice falls back to a
   dev attribute (`workspace:SetAttribute("LocaleOverride", "es-es")`, Studio only) read by `Locale`.

@@ -111,25 +111,25 @@ return {
 			assert(not playing(), attack .. "'s sound outlived it")
 		end
 
-		-- The leap sounds like the slam it is, but asks for something else.
+		-- The leap sounds like the slam it is. Its card has its own title.
 		announce(BossConstants.LEAP_SLAM_ATTACK, LEAD_SEC)
 		assert(card.Visible and not titles[(card:FindFirstChild("Title") :: TextLabel).Text], "the leap has no card of its own")
 		assert(playing(), "the leap makes no sound")
 		announce(nil, 0)
 
-		-- Its target is told to get out and shown the boss; anyone else is told to
-		-- stay out and shown the circle.
+		-- Everyone reads the same words. Its target is shown the boss; anyone else
+		-- is shown the circle.
 		local advice = card:FindFirstChild("Advice") :: TextLabel
 		local leapCard = BossWarningConfig.ATTACKS[BossConstants.LEAP_SLAM_ATTACK]
 		boss:SetAttribute(BossConstants.LEAP_TO_ATTRIBUTE, EYE - AWAY)
 		boss:SetAttribute(BossConstants.LEAP_TARGET_ATTRIBUTE, player.UserId)
 		announce(BossConstants.LEAP_SLAM_ATTACK, LEAD_SEC)
-		assert(advice.Text == leapCard.advice, "its target is not told to get out")
+		assert(advice.Text == leapCard.advice, "its target is not warned")
 		assert(not pointer.Visible, "its target is pointed away from the boss")
 		announce(nil, 0)
 		boss:SetAttribute(BossConstants.LEAP_TARGET_ATTRIBUTE, player.UserId + 1)
 		announce(BossConstants.LEAP_SLAM_ATTACK, LEAD_SEC)
-		assert(advice.Text == leapCard.adviceNotTarget, "a bystander is told to get out of the circle")
+		assert(advice.Text == leapCard.advice, "a bystander is not warned")
 		assert(pointer.Visible, "a bystander is not pointed at the circle")
 		announce(nil, 0)
 		boss:SetAttribute(BossConstants.LEAP_TO_ATTRIBUTE, nil)

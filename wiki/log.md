@@ -2890,3 +2890,7 @@ The Boss Fight door now offers Team up or Solo. Solo opens a copy of the boss is
 ## [2027-01-02] ingest | Letters no longer jitter in their orbs
 
 Roblox draws a `BillboardGui` only at whole pixels, so letters jumped in front of a ball that glides. Letter and shine are now a SurfaceGui on an invisible plate; 40 fewer draw calls with 40 orbs, slightly more script. Two new engine facts in [[reference/roblox-engine]]: billboards snap to pixels, and `TextScaled` stops at size 100. Details: [[systems/LetterBlock]] § The Toy Box restyle.
+
+## [2027-01-02] ingest | Both slam warnings say "Watch out!"
+
+The user shortened the advice on the Ground Slam and Jump Slam cards. Everyone reads the same words; only the pointer still differs between a leap's target and bystanders. The warning cards (`BossWarningConfig`) are now free to translate. Details: [[systems/Boss]], [[design/localization]].

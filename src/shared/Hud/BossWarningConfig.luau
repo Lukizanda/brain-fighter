@@ -82,7 +82,7 @@ local attacks: { [string]: AttackWarning } = {
 	[BossConstants.GROUND_SLAM_ATTACK] = {
 		icon = "💥",
 		title = "GROUND SLAM",
-		advice = "Get away from the boss!",
+		advice = "Watch out!",
 		color = Color3.fromRGB(255, 150, 40),
 		-- The floor cracks, over the boss's own rising growl.
 		sound = {
@@ -93,12 +93,11 @@ local attacks: { [string]: AttackWarning } = {
 			beats = { 0 },
 		},
 	},
-	-- The same trouble as the slam, so the same look and sound; what to do is not.
+	-- The same trouble as the slam, so the same look, sound and advice.
 	[BossConstants.LEAP_SLAM_ATTACK] = {
 		icon = "💥",
 		title = "JUMP SLAM",
-		advice = "Get out of the circle!",
-		adviceNotTarget = "Stay out of the circle!",
+		advice = "Watch out!",
 		color = Color3.fromRGB(255, 150, 40),
 		sound = {
 			soundId = SFX.bossWarnSlam,
