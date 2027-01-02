@@ -168,9 +168,9 @@ type State = {
 	borders: { BorderTarget },
 	pixelsPerStud: number,
 	borderThickness: number,
-	-- An orb's letter and the ball it sits on. Nil until found, and for
-	-- good on a cube.
-	glyph: BillboardGui?,
+	-- The plate an orb's letter is drawn on, and its ball. Nil until found,
+	-- and for good on a cube.
+	plate: BasePart?,
 	body: BasePart?,
 }
 
@@ -396,7 +396,7 @@ local function track(block: Instance, withIntro: boolean)
 		-- first pass writes, rather than matching by luck and leaving a
 		-- block on a thickness nobody computed.
 		borderThickness = -1,
-		glyph = nil,
+		plate = nil,
 		body = nil,
 	}
 
@@ -430,11 +430,11 @@ local function faceGlyphs()
 		if not ViewCone.contains(cone, state.basePosition) then
 			continue
 		end
-		if not (state.glyph and state.glyph.Parent and state.body and state.body.Parent) then
-			state.glyph, state.body = OrbBody.find(block)
+		if not (state.plate and state.plate.Parent and state.body and state.body.Parent) then
+			state.plate, state.body = OrbBody.find(block)
 		end
-		if state.glyph and state.body then
-			OrbBody.faceCamera(state.glyph, state.body, camera)
+		if state.plate and state.body then
+			OrbBody.faceCamera(state.plate, state.body, camera)
 		end
 	end
 end

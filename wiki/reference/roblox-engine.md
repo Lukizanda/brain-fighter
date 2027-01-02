@@ -65,3 +65,11 @@ Details: [[systems/VisualEffects]] § "VfxTemplates and the third-party texture 
 ## `UITextSizeConstraint` ignores `UIScale`
 
 `MinTextSize` and `MaxTextSize` count real pixels (measured 2027-01-02 at scales 1, 0.58 and 0.35). Under a HUD `UIScale` of 0.35, a minimum of 16 is 16 px in a box 8 px tall: the text wraps and is cut, often in the middle of a word. A maximum is too large in the same way. Use `HudKit.fitText`, which follows the scale and sets no minimum.
+
+## A `BillboardGui` is drawn at whole pixels
+
+Its content lands only on whole-pixel positions, so over a part that moves smoothly it waits and jumps (measured 2027-01-02 from a recording: 24 positions in 239 frames, where a `SurfaceGui` on a part had about 160). Setting `StudsOffset` every frame, or never, makes no difference. For something that must sit still on a moving part, use a `SurfaceGui` on an invisible part turned to the camera. See [[systems/LetterBlock]].
+
+## `TextScaled` stops at text size 100
+
+On a dense `SurfaceGui` canvas the text stops growing at 100 canvas pixels and comes out small in its box. Lower `PixelsPerStud` until the text needs less than 100 (seen 2027-01-02).

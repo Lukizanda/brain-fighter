@@ -84,6 +84,17 @@ OrbConstants.MOTE_TRANSPARENCY = NumberSequence.new({
 	NumberSequenceKeypoint.new(1, 1),
 })
 
+-- The invisible part the letter and the shine are drawn on. Larger than the
+-- letter box, because the far letter and its outline outgrow that.
+OrbConstants.PLATE_NAME = "LetterPlate"
+OrbConstants.PLATE_STUDS = 3
+OrbConstants.PLATE_THICKNESS_STUDS = 0.05
+OrbConstants.BOX_NAME = "Box"
+-- TextScaled stops at text size 100, so the far letter must fit in 100 canvas
+-- pixels: box 2.2 x fill 1.1 x 40 = 97. At 100 per stud every letter came out
+-- a third too small (seen 2027-01-02).
+OrbConstants.GLYPH_PIXELS_PER_STUD = 40
+
 -- How far in front of the ball's centre the glyph sits, in ball radii. The
 -- glyph is a flat plane parallel to the screen, so off to the side one edge
 -- of it would sink into the ball; 1.5 clears it out to the screen's corners.

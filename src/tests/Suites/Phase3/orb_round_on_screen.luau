@@ -5,7 +5,9 @@
 ----------------------------------------------------------------------
 -- Projects the outline of the rim and of the drawn ball through a camera
 -- that looks past the orb. A sphere comes out as an oval there; the lens
--- must not. Also: the rim shares the ball's centre and sticks out of it.
+-- must not. Also: the rim shares the ball's centre and sticks out of it, and
+-- the letter sits over the middle of the ball, on a part: a BillboardGui
+-- there jumps from pixel to pixel.
 --
 -- NOT covered: what the engine draws. Look at orbs near the sides of the
 -- screen after a change.
@@ -21,6 +23,7 @@ local OUTLINE_POINTS = 24
 -- Widest over narrowest. The lens has some depth, so not exactly 1.
 local MAX_STRETCH = 1.06
 local MAX_CENTER_GAP_STUDS = 0.001
+local MAX_LETTER_OFF_RADIANS = 0.001
 local SPAWN_AT = CFrame.new(500, 1200, 500)
 -- Where the orb is in the camera's own space: centre, side edge, corner,
 -- top, and close by. The edge of a 16:9 view is at X = 1.24 x depth.
@@ -83,23 +86,27 @@ return {
 
 	run = function(ctx: any)
 		local block = LetterBlocks.spawn("A", "red", SPAWN_AT, workspace)
-		local gui, body = OrbBody.find(block)
+		local plate, body = OrbBody.find(block)
 		local rim = block:FindFirstChild(OrbConstants.RIM_NAME) :: BasePart?
 		local lens = body and body:FindFirstChildOfClass("SpecialMesh")
-		ctx.complete = gui ~= nil and rim ~= nil and lens ~= nil
-		if gui and body and rim and lens then
+		ctx.complete = plate ~= nil and rim ~= nil and lens ~= nil
+		if plate and body and rim and lens then
 			ctx.sticksOut = rim.Size.Y > body.Size.Y
 			ctx.tappable = rim.CanQuery
 			ctx.worstBall, ctx.worstRim, ctx.gap, ctx.sphere = 1, 1, 0, 1
+			ctx.letterOff = 0
+			ctx.billboard = block:FindFirstChildWhichIsA("BillboardGui", true) ~= nil
 			local camera = Instance.new("Camera")
 			for _, seenAt in SEEN_AT do
 				camera.CFrame = CAMERA_TURN + (body.Position - CAMERA_TURN:VectorToWorldSpace(seenAt))
-				OrbBody.faceCamera(gui, body, camera)
+				OrbBody.faceCamera(plate, body, camera)
 				local ballRadii = body.Size * lens.Scale / 2
 				ctx.worstBall = math.max(ctx.worstBall, stretchOf(body.CFrame, ballRadii, camera.CFrame))
 				ctx.worstRim = math.max(ctx.worstRim, stretchOf(rim.CFrame, rim.Size / 2, camera.CFrame))
 				ctx.sphere = math.max(ctx.sphere, stretchOf(body.CFrame, body.Size / 2, camera.CFrame))
 				ctx.gap = math.max(ctx.gap, (rim.Position - body.Position).Magnitude)
+				local eye = camera.CFrame.Position
+				ctx.letterOff = math.max(ctx.letterOff, (plate.Position - eye):Angle(body.Position - eye))
 			end
 			camera:Destroy()
 		end
@@ -108,7 +115,7 @@ return {
 
 	verify = function(ctx: any): (boolean, string?)
 		if not ctx.complete then
-			return false, "an orb has no glyph, rim or lens"
+			return false, "an orb has no letter plate, rim or lens"
 		end
 		if not ctx.sticksOut then
 			return false, "the rim is hidden inside the ball"
@@ -118,6 +125,12 @@ return {
 		end
 		if ctx.gap > MAX_CENTER_GAP_STUDS then
 			return false, "the rim is off the ball's centre by " .. ctx.gap .. " studs"
+		end
+		if ctx.billboard then
+			return false, "something on the orb is a BillboardGui, which jitters"
+		end
+		if ctx.letterOff > MAX_LETTER_OFF_RADIANS then
+			return false, "the letter is off the ball's middle by " .. ctx.letterOff .. " radians"
 		end
 		if ctx.sphere < MAX_STRETCH then
 			return false, "the check itself is blind: a full sphere measured " .. ctx.sphere

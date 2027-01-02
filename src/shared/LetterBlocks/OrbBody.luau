@@ -21,9 +21,13 @@
 -- The body keeps the name "Cube", because the animator, the tow tether
 -- and the tests all find a block's visible part by that name.
 --
--- Sizes here are at model scale 1. Model:ScaleTo scales the parts and the
--- BillboardGui's stud size and offset (measured 2026-12-29), so nothing
--- here multiplies by BLOCK_SCALE.
+-- The glyph is a SurfaceGui on an invisible plate, not a BillboardGui: the
+-- engine draws a billboard only at whole pixels, so the letter jumped from
+-- pixel to pixel in front of a ball that glides (measured 2027-01-02).
+--
+-- Sizes here are at model scale 1. Model:ScaleTo scales the parts and, the
+-- other way, the SurfaceGui's PixelsPerStud, so nothing here multiplies by
+-- BLOCK_SCALE.
 ----------------------------------------------------------------------
 
 local OrbConstants = require(script.Parent.OrbConstants)
@@ -86,7 +90,7 @@ local function buildLayer(block: Model, body: BasePart, name: string, diameter: 
 	layer.Parent = block
 end
 
-local function buildShine(gui: BillboardGui)
+local function buildShine(box: Frame)
 	local shine = Instance.new("Frame")
 	shine.Name = C.SHINE_NAME
 	shine.AnchorPoint = CENTER_ANCHOR
@@ -102,7 +106,7 @@ local function buildShine(gui: BillboardGui)
 	corner.CornerRadius = FULLY_ROUND
 	corner.Parent = shine
 
-	shine.Parent = gui
+	shine.Parent = box
 end
 
 -- A disc is a cylinder whose axis, its X, is the thin way.
@@ -143,21 +147,40 @@ local function paintLayer(block: Model, name: string, color: Color3)
 	end
 end
 
-local function buildGlyph(body: BasePart)
-	local gui = Instance.new("BillboardGui")
+local function buildGlyph(block: Model, body: BasePart)
+	local plate = Instance.new("Part")
+	plate.Name = C.PLATE_NAME
+	plate.Size = Vector3.new(C.PLATE_STUDS, C.PLATE_STUDS, C.PLATE_THICKNESS_STUDS)
+	plate.Transparency = 1
+	plate.Anchored = true
+	plate.CanCollide = false
+	plate.CanTouch = false
+	plate.CanQuery = false
+	plate.CastShadow = false
+	plate.CFrame = body.CFrame
+
+	local gui = Instance.new("SurfaceGui")
 	gui.Name = C.GLYPH_GUI_NAME
-	gui.Size = UDim2.fromScale(C.LETTER_BOX_STUDS, C.LETTER_BOX_STUDS)
-	-- Drawn in front of the ball rather than AlwaysOnTop: a letter must
-	-- stay hidden behind walls and behind nearer orbs. This offset is only
-	-- right at the centre of the screen; faceCamera corrects it per frame.
-	gui.StudsOffset = Vector3.new(0, 0, body.Size.X * HALF * C.GLYPH_OFFSET_RADII)
+	-- The plate has the camera's rotation, and a camera looks along -Z.
+	gui.Face = Enum.NormalId.Back
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = C.GLYPH_PIXELS_PER_STUD
 	-- Unlit, so a letter reads the same in the gym and the dusk arena.
 	gui.LightInfluence = 0
+	-- A letter must stay hidden behind walls and behind nearer orbs.
 	gui.AlwaysOnTop = false
-	-- The letter outgrows the box at range.
-	gui.ClipsDescendants = false
 	-- Clicks go to the world ray in BlockTapController, never to the gui.
 	gui.Active = false
+
+	-- The letter outgrows this box at range and a SurfaceGui cannot draw past
+	-- its part, so the plate is larger than the box.
+	local box = Instance.new("Frame")
+	box.Name = C.BOX_NAME
+	box.AnchorPoint = CENTER_ANCHOR
+	box.Position = CENTER
+	box.Size = UDim2.fromScale(C.LETTER_BOX_STUDS / C.PLATE_STUDS, C.LETTER_BOX_STUDS / C.PLATE_STUDS)
+	box.BackgroundTransparency = 1
+	box.Parent = gui
 
 	local label = Instance.new("TextLabel")
 	label.Name = C.LETTER_NAME
@@ -169,7 +192,7 @@ local function buildGlyph(body: BasePart)
 	label.FontFace = C.FONT
 	label.TextScaled = true
 	label.AutoLocalize = false
-	label.Parent = gui
+	label.Parent = box
 
 	local stroke = Instance.new("UIStroke")
 	stroke.StrokeSizingMode = Enum.StrokeSizingMode.ScaledSize
@@ -177,14 +200,15 @@ local function buildGlyph(body: BasePart)
 	stroke.LineJoinMode = Enum.LineJoinMode.Round
 	stroke.Parent = label
 
-	buildShine(gui)
-	gui.Parent = body
+	buildShine(box)
+	gui.Parent = plate
+	plate.Parent = block
 end
 
 -- Turns a fresh clone of the cube template into an orb. Safe to call again:
 -- a block that is already an orb is left alone.
 local function build(block: Model, body: Part)
-	if body:FindFirstChild(C.GLYPH_GUI_NAME) then
+	if block:FindFirstChild(C.PLATE_NAME) then
 		return
 	end
 	for _, child in body:GetChildren() do
@@ -202,7 +226,7 @@ local function build(block: Model, body: Part)
 	shapeMotes(body)
 	buildHitbox(block, body)
 	buildRim(block, body)
-	buildGlyph(body)
+	buildGlyph(block, body)
 end
 
 -- Builds the orb if needed, then paints it. `text` is what the player
@@ -212,8 +236,8 @@ function OrbBody.apply(block: Model, body: Part, tint: Color3, text: string)
 	body.Color = tint
 	paintLayer(block, C.CORE_NAME, tint:Lerp(BLACK, C.CORE_DARKEN))
 
-	local gui = body:FindFirstChild(C.GLYPH_GUI_NAME)
-	local label = gui and gui:FindFirstChild(C.LETTER_NAME)
+	local plate = block:FindFirstChild(C.PLATE_NAME)
+	local label = plate and plate:FindFirstChild(C.LETTER_NAME, true)
 	if label and label:IsA("TextLabel") then
 		label.Text = text
 		label.TextColor3 = tint:Lerp(WHITE, C.LETTER_LIGHTEN)
@@ -241,12 +265,12 @@ function OrbBody.styleMotes(motes: ParticleEmitter, tint: Color3)
 	})
 end
 
--- The orb's glyph and ball, or nil while either is not in the world.
-function OrbBody.find(block: Model): (BillboardGui?, BasePart?)
+-- The orb's letter plate and ball, or nil while either is not in the world.
+function OrbBody.find(block: Model): (BasePart?, BasePart?)
 	local body = block:FindFirstChild(C.BODY_NAME)
-	local gui = body and body:FindFirstChild(C.GLYPH_GUI_NAME)
-	if body and body:IsA("BasePart") and gui and gui:IsA("BillboardGui") then
-		return gui, body
+	local plate = block:FindFirstChild(C.PLATE_NAME)
+	if body and body:IsA("BasePart") and plate and plate:IsA("BasePart") then
+		return plate, body
 	end
 	return nil, nil
 end
@@ -259,27 +283,27 @@ local function letterFillFor(distanceStuds: number): number
 	return math.round(fill / C.LETTER_FILL_STEP) * C.LETTER_FILL_STEP
 end
 
--- Moves the glyph onto the line between the ball and the camera.
--- StudsOffset runs along the camera's look direction, so a fixed offset
--- slides the letter off the ball toward the edges of the screen (seen
--- 2026-12-29). Also grows the letter with distance and turns the whole
--- block parallel to the screen: to the screen and not to the camera's
--- position, or the lens would stretch like a sphere. This is the only writer
--- of an orb's rotation; LetterBlockAnimator moves it but does not spin it.
--- Client only, once per rendered frame.
-function OrbBody.faceCamera(gui: BillboardGui, body: BasePart, camera: Camera)
+-- Turns the whole block parallel to the screen and puts the letter's plate on
+-- the line between the ball and the camera, so the letter is centred on the
+-- ball anywhere on screen. To the screen and not to the camera's position, or
+-- the lens would stretch like a sphere. Also grows the letter with distance.
+-- This is the only writer of an orb's rotation; LetterBlockAnimator moves it
+-- but does not spin it. Client only, once per rendered frame.
+function OrbBody.faceCamera(plate: BasePart, body: BasePart, camera: Camera)
 	local toCamera = camera.CFrame.Position - body.Position
 	if toCamera.Magnitude < C.MIN_FACING_DISTANCE_STUDS then
 		return
 	end
-	gui.StudsOffset = camera.CFrame:VectorToObjectSpace(toCamera.Unit)
-		* (body.Size.X * HALF * C.GLYPH_OFFSET_RADII)
 	local block = body.Parent
 	if block and block:IsA("Model") then
 		block:PivotTo(camera.CFrame.Rotation + body.Position)
 	end
+	-- After the pivot, which carries the plate along.
+	plate.CFrame = camera.CFrame.Rotation
+		+ body.Position
+		+ toCamera.Unit * (body.Size.X * HALF * C.GLYPH_OFFSET_RADII)
 
-	local label = gui:FindFirstChild(C.LETTER_NAME)
+	local label = plate:FindFirstChild(C.LETTER_NAME, true)
 	if label and label:IsA("TextLabel") then
 		local fill = letterFillFor(toCamera.Magnitude)
 		if math.abs(label.Size.X.Scale - fill) > C.LETTER_FILL_STEP * HALF then
