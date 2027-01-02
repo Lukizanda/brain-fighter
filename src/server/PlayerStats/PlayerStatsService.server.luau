@@ -9,11 +9,15 @@
 -- Fires Events.StatsChanged (player, kind, stats) after a player's saved stats
 -- changed. `stats` is a copy of the new values: events arrive late, and by then
 -- a player who left has no data to read.
+--
+-- Tells each player in the arena their Brain score as the boss dies
+-- (Shared.PlayerStats.Remotes.BrainScored), for the victory screen.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local BrainScoreTypes = require(ReplicatedStorage.Shared.PlayerStats.BrainScoreTypes)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local PvPDuel = require(ReplicatedStorage.Shared.GameMode.Modes.PvPDuel)
 
@@ -22,6 +26,7 @@ local BossFights = require(server.Boss.Scripts.BossFights)
 local PlayerData = require(server.PlayerData.PlayerData)
 local SessionRegistry = require(server.GameMode.Scripts.SessionRegistry)
 
+local BrainScore = require(script.Parent.BrainScore)
 local PlayerStatsConstants = require(script.Parent.PlayerStatsConstants)
 local StatsCalendar = require(script.Parent.StatsCalendar)
 local StatsRules = require(script.Parent.StatsRules)
@@ -35,13 +40,18 @@ local bossDefeatedEvent = ReplicatedStorage.Shared.Boss.BossEvents.BossDefeated 
 -- (player: Player, kind: PlayerStatsConstants.Kind, stats: StatFields.Summary)
 local statsChangedEvent = script.Parent.Events.StatsChanged :: BindableEvent
 
+local brainScoredRemote = ReplicatedStorage.Shared.PlayerStats.Remotes.BrainScored :: RemoteEvent
+
 local function onChanged(player: Player, kind: PlayerStatsConstants.Kind)
 	local stats = PlayerData.getStats(player, StatsCalendar.weekNumber(os.time()))
 	if stats then
 		local week = stats.week
 		log:info(`{player.Name} {kind} — week {week.number}: {week.wordCount} words, {week.duelsWon} duels, `
-			.. `solo {week.bestSoloMs or "none"} ms; ever: {stats.wordCount} words, {stats.duelsWon} duels, `
-			.. `solo {stats.bestSoloMs or "none"} ms, {stats.bossKills} boss kills, `
+			.. `solo {week.bestSoloMs or "none"} ms, `
+			.. `score solo {week.bestSoloScore or "none"}, team {week.bestTeamScore or "none"}; ever: {stats.wordCount} words, {stats.duelsWon} duels, `
+			.. `solo {stats.bestSoloMs or "none"} ms, `
+			.. `score solo {stats.bestSoloScore or "none"}, team {stats.bestTeamScore or "none"}, `
+			.. `{stats.bossKills} boss kills, `
 			.. `best word {if stats.bestWord then `{stats.bestWord.word} ({stats.bestWord.energy})` else "none"}`)
 	end
 	statsChangedEvent:Fire(player, kind, stats)
@@ -52,11 +62,37 @@ local function fightOf(arenaId: string): StatsRules.Fight?
 	if not fight then
 		return nil
 	end
-	local fighterIds: { number } = {}
+	local joinedFractions: { [number]: number } = {}
 	for _, fighter in fight.list do
-		table.insert(fighterIds, fighter.userId)
+		joinedFractions[fighter.userId] = fighter.joinedFraction
 	end
-	return { fighterIds = fighterIds, isSolo = fight.isSolo, lengthSec = fight.lengthSec }
+	return {
+		isSolo = fight.isSolo,
+		lengthSec = fight.lengthSec,
+		deedsOf = function(userId: number): BrainScore.Deeds
+			local deeds = fight.deedsOf(userId)
+			return {
+				joinedFraction = joinedFractions[userId],
+				deaths = deeds.deaths,
+				words = deeds.words,
+				damage = deeds.damage,
+			}
+		end,
+	}
+end
+
+local function onScored(player: Player, message: BrainScoreTypes.Message)
+	local score, refusal = message.score, message.refusal
+	if score then
+		log:info(`{player.Name} Brain score ({score.kind}) {score.total}{if score.isNewBest then ", new best" else ""}: `
+			.. `{score.seconds} s = {score.speedPoints}, {score.deaths} deaths = {score.alivePoints}, `
+			.. `{score.words} words = {score.wordPoints}`)
+	elseif refusal then
+		log:info(`{player.Name} gets no Brain score: {refusal.reason}`)
+	end
+	if player.Parent then
+		brainScoredRemote:FireClient(player, message)
+	end
 end
 
 local rules = StatsRules.new({
@@ -73,6 +109,7 @@ local rules = StatsRules.new({
 	recordBossKill = PlayerData.recordBossKill,
 	recordDuelWin = PlayerData.recordDuelWin,
 	onChanged = onChanged,
+	onScored = onScored,
 })
 
 local connections: { RBXScriptConnection } = {}

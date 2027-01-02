@@ -48,7 +48,7 @@ local function render()
 	for _, drawn in papers do
 		local ranking: LeaderboardTypes.RankingId, scope: Config.Scope = drawn.ranking, drawn.scope
 		local board = if state.boards then state.boards[ranking] else nil
-		drawn.paper:setRows(BoardText.rows(ranking, scope, board, player.UserId))
+		drawn.paper:setRows(BoardText.rows(scope, board, player.UserId))
 		drawn.paper:setOwnLine(BoardText.ownLine(ranking, scope, board, state.ownLines))
 	end
 end

@@ -1,28 +1,25 @@
 Key,Source,Context,Example,es-es
-board.any_time,Any time gets on,,,Cualquier tiempo entra
-board.beat_time,Beat {1} to get on,,,Baja de {1} y entras
+board.any_score,Any score gets on,,,Cualquier puntuación entra
+board.beat_score,Beat {1:int} to get on,,,Supera {1:int} y entras
 board.duels_rule,Against real players,,,Contra jugadores reales
 board.duels_title,Most duels won,,,Más duelos ganados
-board.gap_time,{1} s from the board,,,A {1} s del tablón
+board.gap_score,{1:int} more to get on,,,{1:int} más y entras
 board.gap_wins,Win {1:int} to get on,,,Gana {1:int} y entras
-board.gap_words,{1:int} more to get on,,,{1:int} más y entras
 board.loading,Loading...,,,Cargando...
 board.on_board,On the board: #{1:int},,,En el tablón: n.º {1:int}
 board.open_spot,This spot is open,,,Este puesto está libre
-board.own_no_time,You: no time yet,,,Tú: aún sin tiempo
+board.own_no_score,You: no score yet,,,Tú: aún sin puntuación
 board.own_not_loaded,Your scores haven't loaded,,,Tus resultados no se han cargado
-board.own_time,Your best: {1},,,Tu mejor: {1}
+board.own_score,Your best: {1:int},,,Tu mejor: {1:int}
 board.own_win,You: 1 win,,,Tú: 1 victoria
 board.own_wins,You: {1:int} wins,,,Tú: {1:int} victorias
-board.own_word,You: 1 word,,,Tú: 1 palabra
-board.own_words,You: {1:int} words,,,Tú: {1:int} palabras
 board.reset,New results start Monday,,,Nuevos resultados el lunes
 board.solo_rule,Solo,,,En solitario
-board.solo_title,Fastest Brain defeat,,,Récord contra el Cerebro
+board.solo_title,Best Brain score,,,Mejor puntuación
+board.team_rule,Two or more players,,,Dos o más jugadores
+board.team_title,Best team score,,,Mejor puntuación en equipo
 board.title,This Week's Results,,,Resultados de la semana
 board.title_all_time,All-Time Best,,,Los mejores de siempre
-board.words_rule,Each word counts once,,,Cada palabra cuenta una vez
-board.words_title,Most words spelled,,,Más palabras formadas
 bomb.get_closer,Get closer!,,,¡Acércate!
 bomb.penalty,-{1}s,,,-{1}s
 bomb.pop,POP,,,PULSA
@@ -140,6 +137,19 @@ round.get_ready,Get ready!,,,¡Preparaos!
 round.starting_in,Starting in {1:int}...,,,Empieza en {1:int}...
 round.time_added,+{1:int} s,,,+{1:int} s
 round.waiting,Waiting for players...,,,Esperando jugadores...
+score.alive,Staying alive,,,Supervivencia
+score.deaths,{1:int} deaths,,,{1:int} muertes
+score.new_best,New best!,,,¡Nuevo récord!
+score.no_deaths,No deaths,,,Sin muertes
+score.one_death,1 death,,,1 muerte
+score.one_word,1 word,,,1 palabra
+score.solo_total,Solo score,,,Total en solitario
+score.speed,Speed,,,Velocidad
+score.team_total,Team score,,,Total en equipo
+score.too_late,You came in near the end. Join while the boss has {1:int}% health or more to get a score!,,,Llegaste casi al final. ¡Entra cuando al jefe le quede un {1:int}% de vida o más para conseguir puntuación!
+score.too_little,No score this time. Spell {1:int} different words to get one!,,,Esta vez no hay puntuación. ¡Forma {1:int} palabras distintas para conseguirla!
+score.word_count,{1:int} words,,,{1:int} palabras
+score.words,Different words,,,Palabras distintas
 scoreboard.assists,Assists,,,Asistencias
 scoreboard.deaths,Deaths,,,Muertes
 scoreboard.kd,K/D,,,B/M
@@ -160,7 +170,7 @@ sign.back_to_lobby,BACK TO THE LOBBY,,,VUELTA AL VESTÍBULO
 sign.mistakes_free,Mistakes are free in here!,,,¡Aquí equivocarse es gratis!
 sign.practice_room,PRACTICE ROOM,,,SALA DE PRÁCTICAS
 sign.tip,TIP,,,CONSEJO
-sign.tip_orb,"Watch for the charge orb, then get behind cover",,,Vigila la esfera de carga y ponte a cubierto
+sign.tip_orb,Rival powering up? Get behind cover,,,¿Tu rival carga un hechizo? Ponte a cubierto
 sign.tip_sight,Out of sight? Inferno and Frost Nip can't hit you,,,¿Fuera de su vista? El Infierno y el Mordisco helado no te alcanzan
 spell.blizzard,Blizzard,,,Ventisca
 spell.firebolt,Firebolt,,,Dardo de fuego
@@ -176,7 +186,7 @@ spell_menu.cancel,"LET GO
 TO CANCEL",,,"SUELTA PARA
 CANCELAR"
 tip.blizzard,Walls don't stop a Blizzard. Walk out of the ring!,,,Los muros no paran la Ventisca. ¡Sal del círculo!
-tip.default,See the orb? Hide! Then spell your next word behind cover.,,,¿Ves la esfera? ¡Escóndete! Luego deletrea a cubierto.
+tip.default,Rival powering up? Hide! Then spell your next word behind cover.,,,¿Tu rival carga un hechizo? ¡Escóndete! Luego deletrea a cubierto.
 tip.firebolt,Walls stop Firebolts. Keep moving and use cover!,,,Los muros paran el Dardo de fuego. ¡Muévete y cúbrete!
 tip.frost_nip,"Frost Nip can't hit what it can't see. Hide, or tap blue to Shield.",,,"El Mordisco helado no alcanza lo que no ve. Escóndete, o toca azul para el Escudo."
 tip.inferno,"Red glow? Inferno is coming! Hide, or tap blue twice to Shield.",,,"¿Brillo rojo? ¡Viene el Infierno! Escóndete, o toca azul dos veces para el Escudo."

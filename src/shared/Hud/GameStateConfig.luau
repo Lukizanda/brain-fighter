@@ -15,10 +15,24 @@ local L = Locale.line
 local CARD_WIDTH = 450
 local CARD_HEIGHT = 350
 
+-- The card after a beaten boss (BrainScoreBuilder).
+local SCORE_CARD_WIDTH = 520
+local SCORE_CARD_HEIGHT = 366
+local NOTE_HEIGHT = 48
+local LIST_PADDING = 8
+
 local GameStateConfig = {
 	SHOW_HIDE_TWEEN_SEC = 0.3,
 
 	CENTER_SIZE = UDim2.fromOffset(CARD_WIDTH, CARD_HEIGHT),
+	-- With the breakdown of the Brain score in place of the players, or with the
+	-- line for somebody who has no score above them.
+	SCORE_CENTER_SIZE = UDim2.fromOffset(SCORE_CARD_WIDTH, SCORE_CARD_HEIGHT),
+	NOTE_CENTER_SIZE = UDim2.fromOffset(SCORE_CARD_WIDTH, CARD_HEIGHT + NOTE_HEIGHT + LIST_PADDING),
+	-- Those two cards on a phone, where the HUD's own scale leaves them tiny.
+	TOUCH_SCALE = 1.7,
+	NOTE_HEIGHT = NOTE_HEIGHT,
+	NOTE_TEXT_SIZE = HudTheme.TYPE.BODY,
 	CARD_RADIUS = HudTheme.RADIUS.LARGE,
 	-- From the top of the footprint down to the top of the cream card.
 	CARD_TOP_OFFSET = 34,
@@ -37,7 +51,7 @@ local GameStateConfig = {
 	CONTENT_PADDING_TOP = UDim.new(0, 38),
 	CONTENT_PADDING_BOTTOM = UDim.new(0, 12),
 	CONTENT_PADDING_SIDE = UDim.new(0, 18),
-	CONTENT_LIST_PADDING = UDim.new(0, 8),
+	CONTENT_LIST_PADDING = UDim.new(0, LIST_PADDING),
 
 	WINNER_HEIGHT = 24,
 	WINNER_FONT = HudTheme.FONT.BODY,

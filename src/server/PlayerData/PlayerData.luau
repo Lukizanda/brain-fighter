@@ -210,13 +210,12 @@ function Cache.recordWord(self: Cache, player: Player, word: string, energy: num
 	return data ~= nil and StatFields.addWord(data.stats, word, energy, week)
 end
 
-function Cache.recordBossKill(self: Cache, player: Player, soloMs: number?, week: number): boolean
+function Cache.recordBossKill(self: Cache, player: Player, kill: StatFields.BossKill, week: number): (boolean, boolean)
 	local data = activeData(self, player)
 	if not data then
-		return false
+		return false, false
 	end
-	StatFields.addBossKill(data.stats, soloMs, week)
-	return true
+	return true, StatFields.addBossKill(data.stats, kill, week)
 end
 
 function Cache.recordDuelWin(self: Cache, player: Player, week: number): boolean
@@ -286,9 +285,9 @@ function PlayerData.recordWord(player: Player, word: string, energy: number, wee
 	return live:recordWord(player, word, energy, week)
 end
 
--- `soloMs` is nil for a kill that sets no time.
-function PlayerData.recordBossKill(player: Player, soloMs: number?, week: number): boolean
-	return live:recordBossKill(player, soloMs, week)
+-- Also answers whether the kill's score is the player's best ever of its kind.
+function PlayerData.recordBossKill(player: Player, kill: StatFields.BossKill, week: number): (boolean, boolean)
+	return live:recordBossKill(player, kill, week)
 end
 
 function PlayerData.recordDuelWin(player: Player, week: number): boolean

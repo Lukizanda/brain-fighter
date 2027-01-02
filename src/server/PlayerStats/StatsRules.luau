@@ -11,13 +11,21 @@
 -- error, no StatsChanged, and no use of the daily duel limit.
 ----------------------------------------------------------------------
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local BrainScoreTypes = require(ReplicatedStorage.Shared.PlayerStats.BrainScoreTypes)
+local StatFields = require(ServerScriptService.Server.PlayerData.StatFields)
+
+local BrainScore = require(script.Parent.BrainScore)
 local Constants = require(script.Parent.PlayerStatsConstants)
 local StatsCalendar = require(script.Parent.StatsCalendar)
 
 export type Fight = {
-	fighterIds: { number },
 	isSolo: boolean,
+	-- Nil for a boss killed before it acted: no time and no score.
 	lengthSec: number?,
+	deedsOf: (userId: number) -> BrainScore.Deeds,
 }
 
 export type Dependencies = {
@@ -28,9 +36,12 @@ export type Dependencies = {
 	-- A duel between two people: false for a bot duel.
 	isPlayerDuel: (arenaId: string) -> boolean,
 	recordWord: (player: Player, word: string, energy: number, week: number) -> boolean,
-	recordBossKill: (player: Player, soloMs: number?, week: number) -> boolean,
+	-- Was it saved, and is its score the player's best ever?
+	recordBossKill: (player: Player, kill: StatFields.BossKill, week: number) -> (boolean, boolean),
 	recordDuelWin: (player: Player, week: number) -> boolean,
 	onChanged: (player: Player, kind: Constants.Kind) -> (),
+	-- A player's result for a beaten boss, saved or not.
+	onScored: (player: Player, message: BrainScoreTypes.Message) -> (),
 }
 
 local StatsRules = {}
@@ -79,25 +90,40 @@ function StatsRules.onWordMemorized(self: StatsRules, player: Player, word: stri
 	end
 end
 
--- The kill goes to every fighter still in the arena; the time only to one who
--- was the fight's only fighter.
+-- For everyone still in the arena. The kill goes to each fighter, the time and a
+-- solo score to one who was the fight's only fighter, and a team score to each
+-- who helped enough.
 function StatsRules.onBossDefeated(self: StatsRules, arenaId: string)
 	local fight = self._deps.fightOf(arenaId)
 	if not fight then
 		return
 	end
 	local lengthSec = fight.lengthSec
-	local soloMs = if fight.isSolo and lengthSec then math.round(lengthSec * Constants.MS_PER_SEC) else nil
-
-	-- By user id: a fighter who rejoined is a new Player object.
-	local isFighter: { [number]: boolean } = {}
-	for _, userId in fight.fighterIds do
-		isFighter[userId] = true
-	end
 	local week = self:_week()
 	for _, player in self._deps.rosterOf(arenaId) do
-		if isFighter[player.UserId] and self._deps.recordBossKill(player, soloMs, week) then
-			self._deps.onChanged(player, Constants.KIND.BossKill)
+		local deeds = fight.deedsOf(player.UserId)
+		local isFighter = deeds.joinedFraction ~= nil
+		local isSoloWin = fight.isSolo and isFighter
+		local refusal = if isSoloWin then nil else BrainScore.refusalFor(deeds)
+		local score: BrainScoreTypes.Score? = nil
+		if lengthSec and not refusal then
+			score = BrainScore.of(if isSoloWin then "solo" else "team", lengthSec, deeds)
+		end
+
+		if isFighter then
+			local isSaved, isNewBest = self._deps.recordBossKill(player, {
+				soloMs = if isSoloWin and lengthSec then math.round(lengthSec * Constants.MS_PER_SEC) else nil,
+				score = if score then { kind = score.kind, total = score.total } else nil,
+			}, week)
+			if score then
+				score.isNewBest = isNewBest
+			end
+			if isSaved then
+				self._deps.onChanged(player, Constants.KIND.BossKill)
+			end
+		end
+		if score or refusal then
+			self._deps.onScored(player, { score = score, refusal = refusal })
 		end
 	end
 end

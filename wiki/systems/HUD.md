@@ -276,6 +276,8 @@ src/shared/Hud/
   DamageFeedbackConfig.luau
   GameStateBuilder.luau           — end-of-round results overlay (outcome title + winner line + top players)
   GameStateConfig.luau
+  BrainScoreBuilder.luau        — score breakdown counting up on the card after a beaten boss ([[design/leaderboards]])
+  BrainScoreConfig.luau
   RoundTimerBuilder.luau          — top-centre round state / timer strip (stage 6 port)
   RoundTimerConfig.luau
   BotDuelTipBuilder.luau          — tip panel under the round-over card of a lost bot duel (2026-12-30)

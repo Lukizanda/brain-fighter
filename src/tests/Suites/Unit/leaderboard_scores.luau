@@ -8,7 +8,9 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local leaderboards = ServerScriptService.Server.Leaderboards
 local BoardRows = require(leaderboards.BoardRows)
+local BrainScoreConstants = require(ServerScriptService.Server.PlayerStats.BrainScoreConstants)
 local ScoreCodec = require(leaderboards.ScoreCodec)
+local StoreConstants = require(leaderboards.LeaderboardStoreConstants)
 
 local WEEK = 2974
 local LIMIT = 10
@@ -32,43 +34,41 @@ type Case = { name: string, run: () -> ...any }
 
 local cases: { Case } = {
 	{ name = "as the plan writes them", run = function()
-		same("a weekly count", ScoreCodec.encode("differentWords", "weekly", 42, WEEK), 29_740_000_042)
-		same("a weekly time", ScoreCodec.encode("fastestSolo", "weekly", 92_346, WEEK), 29_749_907_654)
-		same("an all-time count", ScoreCodec.encode("duelsWon", "allTime", 7, WEEK), 7)
-		same("an all-time time", ScoreCodec.encode("fastestSolo", "allTime", 92_346, WEEK), 9_907_654)
+		same("a weekly score", ScoreCodec.encode("weekly", 2880, WEEK), 29_740_002_880)
+		same("an all-time score", ScoreCodec.encode("allTime", 2880, WEEK), 2880)
 		same("key", ScoreCodec.keyOf(9_876_543_210), "User_9876543210")
 		same("user id", ScoreCodec.userIdOf("User_9876543210"), 9_876_543_210)
 		same("a Studio test player", ScoreCodec.userIdOf(ScoreCodec.keyOf(-1)), -1)
 		same("someone else's key", ScoreCodec.userIdOf("Alex"), nil)
 	end },
+	{ name = "the stores", run = function()
+		local names: { string } = {}
+		for _, spec in StoreConstants.STORES do
+			table.insert(names, spec.name)
+		end
+		same("names", table.concat(names, " "), (string.gsub("Leaderboard_Weekly_SoloScore_vN Leaderboard_Weekly_TeamScore_vN "
+			.. "Leaderboard_Weekly_DuelsWon Leaderboard_AllTime_SoloScore_vN Leaderboard_AllTime_TeamScore_vN "
+			.. "Leaderboard_AllTime_DuelsWon", "vN", "v" .. BrainScoreConstants.VERSION)))
+	end },
 	{ name = "there and back", run = function()
 		for _, scope in { "weekly", "allTime" } :: { any } do
-			for _, value in { 1, 2, 61_250, 9_999_999 } do
-				for _, ranking in { "fastestSolo", "differentWords", "duelsWon" } :: { any } do
-					local score = ScoreCodec.encode(ranking, scope, value, WEEK) :: number
-					same(`{ranking} {scope} {value}`, ScoreCodec.decode(ranking, scope, score), value)
-					local low, high = ScoreCodec.rangeOf(scope, WEEK)
-					same(`{ranking} {scope} {value} is in range`, score >= low and score <= high, true)
-				end
+			for _, value in { 1, 2, 4700, 9_999_999 } do
+				local score = ScoreCodec.encode(scope, value, WEEK) :: number
+				same(`{scope} {value}`, ScoreCodec.decode(scope, score), value)
+				local low, high = ScoreCodec.rangeOf(scope, WEEK)
+				same(`{scope} {value} is in range`, score >= low and score <= high, true)
 			end
 		end
 	end },
 	{ name = "nothing to rank", run = function()
-		same("no time", ScoreCodec.encode("fastestSolo", "weekly", nil, WEEK), nil)
-		same("no words", ScoreCodec.encode("differentWords", "weekly", 0, WEEK), nil)
-		same("a fight over 2.7 hours", ScoreCodec.encode("fastestSolo", "weekly", 10_000_000, WEEK), nil)
+		same("no score", ScoreCodec.encode("weekly", nil, WEEK), nil)
+		same("zero", ScoreCodec.encode("weekly", 0, WEEK), nil)
 	end },
 	{ name = "no value leaves its week", run = function()
 		local low, high = ScoreCodec.rangeOf("weekly", WEEK)
-		same("a fight of 0 ms", ScoreCodec.encode("fastestSolo", "weekly", 0, WEEK), high)
-		same("a huge count", ScoreCodec.encode("duelsWon", "weekly", 50_000_000, WEEK), high)
+		same("a huge value", ScoreCodec.encode("weekly", 50_000_000, WEEK), high)
 		local nextLow = ScoreCodec.rangeOf("weekly", WEEK + 1)
 		same("weeks do not overlap", nextLow > high and low < high, true)
-	end },
-	{ name = "a shorter time is a bigger score", run = function()
-		local fast = ScoreCodec.encode("fastestSolo", "weekly", 60_000, WEEK) :: number
-		local slow = ScoreCodec.encode("fastestSolo", "weekly", 60_001, WEEK) :: number
-		same("faster is ahead", fast > slow, true)
 	end },
 	{ name = "order and ties", run = function()
 		local stored = {

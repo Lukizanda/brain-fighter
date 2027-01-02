@@ -47,11 +47,13 @@ local function oldSaveProblem(): string?
 		local stats: any = data:getStats(player, WEEK)
 		local expected = visit - 1
 		if stats.wordCount ~= expected or stats.week.wordCount ~= expected or stats.bossKills ~= expected
-			or stats.duelsWon ~= expected or stats.bestSoloMs ~= (if visit == 1 then nil else 1000) then
+			or stats.duelsWon ~= expected or stats.bestSoloMs ~= (if visit == 1 then nil else 1000)
+			or stats.bestSoloScore ~= (if visit == 1 then nil else 2880) or stats.bestTeamScore ~= nil
+			or stats.week.bestSoloScore ~= stats.bestSoloScore then
 			problem = `old save, visit {visit}: {HttpService:JSONEncode(stats)}`
 		end
 		data:recordWord(player, "CAT", 5, WEEK)
-		data:recordBossKill(player, 1000, WEEK)
+		data:recordBossKill(player, { soloMs = 1000, score = { kind = "solo", total = 2880 } }, WEEK)
 		data:recordDuelWin(player, WEEK)
 		data:release(player)
 		task.wait(SAVE_SETTLE_SEC)

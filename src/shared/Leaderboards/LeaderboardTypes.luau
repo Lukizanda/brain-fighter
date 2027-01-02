@@ -5,11 +5,11 @@
 ----------------------------------------------------------------------
 -- Numbers only; the client formats and translates.
 --
--- `value` is milliseconds for fastestSolo (lower is better) and a count for
--- the other two (higher is better).
+-- `value` is points for the two Brain scores and a count of wins for duelsWon.
+-- Higher is always better.
 ----------------------------------------------------------------------
 
-export type RankingId = "fastestSolo" | "differentWords" | "duelsWon"
+export type RankingId = "soloScore" | "teamScore" | "duelsWon"
 
 export type Row = {
 	-- Equal values share a rank: 1, 2, 2, 4. Use the row's index for its place on
@@ -40,13 +40,12 @@ export type Board = {
 export type Boards = { [RankingId]: Board }
 
 export type OwnLine = {
-	-- This week's or best-ever value. Nil for fastestSolo without a time; a count is 0.
-	value: number?,
+	-- This week's or best-ever value; 0 when there is none.
+	value: number,
 	-- Nil when the player is not among the rows.
 	rank: number?,
-	-- The smallest improvement that puts the player on the board: milliseconds
-	-- to shave off, or words or wins to add. Nil when they are on it, when it has
-	-- an open spot (any score will do), and for fastestSolo without a time.
+	-- The fewest points or wins to add that put the player on the board. Nil when
+	-- they are on it, and when it has an open spot (any score will do).
 	gap: number?,
 }
 

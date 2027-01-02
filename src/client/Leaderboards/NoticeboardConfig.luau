@@ -18,13 +18,13 @@ local L = Locale.line
 export type Heading = { title: Locale.Line, rule: Locale.Line }
 
 local HEADINGS: { [LeaderboardTypes.RankingId]: Heading } = {
-	fastestSolo = {
-		title = L("board.solo_title", "Fastest Brain defeat"),
+	soloScore = {
+		title = L("board.solo_title", "Best Brain score"),
 		rule = L("board.solo_rule", "Solo"),
 	},
-	differentWords = {
-		title = L("board.words_title", "Most words spelled"),
-		rule = L("board.words_rule", "Each word counts once"),
+	teamScore = {
+		title = L("board.team_title", "Best team score"),
+		rule = L("board.team_rule", "Two or more players"),
 	},
 	duelsWon = {
 		title = L("board.duels_title", "Most duels won"),
@@ -142,16 +142,13 @@ return table.freeze({
 	OWN_TEXT_SIZE = 42,
 
 	OWN_NOT_LOADED = L("board.own_not_loaded", "Your scores haven't loaded"),
-	OWN_TIME = L("board.own_time", "Your best: {1}"),
-	OWN_NO_TIME = L("board.own_no_time", "You: no time yet"),
-	OWN_WORD = L("board.own_word", "You: 1 word"),
-	OWN_WORDS = L("board.own_words", "You: {1:int} words"),
+	OWN_SCORE = L("board.own_score", "Your best: {1:int}"),
+	OWN_NO_SCORE = L("board.own_no_score", "You: no score yet"),
 	OWN_WIN = L("board.own_win", "You: 1 win"),
 	OWN_WINS = L("board.own_wins", "You: {1:int} wins"),
 	ON_BOARD = L("board.on_board", "On the board: #{1:int}"),
-	GAP_TIME = L("board.gap_time", "{1} s from the board"),
-	BEAT_TIME = L("board.beat_time", "Beat {1} to get on"),
-	ANY_TIME = L("board.any_time", "Any time gets on"),
-	GAP_WORDS = L("board.gap_words", "{1:int} more to get on"),
+	GAP_SCORE = L("board.gap_score", "{1:int} more to get on"),
+	BEAT_SCORE = L("board.beat_score", "Beat {1:int} to get on"),
+	ANY_SCORE = L("board.any_score", "Any score gets on"),
 	GAP_WINS = L("board.gap_wins", "Win {1:int} to get on"),
 })

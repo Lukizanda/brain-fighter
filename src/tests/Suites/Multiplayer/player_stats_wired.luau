@@ -13,6 +13,7 @@ local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local NoOpMode = require(ReplicatedStorage.Shared.GameMode.Modes.NoOpMode)
 local PvPBotDuel = require(ReplicatedStorage.Shared.GameMode.Modes.PvPBotDuel)
 local PvPDuel = require(ReplicatedStorage.Shared.GameMode.Modes.PvPDuel)
@@ -25,6 +26,7 @@ local StatsCalendar = require(server.PlayerStats.StatsCalendar)
 
 local wordMemorizedEvent = server.Economy.Events.WordMemorized :: BindableEvent
 local wordGrantedEvent = server.Economy.Events.WordGranted :: BindableEvent
+local playerDamagedEvent = server.Health.Events.PlayerDamaged :: BindableEvent
 local roundStartedEvent = server.GameMode.Events.RoundStarted :: BindableEvent
 local roundEndedEvent = server.GameMode.Events.RoundEnded :: BindableEvent
 local statsChangedEvent = server.PlayerStats.Events.StatsChanged :: BindableEvent
@@ -37,7 +39,7 @@ local LOAD_WAIT_SEC = 5
 -- BindableEvent handlers run deferred.
 local SETTLE_SEC = 0.2
 local FIGHT_SEC = 0.5
-local FIGHT_SLACK_SEC = 0.3
+local FIGHT_SLACK_SEC = 0.05
 local MS_PER_SEC = 1000
 
 type Ctx = { player: Player?, failures: { string }, connection: RBXScriptConnection?, model: Model? }
@@ -84,20 +86,46 @@ return {
 		humanoid.Parent = model
 		model.Parent = workspace
 		ctx.model = model
-		SessionRegistry.create(BOSS_ARENA, NoOpMode):addPlayer(player)
+		SessionRegistry.create(BOSS_ARENA, NoOpMode)
+		SessionRegistry.transferPlayer(player, BOSS_ARENA)
 		BossFights.start(BOSS_ARENA, humanoid, function() end)
 		task.wait(FIGHT_SEC) -- the head start: not part of the length
 		BossFights.markActing(BOSS_ARENA)
+		local actedAt = os.clock()
 		task.wait(FIGHT_SEC)
 		local live = BossFights.get(BOSS_ARENA)
 		expect("a living boss has a length", live ~= nil and live.lengthSec == nil)
 		expect("one fighter is not solo", live ~= nil and live.isSolo)
+		-- Two different words, one of them twice; one from the bomb; one death.
+		for _, spelled in { "FIGHTONE", "FIGHTONE", "FIGHTTWO" } do
+			wordMemorizedEvent:Fire(player, spelled, { red = 1 })
+		end
+		wordGrantedEvent:Fire(player, "FIGHTBOMB", { red = 4 }, "bomb")
+		local body = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		assert(body, "the player has no body")
+		-- By hand, as a reset does it: nobody eliminated them.
+		body.Health = 0
+		task.wait(SETTLE_SEC)
+		playerDamagedEvent:Fire(player, humanoid, { finalDamage = 40 })
+		task.wait(SETTLE_SEC)
 		BossFights.markDead(BOSS_ARENA)
+		local fightSec = os.clock() - actedAt
+		-- The killing blow is reported after the death; a word after it is too late.
+		playerDamagedEvent:Fire(player, humanoid, { finalDamage = 60 })
+		wordMemorizedEvent:Fire(player, "FIGHTLATE", { red = 1 })
 		bossDefeatedEvent:Fire(BOSS_ARENA)
 		task.wait(SETTLE_SEC)
 		local dead = BossFights.get(BOSS_ARENA)
 		local length = if dead then dead.lengthSec else nil
-		expect("the fight's length", length ~= nil and math.abs(length - FIGHT_SEC) < FIGHT_SLACK_SEC, length)
+		expect("the fight's length", length ~= nil and math.abs(length - fightSec) < FIGHT_SLACK_SEC, length)
+		local deeds = if dead then dead.deedsOf(player.UserId) else nil
+		expect("words in the fight", deeds ~= nil and deeds.words == 2, deeds and deeds.words)
+		expect("deaths in the fight", deeds ~= nil and deeds.deaths == 1, deeds and deeds.deaths)
+		expect("damage in the fight", deeds ~= nil and deeds.damage == 100, deeds and deeds.damage)
+		-- Beaten in under a second, so the best there is with one death.
+		local wantScore = 3300 + 600 + 40
+		expect("the solo score", (stats().week.bestSoloScore or 0) >= wantScore - 10, stats().week.bestSoloScore)
+		expect("no team score", stats().week.bestTeamScore == before.week.bestTeamScore, stats().week.bestTeamScore)
 		expect("the boss kill", stats().bossKills == before.bossKills + 1, stats().bossKills)
 		expect("the solo time", length ~= nil and stats().week.bestSoloMs ~= nil
 			and stats().week.bestSoloMs <= math.round(length * MS_PER_SEC), stats().week.bestSoloMs)
@@ -116,7 +144,7 @@ return {
 		end
 
 		local heard = table.concat(kinds, " ")
-		expect("StatsChanged", heard == "word bossKill duelWin", heard)
+		expect("StatsChanged", heard == "word word word word bossKill duelWin", heard)
 	end,
 
 	verify = function(ctx: Ctx): (boolean, string?)
@@ -128,6 +156,10 @@ return {
 			ctx.connection:Disconnect()
 		end
 		BossFights.stop(BOSS_ARENA)
+		if ctx.player then
+			-- A dead player gets a new body on the way.
+			SessionRegistry.transferPlayer(ctx.player, Arena.LOBBY_ID)
+		end
 		for _, arenaId in { BOSS_ARENA, DUEL_ARENA, BOT_ARENA } do
 			SessionRegistry.destroy(arenaId)
 		end

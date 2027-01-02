@@ -113,15 +113,10 @@ local function isSame(a: any, b: any): boolean
 end
 
 local function valueOf(stats: StatFields.Summary, ranking: RankingId, scope: Scope): number?
-	if scope == "weekly" then
-		local week = stats.week
-		return if ranking == "fastestSolo" then week.bestSoloMs
-			elseif ranking == "differentWords" then week.wordCount
-			else week.duelsWon
-	end
-	return if ranking == "fastestSolo" then stats.bestSoloMs
-		elseif ranking == "differentWords" then stats.wordCount
-		else stats.duelsWon
+	local from = if scope == "weekly" then stats.week else stats
+	return if ranking == "soloScore" then from.bestSoloScore
+		elseif ranking == "teamScore" then from.bestTeamScore
+		else from.duelsWon
 end
 
 function Leaderboards.new(dependencies: Dependencies): Leaderboards
@@ -134,7 +129,7 @@ function Leaderboards.new(dependencies: Dependencies): Leaderboards
 			entries = {},
 			isLoaded = false,
 			isFailing = false,
-			nextReadAt = startedAt + (index - 1) * StoreConstants.REFRESH_STAGGER_SEC,
+			nextReadAt = startedAt,
 		}
 		localScores[spec.name] = {}
 	end
@@ -197,7 +192,7 @@ function Leaderboards._buildBoards(self: Leaderboards): LeaderboardTypes.Boards
 				rank = entry.rank,
 				userId = entry.userId,
 				displayName = self._names:get(entry.userId),
-				value = ScoreCodec.decode(spec.ranking, spec.scope, entry.score),
+				value = ScoreCodec.decode(spec.scope, entry.score),
 			}
 		end
 		if spec.scope == "weekly" then
@@ -223,9 +218,7 @@ function Leaderboards._buildOwnLines(self: Leaderboards, player: Player): Leader
 		local minScore, maxScore = ScoreCodec.rangeOf(spec.scope, self._shownWeek)
 		local own = self._local[spec.name][userId]
 		local score = if own and own.score >= minScore and own.score <= maxScore then own.score else nil
-		local value = if score
-			then ScoreCodec.decode(spec.ranking, spec.scope, score)
-			else ScoreCodec.emptyValue(spec.ranking)
+		local value = if score then ScoreCodec.decode(spec.scope, score) else 0
 
 		local rows = self:_rowsOf(store)
 		local rank: number? = nil
@@ -235,8 +228,8 @@ function Leaderboards._buildOwnLines(self: Leaderboards, player: Player): Leader
 			end
 		end
 		local gap: number? = nil
-		if not rank and value then
-			-- A count of 0 sits just below the range.
+		if not rank then
+			-- A value of 0 sits just below the range.
 			gap = BoardRows.gapTo(rows, ROW_COUNT, userId, score or minScore - 1)
 		end
 		local lines = if spec.scope == "weekly" then weeklyLines else allTimeLines
@@ -282,7 +275,7 @@ function Leaderboards._take(self: Leaderboards, player: Player, stats: StatField
 	local userId = player.UserId
 	for _, store in self._stores do
 		local spec = store.spec
-		local score = ScoreCodec.encode(spec.ranking, spec.scope, valueOf(stats, spec.ranking, spec.scope), stats.week.number)
+		local score = ScoreCodec.encode(spec.scope, valueOf(stats, spec.ranking, spec.scope), stats.week.number)
 		if not score then
 			continue
 		end
@@ -402,16 +395,16 @@ function Leaderboards._fetchNames(self: Leaderboards)
 	end
 end
 
--- Once a second: at most one read, then names, then whatever changed is sent.
+-- Once a second: every read that is due, as far as the budget goes, then names,
+-- then whatever changed is sent. What the budget refuses is tried next time.
 -- Also empties the weekly boards when Monday comes. Yields.
 function Leaderboards.step(self: Leaderboards)
-	local now = self._deps.clock()
 	for _, store in self._stores do
-		if now >= store.nextReadAt then
-			if self._deps.hasReadBudget() then
-				self:_read(store)
+		if self._deps.clock() >= store.nextReadAt then
+			if not self._deps.hasReadBudget() then
+				break
 			end
-			break
+			self:_read(store)
 		end
 	end
 	if self._isStale or self._names.isIncomplete then
@@ -432,7 +425,7 @@ function Leaderboards.drain(self: Leaderboards): number
 	return self._writer:drain(StoreConstants.SHUTDOWN_LIMIT_SEC)
 end
 
--- Reads every store again in the next few steps. For stand-in rows in Studio.
+-- Reads every store again in the next step. For stand-in rows in Studio.
 function Leaderboards.refreshSoon(self: Leaderboards)
 	for _, store in self._stores do
 		store.nextReadAt = self._deps.clock()

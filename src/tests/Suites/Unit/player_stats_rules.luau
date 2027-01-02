@@ -11,6 +11,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local server = ServerScriptService.Server
 local PlayerData = require(server.PlayerData.PlayerData)
+local BrainScoreConstants = require(server.PlayerStats.BrainScoreConstants)
+local StatFields = require(server.PlayerData.StatFields)
 local PlayerStatsConstants = require(server.PlayerStats.PlayerStatsConstants)
 local StatsCalendar = require(server.PlayerStats.StatsCalendar)
 local StatsRules = require(server.PlayerStats.StatsRules)
@@ -20,6 +22,7 @@ local DAY = 86400
 local WEEK = 7 * DAY
 -- Monday 2027-01-04 00:00:00 UTC.
 local MONDAY = 1799020800
+local SCORE_VERSION = BrainScoreConstants.VERSION
 local CAP = PlayerStatsConstants.MAX_DUEL_WINS_PER_OPPONENT_PER_DAY
 
 local function check(condition: boolean, message: string)
@@ -67,6 +70,8 @@ local function newWorld(): any
 		fight = nil :: any,
 		isPlayerDuel = true,
 		changes = {} :: { string },
+		-- The last message of each player.
+		scored = {} :: { [number]: any },
 		data = data,
 	}
 	world.rules = StatsRules.new({
@@ -85,14 +90,17 @@ local function newWorld(): any
 		recordWord = function(player: Player, word: string, energy: number, week: number): boolean
 			return data:recordWord(player, word, energy, week)
 		end,
-		recordBossKill = function(player: Player, soloMs: number?, week: number): boolean
-			return data:recordBossKill(player, soloMs, week)
+		recordBossKill = function(player: Player, kill: any, week: number): (boolean, boolean)
+			return data:recordBossKill(player, kill, week)
 		end,
 		recordDuelWin = function(player: Player, week: number): boolean
 			return data:recordDuelWin(player, week)
 		end,
 		onChanged = function(player: Player, kind: any)
 			table.insert(world.changes, `{player.UserId} {kind}`)
+		end,
+		onScored = function(player: Player, message: any)
+			world.scored[player.UserId] = message
 		end,
 	})
 	function world.join(userId: number): any
@@ -103,12 +111,26 @@ local function newWorld(): any
 	function world.stats(player: any): any
 		return data:getStats(player, StatsCalendar.weekNumber(world.time))
 	end
-	function world.kill(players: { any }, lengthSec: number?)
-		local ids: { number } = {}
+	-- `deeds` by user id, over a fighter who was there from the start and did plenty.
+	function world.kill(players: { any }, lengthSec: number?, deeds: { [number]: any }?)
+		local isFighter: { [number]: boolean } = {}
 		for _, player in players do
-			table.insert(ids, player.UserId)
+			isFighter[player.UserId] = true
 		end
-		world.fight = { fighterIds = ids, isSolo = #ids == 1, lengthSec = lengthSec }
+		world.scored = {}
+		world.fight = {
+			isSolo = #players == 1,
+			lengthSec = lengthSec,
+			deedsOf = function(userId: number): any
+				local own = if deeds then deeds[userId] or {} else {}
+				return {
+					joinedFraction = if isFighter[userId] then own.joinedFraction or 1 else nil,
+					deaths = own.deaths or 0,
+					words = own.words or 5,
+					damage = own.damage or 500,
+				}
+			end,
+		}
 		world.rules:onBossDefeated(ARENA)
 	end
 	function world.duel(a: any, b: any, winnerId: number?)
@@ -170,6 +192,99 @@ local cases: { Case } = {
 		world.fight = nil
 		world.rules:onBossDefeated(ARENA)
 		same("kills with no fight", world.stats(player).bossKills, 1)
+	end },
+	{ name = "a solo score", run = function()
+		local world = newWorld()
+		local player, watcher = world.join(1), world.join(2)
+		world.roster = { player, watcher }
+		-- The plan's example.
+		world.kill({ player }, 130.9, { [1] = { deaths = 1, words = 14, damage = 0 } })
+		local score = world.scored[1].score
+		same("kind", score.kind, "solo")
+		same("total", score.total, 2880)
+		same("a first score is a best", score.isNewBest, true)
+		same("best ever", world.stats(player).bestSoloScore, 2880)
+		same("best this week", world.stats(player).week.bestSoloScore, 2880)
+		same("no team score", world.stats(player).bestTeamScore, nil)
+		same("a watcher's score", world.scored[2].score, nil)
+		same("a watcher is told why", world.scored[2].refusal.reason, "idle")
+
+		world.kill({ player }, 130, { [1] = { deaths = 1, words = 14 } })
+		same("the same again is no new best", world.scored[1].score.isNewBest, false)
+		world.kill({ player }, 200, { [1] = { deaths = 1, words = 14 } })
+		same("nor is a worse one", world.scored[1].score.isNewBest, false)
+		same("best after a worse one", world.stats(player).bestSoloScore, 2880)
+		-- Little help is no matter alone: nobody else did it.
+		world.kill({ player }, 100, { [1] = { deaths = 0, words = 1, damage = 10, joinedFraction = 0.1 } })
+		same("a solo win always scores", world.scored[1].score.total, 2300 + 900 + 20)
+
+		-- A new week has its own best; "New best!" is about the best ever.
+		world.time = MONDAY + WEEK
+		world.kill({ player }, 300)
+		same("this week's best", world.stats(player).week.bestSoloScore, 300 + 900 + 100)
+		same("best ever, still", world.stats(player).bestSoloScore, 3220)
+		same("not a new best", world.scored[1].score.isNewBest, false)
+	end },
+	{ name = "a team score", run = function()
+		local world = newWorld()
+		local host, joiner, late, idle = world.join(1), world.join(2), world.join(3), world.join(4)
+		world.kill({ host }, 200)
+		world.roster = { host, joiner, late, idle }
+		world.kill({ host, joiner, late, idle }, 130, {
+			[1] = { deaths = 1, words = 14 },
+			[2] = { deaths = 4, words = 3, damage = 0, joinedFraction = 0.25 },
+			[3] = { deaths = 0, words = 9, damage = 900, joinedFraction = 0.2 },
+			[4] = { deaths = 0, words = 2, damage = 149 },
+		})
+		same("solo became team", world.scored[1].score.kind, "team")
+		same("the host's total", world.scored[1].score.total, 2880)
+		same("the host's saved team score", world.stats(host).bestTeamScore, 2880)
+		same("no solo score from it", world.stats(host).bestSoloScore, nil)
+		same("no solo time from it", world.stats(host).bestSoloMs, nil)
+		same("a helper's own deaths and words", world.scored[2].score.total, 2000 + 0 + 60)
+		same("joined late", world.scored[3].refusal.reason, "late")
+		same("its line's number", world.scored[3].refusal.minBossPercent, 25)
+		same("did too little", world.scored[4].refusal.reason, "idle")
+		same("nothing saved for too little", world.stats(idle).bestTeamScore, nil)
+		same("the kill still counts", world.stats(idle).bossKills, 1)
+
+		-- One who left is not in the arena at the end; the other's win stays a team's.
+		world.roster = { host }
+		world.kill({ host, joiner }, 100)
+		same("the one who left", world.scored[2], nil)
+		same("the one who stayed", world.scored[1].score.kind, "team")
+	end },
+	{ name = "a score that cannot be saved is still shown", run = function()
+		local world = newWorld()
+		local player = fakePlayer(1)
+		world.roster = { player }
+		world.kill({ player }, 130)
+		same("total", world.scored[1].score.total, 2000 + 900 + 100)
+		same("new best", world.scored[1].score.isNewBest, false)
+		-- Killed before it acted: no time, so no score.
+		world.kill({ player }, nil)
+		same("no length, no message", world.scored[1], nil)
+	end },
+	{ name = "scores of another scoring version", run = function()
+		local function statsWith(version: number): any
+			return {
+				bossKills = 3, duelsWon = 0, words = {},
+				brainScores = { version = version, solo = 4000, team = 4100 },
+				week = { number = 10, duelsWon = 0, words = {}, brainScores = { version = version, solo = 3900 } },
+			}
+		end
+		local kill = { score = { kind = "solo", total = 100 } } :: any
+		local old = statsWith(SCORE_VERSION - 1)
+		same("old, read", StatFields.summarize(old, 10).bestSoloScore, nil)
+		same("old, read this week", StatFields.summarize(old, 10).week.bestSoloScore, nil)
+		same("a new best over an old one", StatFields.addBossKill(old, kill, 10), true)
+		same("old, replaced", StatFields.summarize(old, 10).bestSoloScore, 100)
+		same("old team score gone", StatFields.summarize(old, 10).bestTeamScore, nil)
+		-- Saved by a server that already runs the next update.
+		local new = statsWith(SCORE_VERSION + 1)
+		same("newer, read", StatFields.summarize(new, 10).bestSoloScore, nil)
+		same("newer, no new best", StatFields.addBossKill(new, kill, 10), false)
+		same("newer, kept", new.brainScores.solo, 4000)
 	end },
 	{ name = "different words", run = function()
 		local world = newWorld()

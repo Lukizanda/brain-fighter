@@ -2826,3 +2826,11 @@ Phase 22 stage 3: `src/server/Leaderboards` ranks the saved stats in six ordered
 ## [2027-01-02] ingest | Leaderboards: two noticeboards, and a score instead of a time
 
 Phase 22 stages 4 and 4b: the weekly board hangs on the lobby's north wall and the all-time one on the south, drawn by `src/client/Leaderboards`; gym equipment moved clear and the ball rack is gone. Suites 301/301. The user then chose a Brain score (speed, deaths, different words) over the fastest time, and a team ranking over different words: planned as stage 4c in design/leaderboards.
+
+## [2027-01-02] ingest | Sudden death planned for the boss fight
+
+The user dropped the boss fight's hard time limit for meteors that fall on the players faster and faster. New page design/sudden-death (Phase 23) with a first set of rules; built after the Brain score.
+
+## [2027-01-02] ingest | Leaderboards: the Brain score
+
+Phase 22 stage 4c: a beaten boss gives a score (speed, deaths, different words), counted up on the victory card and ranked solo and in a team on both noticeboards; fastest time and different words are no longer ranked. Owners and what was tested: design/leaderboards § Stage 4c as built.

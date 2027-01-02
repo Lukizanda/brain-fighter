@@ -708,12 +708,17 @@ The user saw that the training cones were visibly stacked from primitives. Small
 
 A private practice room for each player, where they spell FIRE, absorb it and hit a dummy with the Firebolt. New players start in it; a fourth hub door replays it. Brings the minimal `PlayerData` forward with the tutorial flag only. Design, contract, stages and what is still unchecked: [[design/tutorial]].
 
-## Phase 22 — Lobby leaderboards (decided 2027-01-02; stages 1–4b built)
+## Phase 22 — Lobby leaderboards (decided 2027-01-02; stages 1–4c built)
 
-Two class noticeboards in the lobby, as Japanese schools post exam results: this week's and all-time top tens for the best solo Brain score, best team Brain score and duels won (until stage 4c: fastest solo, different words, duels won), all-time champions named on the trophy cups, and a ribbon for players on the board. Saved personal bests come first. The Brain score also gets a breakdown on the victory screen. Counting rules, storage and stages: [[design/leaderboards]].
+Two class noticeboards in the lobby, as Japanese schools post exam results: this week's and all-time top tens for the best solo Brain score, best team Brain score and duels won, all-time champions named on the trophy cups, and a ribbon for players on the board. Saved personal bests come first. The Brain score also gets a breakdown on the victory screen. Counting rules, storage and stages: [[design/leaderboards]].
+
+## Phase 23 — Sudden death in the boss fight (decided 2027-01-02, not built)
+
+The boss fight loses its hard time limit. When the clock runs out, meteors rain on the players faster and faster, and a player who falls stays out. Starts after Phase 22 stage 4c. Rules, numbers and risks: [[design/sudden-death]].
 
 ## Plan changelog
 
+- **2027-01-02** (boss): **Phase 23 added** — asked whether the boss still needs a time limit now that the score rewards speed, the user chose sudden death by meteors over a fixed limit ([[design/sudden-death]]).
 - **2027-01-02** (leaderboards): **Phase 22 added** — the user asked for player rewards, starting with a physical leaderboard in the lobby, and chose three rankings, weekly plus all-time, a ribbon as the reward, and shipping before the public listing rather than after launch ([[design/leaderboards]]). Later the same day the user added an all-time board, replaced fastest time with a score (speed, deaths, different words) shown on the victory screen, and replaced the words ranking with a team one.
 - **2027-01-02** (meshes): **Phase 20 stage 4 added and built** — the user still saw props made of primitives (bell, lockers, coats, shoes), so every level object was audited and 25 more became meshes.
 - **2027-01-02** (textures): **uploaded textures are allowed** — the user dropped the "no uploaded textures" rule: use one where a model needs it, it looks better and it fits ([[design/ArtDirection]] § Level art). Professor Brain is the first: grey baked shading, coloured in code ([[systems/Boss]] § The professor look). A review of the other uploaded models runs in its own session.

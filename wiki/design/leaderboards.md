@@ -10,14 +10,14 @@ The request (user, 2027-01-02): a leaderboard that is a physical object in the l
 "much like how student ranking are displayed in some highschools in Japan", with
 rankings for various things. It is the first of the player rewards.
 
-**Status (2027-01-02): saved stats, the board service and both noticeboards are built (stages 1 to 4b). The Brain score, ribbons and cups are not.** Extends [[design/persistence-progression]]
+**Status (2027-01-02): saved stats, the board service, both noticeboards and the Brain score are built (stages 1 to 4c). Ribbons and cups are not.** Extends [[design/persistence-progression]]
 (mastery-first) and sits on the `PlayerData` module built for [[design/tutorial]].
 
 ## Decisions (user, 2027-01-02)
 
 | Question | Decision |
 |---|---|
-| Which rankings | Best Brain score solo, best Brain score in a team, most duels won. *Changed later the same day:* a score replaces the fastest time, and a team ranking replaces different words, which could be padded with easy ones. **Not built yet (stage 4c):** the code still ranks fastest solo and different words |
+| Which rankings | Best Brain score solo, best Brain score in a team, most duels won. *Changed later the same day:* a score replaces the fastest time, and a team ranking replaces different words, which could be padded with easy ones. |
 | How long they last | Both: a weekly noticeboard, and an all-time one on the opposite wall. All-time champions are also named on the trophy cabinet's cups (second board added later the same day) |
 | Reward | Name on the board, and a ribbon by the name in the lobby while on it |
 | When | Before the public listing. Personal bests first, the banner on top. Replaces "wait for soft-launch analytics" |
@@ -32,7 +32,7 @@ The reward is earned only, never sold, and gives no gameplay advantage ([[design
 | **Best team score** | The player's own Brain score in a win with two or more fighters | A player who did not help enough (below) |
 | **Duels won** | A `PvPDuel` win by kill limit, clock or forfeit, at most 3 a day against the same opponent | Bot duels, draws, abandoned rounds |
 
-### The Brain score (planned, stage 4c)
+### The Brain score
 
 Worked out on the server at the boss's death. Only a win has a score. Starting values,
 to tune after people have played:
@@ -52,9 +52,10 @@ Example: 2:10, one death, 14 words = 2,000 + 600 + 280 = 2,880.
   So teammates get different scores, and each row is a player, not a team: a row for a
   team would put several players' ids in one key, which automatic erasure cannot handle.
 - **330 s is fixed,** not the round's clock, because late joiners add time to that.
-- **Helping enough** (planned in [[design/boss-scaling]], not built): in the arena at the
+- **Helping enough** (from [[design/boss-scaling]]): in the arena at the
   end, became a fighter while the boss had at least 25% health, and dealt 150 damage or
-  memorized 3 words. Without it there is no team score.
+  memorized 3 different words. Without it there is no team score, and the card says why.
+- **Resetting the character counts as a death.** Otherwise it would be a free heal.
 - **On the victory screen** each part counts up, then the total, then "New best!" when it
   beats the player's own. Everyone who scored sees theirs, solo or team.
 
@@ -110,9 +111,9 @@ Two art rules apply ([lobby README](../../tools/levelart/lobby/README.md) § Rul
 
 `PlayerData` holds the truth for each player. The boards are a ranked copy of it.
 
-**New `PlayerData` fields:** best solo time, boss kills, best word (word and energy),
+**New `PlayerData` fields:** best solo and team score (with the scoring's version), best solo time, boss kills, best word (word and energy),
 duels won, the set of different words, and for the current week its number, best
-solo time, set of words and duels won. Best word and boss kills are personal only.
+scores, best solo time, set of words and duels won. Only the scores and duels are ranked.
 
 **Six ordered stores:** a weekly and an all-time one for each ranking, key `User_<UserId>`.
 
@@ -120,7 +121,6 @@ solo time, set of words and duels won. Best word and boss kills are personal onl
   this week's range, so last week's rows drop out without deleting anything, and a
   player's next score overwrites their old row. One store per week would instead
   need a new erasure template every week.
-- **Times are stored as `10,000,000 − milliseconds`**, so a bigger number is always better.
 
 | Traffic | Plan | Roblox's default limit per server |
 |---|---|---|
@@ -158,7 +158,7 @@ Gameplay systems do not learn that stats exist: `PlayerStats` only listens, as
 | 3 | ✅ Built 2027-01-02. Board service: stores, week, refresh, own line | Tests cover week change, ordering, ties, failed calls and the write budget | 1 |
 | 4 | ✅ Built 2027-01-02. The banner in the lobby: art and drawing | Seen in play on desktop and the phone simulator: full, part-full and empty | 2, 3 |
 | 4b | ✅ Built 2027-01-02. The all-time board: all-time rows and own lines from the service, a second board on the south wall | As stage 4 | 4 |
-| 4c | The Brain score: points and counting rules, saved bests, two score rankings in place of fastest solo and different words, the breakdown on the victory screen | Tests cover every row of § The Brain score; a solo win seen in play from victory screen to board; the changed papers seen in English and Spanish, desktop and phone | 4b |
+| 4c | ✅ Built 2027-01-02. The Brain score: points and counting rules, saved bests, two score rankings in place of fastest solo and different words, the breakdown on the victory screen | Tests cover every row of § The Brain score; a solo win seen in play from victory screen to board; the changed papers seen in English and Spanish, desktop and phone | 4b |
 | 5 | Ribbon and cabinet champions | Seen in play with stand-in rows | 3, 4 |
 | 6 | Live check in a published, unlisted place | Scores survive a rejoin and appear on a second server | 1–5 |
 
@@ -194,7 +194,8 @@ gets every change. The server sends numbers, the client writes the words.
 - **Writes keep the better score**, so writing twice, late or from two servers is safe.
   A player's scores are all written again when their data loads.
 - **The store names are in `LeaderboardStoreConstants`.** The erasure templates must match
-  them; a new fastest-solo version needs two new templates.
+  them; raising the score's version (`BrainScoreConstants.VERSION`) renames four stores and
+  needs four new templates.
 - **Stand-in rows for looking at the boards**, in a Studio playtest on the server:
   `workspace:SetAttribute("LeaderboardStandIns", 10)`, 0 to 12, `nil` to clear.
 
@@ -215,10 +216,26 @@ it (`subscribe`, `get`). `BoardText` decides the words, `NoticeboardBuilder` dra
 - **Seen in play** full, part full and empty, from the spawn and from 25 studs, desktop
   and phone simulator, English and Spanish. Full suites 301/301.
 - **On a phone at the spawn the rows are too small to read;** at 25 studs they read well.
-- **The last paper fills about 25 s after a server starts,** because the six first reads
-  are 5 s apart (`REFRESH_STAGGER_SEC`). To be shortened in stage 4c.
 - **Practice letters float in front of the boards** from some angles.
 - **Not verified:** a real phone, two players, live stores, a native reader for the Spanish.
+
+## Stage 4c as built
+
+| Part | Owner |
+|---|---|
+| Each player's deaths, different words and damage in a fight | `Boss/Scripts/FightTally`, read through `BossFights.get(arenaId).deedsOf` |
+| Points and the helping rule | `PlayerStats/BrainScore`, numbers in `BrainScoreConstants` |
+| Saved bests | `PlayerData/StatFields` |
+| The card | `Shared/Hud/BrainScoreBuilder` in `GameStateBuilder`; the server sends `BrainScored` once, as the boss dies |
+
+- **All six boards are read as soon as a server starts,** one after another; a failed one
+  is tried again after 60 s.
+- **The finished total stays up only about 1.5 s,** 0.9 s after a skipped death scene. To be
+  lengthened with [[design/sudden-death]].
+- **Seen in play:** the bot's solo win, 76 s, one death, six words = 3,260, the same on the
+  card, in the log and on both boards; a repeat that was no new best; the card after a skip;
+  Spanish on the phone simulator. Full suites 303/303.
+- **Stand-ins and unit tests only:** team scores, late joiners, leavers.
 
 ## Risks
 

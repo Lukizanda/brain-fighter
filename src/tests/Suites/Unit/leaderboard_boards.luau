@@ -24,7 +24,7 @@ local WEEK_SEC = 7 * 86400
 local WEEK = StatsCalendar.weekNumber(MONDAY)
 local UNKNOWN = LeaderboardConstants.UNKNOWN_NAME
 -- Long enough for every store to have been read once more.
-local ROUND_SEC = StoreConstants.REFRESH_SEC + #StoreConstants.STORES * StoreConstants.REFRESH_STAGGER_SEC
+local ROUND_SEC = StoreConstants.REFRESH_SEC + 5
 -- Roblox's default for OrderedWrite with 20 players.
 local PLAYERS = 20
 local WRITES_PER_MIN = 30 + PLAYERS * 5
@@ -45,22 +45,23 @@ local function storeName(ranking: string, scope: string): string
 	error(`no store for {ranking} {scope}`)
 end
 
-local WEEKLY_WORDS = storeName("differentWords", "weekly")
-local EVER_WORDS = storeName("differentWords", "allTime")
-local WEEKLY_SOLO = storeName("fastestSolo", "weekly")
+local WEEKLY_SOLO = storeName("soloScore", "weekly")
+local EVER_SOLO = storeName("soloScore", "allTime")
+local WEEKLY_TEAM = storeName("teamScore", "weekly")
 
 local function fakePlayer(userId: number): any
 	return { UserId = userId, Name = `user{userId}`, DisplayName = `Player {userId}`, Parent = game }
 end
 
 -- Weekly values; the all-time ones are the same unless given.
-local function statsOf(words: number, soloMs: number?, duels: number?, wordsEver: number?, week: number?): any
+local function statsOf(solo: number, team: number?, duels: number?, soloEver: number?, week: number?): any
 	return {
-		bestSoloMs = soloMs,
+		bestSoloScore = soloEver or solo,
+		bestTeamScore = team,
 		bossKills = 0,
 		duelsWon = duels or 0,
-		wordCount = wordsEver or words,
-		week = { number = week or WEEK, bestSoloMs = soloMs, duelsWon = duels or 0, wordCount = words },
+		wordCount = 0,
+		week = { number = week or WEEK, bestSoloScore = solo, bestTeamScore = team, duelsWon = duels or 0, wordCount = 0 },
 	}
 end
 
@@ -70,6 +71,7 @@ local function newWorld(stores: { [string]: any }?): any
 		clock = 0,
 		stores = stores or {},
 		readsFail = false,
+		readBudget = math.huge,
 		writesFail = false,
 		namesFail = false,
 		writeBudget = math.huge,
@@ -120,6 +122,7 @@ local function newWorld(stores: { [string]: any }?): any
 		end,
 		readTop = function(name: string, low: number, high: number, count: number): any
 			table.insert(world.readAt, { clock = world.clock, name = name })
+			world.readBudget -= 1
 			if world.readsFail then
 				error("read failed on purpose", 0)
 			end
@@ -129,7 +132,7 @@ local function newWorld(stores: { [string]: any }?): any
 			return world.writeBudget >= 1
 		end,
 		hasReadBudget = function(): boolean
-			return true
+			return world.readBudget >= 1
 		end,
 		fetchNames = function(userIds: { number }): any
 			table.insert(world.nameRequests, table.clone(userIds))
@@ -170,7 +173,7 @@ local function newWorld(stores: { [string]: any }?): any
 	-- Puts a row in the store, as another server would.
 	function world.seed(ranking: any, userId: number, value: number, week: number?)
 		for _, scope in { "weekly", "allTime" } :: { any } do
-			local score = ScoreCodec.encode(ranking, scope, value, week or WEEK)
+			local score = ScoreCodec.encode(scope, value, week or WEEK)
 			world.stores[storeName(ranking, scope)]:UpdateAsync(ScoreCodec.keyOf(userId), function(): any
 				return score
 			end)
@@ -209,52 +212,52 @@ type Case = { name: string, run: () -> ...any }
 local cases: { Case } = {
 	{ name = "ordering and champions", run = function()
 		local world = newWorld()
-		world.seed("fastestSolo", 1, 90_000)
-		world.seed("fastestSolo", 2, 60_500)
-		world.seed("fastestSolo", 3, 90_000)
-		world.seed("differentWords", 1, 12)
-		world.seed("differentWords", 2, 40)
+		world.seed("teamScore", 1, 2000)
+		world.seed("teamScore", 2, 3050)
+		world.seed("teamScore", 3, 2000)
+		world.seed("soloScore", 1, 12)
+		world.seed("soloScore", 2, 40)
 		world.seed("duelsWon", 4, 3, WEEK - 1)
 		local watcher = world.watch()
 		same("before the first read", world.seenBy(watcher).duelsWon.isLoaded, false)
 		world.run(ROUND_SEC)
 		local seen = world.seenBy(watcher)
-		same("fastest first, a tie shared", listed(seen.fastestSolo.weekly), "1:2=60500 2:1=90000 2:3=90000")
-		same("most words first", listed(seen.differentWords.weekly), "1:2=40 2:1=12")
-		same("solo champion", listed({ seen.fastestSolo.champion }), "1:2=60500")
+		same("best team first, a tie shared", listed(seen.teamScore.weekly), "1:2=3050 2:1=2000 2:3=2000")
+		same("best solo first", listed(seen.soloScore.weekly), "1:2=40 2:1=12")
+		same("team champion", listed({ seen.teamScore.champion }), "1:2=3050")
 		same("last week's duel win", #seen.duelsWon.weekly, 0)
 		same("loaded and empty", seen.duelsWon.isLoaded, true)
 		same("but still the champion", listed({ seen.duelsWon.champion }), "1:4=3")
-		same("all-time, a tie shared", listed(seen.fastestSolo.allTime), "1:2=60500 2:1=90000 2:3=90000")
+		same("all-time, a tie shared", listed(seen.teamScore.allTime), "1:2=3050 2:1=2000 2:3=2000")
 		same("all-time keeps last week", listed(seen.duelsWon.allTime), "1:4=3")
 	end },
 	{ name = "all-time rows wait for the store", run = function()
 		local world = newWorld()
 		world.readsFail = true
-		world.seed("differentWords", 5, 30)
+		world.seed("soloScore", 5, 30)
 		local player = world.join(1, statsOf(8))
 		world.boards:subscribe(player)
 		world.run(ROUND_SEC)
-		local board = world.seenBy(player).differentWords
+		local board = world.seenBy(player).soloScore
 		same("loaded", board.isAllTimeLoaded, false)
 		same("rows", #board.allTime, 0)
 		same("champion", board.champion, nil)
 
 		world.readsFail = false
 		world.run(StoreConstants.READ_RETRY_SEC + ROUND_SEC)
-		board = world.seenBy(player).differentWords
+		board = world.seenBy(player).soloScore
 		same("loaded once read", board.isAllTimeLoaded, true)
 		same("rows once read", listed(board.allTime), "1:5=30 2:1=8")
 	end },
 	{ name = "ten rows at most", run = function()
 		local world = newWorld()
 		for userId = 1, 14 do
-			world.seed("differentWords", userId, 100 - userId)
+			world.seed("soloScore", userId, 100 - userId)
 		end
 		local watcher = world.watch()
 		world.run(ROUND_SEC)
 		for _, scope in { "weekly", "allTime" } do
-			local rows = world.seenBy(watcher).differentWords[scope]
+			local rows = world.seenBy(watcher).soloScore[scope]
 			same(`{scope} rows`, #rows, LeaderboardConstants.ROW_COUNT)
 			same(`{scope} last row`, rows[10].userId, 10)
 		end
@@ -263,56 +266,56 @@ local cases: { Case } = {
 		for _, readsFail in { false, true } do
 			local world = newWorld()
 			world.time = MONDAY + WEEK_SEC - 2 * ROUND_SEC
-			world.seed("differentWords", 5, 30)
+			world.seed("soloScore", 5, 30)
 			local player = world.join(1, statsOf(8))
 			world.boards:subscribe(player)
 			world.boards:flush()
 			world.run(ROUND_SEC)
-			same("on Sunday", listed(world.seenBy(player).differentWords.weekly), "1:5=30 2:1=8")
+			same("on Sunday", listed(world.seenBy(player).soloScore.weekly), "1:5=30 2:1=8")
 
 			world.readsFail = readsFail
 			world.run(2 * ROUND_SEC)
 			local seen = world.seenBy(player)
-			same(`Monday, reads failing {readsFail}`, #seen.differentWords.weekly, 0)
-			same("the champion stays", listed({ seen.differentWords.champion }), "1:5=30")
-			same("own words", world.ownOf(player).lines.differentWords.value, 0)
-			same("own rank", world.ownOf(player).lines.differentWords.rank, nil)
+			same(`Monday, reads failing {readsFail}`, #seen.soloScore.weekly, 0)
+			same("the champion stays", listed({ seen.soloScore.champion }), "1:5=30")
+			same("own score", world.ownOf(player).lines.soloScore.value, 0)
+			same("own rank", world.ownOf(player).lines.soloScore.rank, nil)
 
-			-- Fewer words than last week still replace last week's row.
+			-- A lower score than last week's still replaces last week's row.
 			world.boards:onStatsChanged(player, statsOf(1, nil, 0, 9, WEEK + 1))
 			world.boards:flush()
-			same("the new week's row", listed(world.seenBy(player).differentWords.weekly), "1:1=1")
-			same("stored", world.stored(WEEKLY_WORDS, 1), ScoreCodec.encode("differentWords", "weekly", 1, WEEK + 1))
+			same("the new week's row", listed(world.seenBy(player).soloScore.weekly), "1:1=1")
+			same("stored", world.stored(WEEKLY_SOLO, 1), ScoreCodec.encode("weekly", 1, WEEK + 1))
 		end
 	end },
 	{ name = "a worse score never replaces a better one", run = function()
 		local world = newWorld()
-		world.seed("fastestSolo", 1, 50_000)
-		world.seed("differentWords", 1, 90)
-		local better = world.stored(WEEKLY_SOLO, 1)
-		local player = world.join(1, statsOf(10, 70_000))
+		world.seed("teamScore", 1, 3000)
+		world.seed("soloScore", 1, 90)
+		local better = world.stored(WEEKLY_TEAM, 1)
+		local player = world.join(1, statsOf(10, 2000))
 		world.boards:subscribe(player)
 		world.boards:flush()
-		same("stored time", world.stored(WEEKLY_SOLO, 1), better)
-		same("stored words ever", world.stored(EVER_WORDS, 1), 90)
+		same("stored team score", world.stored(WEEKLY_TEAM, 1), better)
+		same("stored solo ever", world.stored(EVER_SOLO, 1), 90)
 		world.run(ROUND_SEC)
-		same("shown time", listed(world.seenBy(player).fastestSolo.weekly), "1:1=50000")
+		same("shown", listed(world.seenBy(player).teamScore.weekly), "1:1=3000")
 	end },
 	{ name = "a new best shows at once", run = function()
 		local world = newWorld()
-		world.seed("differentWords", 5, 30)
+		world.seed("soloScore", 5, 30)
 		local player = world.join(1, statsOf(8))
 		world.boards:subscribe(player)
 		world.run(ROUND_SEC)
 		local reads, writes = #world.readAt, world.writes
 		world.boards:onStatsChanged(player, statsOf(31))
 		local seen = world.seenBy(player)
-		same("weekly", listed(seen.differentWords.weekly), "1:1=31 2:5=30")
-		same("champion", listed({ seen.differentWords.champion }), "1:1=31")
+		same("weekly", listed(seen.soloScore.weekly), "1:1=31 2:5=30")
+		same("champion", listed({ seen.soloScore.champion }), "1:1=31")
 		same("store calls for it", #world.readAt + world.writes, reads + writes)
 		-- A read before the write must not take it back.
 		world.run(ROUND_SEC)
-		same("after a read", listed(world.seenBy(player).differentWords.weekly), "1:1=31 2:5=30")
+		same("after a read", listed(world.seenBy(player).soloScore.weekly), "1:1=31 2:5=30")
 	end },
 	{ name = "a missed write is repaired on join", run = function()
 		local first = newWorld()
@@ -320,7 +323,7 @@ local cases: { Case } = {
 		local player = first.join(1, statsOf(8, 70_000, 2))
 		first.boards:flush()
 		first.boards:removePlayer(player)
-		same("nothing stored", first.stored(WEEKLY_WORDS, 1), nil)
+		same("nothing stored", first.stored(WEEKLY_SOLO, 1), nil)
 
 		local second = newWorld(first.stores)
 		second.join(1, statsOf(8, 70_000, 2))
@@ -338,18 +341,18 @@ local cases: { Case } = {
 		world.boards:onStatsChanged(player, statsOf(9))
 		-- No stats are asked for from here on.
 		world.boards:removePlayer(player)
-		same("written on leaving", world.stored(WEEKLY_WORDS, 1), ScoreCodec.encode("differentWords", "weekly", 9, WEEK))
+		same("written on leaving", world.stored(WEEKLY_SOLO, 1), ScoreCodec.encode("weekly", 9, WEEK))
 		world.run(2 * ROUND_SEC)
-		same("still on the board", listed(world.seenBy(watcher).differentWords.weekly), "1:1=9")
-		-- Events run late here: a last word can be announced after they left.
+		same("still on the board", listed(world.seenBy(watcher).soloScore.weekly), "1:1=9")
+		-- Events run late here: a last score can be announced after they left.
 		world.boards:onStatsChanged(player, statsOf(10))
 		world.boards:flush()
-		same("a late word", world.stored(WEEKLY_WORDS, 1), ScoreCodec.encode("differentWords", "weekly", 10, WEEK))
+		same("a late score", world.stored(WEEKLY_SOLO, 1), ScoreCodec.encode("weekly", 10, WEEK))
 		-- Removed from the store (an erasure request): this server lets go too.
 		world.run(1)
-		world.stores[WEEKLY_WORDS]:RemoveAsync(ScoreCodec.keyOf(1))
+		world.stores[WEEKLY_SOLO]:RemoveAsync(ScoreCodec.keyOf(1))
 		world.run(2 * ROUND_SEC)
-		same("after an erasure", #world.seenBy(watcher).differentWords.weekly, 0)
+		same("after an erasure", #world.seenBy(watcher).soloScore.weekly, 0)
 	end },
 	{ name = "a write fails as the player leaves", run = function()
 		local world = newWorld()
@@ -358,10 +361,10 @@ local cases: { Case } = {
 		world.writesFail = true
 		world.boards:removePlayer(player)
 		world.run(2 * ROUND_SEC)
-		same("still shown", listed(world.seenBy(watcher).differentWords.weekly), "1:1=9")
+		same("still shown", listed(world.seenBy(watcher).soloScore.weekly), "1:1=9")
 		world.writesFail = false
 		world.boards:flush()
-		same("written later", world.stored(EVER_WORDS, 1), 9)
+		same("written later", world.stored(EVER_SOLO, 1), 9)
 	end },
 	{ name = "a quick rejoin", run = function()
 		local world = newWorld()
@@ -372,25 +375,48 @@ local cases: { Case } = {
 		same("own line before the data", world.ownOf(new).isLoaded, false)
 		world.boards:onStatsLoaded(new, statsOf(9))
 		same("own line after it", world.ownOf(new).isLoaded, true)
-		same("own words", world.ownOf(new).lines.differentWords.value, 9)
+		same("own score", world.ownOf(new).lines.soloScore.value, 9)
 	end },
 	{ name = "a failed read keeps the last rows", run = function()
 		local world = newWorld()
-		world.seed("differentWords", 5, 30)
+		world.seed("soloScore", 5, 30)
 		local watcher = world.watch()
 		world.run(ROUND_SEC)
 		world.readsFail = true
 		local before = #world.readAt
 		world.run(StoreConstants.READ_RETRY_SEC * 5)
-		same("rows", listed(world.seenBy(watcher).differentWords.weekly), "1:5=30")
+		same("rows", listed(world.seenBy(watcher).soloScore.weekly), "1:5=30")
 		local tries = #world.readAt - before
 		same(`reads while failing ({tries}) stay few`, tries > 0 and tries <= 6 * #StoreConstants.STORES, true)
 		world.readsFail = false
-		world.seed("differentWords", 6, 40)
+		world.seed("soloScore", 6, 40)
 		world.run(ROUND_SEC)
-		same("rows once reads work", listed(world.seenBy(watcher).differentWords.weekly), "1:6=40 2:5=30")
+		same("rows once reads work", listed(world.seenBy(watcher).soloScore.weekly), "1:6=40 2:5=30")
 	end },
-	{ name = "reads are spread out", run = function()
+	{ name = "every board loads at once", run = function()
+		local world = newWorld()
+		local watcher = world.watch()
+		world.run(1)
+		for _, ranking in LeaderboardConstants.RANKINGS do
+			local board = world.seenBy(watcher)[ranking]
+			same(`{ranking} loaded after a second`, board.isLoaded and board.isAllTimeLoaded, true)
+		end
+		same("one read each", #world.readAt, #StoreConstants.STORES)
+		same("sent once, not once a store", #world.boardsSent[watcher], 2)
+
+		-- A new server with almost no budget waits for it and loses nothing.
+		local poor = newWorld()
+		poor.readBudget = 2
+		poor.run(5)
+		same("reads within the budget", #poor.readAt, 2)
+		poor.readBudget = 2
+		poor.run(1)
+		poor.readBudget = 2
+		poor.run(1)
+		same("the rest once there is budget", #poor.readAt, #StoreConstants.STORES)
+	end },
+	{ name = "reads stay in the budget", run = function()
+		-- Failing from the start, all six are tried again together.
 		for _, readsFail in { false, true } do
 			local world = newWorld()
 			world.readsFail = readsFail
@@ -428,13 +454,13 @@ local cases: { Case } = {
 			world.boards:onStatsChanged(player, statsOf(userId + 2, 60_000 + userId, userId))
 		end
 		world.boards:flush()
-		same("two new words each, one score a store", world.writes, PLAYERS * 6 + PLAYERS * 2)
+		same("two new bests each, one score a store", world.writes, PLAYERS * 6 + PLAYERS * 2)
 
 		-- Almost no budget left: it waits rather than going over.
 		world.writeBudget = 3
 		world.refillPerSec = 1
 		for userId, player in players do
-			world.boards:onStatsChanged(player, statsOf(userId + 30, 50_000 + userId, userId + 30))
+			world.boards:onStatsChanged(player, statsOf(userId + 30, 70_000 + userId, userId + 30))
 		end
 		local startedAt = world.clock
 		world.boards:flush()
@@ -465,23 +491,23 @@ local cases: { Case } = {
 	end },
 	{ name = "names", run = function()
 		local world = newWorld()
-		world.seed("differentWords", 5, 30)
-		world.seed("fastestSolo", 6, 70_000)
+		world.seed("soloScore", 5, 30)
+		world.seed("teamScore", 6, 70_000)
 		world.seed("duelsWon", 2000, 4)
 		world.namesFail = true
 		local watcher = world.watch()
 		world.join(1, statsOf(40))
 		world.run(30)
 		local seen = world.seenBy(watcher)
-		same("the row without a name", listed(seen.differentWords.weekly), "1:1=40 2:5=30")
-		same("its name", seen.differentWords.weekly[2].displayName, UNKNOWN)
-		same("a player here", seen.differentWords.weekly[1].displayName, "Player 1")
+		same("the row without a name", listed(seen.soloScore.weekly), "1:1=40 2:5=30")
+		same("its name", seen.soloScore.weekly[2].displayName, UNKNOWN)
+		same("a player here", seen.soloScore.weekly[1].displayName, "Player 1")
 		same("requests while failing", #world.nameRequests, 1)
 
 		world.namesFail = false
 		world.run(StoreConstants.NAME_RETRY_SEC)
 		seen = world.seenBy(watcher)
-		same("the name once it works", seen.differentWords.weekly[2].displayName, "Fetched 5")
+		same("the name once it works", seen.soloScore.weekly[2].displayName, "Fetched 5")
 		same("requests", #world.nameRequests, 2)
 		same("all missing names in one", #world.nameRequests[2], 3)
 		same("no such account", seen.duelsWon.weekly[1].displayName, UNKNOWN)
@@ -491,8 +517,8 @@ local cases: { Case } = {
 	{ name = "the player's own line", run = function()
 		local world = newWorld()
 		for userId = 11, 20 do
-			world.seed("differentWords", userId, userId) -- tenth place has 11 words
-			world.seed("fastestSolo", userId, userId * 1000) -- tenth place took 20 s
+			world.seed("soloScore", userId, userId) -- tenth place has 11
+			world.seed("teamScore", userId, userId * 1000) -- tenth place has 11,000
 		end
 		local player = world.join(50)
 		world.boards:subscribe(player)
@@ -500,60 +526,60 @@ local cases: { Case } = {
 		same("data loading", world.ownOf(player).isLoaded, false)
 		world.boards:onStatsLoaded(player, statsOf(0))
 		local lines = world.ownOf(player).lines
-		same("no words", lines.differentWords.value, 0)
-		same("words to go from none", lines.differentWords.gap, 12)
-		same("no time", lines.fastestSolo.value, nil)
-		same("no gap without a time", lines.fastestSolo.gap, nil)
+		same("no solo score", lines.soloScore.value, 0)
+		same("solo points to go from none", lines.soloScore.gap, 12)
+		same("no team score", lines.teamScore.value, 0)
+		same("team points to go from none", lines.teamScore.gap, 11_001)
 		same("no gap to an open row", lines.duelsWon.gap, nil)
 
-		world.boards:onStatsChanged(player, statsOf(11, 20_500))
+		world.boards:onStatsChanged(player, statsOf(11, 10_500))
 		lines = world.ownOf(player).lines
-		same("a tie with a lower id", lines.differentWords.gap, 1)
-		same("milliseconds to go", lines.fastestSolo.gap, 501)
-		same("not on the board", lines.differentWords.rank, nil)
+		same("a tie with a lower id", lines.soloScore.gap, 1)
+		same("team points to go", lines.teamScore.gap, 501)
+		same("not on the board", lines.soloScore.rank, nil)
 
-		world.boards:onStatsChanged(player, statsOf(12, 19_999, 1))
+		world.boards:onStatsChanged(player, statsOf(12, 11_001, 1))
 		lines = world.ownOf(player).lines
-		same("words rank", lines.differentWords.rank, 9)
-		same("no gap on the board", lines.differentWords.gap, nil)
-		same("solo rank", lines.fastestSolo.rank, 10)
+		same("solo rank", lines.soloScore.rank, 9)
+		same("no gap on the board", lines.soloScore.gap, nil)
+		same("team rank", lines.teamScore.rank, 10)
 		same("duel rank", lines.duelsWon.rank, 1)
 	end },
 	{ name = "the player's own all-time line", run = function()
 		local world = newWorld()
 		for userId = 11, 20 do
-			world.seed("differentWords", userId, userId * 10, WEEK - 1) -- tenth place has 110 words
+			world.seed("soloScore", userId, userId * 10, WEEK - 1) -- tenth place has 110
 		end
 		local player = world.join(50)
 		world.boards:subscribe(player)
 		world.run(ROUND_SEC)
 		world.boards:onStatsLoaded(player, statsOf(0))
 		local own = world.ownOf(player)
-		same("words ever, none", own.allTimeLines.differentWords.value, 0)
-		same("to go from none", own.allTimeLines.differentWords.gap, 111)
-		same("this week is open", own.lines.differentWords.gap, nil)
-		same("no time", own.allTimeLines.fastestSolo.value, nil)
+		same("solo ever, none", own.allTimeLines.soloScore.value, 0)
+		same("to go from none", own.allTimeLines.soloScore.gap, 111)
+		same("this week is open", own.lines.soloScore.gap, nil)
+		same("no team score", own.allTimeLines.teamScore.value, 0)
 
 		world.boards:onStatsChanged(player, statsOf(3, nil, 0, 100))
 		own = world.ownOf(player)
-		same("words ever", own.allTimeLines.differentWords.value, 100)
-		same("words to go", own.allTimeLines.differentWords.gap, 11)
-		same("words this week", own.lines.differentWords.value, 3)
-		same("rank this week", own.lines.differentWords.rank, 1)
+		same("solo ever", own.allTimeLines.soloScore.value, 100)
+		same("points to go", own.allTimeLines.soloScore.gap, 11)
+		same("solo this week", own.lines.soloScore.value, 3)
+		same("rank this week", own.lines.soloScore.rank, 1)
 
 		world.boards:onStatsChanged(player, statsOf(4, nil, 0, 125))
 		own = world.ownOf(player)
-		same("rank ever", own.allTimeLines.differentWords.rank, 9)
-		same("no gap on the board", own.allTimeLines.differentWords.gap, nil)
+		same("rank ever", own.allTimeLines.soloScore.rank, 9)
+		same("no gap on the board", own.allTimeLines.soloScore.gap, nil)
 	end },
 	{ name = "who is told what", run = function()
 		local world = newWorld()
-		world.seed("differentWords", 5, 30)
+		world.seed("soloScore", 5, 30)
 		local quiet = world.join(1, statsOf(8))
 		world.run(ROUND_SEC)
 		same("sent before asking", world.boardsSent[quiet], nil)
 		world.boards:subscribe(quiet)
-		same("a late joiner's rows", listed(world.seenBy(quiet).differentWords.weekly), "1:5=30 2:1=8")
+		same("a late joiner's rows", listed(world.seenBy(quiet).soloScore.weekly), "1:5=30 2:1=8")
 		world.run(2 * ROUND_SEC)
 		same("sends with nothing new", #world.boardsSent[quiet] + #world.ownSent[quiet], 2)
 		world.boards:removePlayer(quiet)

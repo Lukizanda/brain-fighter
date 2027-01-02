@@ -10,22 +10,45 @@
 -- as empty and the next write replaces it, so a player who stays online over
 -- Monday needs no timer. An earlier week than the saved one (two servers'
 -- clocks disagreeing around midnight) never wipes it.
+--
+-- Best Brain scores carry the scoring's version the same way: scores of an older
+-- version read as none and the next one replaces them; a save from a newer
+-- version is left alone.
 ----------------------------------------------------------------------
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local BrainScoreConstants = require(ServerScriptService.Server.PlayerStats.BrainScoreConstants)
+local BrainScoreTypes = require(ReplicatedStorage.Shared.PlayerStats.BrainScoreTypes)
+
+local SCORE_VERSION = BrainScoreConstants.VERSION
 
 -- Words are a set, `[word] = true`: a repeat is a lookup, not a search.
 export type WordSet = { [string]: boolean }
 
 export type BestWord = { word: string, energy: number }
 
+-- The best of each kind, absent until there is one.
+export type BrainScores = { version: number, solo: number?, team: number? }
+
+-- A beaten boss. Either part may be missing.
+export type BossKill = {
+	soloMs: number?,
+	score: { kind: BrainScoreTypes.Kind, total: number }?,
+}
+
 export type Weekly = {
 	number: number,
+	brainScores: BrainScores?,
 	bestSoloMs: number?,
 	duelsWon: number,
 	words: WordSet,
 }
 
--- bestSoloMs and bestWord are absent until the player has one.
+-- bestSoloMs, bestWord and brainScores are absent until the player has one.
 export type Stats = {
+	brainScores: BrainScores?,
 	bestSoloMs: number?,
 	bestWord: BestWord?,
 	bossKills: number,
@@ -36,6 +59,8 @@ export type Stats = {
 
 -- A copy for readers: counts instead of the word sets.
 export type Summary = {
+	bestSoloScore: number?,
+	bestTeamScore: number?,
 	bestSoloMs: number?,
 	bestWord: BestWord?,
 	bossKills: number,
@@ -43,6 +68,8 @@ export type Summary = {
 	wordCount: number,
 	week: {
 		number: number,
+		bestSoloScore: number?,
+		bestTeamScore: number?,
 		bestSoloMs: number?,
 		duelsWon: number,
 		wordCount: number,
@@ -70,6 +97,31 @@ local function weekFor(stats: Stats, week: number): Weekly
 	return stats.week
 end
 
+local function scoresOf(holder: { brainScores: BrainScores? }): BrainScores?
+	local scores = holder.brainScores
+	return if scores and scores.version == SCORE_VERSION then scores else nil
+end
+
+-- True when it is the best of its kind so far.
+local function keepScore(holder: { brainScores: BrainScores? }, kind: BrainScoreTypes.Kind, total: number): boolean
+	local saved = holder.brainScores
+	if saved and saved.version > SCORE_VERSION then
+		return false
+	end
+	local scores: BrainScores = if saved and saved.version == SCORE_VERSION then saved else { version = SCORE_VERSION }
+	holder.brainScores = scores
+	local best = if kind == "solo" then scores.solo else scores.team
+	if best and total <= best then
+		return false
+	end
+	if kind == "solo" then
+		scores.solo = total
+	else
+		scores.team = total
+	end
+	return true
+end
+
 -- True when anything changed: a word new this week, new ever, or the best yet.
 function StatFields.addWord(stats: Stats, word: string, energy: number, week: number): boolean
 	local weekly = weekFor(stats, week)
@@ -90,19 +142,24 @@ function StatFields.addWord(stats: Stats, word: string, energy: number, week: nu
 	return changed
 end
 
--- `soloMs` is nil for a kill that sets no time.
-function StatFields.addBossKill(stats: Stats, soloMs: number?, week: number)
+-- True when its score is the player's best ever of its kind.
+function StatFields.addBossKill(stats: Stats, kill: BossKill, week: number): boolean
 	stats.bossKills += 1
-	if not soloMs then
-		return
-	end
 	local weekly = weekFor(stats, week)
-	if isFaster(soloMs, stats.bestSoloMs) then
-		stats.bestSoloMs = soloMs
+	local soloMs, score = kill.soloMs, kill.score
+	if soloMs then
+		if isFaster(soloMs, stats.bestSoloMs) then
+			stats.bestSoloMs = soloMs
+		end
+		if isFaster(soloMs, weekly.bestSoloMs) then
+			weekly.bestSoloMs = soloMs
+		end
 	end
-	if isFaster(soloMs, weekly.bestSoloMs) then
-		weekly.bestSoloMs = soloMs
+	if not score then
+		return false
 	end
+	keepScore(weekly, score.kind, score.total)
+	return keepScore(stats, score.kind, score.total)
 end
 
 function StatFields.addDuelWin(stats: Stats, week: number)
@@ -114,7 +171,11 @@ function StatFields.summarize(stats: Stats, week: number): Summary
 	local best = stats.bestWord
 	local saved = stats.week
 	local isOver = saved.number < week
+	local scores = scoresOf(stats)
+	local weekScores = if isOver then nil else scoresOf(saved)
 	return {
+		bestSoloScore = if scores then scores.solo else nil,
+		bestTeamScore = if scores then scores.team else nil,
 		bestSoloMs = stats.bestSoloMs,
 		bestWord = if best then table.clone(best) else nil,
 		bossKills = stats.bossKills,
@@ -122,6 +183,8 @@ function StatFields.summarize(stats: Stats, week: number): Summary
 		wordCount = countOf(stats.words),
 		week = {
 			number = if isOver then week else saved.number,
+			bestSoloScore = if weekScores then weekScores.solo else nil,
+			bestTeamScore = if weekScores then weekScores.team else nil,
 			bestSoloMs = if isOver then nil else saved.bestSoloMs,
 			duelsWon = if isOver then 0 else saved.duelsWon,
 			wordCount = if isOver then 0 else countOf(saved.words),

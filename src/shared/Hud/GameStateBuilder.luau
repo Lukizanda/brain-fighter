@@ -4,13 +4,16 @@
 -- GameStateBuilder
 ----------------------------------------------------------------------
 -- View-only builder for the end-of-round results overlay (winner + top
--- players + next-round countdown). Contains no remote wiring —
+-- players + next-round countdown). After a beaten boss the player's Brain score
+-- takes the place of the top players, or a line says why there is none. Contains no remote wiring —
 -- GameStateGui listens to GameStateChanged / ScoreUpdate and drives the
 -- handle.
 ----------------------------------------------------------------------
 
 local TweenService = game:GetService("TweenService")
 
+local BrainScoreBuilder = require(script.Parent.BrainScoreBuilder)
+local BrainScoreTypes = require(script.Parent.Parent.PlayerStats.BrainScoreTypes)
 local GameStateConfig = require(script.Parent.GameStateConfig)
 local HudKit = require(script.Parent.HudKit)
 local HudTheme = require(script.Parent.HudTheme)
@@ -35,6 +38,11 @@ export type GameState = {
 	setOutcome: (self: GameState, outcome: string?, winnerName: string?) -> (),
 	setNextRoundText: (self: GameState, text: string) -> (),
 	setScores: (self: GameState, scores: { [number]: ScoreEntry }, localUserId: number) -> (),
+	-- The Brain score of a beaten boss, or nil for every other round. It counts up
+	-- once, when the card is first on screen.
+	setScore: (self: GameState, message: BrainScoreTypes.Message?) -> (),
+	-- The cards after a beaten boss are larger on touch.
+	setTouch: (self: GameState, isTouch: boolean) -> (),
 	destroy: (self: GameState) -> (),
 }
 
@@ -75,7 +83,8 @@ local function newRankBadge(rank: number, parent: Instance)
 	badge.Parent = parent
 end
 
-function GameStateBuilder.build(): GameState
+-- `onBeat` is told as each part of a Brain score lands.
+function GameStateBuilder.build(onBeat: BrainScoreBuilder.OnBeat?): GameState
 	local screenGui = Instance.new("ScreenGui")
 	screenGui.Name = "GameStateGui"
 	screenGui.ResetOnSpawn = false
@@ -87,13 +96,24 @@ function GameStateBuilder.build(): GameState
 	overlay.BackgroundTransparency = 1
 	overlay.Visible = false
 
+	-- Scales the card about the middle of the screen. Its own UIScale is popIn's.
+	local stage = Instance.new("Frame")
+	stage.Name = "Stage"
+	stage.AnchorPoint = CENTRE
+	stage.Position = UDim2.fromScale(0.5, 0.5)
+	stage.Size = UDim2.fromScale(1, 1)
+	stage.BackgroundTransparency = 1
+	stage.Parent = overlay
+	local stageScale = Instance.new("UIScale")
+	stageScale.Parent = stage
+
 	local centerFrame = Instance.new("Frame")
 	centerFrame.Name = "CenterFrame"
 	centerFrame.Size = GameStateConfig.CENTER_SIZE
 	centerFrame.Position = UDim2.fromScale(0.5, 0.5)
 	centerFrame.AnchorPoint = CENTRE
 	centerFrame.BackgroundTransparency = 1
-	centerFrame.Parent = overlay
+	centerFrame.Parent = stage
 
 	local card = HudKit.panel({
 		name = "Card",
@@ -156,11 +176,24 @@ function GameStateBuilder.build(): GameState
 	winnerLabel.LayoutOrder = 1
 	winnerLabel.Parent = content
 
+	local noteLabel = inkLabel("ScoreNote", GameStateConfig.WINNER_FONT, GameStateConfig.NOTE_TEXT_SIZE, GameStateConfig.WINNER_COLOR)
+	noteLabel.Size = UDim2.new(1, 0, 0, GameStateConfig.NOTE_HEIGHT)
+	noteLabel.TextWrapped = true
+	noteLabel.LayoutOrder = 2
+	noteLabel.Visible = false
+	HudKit.fitText(noteLabel, GameStateConfig.NOTE_TEXT_SIZE)
+	noteLabel.Parent = content
+
+	local scoreView = BrainScoreBuilder.build()
+	scoreView.gui.LayoutOrder = 3
+	scoreView.gui.Visible = false
+	scoreView.gui.Parent = content
+
 	local topPlayersFrame = Instance.new("Frame")
 	topPlayersFrame.Name = "TopPlayers"
 	topPlayersFrame.Size = UDim2.new(1, 0, 0, GameStateConfig.TOP_PLAYERS_HEIGHT)
 	topPlayersFrame.BackgroundTransparency = 1
-	topPlayersFrame.LayoutOrder = 2
+	topPlayersFrame.LayoutOrder = 4
 	topPlayersFrame.Parent = content
 
 	local topPlayersLayout = Instance.new("UIListLayout")
@@ -170,7 +203,7 @@ function GameStateBuilder.build(): GameState
 
 	local nextRoundLabel = inkLabel("NextRound", GameStateConfig.NEXT_ROUND_FONT, GameStateConfig.NEXT_ROUND_TEXT_SIZE, GameStateConfig.NEXT_ROUND_TEXT_COLOR)
 	nextRoundLabel.Size = UDim2.new(1, 0, 0, GameStateConfig.NEXT_ROUND_HEIGHT)
-	nextRoundLabel.LayoutOrder = 3
+	nextRoundLabel.LayoutOrder = 5
 	nextRoundLabel.Parent = content
 
 	local currentScores: { [number]: ScoreEntry } = {}
@@ -229,6 +262,22 @@ function GameStateBuilder.build(): GameState
 		end
 	end
 
+	local currentMessage: BrainScoreTypes.Message? = nil
+	local isOnTouch = false
+	local hasPlayed = false
+
+	local function refreshScale()
+		stageScale.Scale = if currentMessage and isOnTouch then GameStateConfig.TOUCH_SCALE else 1
+	end
+
+	-- A card the HUD gate holds back is not on screen yet.
+	local function playScore()
+		if currentMessage and currentMessage.score and not hasPlayed and overlay.Visible and screenGui.Enabled then
+			hasPlayed = true
+			scoreView:play(onBeat)
+		end
+	end
+
 	local handle: GameState = {
 		screenGui = screenGui,
 		isShown = function(_self: GameState): boolean
@@ -242,6 +291,7 @@ function GameStateBuilder.build(): GameState
 			}):Play()
 			refreshTopPlayers()
 			HudKit.popIn(centerFrame)
+			playScore()
 		end,
 		hide = function(_self: GameState)
 			local tween = TweenService:Create(overlay, TweenInfo.new(GameStateConfig.SHOW_HIDE_TWEEN_SEC), { BackgroundTransparency = 1 })
@@ -264,6 +314,32 @@ function GameStateBuilder.build(): GameState
 			if overlay.Visible then
 				refreshTopPlayers()
 			end
+		end,
+		setScore = function(_self: GameState, message: BrainScoreTypes.Message?)
+			if message == currentMessage then
+				return
+			end
+			currentMessage = message
+			hasPlayed = false
+			scoreView:stop()
+			local score = message and message.score
+			local refusal = message and message.refusal
+			if score then
+				scoreView:setScore(score)
+			end
+			noteLabel.Text = if refusal then BrainScoreBuilder.refusalText(refusal) else ""
+			noteLabel.Visible = refusal ~= nil
+			scoreView.gui.Visible = score ~= nil
+			topPlayersFrame.Visible = score == nil
+			centerFrame.Size = if score then GameStateConfig.SCORE_CENTER_SIZE
+				elseif refusal then GameStateConfig.NOTE_CENTER_SIZE
+				else GameStateConfig.CENTER_SIZE
+			refreshScale()
+			playScore()
+		end,
+		setTouch = function(_self: GameState, isTouch: boolean)
+			isOnTouch = isTouch
+			refreshScale()
 		end,
 		destroy = function(self: GameState)
 			self.screenGui:Destroy()

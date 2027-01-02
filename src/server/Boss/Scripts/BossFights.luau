@@ -5,9 +5,10 @@
 ----------------------------------------------------------------------
 -- The live fights, one per arena, and the game events that feed them.
 -- BossService starts and stops a fight; anything else may only ask `get`
--- for a fight's scale, fighters and length.
+-- for a fight's scale, fighters and length, and what each player did in it.
 ----------------------------------------------------------------------
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -15,10 +16,17 @@ local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local SessionRegistry = require(ServerScriptService.Server.GameMode.Scripts.SessionRegistry)
 
 local BossScaleConstants = require(ReplicatedStorage.Shared.Boss.BossScaleConstants)
+local DamageTypes = require(ReplicatedStorage.Shared.Health.DamageTypes)
 local BossScaleRules = require(script.Parent.BossScaleRules)
 local BossScaling = require(script.Parent.BossScaling)
+local FightTally = require(script.Parent.FightTally)
 
 local log = Logger.new("BossFights")
+
+local HUMANOID_WAIT_SEC = 10
+-- Places in a player's list of body connections.
+local SPAWN_SLOT = 1
+local DIED_SLOT = 2
 
 local server = ServerScriptService.Server
 local blockConsumedEvent = server.BlockShoot.Events.BlockConsumed :: BindableEvent
@@ -30,6 +38,7 @@ local bossScaledEvent = server.Boss.Events.BossScaled :: BindableEvent
 
 type Fight = {
 	scaling: BossScaling.BossScaling,
+	tally: FightTally.FightTally,
 	humanoid: Humanoid,
 	-- os.clock when the boss began to act, and when it died.
 	actedAt: number?,
@@ -43,10 +52,15 @@ export type View = BossScaling.Snapshot & {
 	-- From the boss starting to act to its death. Nil while it lives, and for a
 	-- boss killed before it acted.
 	lengthSec: number?,
+	-- What a player did in this fight, fighter or not. Final once the boss is
+	-- dead and BossDefeated has fired.
+	deedsOf: (userId: number) -> FightTally.Deeds,
 }
 
 local fights: { [string]: Fight } = {}
 local connections: { RBXScriptConnection } = {}
+-- Each player's CharacterAdded, and their living body's Died.
+local bodyConnections: { [Player]: { RBXScriptConnection } } = {}
 
 local BossFights = {}
 
@@ -71,7 +85,7 @@ function BossFights.start(arenaId: string, humanoid: Humanoid, onScaled: (report
 			onScaled(report)
 		end,
 	})
-	fights[arenaId] = { scaling = scaling, humanoid = humanoid }
+	fights[arenaId] = { scaling = scaling, tally = FightTally.new(), humanoid = humanoid }
 	scaling:start(SessionRegistry.rosterOf(arenaId) or {})
 end
 
@@ -83,11 +97,12 @@ function BossFights.markActing(arenaId: string)
 	end
 end
 
--- The boss died. Call before BossDefeated, whose listeners read the length.
+-- The boss died. Call before BossDefeated, whose listeners read the result.
 function BossFights.markDead(arenaId: string)
 	local fight = fights[arenaId]
 	if fight and not fight.diedAt then
 		fight.diedAt = os.clock()
+		fight.tally:close()
 	end
 end
 
@@ -110,6 +125,9 @@ function BossFights.get(arenaId: string): View?
 		list = snapshot.list,
 		isSolo = #snapshot.list == 1,
 		lengthSec = if actedAt and diedAt then diedAt - actedAt else nil,
+		deedsOf = function(userId: number): FightTally.Deeds
+			return fight.tally:of(userId)
+		end,
 	}
 end
 
@@ -125,13 +143,16 @@ local function onBlockConsumed(player: Player)
 	end
 end
 
-local function onPlayerDamaged(sourcePlayer: Player?, targetHumanoid: Humanoid)
+local function onPlayerDamaged(sourcePlayer: Player?, targetHumanoid: Humanoid, result: DamageTypes.DamageResult?)
 	if not sourcePlayer then
 		return
 	end
 	local fight = fightOf(sourcePlayer)
 	if fight and fight.humanoid == targetHumanoid then
 		fight.scaling:recordFighterAction(sourcePlayer)
+		if result then
+			fight.tally:addDamage(sourcePlayer.UserId, result.finalDamage)
+		end
 	end
 end
 
@@ -139,6 +160,56 @@ local function onActivity(player: Player)
 	local fight = fightOf(player)
 	if fight then
 		fight.scaling:recordActivity(player)
+	end
+end
+
+local function onWordMemorized(player: Player, word: string)
+	onActivity(player)
+	local fight = fightOf(player)
+	if fight then
+		fight.tally:addWord(player.UserId, word)
+	end
+end
+
+local function onDied(player: Player)
+	local fight = fightOf(player)
+	if fight then
+		fight.tally:addDeath(player.UserId)
+	end
+end
+
+-- The body's own Died, not Health's PlayerEliminated: a player who resets their
+-- character was eliminated by nobody, and that must not be a free way to heal.
+local function watchBodies(player: Player)
+	if bodyConnections[player] then
+		return
+	end
+	local watched: { RBXScriptConnection } = {}
+	bodyConnections[player] = watched
+	local function watch(character: Model)
+		local humanoid = character:WaitForChild("Humanoid", HUMANOID_WAIT_SEC)
+		if humanoid and humanoid:IsA("Humanoid") and bodyConnections[player] == watched then
+			if watched[DIED_SLOT] then
+				watched[DIED_SLOT]:Disconnect()
+			end
+			watched[DIED_SLOT] = humanoid.Died:Once(function()
+				onDied(player)
+			end)
+		end
+	end
+	watched[SPAWN_SLOT] = player.CharacterAdded:Connect(watch)
+	if player.Character then
+		task.spawn(watch, player.Character)
+	end
+end
+
+local function unwatchBodies(player: Player)
+	local watched = bodyConnections[player]
+	if watched then
+		bodyConnections[player] = nil
+		for _, connection in watched do
+			connection:Disconnect()
+		end
 	end
 end
 
@@ -153,15 +224,24 @@ function BossFights.enable()
 	table.insert(connections, blockConsumedEvent.Event:Connect(onBlockConsumed))
 	table.insert(connections, playerDamagedEvent.Event:Connect(onPlayerDamaged))
 	table.insert(connections, spellCastEvent.Event:Connect(onActivity))
-	table.insert(connections, wordMemorizedEvent.Event:Connect(onActivity))
+	table.insert(connections, wordMemorizedEvent.Event:Connect(onWordMemorized))
+	table.insert(connections, Players.PlayerAdded:Connect(watchBodies))
+	table.insert(connections, Players.PlayerRemoving:Connect(unwatchBodies))
+	for _, player in Players:GetPlayers() do
+		watchBodies(player)
+	end
 end
 
--- Reversible: the fights stay readable but nobody new joins their scale.
+-- Reversible: the fights stay readable but nobody new joins their scale and
+-- nothing more is tallied.
 function BossFights.disable()
 	for _, connection in connections do
 		connection:Disconnect()
 	end
 	table.clear(connections)
+	for player in table.clone(bodyConnections) do
+		unwatchBodies(player)
+	end
 end
 
 function BossFights.destroy()
