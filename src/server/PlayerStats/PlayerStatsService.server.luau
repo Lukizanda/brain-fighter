@@ -6,8 +6,9 @@
 -- Connects the game's events to StatsRules and the rules to PlayerData.
 -- Listens only: no gameplay system knows stats exist.
 --
--- Fires Events.StatsChanged (player, kind) after a player's saved stats
--- changed. Read the new values with PlayerData.getStats.
+-- Fires Events.StatsChanged (player, kind, stats) after a player's saved stats
+-- changed. `stats` is a copy of the new values: events arrive late, and by then
+-- a player who left has no data to read.
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,7 +32,7 @@ local wordMemorizedEvent = server.Economy.Events.WordMemorized :: BindableEvent
 local roundStartedEvent = server.GameMode.Events.RoundStarted :: BindableEvent
 local roundEndedEvent = server.GameMode.Events.RoundEnded :: BindableEvent
 local bossDefeatedEvent = ReplicatedStorage.Shared.Boss.BossEvents.BossDefeated :: BindableEvent
--- (player: Player, kind: PlayerStatsConstants.Kind)
+-- (player: Player, kind: PlayerStatsConstants.Kind, stats: StatFields.Summary)
 local statsChangedEvent = script.Parent.Events.StatsChanged :: BindableEvent
 
 local function onChanged(player: Player, kind: PlayerStatsConstants.Kind)
@@ -43,7 +44,7 @@ local function onChanged(player: Player, kind: PlayerStatsConstants.Kind)
 			.. `solo {stats.bestSoloMs or "none"} ms, {stats.bossKills} boss kills, `
 			.. `best word {if stats.bestWord then `{stats.bestWord.word} ({stats.bestWord.energy})` else "none"}`)
 	end
-	statsChangedEvent:Fire(player, kind)
+	statsChangedEvent:Fire(player, kind, stats)
 end
 
 local function fightOf(arenaId: string): StatsRules.Fight?

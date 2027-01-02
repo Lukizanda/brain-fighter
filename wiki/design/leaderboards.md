@@ -10,7 +10,7 @@ The request (user, 2027-01-02): a leaderboard that is a physical object in the l
 "much like how student ranking are displayed in some highschools in Japan", with
 rankings for various things. It is the first of the player rewards.
 
-**Status (2027-01-02): stage 1 (saved stats) built, suites 295/295; look decided; no board yet.** Extends [[design/persistence-progression]]
+**Status (2027-01-02): saved stats and the board service are built; look decided; nothing is drawn yet.** Extends [[design/persistence-progression]]
 (mastery-first) and sits on the `PlayerData` module built for [[design/tutorial]].
 
 ## Decisions (user, 2027-01-02)
@@ -127,7 +127,7 @@ Gameplay systems do not learn that stats exist: `PlayerStats` only listens, as
 |---|---|---|---|
 | 1 | ✅ Built 2027-01-02. Saved stats and personal bests: fields, `PlayerStats`, fight length | Tests cover every row of § What counts; a playtest shows each stat move | — |
 | 2 | ✅ Look: mockups of the banner and ribbon | Picked 2027-01-02: noticeboard, medal ribbons, 56 by 22 on the north wall | — |
-| 3 | Board service: stores, week, refresh, own line | Tests cover week change, ordering, ties, failed calls and the write budget | 1 |
+| 3 | ✅ Built 2027-01-02. Board service: stores, week, refresh, own line | Tests cover week change, ordering, ties, failed calls and the write budget | 1 |
 | 4 | The banner in the lobby: art and drawing | Seen in play on desktop and the phone simulator: full, part-full and empty | 2, 3 |
 | 5 | Ribbon and cabinet champions | Seen in play with stand-in rows | 3, 4 |
 | 6 | Live check in a published, unlisted place | Scores survive a rejoin and appear on a second server | 1–5 |
@@ -142,12 +142,36 @@ boards and `PlayerData`); stage 6 with a second player.
 
 `PlayerStats` listens and applies the rules (`StatsRules`); `PlayerData.getStats(player, week)`
 returns a copy with counts in place of the word sets; `PlayerStats.Events.StatsChanged`
-fires `(player, kind)` after a change. Nothing fires on Monday: an old week reads as
+fires `(player, kind, stats)` after a change. Nothing fires on Monday: an old week reads as
 empty and the next weekly stat replaces it.
 
 Seen in play: a bot's solo boss round saved 123.445 s, which matches the log, and its
 words counted while the scramble bomb's did not. Duel wins, forfeits, the daily limit
 and two-fighter fights have only been tested with stand-in players.
+
+## Stage 3 as built
+
+`src/server/Leaderboards` holds the six boards; `src/shared/Leaderboards` holds the types
+(`LeaderboardTypes` is the contract) and three remotes. A client connects to
+`BoardsChanged` and `OwnLinesChanged`, then fires `RequestState` once; from then on it
+gets every change. The server sends numbers, the client writes the words.
+
+- **Ties share a rank** (1, 2, 2, 4). The lower user id is listed first and keeps the
+  last row, so every server shows the same board.
+- **Each refresh reads 100 rows for the same one request**, because Roblox does not say
+  how it orders equal scores.
+- **A local player's new score shows at once**; other servers see it after their next refresh.
+- **Writes keep the better score**, so writing twice, late or from two servers is safe.
+  A player's scores are all written again when their data loads.
+- **The store names are in `LeaderboardStoreConstants`.** The erasure templates must match
+  them; a new fastest-solo version needs two new templates.
+- **Stand-in rows for looking at the boards**, in a Studio playtest on the server:
+  `workspace:SetAttribute("LeaderboardStandIns", 10)`, 0 to 12, `nil` to clear.
+
+Tested against an in-memory store only. Full suites 298/299: the miss was the NPC
+combat test listed as intermittent on [[systems/Tests]], 3/3 when run alone. Real
+stores, real budgets, shutdown and a second server wait for stage 6. Roblox's docs say
+the sorted-read budget always answers 0, Studio answered 130; the code accepts either.
 
 ## Risks
 

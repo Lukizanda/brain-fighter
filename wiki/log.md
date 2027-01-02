@@ -2818,3 +2818,7 @@ After the trophy cabinet the user asked for a sweep of all level objects, then p
 ## [2027-01-02] ingest | Health is a heart, and low health warns
 
 The health bar row is gone. The user chose a draining heart left of ABSORB from four mocked-up shapes and asked for a warning when health is low: the heart beats and the screen's edges pulse red at 35% and under ([[systems/HUD]] § The health heart). `AttributeBarBuilder` and its two strings are deleted. A first version of the red edges tinted the mana circles, so they moved under the HUD. Seen in a boss round on desktop and the phone simulator.
+
+## [2027-01-02] ingest | Leaderboards: the board service
+
+Phase 22 stage 3: `src/server/Leaderboards` ranks the saved stats in six ordered stores and sends the weekly top ten, all-time champion and each player's own line to clients. In memory in Studio; live stores unproven. Contract and stand-in rows: design/leaderboards § Stage 3 as built.

@@ -708,7 +708,7 @@ The user saw that the training cones were visibly stacked from primitives. Small
 
 A private practice room for each player, where they spell FIRE, absorb it and hit a dummy with the Firebolt. New players start in it; a fourth hub door replays it. Brings the minimal `PlayerData` forward with the tutorial flag only. Design, contract, stages and what is still unchecked: [[design/tutorial]].
 
-## Phase 22 — Lobby leaderboards (decided 2027-01-02; stage 1 built)
+## Phase 22 — Lobby leaderboards (decided 2027-01-02; stages 1–3 built, nothing drawn yet)
 
 An exam results banner on the lobby wall, as Japanese schools post them: three weekly top tens (fastest solo Brain defeat, different words spelled, duels won), all-time champions in the trophy cabinet, and a ribbon for players on the board. Saved personal bests come first. Counting rules, storage and the six stages: [[design/leaderboards]].
 

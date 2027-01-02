@@ -1,0 +1,532 @@
+--!strict
+
+----------------------------------------------------------------------
+-- leaderboard_boards — reading, writing and telling clients
+----------------------------------------------------------------------
+-- The real Leaderboards over in-memory stores, with a fake clock, budget, name
+-- service and players. A second "server" is a second instance on the same stores.
+----------------------------------------------------------------------
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
+
+local LeaderboardConstants = require(ReplicatedStorage.Shared.Leaderboards.LeaderboardConstants)
+
+local server = ServerScriptService.Server
+local Leaderboards = require(server.Leaderboards.Leaderboards)
+local MemoryOrderedStore = require(server.Leaderboards.MemoryOrderedStore)
+local ScoreCodec = require(server.Leaderboards.ScoreCodec)
+local StatsCalendar = require(server.PlayerStats.StatsCalendar)
+local StoreConstants = require(server.Leaderboards.LeaderboardStoreConstants)
+
+local MONDAY = 1799020800 -- 2027-01-04 00:00:00 UTC
+local WEEK_SEC = 7 * 86400
+local WEEK = StatsCalendar.weekNumber(MONDAY)
+local UNKNOWN = LeaderboardConstants.UNKNOWN_NAME
+-- Long enough for every store to have been read once more.
+local ROUND_SEC = StoreConstants.REFRESH_SEC + #StoreConstants.STORES * StoreConstants.REFRESH_STAGGER_SEC
+-- Roblox's default for OrderedWrite with 20 players.
+local PLAYERS = 20
+local WRITES_PER_MIN = 30 + PLAYERS * 5
+local LISTS_PER_MIN_ALONE = 5 + 2
+
+local function same(label: string, got: any, want: any)
+	if got ~= want then
+		error(`{label}: {got}, expected {want}`, 0)
+	end
+end
+
+local function storeName(ranking: string, scope: string): string
+	for _, spec in StoreConstants.STORES do
+		if spec.ranking == ranking and spec.scope == scope then
+			return spec.name
+		end
+	end
+	error(`no store for {ranking} {scope}`)
+end
+
+local WEEKLY_WORDS = storeName("differentWords", "weekly")
+local EVER_WORDS = storeName("differentWords", "allTime")
+local WEEKLY_SOLO = storeName("fastestSolo", "weekly")
+
+local function fakePlayer(userId: number): any
+	return { UserId = userId, Name = `user{userId}`, DisplayName = `Player {userId}`, Parent = game }
+end
+
+-- Weekly values; the all-time ones are the same unless given.
+local function statsOf(words: number, soloMs: number?, duels: number?, wordsEver: number?, week: number?): any
+	return {
+		bestSoloMs = soloMs,
+		bossKills = 0,
+		duelsWon = duels or 0,
+		wordCount = wordsEver or words,
+		week = { number = week or WEEK, bestSoloMs = soloMs, duelsWon = duels or 0, wordCount = words },
+	}
+end
+
+local function newWorld(stores: { [string]: any }?): any
+	local world: any = {
+		time = MONDAY,
+		clock = 0,
+		stores = stores or {},
+		readsFail = false,
+		writesFail = false,
+		namesFail = false,
+		writeBudget = math.huge,
+		refillPerSec = 0,
+		readAt = {} :: { { clock: number, name: string } },
+		writes = 0,
+		overBudget = 0,
+		nameRequests = {} :: { { number } },
+		boardsSent = {} :: { [any]: { any } },
+		ownSent = {} :: { [any]: { any } },
+	}
+	if not stores then
+		for _, spec in StoreConstants.STORES do
+			world.stores[spec.name] = MemoryOrderedStore.new()
+		end
+	end
+	local function advance(seconds: number)
+		world.clock += seconds
+		world.time += seconds
+		world.writeBudget = math.min(world.writeBudget + seconds * world.refillPerSec, WRITES_PER_MIN)
+	end
+	local function addTo(list: { [any]: { any } }, player: any, payload: any)
+		list[player] = list[player] or {}
+		table.insert(list[player], payload)
+	end
+
+	local boards = Leaderboards.new({
+		now = function(): number
+			return math.floor(world.time)
+		end,
+		clock = function(): number
+			return world.clock
+		end,
+		-- Never really waits; a wait of 0 still has to pass some time.
+		wait = function(seconds: number)
+			advance(math.max(seconds, 0.05))
+		end,
+		update = function(name: string, key: string, transform: any)
+			world.writes += 1
+			if world.writeBudget < 1 then
+				world.overBudget += 1
+			end
+			world.writeBudget -= 1
+			if world.writesFail then
+				error("write failed on purpose", 0)
+			end
+			world.stores[name]:UpdateAsync(key, transform)
+		end,
+		readTop = function(name: string, low: number, high: number, count: number): any
+			table.insert(world.readAt, { clock = world.clock, name = name })
+			if world.readsFail then
+				error("read failed on purpose", 0)
+			end
+			return world.stores[name]:GetSortedAsync(false, count, low, high):GetCurrentPage()
+		end,
+		hasWriteBudget = function(): boolean
+			return world.writeBudget >= 1
+		end,
+		hasReadBudget = function(): boolean
+			return true
+		end,
+		fetchNames = function(userIds: { number }): any
+			table.insert(world.nameRequests, table.clone(userIds))
+			if world.namesFail then
+				error("names failed on purpose", 0)
+			end
+			local infos = {}
+			for _, userId in userIds do
+				if userId < 1000 then -- the others have no account
+					table.insert(infos, { Id = userId, DisplayName = `Fetched {userId}` })
+				end
+			end
+			return infos
+		end,
+		sendBoards = function(player: Player, payload: any)
+			addTo(world.boardsSent, player, payload)
+		end,
+		sendOwnLines = function(player: Player, payload: any)
+			addTo(world.ownSent, player, payload)
+		end,
+	})
+	world.boards = boards
+
+	function world.run(seconds: number)
+		for _ = 1, seconds do
+			advance(1)
+			boards:step()
+		end
+	end
+	function world.join(userId: number, stats: any?): any
+		local player = fakePlayer(userId)
+		boards:addPlayer(player)
+		if stats then
+			boards:onStatsLoaded(player, stats)
+		end
+		return player
+	end
+	-- Puts a row in the store, as another server would.
+	function world.seed(ranking: any, userId: number, value: number, week: number?)
+		for _, scope in { "weekly", "allTime" } :: { any } do
+			local score = ScoreCodec.encode(ranking, scope, value, week or WEEK)
+			world.stores[storeName(ranking, scope)]:UpdateAsync(ScoreCodec.keyOf(userId), function(): any
+				return score
+			end)
+		end
+	end
+	function world.stored(name: string, userId: number): number?
+		return world.stores[name].values[ScoreCodec.keyOf(userId)]
+	end
+	-- What a client is holding.
+	function world.seenBy(player: any): any
+		local sent = world.boardsSent[player]
+		return sent[#sent]
+	end
+	function world.ownOf(player: any): any
+		local sent = world.ownSent[player]
+		return sent[#sent]
+	end
+	function world.watch(): any
+		local watcher = world.join(999)
+		boards:subscribe(watcher)
+		return watcher
+	end
+	return world
+end
+
+local function listed(rows: { any }): string
+	local parts: { string } = {}
+	for _, row in rows do
+		table.insert(parts, `{row.rank}:{row.userId}={row.value}`)
+	end
+	return table.concat(parts, " ")
+end
+
+type Case = { name: string, run: () -> ...any }
+
+local cases: { Case } = {
+	{ name = "ordering and champions", run = function()
+		local world = newWorld()
+		world.seed("fastestSolo", 1, 90_000)
+		world.seed("fastestSolo", 2, 60_500)
+		world.seed("fastestSolo", 3, 90_000)
+		world.seed("differentWords", 1, 12)
+		world.seed("differentWords", 2, 40)
+		world.seed("duelsWon", 4, 3, WEEK - 1)
+		local watcher = world.watch()
+		same("before the first read", world.seenBy(watcher).duelsWon.isLoaded, false)
+		world.run(ROUND_SEC)
+		local seen = world.seenBy(watcher)
+		same("fastest first, a tie shared", listed(seen.fastestSolo.weekly), "1:2=60500 2:1=90000 2:3=90000")
+		same("most words first", listed(seen.differentWords.weekly), "1:2=40 2:1=12")
+		same("solo champion", listed({ seen.fastestSolo.champion }), "1:2=60500")
+		same("last week's duel win", #seen.duelsWon.weekly, 0)
+		same("loaded and empty", seen.duelsWon.isLoaded, true)
+		same("but still the champion", listed({ seen.duelsWon.champion }), "1:4=3")
+	end },
+	{ name = "ten rows at most", run = function()
+		local world = newWorld()
+		for userId = 1, 14 do
+			world.seed("differentWords", userId, 100 - userId)
+		end
+		local watcher = world.watch()
+		world.run(ROUND_SEC)
+		local rows = world.seenBy(watcher).differentWords.weekly
+		same("rows", #rows, LeaderboardConstants.ROW_COUNT)
+		same("last row", rows[10].userId, 10)
+	end },
+	{ name = "the week changes", run = function()
+		for _, readsFail in { false, true } do
+			local world = newWorld()
+			world.time = MONDAY + WEEK_SEC - 2 * ROUND_SEC
+			world.seed("differentWords", 5, 30)
+			local player = world.join(1, statsOf(8))
+			world.boards:subscribe(player)
+			world.boards:flush()
+			world.run(ROUND_SEC)
+			same("on Sunday", listed(world.seenBy(player).differentWords.weekly), "1:5=30 2:1=8")
+
+			world.readsFail = readsFail
+			world.run(2 * ROUND_SEC)
+			local seen = world.seenBy(player)
+			same(`Monday, reads failing {readsFail}`, #seen.differentWords.weekly, 0)
+			same("the champion stays", listed({ seen.differentWords.champion }), "1:5=30")
+			same("own words", world.ownOf(player).lines.differentWords.value, 0)
+			same("own rank", world.ownOf(player).lines.differentWords.rank, nil)
+
+			-- Fewer words than last week still replace last week's row.
+			world.boards:onStatsChanged(player, statsOf(1, nil, 0, 9, WEEK + 1))
+			world.boards:flush()
+			same("the new week's row", listed(world.seenBy(player).differentWords.weekly), "1:1=1")
+			same("stored", world.stored(WEEKLY_WORDS, 1), ScoreCodec.encode("differentWords", "weekly", 1, WEEK + 1))
+		end
+	end },
+	{ name = "a worse score never replaces a better one", run = function()
+		local world = newWorld()
+		world.seed("fastestSolo", 1, 50_000)
+		world.seed("differentWords", 1, 90)
+		local better = world.stored(WEEKLY_SOLO, 1)
+		local player = world.join(1, statsOf(10, 70_000))
+		world.boards:subscribe(player)
+		world.boards:flush()
+		same("stored time", world.stored(WEEKLY_SOLO, 1), better)
+		same("stored words ever", world.stored(EVER_WORDS, 1), 90)
+		world.run(ROUND_SEC)
+		same("shown time", listed(world.seenBy(player).fastestSolo.weekly), "1:1=50000")
+	end },
+	{ name = "a new best shows at once", run = function()
+		local world = newWorld()
+		world.seed("differentWords", 5, 30)
+		local player = world.join(1, statsOf(8))
+		world.boards:subscribe(player)
+		world.run(ROUND_SEC)
+		local reads, writes = #world.readAt, world.writes
+		world.boards:onStatsChanged(player, statsOf(31))
+		local seen = world.seenBy(player)
+		same("weekly", listed(seen.differentWords.weekly), "1:1=31 2:5=30")
+		same("champion", listed({ seen.differentWords.champion }), "1:1=31")
+		same("store calls for it", #world.readAt + world.writes, reads + writes)
+		-- A read before the write must not take it back.
+		world.run(ROUND_SEC)
+		same("after a read", listed(world.seenBy(player).differentWords.weekly), "1:1=31 2:5=30")
+	end },
+	{ name = "a missed write is repaired on join", run = function()
+		local first = newWorld()
+		first.writesFail = true
+		local player = first.join(1, statsOf(8, 70_000, 2))
+		first.boards:flush()
+		first.boards:removePlayer(player)
+		same("nothing stored", first.stored(WEEKLY_WORDS, 1), nil)
+
+		local second = newWorld(first.stores)
+		second.join(1, statsOf(8, 70_000, 2))
+		second.boards:flush()
+		same("writes", second.writes, 6)
+		for _, spec in StoreConstants.STORES do
+			same(`{spec.name} stored`, second.stored(spec.name, 1) ~= nil, true)
+		end
+	end },
+	{ name = "a player leaves", run = function()
+		local world = newWorld()
+		local player = world.join(1, statsOf(8))
+		local watcher = world.watch()
+		world.boards:flush()
+		world.boards:onStatsChanged(player, statsOf(9))
+		-- No stats are asked for from here on.
+		world.boards:removePlayer(player)
+		same("written on leaving", world.stored(WEEKLY_WORDS, 1), ScoreCodec.encode("differentWords", "weekly", 9, WEEK))
+		world.run(2 * ROUND_SEC)
+		same("still on the board", listed(world.seenBy(watcher).differentWords.weekly), "1:1=9")
+		-- Events run late here: a last word can be announced after they left.
+		world.boards:onStatsChanged(player, statsOf(10))
+		world.boards:flush()
+		same("a late word", world.stored(WEEKLY_WORDS, 1), ScoreCodec.encode("differentWords", "weekly", 10, WEEK))
+		-- Removed from the store (an erasure request): this server lets go too.
+		world.run(1)
+		world.stores[WEEKLY_WORDS]:RemoveAsync(ScoreCodec.keyOf(1))
+		world.run(2 * ROUND_SEC)
+		same("after an erasure", #world.seenBy(watcher).differentWords.weekly, 0)
+	end },
+	{ name = "a write fails as the player leaves", run = function()
+		local world = newWorld()
+		local player = world.join(1, statsOf(9))
+		local watcher = world.watch()
+		world.writesFail = true
+		world.boards:removePlayer(player)
+		world.run(2 * ROUND_SEC)
+		same("still shown", listed(world.seenBy(watcher).differentWords.weekly), "1:1=9")
+		world.writesFail = false
+		world.boards:flush()
+		same("written later", world.stored(EVER_WORDS, 1), 9)
+	end },
+	{ name = "a quick rejoin", run = function()
+		local world = newWorld()
+		local old = world.join(1, statsOf(9))
+		local new = world.join(1)
+		world.boards:removePlayer(old)
+		world.boards:subscribe(new)
+		same("own line before the data", world.ownOf(new).isLoaded, false)
+		world.boards:onStatsLoaded(new, statsOf(9))
+		same("own line after it", world.ownOf(new).isLoaded, true)
+		same("own words", world.ownOf(new).lines.differentWords.value, 9)
+	end },
+	{ name = "a failed read keeps the last rows", run = function()
+		local world = newWorld()
+		world.seed("differentWords", 5, 30)
+		local watcher = world.watch()
+		world.run(ROUND_SEC)
+		world.readsFail = true
+		local before = #world.readAt
+		world.run(StoreConstants.READ_RETRY_SEC * 5)
+		same("rows", listed(world.seenBy(watcher).differentWords.weekly), "1:5=30")
+		local tries = #world.readAt - before
+		same(`reads while failing ({tries}) stay few`, tries > 0 and tries <= 6 * #StoreConstants.STORES, true)
+		world.readsFail = false
+		world.seed("differentWords", 6, 40)
+		world.run(ROUND_SEC)
+		same("rows once reads work", listed(world.seenBy(watcher).differentWords.weekly), "1:6=40 2:5=30")
+	end },
+	{ name = "reads are spread out", run = function()
+		for _, readsFail in { false, true } do
+			local world = newWorld()
+			world.readsFail = readsFail
+			world.run(600)
+			local perStore: { [string]: number } = {}
+			for index, read in world.readAt do
+				perStore[read.name] = (perStore[read.name] or 0) + 1
+				local inMinute = 0
+				for later = index, #world.readAt do
+					if world.readAt[later].clock < read.clock + 60 then
+						inMinute += 1
+					end
+				end
+				same(`a minute with {inMinute} reads fits one player`, inMinute <= LISTS_PER_MIN_ALONE, true)
+			end
+			for _, spec in StoreConstants.STORES do
+				same(`{spec.name} reads in ten minutes`, perStore[spec.name], if readsFail then 10 else 5)
+			end
+		end
+	end },
+	{ name = "the write budget with 20 players", run = function()
+		local world = newWorld()
+		world.writeBudget = WRITES_PER_MIN
+		world.refillPerSec = WRITES_PER_MIN / 60
+		local players: { any } = {}
+		for userId = 1, PLAYERS do
+			players[userId] = world.join(userId, statsOf(userId, 60_000 + userId, userId))
+		end
+		world.boards:flush()
+		same("everyone's six scores", world.writes, PLAYERS * 6)
+		world.boards:flush()
+		same("nothing changed, nothing written", world.writes, PLAYERS * 6)
+		for userId, player in players do
+			world.boards:onStatsChanged(player, statsOf(userId + 1, 60_000 + userId, userId))
+			world.boards:onStatsChanged(player, statsOf(userId + 2, 60_000 + userId, userId))
+		end
+		world.boards:flush()
+		same("two new words each, one score a store", world.writes, PLAYERS * 6 + PLAYERS * 2)
+
+		-- Almost no budget left: it waits rather than going over.
+		world.writeBudget = 3
+		world.refillPerSec = 1
+		for userId, player in players do
+			world.boards:onStatsChanged(player, statsOf(userId + 30, 50_000 + userId, userId + 30))
+		end
+		local startedAt = world.clock
+		world.boards:flush()
+		same("all written", world.writes, PLAYERS * 6 + PLAYERS * 2 + PLAYERS * 6)
+		same("it waited", world.clock - startedAt >= PLAYERS * 6 - 3, true)
+		same("calls over budget", world.overBudget, 0)
+	end },
+	{ name = "shutdown", run = function()
+		local world = newWorld()
+		for userId = 1, PLAYERS do
+			world.join(userId, statsOf(userId, 60_000, userId))
+		end
+		same("left over", world.boards:drain(), 0)
+		same("writes", world.writes, PLAYERS * 6)
+
+		local broken = newWorld()
+		broken.writesFail = true
+		broken.join(1, statsOf(5))
+		same("left over when writes fail", broken.boards:drain(), 2)
+		same(`one try a second each ({broken.writes})`, broken.writes <= 2 * (StoreConstants.SHUTDOWN_LIMIT_SEC + 1), true)
+
+		local stuck = newWorld()
+		stuck.writeBudget = 0
+		stuck.join(1, statsOf(5))
+		same("left over without budget", stuck.boards:drain(), 2)
+		same("writes without budget", stuck.writes, 0)
+		same(`gave up in time ({stuck.clock} s)`, stuck.clock <= StoreConstants.SHUTDOWN_LIMIT_SEC + 2, true)
+	end },
+	{ name = "names", run = function()
+		local world = newWorld()
+		world.seed("differentWords", 5, 30)
+		world.seed("fastestSolo", 6, 70_000)
+		world.seed("duelsWon", 2000, 4)
+		world.namesFail = true
+		local watcher = world.watch()
+		world.join(1, statsOf(40))
+		world.run(30)
+		local seen = world.seenBy(watcher)
+		same("the row without a name", listed(seen.differentWords.weekly), "1:1=40 2:5=30")
+		same("its name", seen.differentWords.weekly[2].displayName, UNKNOWN)
+		same("a player here", seen.differentWords.weekly[1].displayName, "Player 1")
+		same("requests while failing", #world.nameRequests, 1)
+
+		world.namesFail = false
+		world.run(StoreConstants.NAME_RETRY_SEC)
+		seen = world.seenBy(watcher)
+		same("the name once it works", seen.differentWords.weekly[2].displayName, "Fetched 5")
+		same("requests", #world.nameRequests, 2)
+		same("all missing names in one", #world.nameRequests[2], 3)
+		same("no such account", seen.duelsWon.weekly[1].displayName, UNKNOWN)
+		world.run(2 * ROUND_SEC)
+		same("requests for known names", #world.nameRequests, 2)
+	end },
+	{ name = "the player's own line", run = function()
+		local world = newWorld()
+		for userId = 11, 20 do
+			world.seed("differentWords", userId, userId) -- tenth place has 11 words
+			world.seed("fastestSolo", userId, userId * 1000) -- tenth place took 20 s
+		end
+		local player = world.join(50)
+		world.boards:subscribe(player)
+		world.run(ROUND_SEC)
+		same("data loading", world.ownOf(player).isLoaded, false)
+		world.boards:onStatsLoaded(player, statsOf(0))
+		local lines = world.ownOf(player).lines
+		same("no words", lines.differentWords.value, 0)
+		same("words to go from none", lines.differentWords.gap, 12)
+		same("no time", lines.fastestSolo.value, nil)
+		same("no gap without a time", lines.fastestSolo.gap, nil)
+		same("no gap to an open row", lines.duelsWon.gap, nil)
+
+		world.boards:onStatsChanged(player, statsOf(11, 20_500))
+		lines = world.ownOf(player).lines
+		same("a tie with a lower id", lines.differentWords.gap, 1)
+		same("milliseconds to go", lines.fastestSolo.gap, 501)
+		same("not on the board", lines.differentWords.rank, nil)
+
+		world.boards:onStatsChanged(player, statsOf(12, 19_999, 1))
+		lines = world.ownOf(player).lines
+		same("words rank", lines.differentWords.rank, 9)
+		same("no gap on the board", lines.differentWords.gap, nil)
+		same("solo rank", lines.fastestSolo.rank, 10)
+		same("duel rank", lines.duelsWon.rank, 1)
+	end },
+	{ name = "who is told what", run = function()
+		local world = newWorld()
+		world.seed("differentWords", 5, 30)
+		local quiet = world.join(1, statsOf(8))
+		world.run(ROUND_SEC)
+		same("sent before asking", world.boardsSent[quiet], nil)
+		world.boards:subscribe(quiet)
+		same("a late joiner's rows", listed(world.seenBy(quiet).differentWords.weekly), "1:5=30 2:1=8")
+		world.run(2 * ROUND_SEC)
+		same("sends with nothing new", #world.boardsSent[quiet] + #world.ownSent[quiet], 2)
+		world.boards:removePlayer(quiet)
+		world.boards:subscribe(quiet)
+		same("sends to someone who left", #world.boardsSent[quiet], 1)
+	end },
+}
+
+return {
+	name = "leaderboard_boards",
+
+	verify = function(): (boolean, string?)
+		local problems: { string } = {}
+		for _, case in cases do
+			local ok, err = pcall(case.run)
+			if not ok then
+				table.insert(problems, `{case.name}: {err}`)
+			end
+		end
+		if #problems > 0 then
+			return false, table.concat(problems, "; ")
+		end
+		return true, `{#cases} cases`
+	end,
+}
