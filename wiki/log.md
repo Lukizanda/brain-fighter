@@ -2846,3 +2846,7 @@ The user asked for a shroud that grows with the charge instead of a ball overhea
 ## [2027-01-02] ingest | Leaderboards: ribbons and champions' cups
 
 Phase 22 stage 5: players in a weekly top ten wear a ribbon by their name in the lobby, and plates on the trophy cabinet name the all-time champions. Nameplates gained a badge slot; the easel moved off the cabinet. Left: the live check (stage 6).
+
+## [2027-01-02] ingest | A shield fills the heart in blue
+
+The user asked for it. The heart's number is now health plus shield, and the shield fills the empty part above the red; at full health only the number and the blue rim show it. The low-health warning counts the shield too, so it waits until the shield is nearly gone. Seen in a boss round on desktop (25 + 30, 100 + 30, and hits draining the shield first); Unit 33/33, Hud 5/5. Not seen on a phone or in a duel. Details: [[systems/HUD]] § The health heart.

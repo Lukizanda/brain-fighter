@@ -14,9 +14,10 @@ local LowHealth = {
 	BEAT = TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
 }
 
--- Not at zero: then it is too late to warn.
-function LowHealth.isLow(health: number, maxHealth: number): boolean
-	return health > 0 and maxHealth > 0 and health / maxHealth <= LowHealth.FRACTION
+-- A shield counts, since damage has to get through it first. Not at zero
+-- health: then it is too late to warn.
+function LowHealth.isLow(health: number, maxHealth: number, shield: number): boolean
+	return health > 0 and maxHealth > 0 and (health + shield) / maxHealth <= LowHealth.FRACTION
 end
 
 -- What a warning should be doing. `isStill`: reduced effects.

@@ -21,10 +21,11 @@ return {
 			end
 		end
 
-		check(not LowHealth.isLow(MAX, MAX), "full health is low")
-		check(LowHealth.isLow(MAX * LowHealth.FRACTION, MAX), "the threshold itself is not low")
-		check(not LowHealth.isLow(0, MAX), "a dead player is warned")
-		check(not LowHealth.isLow(0, 0), "no health at all is low")
+		check(not LowHealth.isLow(MAX, MAX, 0), "full health is low")
+		check(LowHealth.isLow(MAX * LowHealth.FRACTION, MAX, 0), "the threshold itself is not low")
+		check(not LowHealth.isLow(MAX * LowHealth.FRACTION, MAX, 1), "a shield does not count")
+		check(not LowHealth.isLow(0, MAX, MAX), "a dead player is warned")
+		check(not LowHealth.isLow(0, 0, 0), "no health at all is low")
 
 		local heart = HealthHeartBuilder.build()
 		heart.gui.Parent = ReplicatedStorage
@@ -42,6 +43,17 @@ return {
 		check(cutOf("FillPoint").Keypoints[1].Value == 1 and #cutOf("FillPoint").Keypoints == 2, "an empty heart has fill")
 		check((heart.gui:FindFirstChild("Number") :: TextLabel).Text == "0", "the number is wrong")
 		check(not piece("ShieldPoint").Visible and not piece("GlowPoint").Visible, "a rim shows with nothing to say")
+
+		-- 40 health and 30 shield: red to 40, blue to 70, and the sum on it.
+		heart:setValue(40, MAX)
+		heart:setShield(30)
+		task.wait(TWEEN_SEC)
+		local function cutTimeOf(name: string): number
+			-- Where the cut is, from the top down.
+			return cutOf(name).Keypoints[2].Time
+		end
+		check((heart.gui:FindFirstChild("Number") :: TextLabel).Text == "70", "the shield is not in the number")
+		check(cutTimeOf("ShieldFillPoint") < cutTimeOf("FillPoint"), "the blue does not reach above the red")
 
 		heart:setValue(MAX, MAX)
 		heart:setShield(1)

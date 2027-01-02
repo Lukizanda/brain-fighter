@@ -345,12 +345,13 @@ The first four read state through `PlayerSession.get()` and subscribe to signals
 ## The health heart (2027-01-02)
 
 Health is a heart left of ABSORB, the user's pick from four shapes: it empties from the top,
-holds the number, and has a blue rim while a shield holds (the shield's amount is no longer
-written out). `HealthHeartBuilder` draws it from Frames; `GameplayHudGui` pushes the values and
+holds the number, and has a blue rim while a shield holds. The number is health plus shield, and
+the shield fills the empty part above the red in blue; at full health there is no room, so only the
+number and the rim show it. `HealthHeartBuilder` draws it from Frames; `GameplayHudGui` pushes the values and
 re-subscribes on each `CharacterAdded`. It hangs off `ActionRow`, which is as big as ABSORB alone,
 so ABSORB stays centred. It replaced `AttributeBarBuilder`, which had no other user and is deleted.
 
-At or under `LowHealth.FRACTION` (0.35) it beats over a red glow, and `LowHealthGui` pulses red at the
+When health plus shield is at or under `LowHealth.FRACTION` (0.35) of full health, it beats over a red glow, and `LowHealthGui` pulses red at the
 screen's edges. Those edges are on the lowest layer, so they never tint a mana colour. Reduced
 effects holds both still.
 

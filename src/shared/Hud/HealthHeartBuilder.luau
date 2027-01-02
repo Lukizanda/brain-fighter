@@ -3,8 +3,9 @@
 ----------------------------------------------------------------------
 -- HealthHeartBuilder
 ----------------------------------------------------------------------
--- The player's health: a heart that empties from the top, with the number in
--- it, a blue rim while a shield holds, and a beat when health is low.
+-- The player's health: a heart that empties from the top, and a beat when
+-- health is low. A shield fills the empty part blue, above the red, and adds
+-- to the number; its blue rim shows even on a full heart.
 -- View only; GameplayHudGui pushes the values.
 --
 -- The heart is drawn from Frames, so there is nothing to upload: two discs on
@@ -49,7 +50,7 @@ local LIFT = (HALF_DIAGONAL + TOP) / 2
 -- The narrowest step a gradient takes.
 local STEP = 0.001
 
-local Z = { Glow = 1, Shield = 2, Ink = 3, Empty = 4, Lost = 5, Fill = 6, Gloss = 7, Number = 8 }
+local Z = { Glow = 1, Shield = 2, Ink = 3, Empty = 4, Lost = 5, ShieldFill = 6, Fill = 7, Gloss = 8, Number = 9 }
 
 local function newLayer(name: string, rim: number, top: Color3, bottom: Color3, zIndex: number, parent: Instance): Layer
 	local pieces: { Frame } = {}
@@ -122,6 +123,8 @@ function HealthHeartBuilder.build(): HealthHeart
 	newLayer("Ink", C.RIM, C.INK_COLOR, C.INK_COLOR, Z.Ink, gui)
 	newLayer("Empty", 0, C.EMPTY_COLOR, C.EMPTY_COLOR, Z.Empty, gui)
 	local lost = newLayer("Lost", 0, C.LOST_COLOR, C.LOST_COLOR, Z.Lost, gui)
+	-- It reaches down to the point; the red covers all but the top of it.
+	local shieldFill = newLayer("ShieldFill", 0, C.SHIELD_TOP_COLOR, C.SHIELD_COLOR, Z.ShieldFill, gui)
 	local fill = newLayer("Fill", 0, C.FILL_TOP_COLOR, C.FILL_COLOR, Z.Fill, gui)
 	glow.setShown(false)
 	shield.setShown(false)
@@ -147,7 +150,10 @@ function HealthHeartBuilder.build(): HealthHeart
 		return level
 	end
 	local fillLevel = newLevel(fill)
+	local shieldLevel = newLevel(shieldFill)
 	local lostLevel = newLevel(lost)
+
+	local health, maxHealth, shieldAmount = 0, 1, 0
 
 	local lostWait: thread? = nil
 	local beats: { Tween } = {}
@@ -166,10 +172,14 @@ function HealthHeartBuilder.build(): HealthHeart
 
 	local heart = { gui = gui } :: HealthHeart
 
-	function heart:setValue(current: number, max: number)
-		local level = math.clamp(current / math.max(max, 1), 0, 1)
-		number.Text = string.format(C.NUMBER_FORMAT, math.ceil(current))
-		TweenService:Create(fillLevel, C.FILL_TWEEN, { Value = level }):Play()
+	local function refresh()
+		-- A shield left over does not keep a dead player going.
+		local total = if health > 0 then health + shieldAmount else 0
+		local level = math.clamp(total / maxHealth, 0, 1)
+		number.Text = string.format(C.NUMBER_FORMAT, math.ceil(total))
+		shield.setShown(shieldAmount > 0)
+		TweenService:Create(fillLevel, C.FILL_TWEEN, { Value = math.clamp(health / maxHealth, 0, 1) }):Play()
+		TweenService:Create(shieldLevel, C.FILL_TWEEN, { Value = level }):Play()
 		if lostWait then
 			task.cancel(lostWait)
 		end
@@ -179,8 +189,14 @@ function HealthHeartBuilder.build(): HealthHeart
 		end)
 	end
 
+	function heart:setValue(current: number, max: number)
+		health, maxHealth = current, math.max(max, 1)
+		refresh()
+	end
+
 	function heart:setShield(amount: number)
-		shield.setShown(amount > 0)
+		shieldAmount = math.max(amount, 0)
+		refresh()
 	end
 
 	function heart:setLow(isLow: boolean, isStill: boolean)

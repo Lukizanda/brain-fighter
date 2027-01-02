@@ -11,6 +11,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local HealthConstants = require(ReplicatedStorage.Shared.Health.HealthConstants)
 local HudConstants = require(ReplicatedStorage.Shared.Hud.HudConstants)
 local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
 local LowHealth = require(ReplicatedStorage.Shared.Hud.LowHealth)
@@ -25,17 +26,21 @@ handle.screenGui.DisplayOrder = HudConstants.LAYERS.Hud - 2
 handle.screenGui.Parent = player:WaitForChild("PlayerGui")
 HudGate.bindScreenGui(handle.screenGui, HudGate.Policy.ArenaOnly)
 
-local healthConnection: RBXScriptConnection? = nil
+local connections: { RBXScriptConnection } = {}
 
 local function watch(character: Model)
-	if healthConnection then
-		healthConnection:Disconnect()
+	for _, connection in connections do
+		connection:Disconnect()
 	end
+	table.clear(connections)
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	local function push()
-		handle:setLow(LowHealth.isLow(humanoid.Health, humanoid.MaxHealth), Settings.isReducedVfx())
+		local pool = character:GetAttribute(HealthConstants.SHIELD_ATTRIBUTE)
+		local shield = if typeof(pool) == "number" then pool else 0
+		handle:setLow(LowHealth.isLow(humanoid.Health, humanoid.MaxHealth, shield), Settings.isReducedVfx())
 	end
-	healthConnection = humanoid.HealthChanged:Connect(push)
+	table.insert(connections, humanoid.HealthChanged:Connect(push))
+	table.insert(connections, character:GetAttributeChangedSignal(HealthConstants.SHIELD_ATTRIBUTE):Connect(push))
 	push()
 end
 

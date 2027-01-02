@@ -81,18 +81,16 @@ local function attachHealth(character: Model)
 	detachHealth()
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	local function push()
+		local pool = character:GetAttribute(HealthConstants.SHIELD_ATTRIBUTE)
+		local shield = if typeof(pool) == "number" then pool else 0
 		heart:setValue(humanoid.Health, humanoid.MaxHealth)
-		heart:setLow(LowHealth.isLow(humanoid.Health, humanoid.MaxHealth), Settings.isReducedVfx())
+		heart:setShield(shield)
+		heart:setLow(LowHealth.isLow(humanoid.Health, humanoid.MaxHealth, shield), Settings.isReducedVfx())
 	end
 	table.insert(healthConnections, humanoid:GetPropertyChangedSignal("Health"):Connect(push))
 	table.insert(healthConnections, humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(push))
-	local function pushShield()
-		local pool = character:GetAttribute(HealthConstants.SHIELD_ATTRIBUTE)
-		heart:setShield(if typeof(pool) == "number" then pool else 0)
-	end
-	table.insert(healthConnections, character:GetAttributeChangedSignal(HealthConstants.SHIELD_ATTRIBUTE):Connect(pushShield))
+	table.insert(healthConnections, character:GetAttributeChangedSignal(HealthConstants.SHIELD_ATTRIBUTE):Connect(push))
 	push()
-	pushShield()
 end
 
 if player.Character then

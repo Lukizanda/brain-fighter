@@ -22,6 +22,7 @@ local HealthHeartConfig = {
 	EMPTY_COLOR = Color3.fromRGB(58, 29, 44),
 	FILL_TOP_COLOR = Color3.fromRGB(255, 139, 133),
 	FILL_COLOR = HudTheme.COLOR.DANGER,
+	SHIELD_TOP_COLOR = Color3.fromRGB(158, 217, 255),
 	SHIELD_COLOR = HudTheme.COLOR.SHIELD,
 	GLOW_COLOR = HudTheme.COLOR.CRITICAL,
 
