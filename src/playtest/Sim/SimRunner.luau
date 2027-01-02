@@ -50,6 +50,9 @@ export type Options = {
 -- the mean (false) or the median (true) is shown.
 local COLUMNS: { { any } } = {
 	{ "win", "win%", "%3.0f", false, 100 },
+	{ "winInTime", "winInTime%", "%3.0f", false, 100 },
+	{ "suddenDeath", "sudden%", "%3.0f", false, 100 },
+	{ "suddenDeathSec", "suddenSec", "%4.0f", false, 1 },
 	{ "m4_ttk", "TTK", "%4.0f", true, 1 },
 	{ "m1_firstCast", "1stCast", "%4.0f", true, 1 },
 	{ "m2_firstRewarding", "1stRew", "%4.0f", true, 1 },

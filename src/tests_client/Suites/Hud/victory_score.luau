@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local shared = ReplicatedStorage.Shared
 local BossDeathConstants = require(shared.Boss.BossDeathConstants)
+local GameModeConstants = require(shared.GameMode.GameModeConstants)
 local BrainScoreBuilder = require(shared.Hud.BrainScoreBuilder)
 local Config = require(shared.Hud.BrainScoreConfig)
 local GameStateBuilder = require(shared.Hud.GameStateBuilder)
@@ -26,7 +27,7 @@ local SETTLE_SEC = 0.1
 -- The round's clock ticks in whole seconds, so a skipped scene's card can be this
 -- much shorter than it says; and the finished card has to be up for a while.
 local TICK_SEC = 1
-local READ_SEC = 0.5
+local READ_SEC = 3.5
 local PHONE_HEIGHT = 390
 
 local function scoreOf(kind: string, deaths: number, words: number, isNewBest: boolean): any
@@ -48,6 +49,8 @@ return {
 		local score = scoreOf("solo", 1, 14, true)
 		local lengthSec = BrainScoreBuilder.lengthSec()
 		assert(lengthSec + READ_SEC <= BossDeathConstants.SKIPPED_CARD_SEC - TICK_SEC, `the count takes {lengthSec} s`)
+		assert(BossDeathConstants.END_SEC + lengthSec + READ_SEC <= GameModeConstants.PVE_VICTORY_INTERMISSION_SEC,
+			`{lengthSec} s of counting after the whole scene leaves too little to read it`)
 		same("at first", BrainScoreBuilder.at(score, 0).landed, 0)
 		local firstSec = Config.FIRST_COUNT_AT_SEC + Config.COUNT_SEC
 		local first = BrainScoreBuilder.at(score, firstSec + 0.01)

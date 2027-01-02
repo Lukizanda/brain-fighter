@@ -17,6 +17,9 @@
 -- The boss's ranged attack is the one its phase lists in availableAttacks:
 -- the FireballVolley, or the EyeLaser (Boss/EyeLaserRules).
 --
+-- Past the time limit it is sudden death (Boss/SuddenDeathRules): meteors on
+-- the player, no more respawns, until the boss or the player is out.
+--
 -- What it does NOT model: pathfinding around rocks (agents walk straight
 -- lines), knock-up physics, falling off the island, co-op. Those belong
 -- to the real bot (Tier 2). See wiki/design/ai-playtest.md.
@@ -45,6 +48,8 @@ local Hittables = require(Shared.Skills.Hittables)
 local Plants = require(Shared.Skills.Plants)
 local SkillBuffs = require(Shared.Skills.SkillBuffs)
 local SpellRegistry = require(Shared.SpellRegistry)
+local SuddenDeathConstants = require(Shared.Boss.SuddenDeathConstants)
+local SuddenDeathRules = require(Shared.Boss.SuddenDeathRules)
 local Wildcard = require(Shared.Wildcard)
 local PootuniaConstants = require(Shared.Vfx.PootuniaConstants)
 local WordKits = require(Shared.BlockSpawner.WordKits)
@@ -332,6 +337,7 @@ end
 --   dmgFrac = { Firebolt=, Fireball=, Inferno=, ["Frost Nip"]= },
 --   ampMult, freezeImmunitySec, minWordEnergy, eatHealFraction,
 --   popReach = { [tableName] = studs }, gateHealth, timeLimit,
+--   suddenDeath (`false` = the fight just stops at the time limit, outcome "timeout"),
 --   zoneQuota = { [tableName] = blocks } (starting letters per zone of that table),
 --   ward = { atHp, letters, orbitRadius, cooldown, walkSpeed },
 --   bomb = { (defaults to BossConfig's bomb* numbers now that the Brain configures one;
@@ -907,6 +913,11 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		return absorbed
 	end
 
+	-- When sudden death began, and its meteors on their way down.
+	local suddenDeathAt: number? = nil
+	local nextMeteorAt = math.huge
+	local meteors: { { ground: Vector3, radius: number, damage: number, landsAt: number } } = {}
+
 	local function hurtPlayer(amount: number, source: string)
 		if not p.alive or now < p.protectedUntil then
 			return
@@ -918,7 +929,7 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 			-- The word in progress survives: the client's buffer and the
 			-- player's train of thought both outlive the character.
 			p.alive = false
-			p.returnAt = now + GameModeConstants.RESPAWN_TIME + ENTRY_TRANSIT_SEC
+			p.returnAt = if suddenDeathAt then math.huge else now + GameModeConstants.RESPAWN_TIME + ENTRY_TRANSIT_SEC
 			if p.mode == "charge" then
 				p.mana[p.casting.color] += p.casting.cost -- nothing is drained until release
 				p.mode = p.resumeMode
@@ -2947,11 +2958,45 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		end
 	end
 
+	local function stepSuddenDeath()
+		if not suddenDeathAt then
+			if now < timeLimit then
+				return
+			end
+			suddenDeathAt = now
+			nextMeteorAt = now + SuddenDeathConstants.FIRST_METEOR_SEC
+			emit("sudden_death", { bossHp = b.hp })
+		end
+		for index = #meteors, 1, -1 do
+			local meteor = meteors[index]
+			if now >= meteor.landsAt then
+				table.remove(meteors, index)
+				if SuddenDeathRules.hits(meteor.ground, meteor.radius, p.pos) then
+					hurtPlayer(meteor.damage, SuddenDeathConstants.CAUSE)
+				end
+			end
+		end
+		if not p.alive then
+			-- Someone still on their way back gets a moment first.
+			nextMeteorAt = math.max(nextMeteorAt, p.returnAt + SuddenDeathConstants.NEW_TARGET_SEC)
+		elseif now >= nextMeteorAt then
+			local pace = SuddenDeathRules.paceAt(now - (suddenDeathAt :: number))
+			nextMeteorAt = now + pace.intervalSec
+			table.insert(meteors, {
+				ground = p.pos, radius = pace.radius, damage = pace.damage,
+				landsAt = now + SuddenDeathConstants.WARNING_SEC,
+			})
+			if rng:NextNumber() < persona.reactChance then
+				p.strafeUntil = math.max(p.strafeUntil, now + SuddenDeathConstants.WARNING_SEC)
+			end
+		end
+	end
+
 	-- Main loop ---------------------------------------------------------
 	emit("fight_start", { persona = persona.name, seed = seed })
 	local outcome = "timeout"
 	local nextSample = 0
-	while now < timeLimit do
+	while now < timeLimit or tune.suddenDeath ~= false do
 		stepWorld()
 		stepPlayer(TICK_SEC)
 		stepStorms()
@@ -2960,6 +3005,13 @@ function FightSim.run(level: SimLevel.Level, persona: any, tuning: any?, seed: n
 		if b.spawned and b.hp <= 0 then
 			outcome = "win"
 			break
+		end
+		if tune.suddenDeath ~= false then
+			stepSuddenDeath()
+			if suddenDeathAt and not p.alive and p.returnAt == math.huge then
+				outcome = "loss"
+				break
+			end
 		end
 		if now >= nextSample then
 			nextSample += SAMPLE_EVERY_SEC

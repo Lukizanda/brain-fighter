@@ -68,6 +68,8 @@ RecorderConstants.SEEKER_LIFETIME_FALLBACK_SEC = 6
 RecorderConstants.SEEKER_TRIGGER_FALLBACK_STUDS = 3
 
 RecorderConstants.OUTCOME_WIN = "win"
-RecorderConstants.OUTCOME_TIMEOUT = "timeout"
+-- A round that ended with the boss alive: everyone out in sudden death, or an
+-- empty arena.
+RecorderConstants.OUTCOME_LOSS = "loss"
 
 return RecorderConstants

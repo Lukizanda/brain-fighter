@@ -17,15 +17,22 @@ local GameModeConstants = {
 	----------------------------------------------------------------------
 	-- PvE boss round (Modes/PvEBoss, Phase 6 stage 5)
 	----------------------------------------------------------------------
-	-- The fail state: the round ends with no winner when this runs out.
-	-- Players keep respawning until then — there is no wipe rule.
+	-- Sudden death begins when this runs out (Boss/SuddenDeathConstants).
+	-- Players keep respawning until then.
 	PVE_ROUND_TIME_LIMIT_SEC = 330,
+	-- Studio only: a Workspace attribute with the seconds to use instead, so
+	-- sudden death can be played without the wait.
+	PVE_TIME_LIMIT_ATTRIBUTE = "BossTimeLimitSec",
+	-- Once nobody is left standing, how long the round waits for the news that
+	-- the boss fell in the same moment.
+	LAST_STAND_SETTLE_SEC = 0.25,
 	-- None: the boss waking up (BossTypes `entranceDelaySec`) is the wait, and
 	-- anyone can still join during it. Two countdowns in a row is dead time.
 	PVE_COUNTDOWN_SEC = 0,
 	-- INTERMISSION_DURATION after a boss defeat: its death cutscene has the
 	-- screen first (Boss/BossDeathConstants END_SEC), then the result card.
-	PVE_VICTORY_INTERMISSION_SEC = 10,
+	-- The finished Brain score is then up for about 4 s.
+	PVE_VICTORY_INTERMISSION_SEC = 13,
 
 	----------------------------------------------------------------------
 	-- Duel (Modes/PvPDuel, Phase 6 stage 6)
@@ -132,7 +139,7 @@ local GameModeConstants = {
 	-- Ids, not copy: the words live in `Hud/RoundOutcomeCopy`.
 	RoundOutcome = {
 		BossDefeated = "BossDefeated", -- PvE objective met
-		BossSurvived = "BossSurvived", -- PvE clock ran out
+		BossSurvived = "BossSurvived", -- PvE: nobody survived sudden death
 		ScoreLimit = "ScoreLimit", -- a duellist hit the kill limit
 		Forfeit = "Forfeit", -- the other duellist left mid-round
 		TimeUp = "TimeUp", -- clock ran out, kill leader credited

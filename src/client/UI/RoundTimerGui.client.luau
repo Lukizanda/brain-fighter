@@ -32,6 +32,9 @@ type GameStatePayload = {
 	timeRemaining: number?,
 	timeLimit: number?,
 	timeAdded: number?,
+	suddenDeathAt: number?,
+	standing: number?,
+	teamSize: number?,
 	winnerName: string?,
 	outcome: string?,
 	returnsToHub: boolean?,
@@ -70,6 +73,8 @@ gameStateChangedRemote.OnClientEvent:Connect(function(state: GameStatePayload)
 		handle:showWaiting()
 	elseif roundState == RoundState.Countdown then
 		handle:showCountdown(timeLeft)
+	elseif roundState == RoundState.Active and state.suddenDeathAt then
+		handle:showSuddenDeath(state.standing or 0, state.teamSize or 0)
 	elseif roundState == RoundState.Active then
 		handle:showActive(timeLeft)
 		if state.timeAdded then

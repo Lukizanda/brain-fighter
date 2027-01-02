@@ -68,6 +68,7 @@ local playerDamagedEvent = server.Health.Events.PlayerDamaged :: BindableEvent
 local playerEliminatedEvent = server.Health.Events.PlayerEliminated :: BindableEvent
 local roundStartedEvent = server.GameMode.Events.RoundStarted :: BindableEvent
 local roundEndedEvent = server.GameMode.Events.RoundEnded :: BindableEvent
+local suddenDeathStartedEvent = server.GameMode.Events.SuddenDeathStarted :: BindableEvent
 local bossDefeatedEvent = Shared.Boss.BossEvents.BossDefeated :: BindableEvent
 local playerEnteredEvent = Shared.Arena.ArenaEvents.PlayerEntered :: BindableEvent
 
@@ -384,7 +385,7 @@ local function publish(f: Fight, n: number)
 	value.Parent = folder
 	log:info(string.format(
 		"fight %d (%s): %s ttk=%s deaths=%d pops=%d words=%d fizzles=%d casts=%d",
-		n, f.persona, if f.won then C.OUTCOME_WIN else C.OUTCOME_TIMEOUT,
+		n, f.persona, if f.won then C.OUTCOME_WIN else C.OUTCOME_LOSS,
 		if metrics.m4_ttk then string.format("%.0fs", metrics.m4_ttk) else "-",
 		metrics.deaths, metrics.pops, metrics.words, metrics.fizzles, metrics.casts
 	))
@@ -400,7 +401,7 @@ local function finishFight()
 		conn:Disconnect()
 	end
 	emit(f, "fight_end", {
-		outcome = if f.won then C.OUTCOME_WIN else C.OUTCOME_TIMEOUT,
+		outcome = if f.won then C.OUTCOME_WIN else C.OUTCOME_LOSS,
 		bossHp = bossFraction(f),
 		wallsBroken = f.wallsBroken,
 	})
@@ -474,6 +475,13 @@ end)
 bossDefeatedEvent.Event:Connect(function(arenaId: string)
 	if fight and fight.arena == arenaId then
 		fight.won = true
+	end
+end)
+
+suddenDeathStartedEvent.Event:Connect(function(arenaId: string)
+	local f = fight
+	if f and f.arena == arenaId then
+		emit(f, "sudden_death", { bossHp = bossFraction(f) })
 	end
 end)
 

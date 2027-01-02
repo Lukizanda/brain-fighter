@@ -42,7 +42,7 @@ Start here. See [[WIKI]] for conventions and operations.
 - [[design/localization]] — Phase 18 (built 2027-01-01): every player-facing line is an `L(...)` line, 162 keys with a Spanish draft, guards in the hook and the client suite; the reader is the game-agnostic `packages/localization`. Inventory of about 170 lines and how each is built, the Roblox facts checked, the `Localization` system (repo CSV synced by Rojo, client `Locale` reader), the never-translate list, the coverage guards, stages, and how to add a line or a language
 - [[design/tutorial]] — Phase 21 (built 2027-01-02): a private tutorial room per player (spell FIRE, absorb, hit a dummy), first-visit auto-entry, a fourth hub door to replay it, the saved flag; contract, owners, rules, stages
 - [[design/leaderboards]] — Phase 22 (2027-01-02, **built, live check left**): weekly and all-time top tens in the lobby, champions on the trophy cups and a ribbon; the Brain score, what counts, storage, owners, stages
-- [[design/sudden-death]] — Phase 23 (2027-01-02, **planned**): meteors instead of a hard time limit in the boss fight; no respawn once they start
+- [[design/sudden-death]] — Phase 23 (built 2027-01-02, playtest owed): meteors instead of a hard time limit in the boss fight; no respawn once they start
 - [[design/persistence-progression]] — persistence and progression strategy (2026-07-27): mastery-first, ProfileStore-backed PlayerData; implementation = Phase 5.5
 - [[design/monetization]] — how the game may earn money (2027-01-02): never sell power, randomness or pressure; nothing for sale at launch, one optional supporter pass may follow
 

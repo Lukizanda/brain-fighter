@@ -712,9 +712,9 @@ A private practice room for each player, where they spell FIRE, absorb it and hi
 
 Two class noticeboards in the lobby, as Japanese schools post exam results: this week's and all-time top tens for the best solo Brain score, best team Brain score and duels won, all-time champions named on the trophy cups, and a ribbon for players on the board. Saved personal bests come first. The Brain score also gets a breakdown on the victory screen. Counting rules, storage and stages: [[design/leaderboards]].
 
-## Phase 23 — Sudden death in the boss fight (decided 2027-01-02, not built)
+## Phase 23 — Sudden death in the boss fight (decided and built 2027-01-02; playtest and two-player check left)
 
-The boss fight loses its hard time limit. When the clock runs out, meteors rain on the players faster and faster, and a player who falls stays out. Starts after Phase 22 stage 4c. Rules, numbers and risks: [[design/sudden-death]].
+The boss fight loses its hard time limit. When the clock runs out, meteors rain on the players faster and faster, and a player who falls stays out. Rules, numbers, what was checked and risks: [[design/sudden-death]].
 
 ## Plan changelog
 

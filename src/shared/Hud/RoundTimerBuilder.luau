@@ -22,6 +22,8 @@ export type RoundTimer = {
 	showCountdown: (self: RoundTimer, secondsLeft: number) -> (),
 	showActive: (self: RoundTimer, secondsLeft: number) -> (),
 	showTimeAdded: (self: RoundTimer, seconds: number) -> (),
+	-- `standing` of `teamSize` are still in it; said only of a team.
+	showSuddenDeath: (self: RoundTimer, standing: number, teamSize: number) -> (),
 	showPostRound: (
 		self: RoundTimer,
 		outcome: string?,
@@ -139,6 +141,15 @@ function RoundTimerBuilder.build(): RoundTimer
 					addedLabel.Visible = false
 				end
 			end)
+		end,
+
+		showSuddenDeath = function(_self, standing: number, teamSize: number)
+			paint(
+				Locale.text(RoundTimerConfig.SUDDEN_DEATH_TEXT),
+				RoundTimerConfig.SUDDEN_DEATH_COLOR,
+				if teamSize > 1 then Locale.format(RoundTimerConfig.STANDING_FORMAT, { standing, teamSize }) else "",
+				false
+			)
 		end,
 
 		showPostRound = function(

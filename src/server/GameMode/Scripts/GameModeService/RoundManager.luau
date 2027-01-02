@@ -21,6 +21,12 @@
 -- callbacks. A callback that throws is logged and skipped, and a loop that
 -- throws anyway is started again, so a fault never ends an arena's rounds.
 --
+-- A mode with `suddenDeath` does not stop when its clock does: the round stays
+-- Active, closed to newcomers and without respawns, until the mode's win check
+-- ends it or nobody is left standing (then `getRoundLeader` names the result).
+-- This file decides who is out; what makes sudden death deadly belongs to
+-- whoever listens to `SuddenDeathStarted`.
+--
 -- A mode with `botOpponent` also gets one `Combatant` per session: it has a
 -- score row and can win, but is not on the roster, so it neither fills a
 -- seat nor receives remotes.
@@ -38,6 +44,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Combatant = require(ReplicatedStorage.Shared.GameMode.Combatant)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
+local CharacterRefs = require(ReplicatedStorage.Shared.Skills.CharacterRefs)
 
 local ScoreTracker = require(script.Parent.ScoreTracker)
 local StartHold = require(script.Parent.Parent.StartHold)
@@ -53,6 +60,9 @@ export type Dependencies = {
 	gameStateChangedRemote: RemoteEvent,
 	roundStartedEvent: BindableEvent,
 	roundEndedEvent: BindableEvent,
+	-- (arenaId, startedAt) as a round's sudden death begins. Only a mode with
+	-- `suddenDeath` needs it.
+	suddenDeathStartedEvent: BindableEvent?,
 	modeDefinition: any, -- GameModeDefinition table
 	-- Fired once the PostRound wait is over (run out, or cut short by an
 	-- empty roster) while the session is still live, with the roster as it stands. SessionRegistry uses it
@@ -81,6 +91,13 @@ export type RoundManager = typeof(setmetatable(
 		_heldUntil: number,
 		-- This round's `shortenIntermission`, if any.
 		_intermissionMaxSec: number?,
+		-- When this round's sudden death began (workspace:GetServerTimeNow()).
+		-- Kept through PostRound: nobody comes back then either.
+		_suddenDeathAt: number?,
+		-- Who was down as it began and has their one way back still to come,
+		-- and until when (os.clock) that is waited for.
+		_returning: { [Player]: true },
+		_returnBy: number,
 		_running: boolean,
 		_destroyed: boolean,
 		-- Bumped on every `start()`. The round loop captures its value and
@@ -110,6 +127,9 @@ function RoundManager.new(dependencies: Dependencies): RoundManager
 		_holds = 0,
 		_heldUntil = 0,
 		_intermissionMaxSec = nil,
+		_suddenDeathAt = nil,
+		_returning = {},
+		_returnBy = 0,
 		_running = false,
 		_destroyed = false,
 		_generation = 0,
@@ -149,6 +169,7 @@ function RoundManager.removePlayer(self: RoundManager, player: Player)
 		StartHold.release(player.Character)
 	end
 	self._roster[player] = nil
+	self._returning[player] = nil
 	self._scoreTracker:removePlayer(player)
 end
 
@@ -161,6 +182,7 @@ function RoundManager.onPlaced(self: RoundManager, player: Player)
 	if not character or not self._roster[player] then
 		return
 	end
+	self._returning[player] = nil
 	if self:isOpening() or os.clock() < self._heldUntil or (self:_isBeforeStart() and self._refs.modeDefinition.getConfig().holdsUntilStart) then
 		StartHold.hold(character)
 	end
@@ -230,6 +252,65 @@ function RoundManager.shortenIntermission(self: RoundManager, seconds: number)
 	if self._currentState == RoundState.PostRound then
 		self._timeRemaining = math.min(self._timeRemaining, seconds)
 	end
+end
+
+----------------------------------------------------------------------
+-- Sudden death
+----------------------------------------------------------------------
+
+function RoundManager.isSuddenDeath(self: RoundManager): boolean
+	return self._suddenDeathAt ~= nil
+end
+
+-- May a roster member who is down be given a new body? Asked by GameModeService
+-- as they die, so a respawn already on its way is not taken back.
+function RoundManager.allowsRespawn(self: RoundManager, player: Player): boolean
+	return self._suddenDeathAt == nil or self:_isReturning(player)
+end
+
+function RoundManager._isReturning(self: RoundManager, player: Player): boolean
+	return self._returning[player] == true and os.clock() < self._returnBy
+end
+
+-- Still in the fight: alive, or with their last way back to come.
+function RoundManager._isStanding(self: RoundManager, player: Player): boolean
+	return CharacterRefs.isAlive(player.Character) or self:_isReturning(player)
+end
+
+-- How many of the roster are still in the fight.
+function RoundManager.standingCount(self: RoundManager): number
+	local count = 0
+	for player in self._roster do
+		if self:_isStanding(player) then
+			count += 1
+		end
+	end
+	return count
+end
+
+function RoundManager._beginSuddenDeath(self: RoundManager)
+	local startedAt = workspace:GetServerTimeNow()
+	self._suddenDeathAt = startedAt
+	self._timeRemaining = 0
+	table.clear(self._returning)
+	for player in self._roster do
+		if not CharacterRefs.isAlive(player.Character) then
+			self._returning[player] = true
+		end
+	end
+	-- A character that never loads must not keep the round open.
+	self._returnBy = os.clock() + self._refs.modeDefinition.getConfig().respawnTime
+		+ GameModeConstants.CHARACTER_LOAD_TIMEOUT_SEC
+	log:info(string.format("[%s] Sudden death: %d of %d still in", self.arenaId, self:standingCount(), self:getPlayerCount()))
+	local started = self._refs.suddenDeathStartedEvent
+	if started then
+		started:Fire(self.arenaId, startedAt)
+	end
+end
+
+function RoundManager._clearSuddenDeath(self: RoundManager)
+	self._suddenDeathAt = nil
+	table.clear(self._returning)
 end
 
 function RoundManager._releaseRoster(self: RoundManager)
@@ -351,6 +432,12 @@ function RoundManager._broadcastState(self: RoundManager, winnerId: number?, win
 		returnsToHub = self._refs.onIntermissionEnd ~= nil,
 		-- Seconds just put on the clock (`extendTime`), on that broadcast only.
 		timeAdded = timeAdded,
+		-- The round is in sudden death: since when (GetServerTimeNow), how many
+		-- of how many are still in it, and, per player, whether they are out.
+		suddenDeathAt = self._suddenDeathAt,
+		standing = if self._suddenDeathAt then self:standingCount() else nil,
+		teamSize = if self._suddenDeathAt then self:getPlayerCount() else nil,
+		isOut = nil :: boolean?,
 	}
 
 	-- Per-roster `FireClient`, not `FireAllClients`: with more than one
@@ -359,6 +446,9 @@ function RoundManager._broadcastState(self: RoundManager, winnerId: number?, win
 	-- this payload.
 	for player in self._roster do
 		if player.Parent then
+			if self._suddenDeathAt then
+				payload.isOut = not self:_isStanding(player)
+			end
 			remote:FireClient(player, payload)
 		end
 	end
@@ -439,6 +529,7 @@ function RoundManager._activeRound(self: RoundManager, generation: number): (num
 	-- starts at boot with nobody in it — cannot name the arena on its own.
 	self._opening = config.holdsThroughOpening == true
 	self._intermissionMaxSec = nil
+	self:_clearSuddenDeath()
 	self._refs.roundStartedEvent:Fire(self:getPlayers(), self.arenaId)
 	if not self._opening then
 		self:_releaseRoster()
@@ -465,9 +556,11 @@ function RoundManager._activeRound(self: RoundManager, generation: number): (num
 			end
 		end
 
-		if timeLimit then
+		local isOutOfTime = false
+		if timeLimit and not self._suddenDeathAt then
 			self._timeRemaining -= 1
-			if self._timeRemaining <= 0 then
+			isOutOfTime = self._timeRemaining <= 0
+			if isOutOfTime and not config.suddenDeath then
 				break
 			end
 		end
@@ -484,6 +577,18 @@ function RoundManager._activeRound(self: RoundManager, generation: number): (num
 			return winnerId, outcome
 		end
 
+		-- After the win check: an objective met in the clock's last second is
+		-- a win, not a sudden death.
+		if isOutOfTime then
+			self:_beginSuddenDeath()
+		end
+		if self._suddenDeathAt and self:standingCount() == 0 then
+			-- The last blow of each side can land in one frame, and the mode
+			-- hears of the objective a moment after it happens.
+			task.wait(GameModeConstants.LAST_STAND_SETTLE_SEC)
+			break
+		end
+
 		-- Broadcast time update every second
 		self:_broadcastState()
 	end
@@ -494,7 +599,8 @@ function RoundManager._activeRound(self: RoundManager, generation: number): (num
 		return nil, nil
 	end
 
-	-- Time ran out — ask the mode who's leading, and what to call it.
+	-- Time ran out, or nobody survived sudden death — ask the mode who's
+	-- leading, and what to call it.
 	local scores = self._scoreTracker:getAllScores()
 	local leaderId, outcome =
 		self:_guarded("getRoundLeader", self._refs.modeDefinition.getRoundLeader, scores, self.arenaId)
@@ -574,6 +680,9 @@ function RoundManager._roundLoop(self: RoundManager, generation: number)
 		if self._refs.onIntermissionEnd then
 			self:_guarded("onIntermissionEnd", self._refs.onIntermissionEnd, self:getPlayers())
 		end
+		-- Only now: nobody who is out respawns before they are sent home. Left
+		-- standing it would keep the arena closed to the next players.
+		self:_clearSuddenDeath()
 	end
 
 	log:info(string.format("[%s] Round loop stopped", self.arenaId))
@@ -595,6 +704,7 @@ function RoundManager._superviseLoop(self: RoundManager, generation: number)
 		log:error(string.format("[%s] Round loop failed, restarting in %ds: %s",
 			self.arenaId, GameModeConstants.ROUND_LOOP_RESTART_DELAY_SEC, tostring(trace)))
 		local wasActive = self:isActive()
+		local wasSuddenDeath = self._suddenDeathAt ~= nil
 		self._currentState = RoundState.WaitingForPlayers
 		self._timeRemaining = 0
 		self:endOpening()
@@ -603,6 +713,11 @@ function RoundManager._superviseLoop(self: RoundManager, generation: number)
 		if wasActive then
 			self._refs.roundEndedEvent:Fire(nil, nil, self.arenaId, nil)
 		end
+		-- Whoever is out has no respawn coming; going home gives them a body.
+		if wasSuddenDeath and self._refs.onIntermissionEnd then
+			self:_guarded("onIntermissionEnd", self._refs.onIntermissionEnd, self:getPlayers())
+		end
+		self:_clearSuddenDeath()
 		task.wait(GameModeConstants.ROUND_LOOP_RESTART_DELAY_SEC)
 	end
 end
@@ -635,7 +750,7 @@ end
 -- `maxRemainingSec` on the clock, and tell the roster at once. Returns the
 -- seconds added.
 function RoundManager.extendTime(self: RoundManager, seconds: number, maxRemainingSec: number): number
-	if not self:isActive() or not self._refs.modeDefinition.getConfig().timeLimit then
+	if not self:isActive() or self._suddenDeathAt or not self._refs.modeDefinition.getConfig().timeLimit then
 		return 0
 	end
 	local added = math.floor(math.min(seconds, maxRemainingSec - self._timeRemaining))
@@ -664,13 +779,14 @@ end
 --
 --   PostRound            → 0. The intermission is about to send everyone
 --                          home; a transfer now would land and bounce.
+--   sudden death         → 0. Nobody new joins the end of a fight.
 --   no maxPlayers        → unbounded. Drop-in co-op: join the fight in
 --                          progress (Phase 6 stage 5, decision 5).
 --   maxPlayers, Waiting  → the empty seats.
 --   maxPlayers, running  → 0. A capped round fills before it starts, so
 --                          nobody lands in a duel already under way.
 function RoundManager.freeSeats(self: RoundManager): number
-	if self._destroyed or self._currentState == RoundState.PostRound then
+	if self._destroyed or self._currentState == RoundState.PostRound or self._suddenDeathAt then
 		return 0
 	end
 	local maxPlayers: number? = self._refs.modeDefinition.getConfig().maxPlayers
@@ -727,6 +843,7 @@ function RoundManager.disable(self: RoundManager)
 		self:_guarded("mode onRoundEnd", self._refs.modeDefinition.onRoundEnd, self.arenaId)
 	end
 	self._opening = false
+	self:_clearSuddenDeath()
 	self:_releaseRoster()
 	self._running = false
 	self._thread = nil

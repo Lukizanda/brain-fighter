@@ -7,6 +7,9 @@
 -- no game logic — DeathScreenGui listens for Humanoid.Died / CharacterAdded
 -- and drives `show`/`hide`.
 --
+-- `showOut` is for a player who stays out of the round: no dimmed screen and no
+-- countdown, since there is a fight to watch, just a card that says so.
+--
 -- `show`/`hide` toggle the overlay's own `Visible`, never the ScreenGui's
 -- `Enabled` — that property belongs to HudGate once the coordinator binds
 -- it. See wiki/concepts/HudGate.md § Owners never write the gated property.
@@ -19,6 +22,9 @@ local Locale = require(script.Parent.Parent.Localization.Locale)
 export type DeathScreen = {
 	screenGui: ScreenGui,
 	show: (self: DeathScreen, respawnTime: number) -> (),
+	-- `watching`: the name of the teammate on the screen, if there is one.
+	showOut: (self: DeathScreen, watching: string?) -> (),
+	setTouch: (self: DeathScreen, isTouch: boolean) -> (),
 	hide: (self: DeathScreen) -> (),
 	destroy: (self: DeathScreen) -> (),
 }
@@ -46,6 +52,36 @@ function DeathScreenBuilder.build(): DeathScreen
 	countdown.Position = DeathScreenConfig.COUNTDOWN_POSITION
 	countdown.Parent = overlay
 
+	local outCard = HudKit.panel({
+		name = "OutCard",
+		size = DeathScreenConfig.OUT_CARD_SIZE,
+		variant = "panel",
+		parent = screenGui :: Instance,
+	})
+	outCard.gui.AnchorPoint = Vector2.new(0.5, 0.5)
+	outCard.gui.Position = DeathScreenConfig.OUT_CARD_POSITION
+	outCard.gui.Visible = false
+	local outScale = Instance.new("UIScale")
+	outScale.Parent = outCard.gui
+	local outTitle = HudKit.label({
+		name = "Title",
+		text = Locale.text(DeathScreenConfig.OUT_TEXT),
+		size = DeathScreenConfig.OUT_TITLE_TEXT_SIZE,
+		autoLocalize = false,
+	})
+	outTitle.Parent = outCard.face
+	HudKit.fitText(outTitle, DeathScreenConfig.OUT_TITLE_TEXT_SIZE)
+	local outLine = HudKit.label({
+		name = "Watching",
+		size = DeathScreenConfig.OUT_LINE_TEXT_SIZE,
+		color = DeathScreenConfig.OUT_LINE_COLOR,
+		autoLocalize = false,
+	})
+	outLine.Position = UDim2.new(0, DeathScreenConfig.OUT_INSET, DeathScreenConfig.OUT_TITLE_SHARE, 0)
+	outLine.Size = UDim2.new(1, -DeathScreenConfig.OUT_INSET * 2, 1 - DeathScreenConfig.OUT_TITLE_SHARE, -DeathScreenConfig.OUT_INSET / 2)
+	outLine.Parent = outCard.face
+	HudKit.fitText(outLine, DeathScreenConfig.OUT_LINE_TEXT_SIZE)
+
 	local deathTime: number? = nil
 	local countdownTask: thread? = nil
 
@@ -53,13 +89,30 @@ function DeathScreenBuilder.build(): DeathScreen
 		screenGui = screenGui,
 		hide = function(_self: DeathScreen)
 			overlay.Visible = false
+			outCard.gui.Visible = false
 			deathTime = nil
 			if countdownTask then
 				task.cancel(countdownTask)
 				countdownTask = nil
 			end
 		end,
-		show = function(_self: DeathScreen, respawnTime: number)
+		showOut = function(self: DeathScreen, watching: string?)
+			self:hide()
+			-- Alone, the first line has the card to itself.
+			local share = if watching then DeathScreenConfig.OUT_TITLE_SHARE else 1
+			outTitle.Position = UDim2.fromOffset(DeathScreenConfig.OUT_INSET, 0)
+			outTitle.Size = UDim2.new(1, -DeathScreenConfig.OUT_INSET * 2, share, 0)
+			outLine.Visible = watching ~= nil
+			if watching then
+				outLine.Text = Locale.format(DeathScreenConfig.WATCHING_FORMAT, { watching })
+			end
+			outCard.gui.Visible = true
+		end,
+		setTouch = function(_self: DeathScreen, isTouch: boolean)
+			outScale.Scale = if isTouch then DeathScreenConfig.OUT_TOUCH_SCALE else 1
+		end,
+		show = function(self: DeathScreen, respawnTime: number)
+			self:hide()
 			overlay.Visible = true
 			deathTime = os.clock()
 

@@ -230,8 +230,8 @@ it (`subscribe`, `get`). `BoardText` decides the words, `NoticeboardBuilder` dra
 
 - **All six boards are read as soon as a server starts,** one after another; a failed one
   is tried again after 60 s.
-- **The finished total stays up only about 1.5 s,** 0.9 s after a skipped death scene. To be
-  lengthened with [[design/sudden-death]].
+- **The finished total stays up about 4 s,** also after a skipped death scene (1.5 s and
+  0.9 s until [[design/sudden-death]] lengthened both).
 - **Seen in play:** the bot's solo win, 76 s, one death, six words = 3,260, the same on the
   card, in the log and on both boards; a repeat that was no new best; the card after a skip;
   Spanish on the phone simulator. Full suites 303/303.
@@ -248,7 +248,7 @@ it (`subscribe`, `get`). `BoardText` decides the words, `NoticeboardBuilder` dra
   Empty: "This cup is waiting for a name". The easel moved to the corner by the lockers,
   because it hid the solo cup.
 - **Seen in play** with stand-ins, on copies of one character. Suites 308/310; both misses
-  were in the unfinished [[design/sudden-death]].
+  were in [[design/sudden-death]], unfinished then.
 - **Not verified:** a ribbon on a real second player, through respawns and late joining;
   `trophy_plates.luau` itself has not been run (the rail was built in place with its values).
 

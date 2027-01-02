@@ -43,8 +43,8 @@ return table.freeze({
 	PARTS = 3,
 
 	-- Seconds after the card appears. What earned the points is there from the
-	-- start; the points count up one part after another. All of it has to be over
-	-- well before a skipped death scene sends everyone home (SKIPPED_CARD_SEC).
+	-- start; the points count up one part after another. SKIPPED_CARD_SEC and
+	-- PVE_VICTORY_INTERMISSION_SEC leave about 4 s after it to read the total.
 	FIRST_COUNT_AT_SEC = 0.3,
 	COUNT_SEC = 0.22,
 	COUNT_EVERY_SEC = 0.28,

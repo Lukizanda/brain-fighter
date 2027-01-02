@@ -11,6 +11,9 @@
 -- `respawnTime`, so there is nothing for the player to ask for and no
 -- request remote to ask on (chunk 5). All this does is count the same
 -- delay the server broadcast down to zero.
+--
+-- In sudden death nobody comes back: a card says so instead, and names the
+-- teammate on the screen (Arena/Spectate), until the result card is up.
 ----------------------------------------------------------------------
 
 local Players = game:GetService("Players")
@@ -22,10 +25,14 @@ local HudConstants = require(ReplicatedStorage.Shared.Hud.HudConstants)
 local HudGate = require(ReplicatedStorage.Shared.Hud.HudGate)
 local HudLayoutManager = require(ReplicatedStorage.Shared.Hud.HudLayoutManager)
 local DeathScreenBuilder = require(ReplicatedStorage.Shared.Hud.DeathScreenBuilder)
+local InputCategorizer = require(ReplicatedStorage.Shared.Core.InputCategorizer)
+
+local Spectate = require(script.Parent.Parent.Arena.Spectate)
 
 -- The fields of the GameStateChanged payload this script reads
 -- (RoundManager._broadcastState).
 type GameStatePayload = {
+	roundState: string,
 	respawnTime: number?,
 }
 
@@ -41,9 +48,7 @@ local gameStateChangedRemote = gameModeRemotes:WaitForChild("GameStateChanged") 
 -- death that lands before the first GameState broadcast still counts down
 -- sanely.
 local currentRespawnTime: number = GameModeConstants.RESPAWN_TIME
-gameStateChangedRemote.OnClientEvent:Connect(function(state: GameStatePayload)
-	currentRespawnTime = state.respawnTime or currentRespawnTime
-end)
+local isRoundOver = false
 
 local handle = DeathScreenBuilder.build()
 handle.screenGui.DisplayOrder = HudConstants.LAYERS.Modal -- above damage flash
@@ -60,11 +65,43 @@ handle.screenGui.Parent = player:WaitForChild("PlayerGui")
 HudGate.bindScreenGui(handle.screenGui, HudGate.Policy.ArenaOnly)
 HudLayoutManager:attachScale(handle.screenGui)
 
+local function refreshTouch()
+	handle:setTouch(HudLayoutManager:isTouch())
+end
+refreshTouch()
+InputCategorizer.lastInputCategoryChanged:Connect(refreshTouch)
+
+-- What a player who is out sees. True when they are.
+local function showOut(): boolean
+	if not Spectate.isOut() then
+		return false
+	end
+	if isRoundOver then
+		handle:hide()
+	else
+		local watched = Spectate.watchedPlayer()
+		handle:showOut(if watched then watched.DisplayName else nil)
+	end
+	return true
+end
+Spectate.changed:Connect(showOut)
+
+gameStateChangedRemote.OnClientEvent:Connect(function(state: GameStatePayload)
+	currentRespawnTime = state.respawnTime or currentRespawnTime
+	local isOver = state.roundState == GameModeConstants.RoundState.PostRound
+	if isOver ~= isRoundOver then
+		isRoundOver = isOver
+		showOut()
+	end
+end)
+
 local function bindCharacter(character: Model)
 	handle:hide()
 	local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 	humanoid.Died:Connect(function()
-		handle:show(currentRespawnTime)
+		if not showOut() then
+			handle:show(currentRespawnTime)
+		end
 	end)
 end
 

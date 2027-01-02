@@ -57,6 +57,7 @@ local killFeedRemote = gameModeRemotes.KillFeed
 local gameModeEvents = ServerScriptService.Server.GameMode.Events
 local roundStartedEvent = gameModeEvents.RoundStarted
 local roundEndedEvent = gameModeEvents.RoundEnded
+local suddenDeathStartedEvent = gameModeEvents.SuddenDeathStarted
 
 -- Health system events (listen only — no modification)
 local healthEvents = ServerScriptService.Server.Health.Events
@@ -132,8 +133,16 @@ local destroyed = false
 --
 -- Gated on "has a session", not on "round active". The hub's session never
 -- enters Active, and a player who fell off the lobby still has to come back.
+--
+-- The session is asked once, at the death: in a round's sudden death they stay
+-- out, and a wait that had already begun still ends in a respawn.
 local function scheduleRespawn(player: Player, character: Model)
-	if respawnTimers[character] or not SessionRegistry.forPlayer(player) then
+	local session = SessionRegistry.forPlayer(player)
+	if respawnTimers[character] or not session then
+		return
+	end
+	if not session:allowsRespawn(player) then
+		log:info(string.format("[%s] %s is out: no respawn in sudden death", session:getArenaId(), player.Name))
 		return
 	end
 
@@ -402,6 +411,7 @@ local function initialize()
 		gameStateChangedRemote = gameStateChangedRemote,
 		roundStartedEvent = roundStartedEvent,
 		roundEndedEvent = roundEndedEvent,
+		suddenDeathStartedEvent = suddenDeathStartedEvent,
 		fallbackMode = activeMode,
 	})
 

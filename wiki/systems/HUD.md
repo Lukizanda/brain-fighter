@@ -309,7 +309,7 @@ src/client/UI/
   GameplayHudGui.client.luau      — BottomCenter coordinator: single LAYOUT table owns tile/ABSORB
                                     stacking order; also owns CharacterAdded → adapter wiring
   DamageFeedbackGui.client.luau   — full-screen damage flash; own ScreenGui at HudConstants.LAYERS.Feedback
-  DeathScreenGui.client.luau      — death overlay; own ScreenGui at HudConstants.LAYERS.Modal
+  DeathScreenGui.client.luau      — death overlay; own ScreenGui at HudConstants.LAYERS.Modal; in sudden death a "You're out!" card instead, naming who is being watched (`Arena/Spectate`)
   SpellMenuGui.client.luau        — BottomRight; consumes the builder's charge signals, drives the local
                                     charge orb + the ChargeState relay, forwards castRequested to
                                     client/SpellCastController (RequestCast BindableFunction) and plays
@@ -319,7 +319,8 @@ src/client/UI/
   DashButtonGui.client.luau       — BottomRight vertical column (touch-only); tap → DashApi.requestDash()
   MindFullIndicatorGui.client.luau — TopCenter; shows/hides on mindFull/mindFreed
   BossHudGui.client.luau          — own ScreenGui (IgnoreGuiInset=true, LAYERS.Overlay); boss health bar + phase label; hidden until a boss spawns
-  RoundTimerGui.client.luau       — coordinator for RoundTimerBuilder; own ScreenGui at HudConstants.LAYERS.Overlay; strip visible only while the payload carries timeLimit
+  RoundTimerGui.client.luau       — coordinator for RoundTimerBuilder; own ScreenGui at HudConstants.LAYERS.Overlay; strip visible only while the payload carries timeLimit; says SUDDEN DEATH, and how many of a team still stand, once `suddenDeathAt` is set
+  SuddenDeathGui.client.luau      — the SUDDEN DEATH banner, once, as the boss fight's clock runs out ([[design/sudden-death]])
   GameStateGui.client.luau        — own ScreenGui at HudConstants.LAYERS.Modal; end-of-round results overlay
   ScoreboardGui.client.luau       — own ScreenGui at HudConstants.LAYERS.Scoreboard; Y toggles the Tab-style panel
   KillFeedGui.client.luau         — TopRight coordinator; forwards KillFeed remote entries to KillFeedBuilder

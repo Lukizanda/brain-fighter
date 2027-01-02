@@ -50,6 +50,7 @@ export type Dependencies = {
 	gameStateChangedRemote: RemoteEvent,
 	roundStartedEvent: BindableEvent,
 	roundEndedEvent: BindableEvent,
+	suddenDeathStartedEvent: BindableEvent,
 	-- What a player with no session answers mode questions with: the arena
 	-- mode the server booted with. Only reachable in the gap between a
 	-- player joining and being assigned, or after they were unassigned.
@@ -197,6 +198,7 @@ function SessionRegistry.create(arenaId: string, modeDefinition: any): Session
 		gameStateChangedRemote = dependencies.gameStateChangedRemote,
 		roundStartedEvent = dependencies.roundStartedEvent,
 		roundEndedEvent = dependencies.roundEndedEvent,
+		suddenDeathStartedEvent = dependencies.suddenDeathStartedEvent,
 		modeDefinition = modeDefinition,
 		onIntermissionEnd = function(roster: { Player })
 			sendRosterHome(arenaId, roster)

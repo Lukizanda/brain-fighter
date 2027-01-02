@@ -40,7 +40,7 @@ RoundOutcomeCopy.RETURN_TO_HUB_FORMAT = L("outcome.return_to_hub", "Back to the 
 
 local TITLES: { [string]: Locale.Line } = {
 	[RoundOutcome.BossDefeated] = L("outcome.boss_defeated", "BOSS DEFEATED"),
-	[RoundOutcome.BossSurvived] = TIMES_UP,
+	[RoundOutcome.BossSurvived] = L("outcome.boss_survived", "THE BRAIN WINS"),
 	[RoundOutcome.ScoreLimit] = L("outcome.duel_over", "DUEL OVER"),
 	[RoundOutcome.Forfeit] = L("outcome.rival_left", "RIVAL LEFT"),
 	[RoundOutcome.TimeUp] = TIMES_UP,

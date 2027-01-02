@@ -4,8 +4,8 @@
 -- PvEBoss
 ----------------------------------------------------------------------
 -- Co-op boss fight: the arena's round starts when somebody takes the PvE
--- portal, ends when the boss dies or the clock runs out, and the roster
--- goes back to the hub. Phase 6 stage 5 — see `wiki/design/lobby.md`
+-- portal, ends when the boss dies or nobody survives sudden death, and the
+-- roster goes back to the hub. Phase 6 stage 5 — see `wiki/design/lobby.md`
 -- § Stage 5 detail for the five decisions this file is the product of.
 --
 -- Behaviour:
@@ -13,9 +13,10 @@
 --     waits. Anyone taking the portal while the round is Active drops in.
 --   - No round countdown: the boss waking up is the wait. Players there for
 --     it are held on marks facing the boss (BossService ends the hold);
---     anyone later lands behind cover, and can join throughout. A finite `timeLimit` is the
---     fail state: players keep respawning, there is no wipe rule, and on
---     timeout the round ends with no winner.
+--     anyone later lands behind cover, and can join until sudden death.
+--   - Players keep respawning until the finite `timeLimit` runs out. Then
+--     `suddenDeath`: nobody comes back, meteors fall (Boss/SuddenDeathService),
+--     and the round ends with no winner once nobody is left standing.
 --   - The objective is not a player kill and is not modelled as one. The
 --     Boss domain fires `BossDefeated(arenaId)` from its Died handler;
 --     this module remembers which arenas' bosses fell and answers the win
@@ -32,6 +33,7 @@
 ----------------------------------------------------------------------
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local GameModeConstants = require(ReplicatedStorage.Shared.GameMode.GameModeConstants)
@@ -42,7 +44,7 @@ local RoundOutcome = GameModeConstants.RoundOutcome
 -- clients, which is fine — they already get the phase-0 sentinel.
 local bossDefeatedEvent = ReplicatedStorage.Shared.Boss.BossEvents.BossDefeated :: BindableEvent
 
--- Kills never end a co-op round; only the objective or the clock does.
+-- Kills never end a co-op round; only the objective or sudden death does.
 local NO_SCORE_LIMIT = math.huge
 
 local PvEBoss = {}
@@ -59,10 +61,21 @@ bossDefeatedEvent.Event:Connect(function(arenaId: string)
 	defeated[arenaId] = true
 end)
 
+local function timeLimitSec(): number
+	if RunService:IsStudio() then
+		local override = workspace:GetAttribute(GameModeConstants.PVE_TIME_LIMIT_ATTRIBUTE)
+		if type(override) == "number" and override > 0 then
+			return override
+		end
+	end
+	return GameModeConstants.PVE_ROUND_TIME_LIMIT_SEC
+end
+
 function PvEBoss.getConfig()
 	return {
 		scoreLimit = NO_SCORE_LIMIT,
-		timeLimit = GameModeConstants.PVE_ROUND_TIME_LIMIT_SEC,
+		timeLimit = timeLimitSec(),
+		suddenDeath = true,
 		countdownSec = GameModeConstants.PVE_COUNTDOWN_SEC,
 		respawnTime = GameModeConstants.RESPAWN_TIME,
 		-- The shipped arena's pad tag: the PvE arena *is* the Default slot
@@ -101,8 +114,8 @@ function PvEBoss.checkWinCondition(scores: { [Player]: any }, arenaId: string): 
 	return false, nil, nil
 end
 
--- The clock ran out: co-op has no leader. The boss may have fallen in the last
--- second, which the win check never got to see.
+-- Nobody survived sudden death: co-op has no leader. The boss may have fallen in
+-- the same moment, which the win check never got to see.
 function PvEBoss.getRoundLeader(_scores: { [Player]: any }, arenaId: string): (number?, string?)
 	if defeated[arenaId] then
 		return nil, RoundOutcome.BossDefeated

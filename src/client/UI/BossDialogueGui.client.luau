@@ -24,6 +24,7 @@ local RunService = game:GetService("RunService")
 local BossConstants = require(ReplicatedStorage.Shared.Boss.BossConstants)
 local DeathConstants = require(ReplicatedStorage.Shared.Boss.BossDeathConstants)
 local EntranceConstants = require(ReplicatedStorage.Shared.Boss.BossEntranceConstants)
+local SuddenDeathConstants = require(ReplicatedStorage.Shared.Boss.SuddenDeathConstants)
 local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local Arena = require(ReplicatedStorage.Shared.GameMode.Arena)
 local BossHudConfig = require(ReplicatedStorage.Shared.Hud.BossHudConfig)
@@ -62,6 +63,7 @@ type Seen = {
 	isEating: boolean,
 	isHelpless: boolean,
 	isFrozen: boolean,
+	suddenDeathAt: number?,
 	health: number,
 	-- Nothing replicated dates a freeze, so they are counted.
 	freezes: number,
@@ -144,6 +146,7 @@ local function observe(boss: Model, humanoid: Humanoid, now: number): Seen
 		isHelpless = isPending(boss, BossConstants.EXPOSED_UNTIL_ATTRIBUTE, now)
 			or isPending(boss, BossConstants.STUNNED_UNTIL_ATTRIBUTE, now),
 		isFrozen = boss:GetAttribute(SkillConstants.FROZEN_ATTRIBUTE) == true,
+		suddenDeathAt = numberOf(boss, SuddenDeathConstants.STARTED_AT_ATTRIBUTE),
 		health = healthOf(humanoid),
 		freezes = 0,
 	}
@@ -193,6 +196,10 @@ local function notice(current: Talk, now: number)
 	if after.isFrozen and not before.isFrozen then
 		after.freezes += 1
 		BossDialogueRules.offer(rules, "frozen", now, stamp + after.freezes)
+	end
+	local suddenDeathAt = after.suddenDeathAt
+	if suddenDeathAt and not before.suddenDeathAt then
+		BossDialogueRules.offer(rules, "suddenDeath", suddenDeathAt, suddenDeathAt)
 	end
 	if before.health > C.LAST_HEALTH and after.health <= C.LAST_HEALTH then
 		BossDialogueRules.offer(rules, "aboutToDie", now, stamp)

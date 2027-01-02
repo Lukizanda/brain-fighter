@@ -25,8 +25,8 @@ local BossDeathConstants = {
 	-- The cutscene is over and players may move.
 	END_SEC = 7.6,
 	-- Once everyone has skipped it: how long the result card stays before the
-	-- way home.
-	SKIPPED_CARD_SEC = 3,
+	-- way home. The Brain score counts up first and then stays for about 4 s.
+	SKIPPED_CARD_SEC = 6,
 
 	-- The corpse stays past the burst, for a client that hears of it late.
 	-- The body is out of sight by then and its debris outlives it.

@@ -9,6 +9,7 @@
 ----------------------------------------------------------------------
 
 local HudTheme = require(script.Parent.HudTheme)
+local SuddenDeathConfig = require(script.Parent.SuddenDeathConfig)
 local Locale = require(script.Parent.Parent.Localization.Locale)
 
 local L = Locale.line
@@ -36,6 +37,11 @@ local RoundTimerConfig = {
 	WARN_COLOR = HudTheme.COLOR.LED_WARN,
 	DANGER_AT_SEC = 30,
 	DANGER_COLOR = HudTheme.COLOR.CRITICAL,
+
+	-- In place of the clock, once it has run out.
+	SUDDEN_DEATH_TEXT = SuddenDeathConfig.TITLE,
+	STANDING_FORMAT = SuddenDeathConfig.STANDING,
+	SUDDEN_DEATH_COLOR = HudTheme.COLOR.CRITICAL,
 
 	POST_ROUND_COLOR = HudTheme.COLOR.HEALTH_TOP,
 

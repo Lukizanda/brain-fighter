@@ -38,6 +38,12 @@ export type ModeConfig = {
 	-- the score limit is hit or the session is disabled.
 	timeLimit: number?,
 
+	-- Whether the round goes on when `timeLimit` runs out, as sudden death: no
+	-- respawns and no newcomers, until `checkWinCondition` ends it or nobody is
+	-- left standing and `getRoundLeader` is asked. Optional; absent means the
+	-- round ends on time.
+	suddenDeath: boolean?,
+
 	-- Seconds of pre-round countdown. Absent or 0 skips the Countdown
 	-- state; the round goes live the moment MIN_PLAYERS is met.
 	countdownSec: number?,
@@ -146,7 +152,8 @@ export type GameModeDefinition = {
 	-- card; nil is allowed and reads as a plain "round over".
 	checkWinCondition: (scores: Scores, arenaId: string) -> (boolean, number?, string?),
 
-	-- Determines the round leader on time-out. Returns the leading user
+	-- Determines the round leader on time-out, or once nobody is left standing
+	-- in a `suddenDeath` mode. Returns the leading user
 	-- id (nil for a tie / no kills) and the outcome id. RoundManager calls
 	-- this when the timer expires before the win condition fires, and
 	-- substitutes `RoundOutcome.TimeUp` for a nil outcome.

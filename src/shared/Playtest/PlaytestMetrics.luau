@@ -60,6 +60,7 @@ function PlaytestMetrics.compute(events: { [number]: { [string]: any } }): Metri
 	local halfAt: number? = nil
 	local endAt = 0
 	local won = false
+	local suddenDeathAt: number? = nil
 
 	local energy = 0
 	local earned = { red = 0, green = 0, blue = 0 }
@@ -332,9 +333,14 @@ function PlaytestMetrics.compute(events: { [number]: { [string]: any } }): Metri
 					end
 				end
 			end
+		elseif kind == "sudden_death" then
+			suddenDeathAt = t
 		elseif kind == "fight_end" then
 			endAt = t
 			won = e.outcome == "win"
+			if suddenDeathAt then
+				m.suddenDeathSec = t - suddenDeathAt
+			end
 			if e.shots and e.shots > 0 then
 				m.hitRate = e.shotsHit / e.shots
 				m.blockedRate = e.shotsBlocked / e.shots
@@ -346,6 +352,9 @@ function PlaytestMetrics.compute(events: { [number]: { [string]: any } }): Metri
 	local aliveMin = math.max(aliveSamples, 1) / 60
 
 	m.win = if won then 1 else 0
+	-- Won before the clock ran out, which is what the balance targets mean.
+	m.winInTime = if won and not suddenDeathAt then 1 else 0
+	m.suddenDeath = if suddenDeathAt then 1 else 0
 	m.deaths = deaths
 	m.m1_firstCast = firstCast :: any
 	m.m2_firstRewarding = firstRewarding :: any

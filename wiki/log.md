@@ -2850,3 +2850,7 @@ Phase 22 stage 5: players in a weekly top ten wear a ribbon by their name in the
 ## [2027-01-02] ingest | A shield fills the heart in blue
 
 The user asked for it. The heart's number is now health plus shield, and the shield fills the empty part above the red; at full health only the number and the blue rim show it. The low-health warning counts the shield too, so it waits until the shield is nearly gone. Seen in a boss round on desktop (25 + 30, 100 + 30, and hits draining the shield first); Unit 33/33, Hud 5/5. Not seen on a phone or in a duel. Details: [[systems/HUD]] § The health heart.
+
+## [2027-01-02] ingest | Sudden death built for the boss fight
+
+When the boss fight's clock runs out, meteors fall on the players faster and faster, nobody respawns, and the round ends when the Brain or the last player falls. Played in Studio to a win and a loss, full suites 311/311; teams were tested only with stand-ins and a real phone not at all. The victory card stays up longer, so the finished Brain score can be read. Details: [[design/sudden-death]].

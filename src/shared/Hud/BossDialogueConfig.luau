@@ -158,6 +158,19 @@ local triggers: { [string]: Trigger } = {
 			L("dialogue.frozen.3", "N-n-no snow days! N-n-NEVER!"),
 		},
 	},
+	-- The clock has run out. Once the announcement has been read.
+	suddenDeath = {
+		priority = BIG_PRIORITY + 1,
+		chance = 1,
+		delaySec = 2.5,
+		waitSec = 5,
+		mumbleSoundIds = SMUG,
+		lines = {
+			L("dialogue.sudden_death.1", "Time's up! Here comes your homework!"),
+			L("dialogue.sudden_death.2", "No bell to save you now!"),
+			L("dialogue.sudden_death.3", "Look up! It's raining failing grades!"),
+		},
+	},
 	-- The first time he is down to LOW_HEALTH and to LAST_HEALTH.
 	lowHealth = {
 		priority = BIG_PRIORITY,

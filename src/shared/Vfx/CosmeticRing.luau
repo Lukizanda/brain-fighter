@@ -13,6 +13,11 @@
 -- from the centre is the fill. It reads as an outline, not a slab, so
 -- several can overlap. No image assets (third-party images do not load).
 --
+-- `CosmeticRing.warning` is the one look of "this ground is about to hurt":
+-- a solid edge on the exact reach, the inside barely tinted so the floor and
+-- fighters show through, and a line that sweeps out from the centre with
+-- `setFill` and meets the edge as the hit lands.
+--
 -- Client-local and nothing here can block a ray: CanCollide, CanQuery and
 -- CanTouch are all false. The caller owns the lifetime (`destroy`).
 ----------------------------------------------------------------------
@@ -28,12 +33,21 @@ local CosmeticRing = {}
 local PIXELS_PER_STUD = 32
 -- The Part is a sheet; the SurfaceGui is on its top face.
 local SHEET_THICKNESS_STUDS = 0.1
--- How far above the surface the top face sits, so it does not z-fight.
-local SURFACE_CLEARANCE_STUDS = 0.15
+-- How far above the surface the top face sits. Floor art may rise 0.2 over the
+-- collision a ray finds (tools/levelart/README.md): at 0.15 the planks cut
+-- through the ring.
+local SURFACE_CLEARANCE_STUDS = 0.3
 -- 0.3 broke up into dashes at 30 studs (playtest 2026-11-20).
 local DEFAULT_STROKE_STUDS = 0.6
 local DEFAULT_OUTLINE_TRANSPARENCY = 0.1
 local DEFAULT_FILL_TRANSPARENCY = 0.6
+-- The look of `CosmeticRing.warning`.
+local WARNING_OUTLINE_TRANSPARENCY = 0
+local WARNING_WASH_TRANSPARENCY = 0.88
+local WARNING_FILL_TRANSPARENCY = 0.85
+local WARNING_SWEEP_TRANSPARENCY = 0.35
+-- The sweep line's width as a share of the outline's.
+local SWEEP_STROKE_SHARE = 0.5
 local FULL_CORNER_RADIUS = 0.5
 local DIAMETER_PER_RADIUS = 2
 local CENTRE = 0.5
@@ -49,13 +63,25 @@ export type RingStyle = {
 	strokeStuds: number?,
 	outlineTransparency: number?,
 	fillTransparency: number?,
+	-- A tint over the whole marker, whatever the fill. None when nil.
+	washTransparency: number?,
+	-- A line round the edge of the fill. None when nil.
+	sweepTransparency: number?,
+}
+
+export type WarningStyle = {
+	radius: number,
+	color: Color3,
+	-- Defaults to `color`.
+	fillColor: Color3?,
+	strokeStuds: number?,
 }
 
 export type Ring = {
 	part: Part,
 	-- 0 to 1: the fill's radius as a fraction of the marker's.
 	setFill: (fraction: number) -> (),
-	-- Outline and fill together.
+	-- Every part of the marker together.
 	setColor: (color: Color3) -> (),
 	-- `ground` as in `new`.
 	-- A box's depth lies along `facing`.
@@ -105,7 +131,9 @@ function CosmeticRing.new(ground: Vector3, style: RingStyle): Ring
 	outline.AnchorPoint = Vector2.new(CENTRE, CENTRE)
 	outline.Position = UDim2.fromScale(CENTRE, CENTRE)
 	outline.Size = UDim2.new(1, -strokePixels * 2, 1, -strokePixels * 2)
-	outline.BackgroundTransparency = 1
+	outline.BackgroundColor3 = style.fillColor or style.color
+	outline.BackgroundTransparency = style.washTransparency or 1
+	outline.BorderSizePixel = 0
 	outline.Parent = gui
 	if not box then
 		round(outline)
@@ -131,6 +159,17 @@ function CosmeticRing.new(ground: Vector3, style: RingStyle): Ring
 		round(fill)
 	end
 
+	local sweep: UIStroke? = nil
+	if style.sweepTransparency then
+		local line = Instance.new("UIStroke")
+		line.Color = style.color
+		line.Thickness = math.max(1, strokePixels * SWEEP_STROKE_SHARE)
+		line.Transparency = style.sweepTransparency
+		line.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		line.Parent = fill
+		sweep = line
+	end
+
 	part.Parent = workspace
 
 	return {
@@ -142,7 +181,11 @@ function CosmeticRing.new(ground: Vector3, style: RingStyle): Ring
 		end,
 		setColor = function(color: Color3)
 			stroke.Color = color
+			outline.BackgroundColor3 = color
 			fill.BackgroundColor3 = color
+			if sweep then
+				sweep.Color = color
+			end
 		end,
 		moveTo = function(at: Vector3, facing: Vector3?)
 			local sheet = sheetAt(at)
@@ -152,6 +195,20 @@ function CosmeticRing.new(ground: Vector3, style: RingStyle): Ring
 			part:Destroy()
 		end,
 	}
+end
+
+-- Ground that is about to hurt. `setFill` runs 0 to 1 as the hit comes.
+function CosmeticRing.warning(ground: Vector3, style: WarningStyle): Ring
+	return CosmeticRing.new(ground, {
+		radius = style.radius,
+		color = style.color,
+		fillColor = style.fillColor,
+		strokeStuds = style.strokeStuds,
+		outlineTransparency = WARNING_OUTLINE_TRANSPARENCY,
+		washTransparency = WARNING_WASH_TRANSPARENCY,
+		fillTransparency = WARNING_FILL_TRANSPARENCY,
+		sweepTransparency = WARNING_SWEEP_TRANSPARENCY,
+	})
 end
 
 return CosmeticRing
