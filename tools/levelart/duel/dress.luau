@@ -107,6 +107,12 @@ local function teamColor(side: string): Color3?
 	return if side == "East" then ART.shade(TEAMS.East, EAST_WEIGHT) else nil
 end
 
+-- Nearly opposed, as on the island's clock tower, so they never read as V or L.
+local CLOCK_HANDS = {
+	{ angle = 210, len = 1.6, width = 0.36, out = 0.87 },
+	{ angle = 48, len = 2.3, width = 0.24, out = 0.95 },
+}
+
 -- The player's camera only stops at parts that collide and are less than 0.25
 -- transparent. Art on the wall line that did neither let it sit behind a crest
 -- board, so a duel opened on a screen of plywood (playtest, 2026-12-30). These
@@ -465,7 +471,7 @@ local function buildDoor(ctx: Ctx)
 	end
 	d("GymPaint", "Head", -7.8, 7.8, 10, 11.45, -0.3, 1)
 	d("GymTimber", "HeadCap", -8.4, 8.4, 11.4, 12.75, -0.3, 1.2)
-	-- a clock over the door: ticks only
+	-- a clock over the door: ticks and hands, no digits
 	d("GymWall", "Breast", -6, 6, 12.5, 22, -2, 0.25)
 	d("GymTimber", "BreastCap", -6.6, 6.6, 21.9, 22.9, -2.3, 0.45)
 	local at = wallPoint("North", 0, 17.3, 0)
@@ -490,6 +496,15 @@ local function buildDoor(ctx: Ctx)
 				* CFrame.new(0, 6.2 / 2 - 0.3 - len / 2, 0),
 		})
 	end
+	for _, hand in CLOCK_HANDS do
+		ART.prim(m.folder, {
+			role = "GymPaint",
+			name = "ClockHand",
+			size = V3(hand.width, hand.len, 0.1),
+			cf = m.origin * CFrame.new(at - V3(0, 0, hand.out)) * CFrame.Angles(0, 0, math.rad(hand.angle)) * CFrame.new(0, hand.len / 2, 0),
+		})
+	end
+	drum("GymSteel", "ClockHub", 0.55, 0.7, 1.05)
 end
 
 local function buildMatchBoard(ctx: Ctx)

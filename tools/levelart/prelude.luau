@@ -135,8 +135,13 @@ ART.PAL = {
 	-- cone did not read as a cone (user, 2026-12-29; arena added by the art
 	-- director for the polish pass). Small floor props only, never a surface.
 	GymCone = { M.SmoothPlastic, Color3.fromRGB(226, 104, 36) },
-	-- The lobby's trophy cabinet only (user, 2027-01-02): small things behind glass,
-	-- each browner or paler than the reserved colour it is near. Never in an arena.
+	-- The island's gates only (user, 2027-01-02: plain GymDoor read as a grey slab).
+	-- The grain is the detail: nothing may stand on the face the letters are drawn on.
+	GateDoor = { M.Wood, Color3.fromRGB(214, 190, 156) },
+	GateShutter = { M.WoodPlanks, Color3.fromRGB(206, 190, 164) },
+	-- Trophies behind glass, in the lobby and on the island, and the lobby's small
+	-- brass fittings (user, 2027-01-02). Each is browner or paler than the reserved
+	-- colour it is near. Small things only, never a surface.
 	TrophyGold = { M.Metal, Color3.fromRGB(164, 126, 64) },
 	TrophySilver = { M.Metal, Color3.fromRGB(186, 190, 200) },
 	TrophyBronze = { M.Metal, Color3.fromRGB(118, 78, 56) },

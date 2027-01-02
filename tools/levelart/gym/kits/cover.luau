@@ -16,7 +16,6 @@ local LANE2_DZ = 30 -- the second showcase lane, behind the first (signs need th
 local GLYPH_GAP = 0.25 -- air between the glyph square and the nearest child
 local FULL_CLEAR = 0.1 -- over the glyph square: the dress pass may grow a flush face by 0.05
 local SEAM_W = 0.32
-local LEAF_JOINT_W = 0.25 -- the dark line where the two door leaves meet
 local NARROW_ALLOW = 0.55 -- extra air for a variant that is squeezed in X on the island
 
 local V = Vector3.new
@@ -352,9 +351,6 @@ local function gateRidge(body, origin)
 	-- the navy head under the lintel backs the top seam
 	deco("GymPaint", "Block", V(5.2, 1.1, 21.7), V(0, 17.45, 0))
 	deco("GymTimber", "Block", V(5.6, 2, 21.9), V(0, 19, 0))
-	-- the unlit joint between the two leaves, above and below the key square
-	deco("GymPaint", "Block", V(4.2, 0.88, LEAF_JOINT_W), V(0, 16.46, 0))
-	deco("GymPaint", "Block", V(4.2, 1.98, LEAF_JOINT_W), V(0, 0.99, 0))
 	-- push bars, one per leaf, between the key square and the frame
 	for _, z in { -1, 1 } do
 		deco("GymSteel", "Block", V(5, 6.5, 0.7), V(0, 7, z * 7.75))
@@ -365,8 +361,8 @@ local function gateRidge(body, origin)
 	seam("GateSeam", "Block", V(5.4, SEAM_W, 18.6 + SEAM_W), V(0, 17.45, 0))
 end
 
--- Roller shutter: broad faces face +-Z. Key square x -5..5, y 2..12. This is the one
--- asset that uses the raised child limit (16), for its slat joints.
+-- Roller shutter: broad faces face +-Z. Key square x -5..5, y 2..12. The slats are
+-- the body's own plank grain: tabs beside the key square read as stray marks.
 local function cavePlug(body, origin)
 	local deco = adder(body, origin, "Deco_")
 	local seam = adder(body, origin, "Seam_")
@@ -378,26 +374,20 @@ local function cavePlug(body, origin)
 	deco("GymDoorDark", "Cylinder", V(18.8, 4, 4), V(0, 14, 0))
 	-- backing for the top seam
 	deco("GymPaint", "Block", V(16.6, 0.95, 3.3), V(0, 12.485, 0))
-	-- slat joints either side of the key square
-	for _, x in { -1, 1 } do
-		for _, y in { 3.6, 6.7, 9.8 } do
-			deco("GymDoorDark", "Block", V(2.25, 0.6, 3.3), V(x * 6.3, y, 0))
-		end
-	end
 	for _, x in { -1, 1 } do
 		seam("GateSeam", "Block", V(SEAM_W, 12.05, 4.4), V(x * 7.9, 0.4 + 12.05 / 2, 0))
 	end
 	seam("GateSeam", "Block", V(16.12, SEAM_W, 3.45), V(0, 12.48, 0))
 end
 
-local function gate(name, at, yaw, size, build, note)
+local function gate(name, at, yaw, size, bodyRole, build, note)
 	return ART.breakable({
 		kit = KIT,
 		name = name,
 		at = at,
 		yaw = yaw,
 		size = size,
-		bodyRole = "GymDoor",
+		bodyRole = bodyRole,
 		class = "Gate",
 		note = note,
 		build = build,
@@ -516,8 +506,8 @@ ART.run("LevelArt: gym cover kit", function()
 	ART.glyph(sc.Body, "★", "wild")
 
 	-- the ridge gate is turned so its broad faces face -Z
-	gate("Gate_Ridge", slot(20), 90, V(4, 18, 20), gateRidge, "double doors, 14x14 carving field")
-	gate("Gate_CavePlug", slot(17), 0, V(17, 14, 3), cavePlug, "roller shutter, 10x10 carving field")
+	gate("Gate_Ridge", slot(20), 90, V(4, 18, 20), "GateDoor", gateRidge, "double doors, 14x14 carving field")
+	gate("Gate_CavePlug", slot(17), 0, V(17, 14, 3), "GateShutter", cavePlug, "slatted shutter, 10x10 carving field")
 
 	cover("Cover_Low_D", slot2(12.5), 12.5, 7.5, 10.5, wedgeD, "landing wedge against a stack")
 	cover("Cover_Low_E", slot2(18), 18, 6.5, 8.5, rollsE, "rolled mats at the ends")

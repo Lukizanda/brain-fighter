@@ -169,11 +169,34 @@ local function noticeboard(model, o: CFrame)
 	box(model, o, "GymTimber", -3.6, 3.6, 2.3, 7.9, -0.55, -0.2, "Frame")
 	box(model, o, "GymVinyl", -3.15, 3.15, 2.75, 7.45, -0.66, -0.5, "Cork")
 	box(model, o, "GymTimber", -3.8, 3.8, 1.95, 2.35, -1.1, -0.15, "Ledge")
-	-- blank sheets, pinned a little askew
+	-- notices pinned a little askew: grey rules for writing, never letters
 	for i, s in { { -1.7, 5.8, 2.0, 2.4, 4 }, { 0.8, 5.5, 1.9, 2.6, -3 }, { -0.9, 3.7, 2.2, 1.3, -6 }, { 1.9, 3.9, 1.5, 1.6, 7 } } do
 		local sheet = o * CFrame.new(s[1], s[2], -0.66 - i * 0.03) * CFrame.Angles(0, 0, rad(s[5]))
 		box(model, sheet, if i == 3 then "GymDoor" else "GymLine", -s[3] / 2, s[3] / 2, -s[4] / 2, s[4] / 2, -0.06, 0.02, "Sheet")
 		ball(model, sheet, "GymPaint", 0, s[4] / 2 - 0.25, -0.08, 0.26, "Pin")
+		local function ink(role: string, x0, x1, y0, y1)
+			box(model, sheet, role, x0, x1, y0, y1, -0.08, -0.05, "Ink")
+		end
+		local function rules(x0, x1, top, count: number)
+			for n = 0, count - 1 do
+				local short = if n == count - 1 then 0.4 else 0
+				ink("GymVinylLight", x0, x1 - short, top - n * 0.26 - 0.1, top - n * 0.26)
+			end
+		end
+		if i == 1 then -- a picture over three lines
+			ink("GymWainscot", -0.75, 0.75, -0.2, 0.65)
+			ink("GymPaint", -0.75, 0.75, -0.2, 0.1)
+			rules(-0.75, 0.75, -0.42, 3)
+		elseif i == 2 then -- a headed letter
+			ink("GymPaint", -0.7, 0.7, 0.55, 0.8)
+			rules(-0.7, 0.7, 0.3, 5)
+		elseif i == 3 then -- a ticket with a stub
+			ink("GymWainscot", -0.9, -0.55, -0.5, 0.2)
+			rules(-0.35, 0.85, 0.1, 2)
+		else -- a team table
+			ink("GymWainscot", -0.55, 0.55, 0.15, 0.35)
+			rules(-0.55, 0.55, 0, 3)
+		end
 	end
 	collider(model, o, -3.9, 3.9, 0, 8.4, -1.1, 3)
 end
@@ -216,7 +239,9 @@ local function cubbies(model, o: CFrame)
 	box(model, o, "GymTimber", -9.3, 9.3, 9, 9.55, 0.1, 1.65, "Shelf")
 	box(model, o, "GymTimberDark", -8.6, 8.6, 7.4, 8.1, 0.55, 0.85, "HookRail")
 	for _, x in { -4.8, 0, 4.8 } do -- the other four are inside the coats
-		rod(model, o, "GymSteelLight", V3(x, 7.7, 0.6), V3(x, PEG_TIP_Y, -0.15), 0.3, "Peg")
+		rod(model, o, "CabinetBrass", V3(x, 7.7, 0.58), V3(x, 7.7, 0.48), 0.62, "PegPlate")
+		rod(model, o, "CabinetBrass", V3(x, 7.7, 0.6), V3(x, PEG_TIP_Y, -0.15), 0.22, "Peg")
+		ball(model, o, "CabinetBrass", x, PEG_TIP_Y, -0.15, 0.42, "PegTip")
 	end
 	for _, c in COATS do
 		ART.meshProp(model, c.prop, "Coat", o * CFrame.new(c.x, PEG_TIP_Y - COAT_DROP, 0.02), 1, { GymVinyl = ART.PAL[c.cloth][2] })
@@ -283,6 +308,14 @@ local function plant(leafShift: number, turn: number)
 	end
 end
 
+-- Ruled lines on a form lying flat, its top toward +Z (the clerk reads it).
+local function formRules(model, o: CFrame)
+	for n = 0, 3 do
+		local z = 0.45 - n * 0.3
+		box(model, o, if n == 0 then "GymPaint" else "GymVinylLight", -0.45, if n == 3 then 0.1 else 0.45, -0.02, 0.03, z - 0.05, z + 0.05, "FormLine")
+	end
+end
+
 local function reception(model, o: CFrame)
 	box(model, o, "GymTimberDark", -6.15, 6.15, 0, 0.6, -1.65, 1.35, "Skirting")
 	box(model, o, "GymWainscot", -5.9, 5.9, 0.55, 3.55, -1.45, -0.85, "Front")
@@ -293,12 +326,26 @@ local function reception(model, o: CFrame)
 		box(model, o, "GymTimber", x - 0.3, x + 0.3, 0.6, 3.5, -0.8, 1.2, "EndPanel")
 	end
 	box(model, o, "GymTimber", -6.4, 6.4, 3.5, 4, -1.9, 1.5, "Top")
-	-- a call bell, two stacks of blank slips, a cash tin
+	-- a call bell, loose forms, a clipboard, a lidded lost-property box
 	ART.meshProp(model, "desk_bell", "Bell", o * CFrame.new(-3.8, 4, -0.6), 1)
-	box(model, o, "GymLine", -1.4, 0.1, 4, 4.55, -0.9, 0.3, "Slips")
-	box(model, o, "GymDoor", 0.5, 1.9, 4, 4.3, -0.6, 0.6, "Slips")
-	box(model, o, "GymPaint", 3, 5, 4, 5, -0.7, 0.7, "Tin")
-	box(model, o, "GymSteelLight", 3.6, 4.4, 5, 5.2, -0.2, 0.2, "TinHandle")
+	for i, turn in { -7, 5, -2 } do
+		local sheet = o * CFrame.new(-1.7 + i * 0.08, 4 + i * 0.05, -0.4) * CFrame.Angles(0, rad(turn), 0)
+		box(model, sheet, if i == 2 then "GymWallLight" else "GymLine", -0.6, 0.6, -0.05, 0, -0.8, 0.8, "Form")
+		if i == 3 then
+			formRules(model, sheet)
+		end
+	end
+	local clipboard = o * CFrame.new(0.7, 4, -0.4) * CFrame.Angles(0, rad(12), 0)
+	box(model, clipboard, "GymTimberDark", -0.75, 0.75, 0, 0.1, -1, 1, "Clipboard")
+	box(model, clipboard, "GymLine", -0.62, 0.62, 0.05, 0.14, -0.9, 0.75, "ClipboardForm")
+	box(model, clipboard, "GymSteelLight", -0.35, 0.35, 0.1, 0.26, 0.65, 0.95, "Clip")
+	formRules(model, clipboard * CFrame.new(0, 0.14, -0.05))
+	box(model, o, "GymVinyl", 2.9, 5.1, 4, 5.05, -0.8, 0.7, "LostBox")
+	box(model, o, "GymPaint", 2.78, 5.22, 5.05, 5.35, -0.92, 0.82, "LostBoxLid")
+	box(model, o, "GymLine", 3.5, 4.5, 4.35, 4.8, -0.86, -0.7, "LostBoxLabel")
+	for _, x in { 3.12, 4.88 } do
+		box(model, o, "GymSteelLight", x - 0.14, x + 0.14, 4.85, 5.2, -0.99, -0.75, "LostBoxCatch")
+	end
 	collider(model, o, -6.4, 6.4, 0, 4, -1.9, 1.5)
 end
 

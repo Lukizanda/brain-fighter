@@ -63,6 +63,11 @@ local BOARD_Y1 = 23.8
 local HEAD_Y1 = 25.2
 local WEST_POSTS_Z = { -13, 69 }
 local CLOCK_Y, CLOCK_D = 29, 5.6
+-- Nearly opposed, as on the island's clock tower, so they never read as V or L.
+local CLOCK_HANDS = {
+	{ angle = 210, len = 1.4, width = 0.34, out = 0.68 },
+	{ angle = 48, len = 2, width = 0.22, out = 0.76 },
+}
 
 -- Corner piers.
 local PIER_TOP = 35.6
@@ -333,7 +338,7 @@ local function buildEntrance(folder: Instance)
 	d("GymPaint", c - DOOR_HALF, c + DOOR_HALF, DOOR_H + 0.9, BOARD_Y1, -0.6, 0.15, "LintelBoard")
 	d("GymTimber", c - DOOR_HALF - JAMB_W - 0.6, c + DOOR_HALF + JAMB_W + 0.6, BOARD_Y1, HEAD_Y1 + 0.4, -0.5, 0.75, "Head")
 
-	-- a clock over the doors: ticks only
+	-- a clock over the doors: ticks and hands, no digits
 	local at = V3(IN_W, FY + CLOCK_Y, c)
 	local function drum(role, dia, n0, n1, name)
 		ART.prim(m, {
@@ -356,6 +361,15 @@ local function buildEntrance(folder: Instance)
 			cf = CFrame.new(at + V3(0.55, 0, 0)) * CFrame.Angles(math.rad(i * 30), 0, 0) * CFrame.new(0, CLOCK_D / 2 - 0.25 - len / 2, 0),
 		})
 	end
+	for _, hand in CLOCK_HANDS do
+		ART.prim(m, {
+			role = "GymPaint",
+			name = "ClockHand",
+			size = V3(0.1, hand.len, hand.width),
+			cf = CFrame.new(at + V3(hand.out, 0, 0)) * CFrame.Angles(math.rad(hand.angle), 0, 0) * CFrame.new(0, hand.len / 2, 0),
+		})
+	end
+	drum("GymSteel", 0.5, 0.5, 0.85, "ClockHub")
 end
 
 local function buildWestWall(folder: Instance)

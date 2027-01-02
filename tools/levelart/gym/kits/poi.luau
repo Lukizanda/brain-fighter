@@ -260,8 +260,8 @@ end
 -- A two-handled cup standing on `y`; `s` scales it.
 local CUP_SCALE = 2.2
 
-local function cup(model, origin, x: number, y: number, s: number)
-	ART.meshProp(model, "trophy_cup", "Cup", origin * CFrame.new(x, y, -0.3), s * CUP_SCALE)
+local function cup(model, origin, x: number, y: number, s: number, metal: string)
+	ART.meshProp(model, "trophy_cup", "Cup", origin * CFrame.new(x, y, -0.3), s * CUP_SCALE, { GymSteelLight = ART.PAL[metal][2] })
 end
 
 local function buildTrophy(model: Model, origin: CFrame)
@@ -281,9 +281,9 @@ local function buildTrophy(model: Model, origin: CFrame)
 	end
 	box(model, origin, "GymTimber", -9.6, 9.6, 13.8, 15.2, -3.6, 3.6, "Header")
 	box(model, origin, "GymTimberDark", -10, 10, 15.2, 16, -3.9, 3.9, "Cap")
-	for _, p in { { -5.6, 1.2, 0.95 }, { 0, 2.4, 1.15 }, { 5.6, 1.2, 0.95 } } do
-		box(model, origin, "GymWallLight", p[1] - 1.8, p[1] + 1.8, 2.6, 2.6 + p[2], -2, 1.4, "Stand")
-		cup(model, origin, p[1], 2.6 + p[2], p[3])
+	for _, p in { { -5.6, 1.2, 0.95, "TrophySilver" }, { 0, 2.4, 1.15, "TrophyGold" }, { 5.6, 1.2, 0.95, "TrophyBronze" } } do
+		box(model, origin, "GymTimber", p[1] - 1.8, p[1] + 1.8, 2.6, 2.6 + p[2], -2, 1.4, "Stand")
+		cup(model, origin, p[1], 2.6 + p[2], p[3], p[4])
 	end
 
 	ART.proxy(model, origin, V3(0, 8, 0), V3(20, 16, 7.6))

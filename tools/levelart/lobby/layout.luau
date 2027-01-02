@@ -91,6 +91,8 @@ local DUMMY_MATERIAL = Enum.Material.Fabric
 local BODY_COLOR_PROPERTIES = {
 	"TorsoColor3", "LeftArmColor3", "RightArmColor3", "LeftLegColor3", "RightLegColor3",
 }
+-- The seams, straps, chest target and face on top of that (user, 2027-01-02).
+local padDummy = require(game.ServerStorage.LevelArtRun:Clone())("lobby/dummy.luau")
 
 local TEMP_FOLDER = "TEMP_IslandWalkthrough"
 
@@ -244,6 +246,7 @@ local function run()
 				(bodyColors :: any)[property] = DUMMY_BODY_COLOR
 			end
 		end
+		padDummy(dummy)
 	end
 
 	-- The temporary pad to the island, and its arrival point

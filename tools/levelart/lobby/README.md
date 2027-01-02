@@ -46,6 +46,7 @@ Run order: `layout.luau`, then the passes in the order below.
 |---|---|---|
 | `shell.luau` | `Lobby_Shell` | Floor boards and painted lines (the centre circle under the spawn too), the north, south and west walls, the four corners, the roof trusses, lamps and their lights |
 | `doors.luau` | `Lobby_Doors` | Everything east of x -584: the east wall, the three doors, the dummy stations |
+| `dummy.luau` | none | The training dummies' padding; `layout.luau` runs it on both rigs, and the tutorial room clones one |
 | `furniture.luau` | `Lobby_Furniture` | Free-standing pieces west of x -584: the front-entrance side, things along the north and south walls |
 
 What a pass may do:
@@ -75,7 +76,7 @@ behind it is [`../tutorial/`](../tutorial/).
   in `../README.md`. Use the `Gym*` roles plus `GateSeam` and `Crystal` (glass).
   `GymBrick` is for the Boss Fight door's surround only.
 - **No readable letters, digits or letter-like marks.** The lobby has real letters
-  floating in it. Boards and signs are blank; the door names are drawn by the game
+  floating in it. Signs are blank and notices carry grey rules, never letters; the door names are drawn by the game
   as floating signs over each door.
 - **Reserved colours stay out:** letter red, green and blue (both palettes),
   wildcard gold, the boss's orange and violet. One exception: training cones are
@@ -83,7 +84,8 @@ behind it is [`../tutorial/`](../tutorial/).
   arena's cones use it too; both come from `ART.cone` in the prelude. A second:
   the trophy cabinet (user, 2027-01-02: all silver read as unfinished) has gold, silver
   and bronze cups, a brown leather ball and brass knobs. They are dull, small and
-  behind glass. The arena's trophy case stays silver.
+  behind glass. The island's trophy case has the same three metals, and the lobby's
+  coat pegs the same brass.
 - **The spawn is a basketball centre circle**: a thin white ring and halfway line on
   bare boards, with a small navy jump circle. No nested discs filling it and no dots
   round the rim: that version read as a flying saucer (user, 2026-12-29).
@@ -94,7 +96,8 @@ behind it is [`../tutorial/`](../tutorial/).
   canvas (`GymMat*`): a plain pale slab reads as a grey placeholder box here (user,
   2026-12-25). For the same reason no piece is a single-colour pale or grey box: give
   it a seam, a trim or a frame. The dummies themselves are recoloured by
-  `layout.luau` (navy body, pale head).
+  `layout.luau` (navy body, pale head) and padded by `dummy.luau` (chest target, belt,
+  straps, button eyes); the padding is welded on and never touches the hitbox.
 - **Keep the air clear:** nothing between +7 and +26 over the floor inside the two
   practice bays, and nothing at all in the middle aisle. Roof trusses at +34 or
   higher, lamps no lower than +30.

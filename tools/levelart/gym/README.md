@@ -47,7 +47,7 @@ Same five classes as before, new looks. This table is the heart of the theme.
 |---|---|---|
 | **Breakable** (cover, spires, the Overhang slab) | **Padding.** Pale canvas crash mats and padded columns: the lightest things in the hall. Rule for the player: *if it is padded, it breaks* | `GymMat`, `GymMatLight`, `GymMatDark` |
 | **Permanent cover** (cores) | **Slate-blue vinyl on dark steel**: foam plinth blocks, ball cages, a scorer's bench. Dark and cool. Same colour as the bot arena's screens | `GymVinyl`, `GymVinylLight`, `GymSteel`, `GymSteelLight` |
-| **Gate** (three ridge gates, the cave plug) | **Shut doors with light round the edges.** Pale double doors in a navy frame; the store's pale roller shutter. Sealed, but it opens | `GymDoor`, `GymDoorDark`, `GymPaint`, `GateSeam` |
+| **Gate** (three ridge gates, the cave plug) | **Shut doors with light round the edges.** Pale double doors in a navy frame; the store's pale roller shutter. Sealed, but it opens | `GateDoor`, `GateShutter`, `GymDoorDark`, `GymPaint`, `GateSeam` |
 | **Rim** (ridge lips and masses) | **The hall's walls and benches.** Wall bays in the wall recipe; bench rows where the ridge is low | `GymWall*`, `GymWainscot`, `GymTimber*`, `GymSteel*`, `Crystal` (glass) |
 | **Floor** | **The court.** Plank boards with painted lines, a grain-free border outside | `GymFloor*`, `GymRunoff`, `GymLine`, `GymPaint` |
 
@@ -68,10 +68,10 @@ fixed so the dress passes can find them.
 | `Cover_Tall_A`, `_B` | Tall cover, breakable | Padded posts, the same family as the spires. Not climbable |
 | `Spire_A`, `_B`, `_C` | Spire, breakable | One continuous padded post, like goalpost padding: a bolster up each corner, school-teal straps (`GymWainscot`) wrapping it, a soft cap. No ledges, and no stacked rolls: those read as marble capitals |
 | `Core_A`, `_B`, `_C` | Core, permanent | Slate-blue vinyl foam plinths on a dark steel frame; a steel ball cage with vinyl sides (no balls in reserved colours); a scorer's bench with a vinyl front |
-| `Gate_Ridge` | Ridge gate, breakable | Double doors. The Body is the door slab (`GymDoor`). The boss-facing central 14 x 14 is one smooth face for the key letters. A navy frame (`GymPaint`) and a timber lintel as `Deco_`; `Seam_` light (`GateSeam`) leaking along the top and both sides of the door leaves, every strip backed by navy at least 0.3 wider each side. No middle seam (changed 2026-12-24: the short pieces above and below the key square read as stray ticks). Bottom joint dark. Push bars or kick plates only outside the key square |
-| `Gate_CavePlug` | Cave plug, breakable | The store's roller shutter: pale slats outside the central 10 x 10, a smooth panel inside it, a steel guide rail each side, the same seam rule |
+| `Gate_Ridge` | Ridge gate, breakable | Double doors. The Body is the door slab in pale timber (`GateDoor`, 2027-01-02; flat `GymDoor` read as a grey slab). The boss-facing central 14 x 14 is one smooth face for the key letters. A navy frame (`GymPaint`) and a timber lintel as `Deco_`; `Seam_` light (`GateSeam`) leaking along the top and both sides of the door leaves, every strip backed by navy at least 0.3 wider each side. No middle seam (changed 2026-12-24: the short pieces above and below the key square read as stray ticks). No dark joint pieces above or below it either (removed 2027-01-02, same reason). Push bars or kick plates only outside the key square |
+| `Gate_CavePlug` | Cave plug, breakable | The store's shutter: one flat face of pale planks (`GateShutter`), a guide channel each side, the same seam rule |
 
-Breakables use `ART.breakable` with `bodyRole = "GymMat"` (gates: `"GymDoor"`), at
+Breakables use `ART.breakable` with `bodyRole = "GymMat"` (gates: `"GateDoor"`, `"GateShutter"`), at
 most 16 `Deco_` / `Seam_` children (`ART.MAX_WALL_CHILDREN`; raised from 12), 1 stud outside the box (3 studs above +12 on
 tall cover and spires), nothing over the glyph square.
 
@@ -125,11 +125,11 @@ tall cover and spires), nothing over the glyph square.
 - **No readable letters, digits or letter-like marks anywhere.** No scoreboard
   digits, no jersey numbers, no text on boards, no X and O on a tactics board, no
   H-shaped goalposts. Letters are gameplay. Boards are blank; a clock face has ticks
-  only. No SurfaceGuis in a kit.
+  and hands. No SurfaceGuis in a kit.
 - **Reserved colours stay out:** letter red, green and blue in both palettes,
   wildcard gold, bomb-burst orange-red, the boss's orange and violet. So: no orange
-  basketballs or hoop rims, no brass or gold trophies
-  (the lobby's cabinet is the one exception), no red fire extinguishers,
+  basketballs or hoop rims, no brass or gold
+  (except the cups in the two trophy cases and the lobby's small fittings), no red fire extinguishers,
   no green exit signs, no yellow tape. Use the palette roles and nothing else.
 - **Neon** only as `GateSeam` strips on gates (at most 0.4 wide) and `GymLamp` discs
   at roof height.
@@ -147,10 +147,10 @@ plinth built in, so `ART.seatPoi` (rock footings) is not used.
 
 | Asset | Old spot | What it is |
 |---|---|---|
-| `POI_ClockTower` | Beacon | A clock tower on its own floating concrete base; dials have ticks only |
+| `POI_ClockTower` | Beacon | A clock tower on its own floating concrete base; dials have ticks and hands, no digits |
 | `POI_GoalFrame` | Broken arch | A giant goal with a rib net behind, on the wall by the Stones |
 | `POI_Grandstand` | Colonnade | Three bench tiers under a canopy, by the arrival point |
-| `POI_TrophyCase` | Geode | A glazed cabinet with three steel cups, on the wall by the Overhang |
+| `POI_TrophyCase` | Geode | A glazed cabinet with a silver, a gold and a bronze cup, on the wall by the Overhang |
 | `POI_SchoolBell` | Colossus head | A giant bell on its side in a concrete outcrop, beside the Spit |
 
 ## Dress passes (`gym/dress/`)

@@ -262,7 +262,8 @@ Reworked 2026-12-25 from the stage-4b test box into a school entrance hall
   doors, sunk flush with the floor; two quota `BlockSpawnVolume`s of 12
   letters each side of a clear middle aisle; two `Damageable` dummies
   (`TargetDummy`, `TargetDummy_2`; since 2026-12-30 the names need not differ,
-  because `DeathHandler` keeps one respawn template per rig). Every part carries `ArenaId = Lobby`.
+  because `DeathHandler` keeps one respawn template per rig; since 2027-01-02 each
+  wears welded, non-colliding padding from `lobby/dummy.luau`). Every part carries `ArenaId = Lobby`.
 - **Art, `Workspace.LobbyArt`**, three passes (`Lobby_Shell`, `Lobby_Doors`,
   `Lobby_Furniture`): non-colliding primitives on the gym palette, plus
   invisible `Collide_*` boxes for furniture and the door bays. The passes hide
