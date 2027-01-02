@@ -1274,7 +1274,7 @@ first two rounds got one fix.
   brackets.
 - **Landmarks:** the bell has a flare and a lip and faces the court; the grandstand
   has struts under its overhang; the goal stands 14 studs clear of `Hold_Stones`.
-- **Pits:** 110 standing pencils with four-wedge points (1,270 parts). The greybox
+- **Pits:** 110 standing pencils with four-wedge points (1,270 parts; the points are meshes since 2027-01-02, 678 parts fewer). The greybox
   shelf is hidden under an art floor at −57.5; it still collides and the kill volume
   is unchanged.
 - **Lights:** the 10 pendants have range 52, brightness 0.35.

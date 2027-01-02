@@ -408,15 +408,14 @@ end
 local COIL_SIDES = 10
 local COIL_DIA, COIL_SAG = 0.6, 1.15 -- the hanging coils' rope, and how far they stretch down
 
-local function coil(model, o: CFrame, x, y, z, radius, role, shift, dia: number?, sag: number?, sides: number?)
+local function coil(model, o: CFrame, x, y, z, radius, role, shift)
 	local color = ART.shade(role, shift)
-	local n, thick, stretch = sides or COIL_SIDES, dia or COIL_DIA, sag or COIL_SAG
-	for i = 0, n - 1 do
-		local a, b = rad(360 / n * i), rad(360 / n * (i + 1))
-		local p = V3(x + math.cos(a) * radius, y + math.sin(a) * radius * stretch, z)
-		local q = V3(x + math.cos(b) * radius, y + math.sin(b) * radius * stretch, z)
-		local over = (q - p).Unit * (thick / 4)
-		rod(model, o, role, p - over, q + over, thick, "Rope", color)
+	for i = 0, COIL_SIDES - 1 do
+		local a, b = rad(360 / COIL_SIDES * i), rad(360 / COIL_SIDES * (i + 1))
+		local p = V3(x + math.cos(a) * radius, y + math.sin(a) * radius * COIL_SAG, z)
+		local q = V3(x + math.cos(b) * radius, y + math.sin(b) * radius * COIL_SAG, z)
+		local over = (q - p).Unit * (COIL_DIA / 4)
+		rod(model, o, role, p - over, q + over, COIL_DIA, "Rope", color)
 	end
 end
 
@@ -434,35 +433,9 @@ local function ropeStand(model, o: CFrame)
 	collider(model, o, -3.9, 3.9, 0, 7.6, -1.4, 1.4)
 end
 
--- A coil of rope laid on the floor: three loops, each a little off the one
--- under it, and a loose tail with a whipped end. Loops are { x, z, height of
--- the rope's middle, radius, shade }; the tail's points are { x, z }.
-local PILE_DIA, PILE_SIDES = 0.38, 16
-local PILE_ROLE = "GymMatDark" -- the woven texture reads as hemp
-local PILE_LOOPS = {
-	{ 0, 0, 0.19, 1.65, -0.04 },
-	{ 0.25, 0.12, 0.47, 1.4, 0.02 },
-	{ -0.12, -0.08, 0.73, 1.15, -0.01 },
-}
-local PILE_TAIL = { { 1.62, 0 }, { 2.35, 0.45 }, { 2.55, 1.25 }, { 3.15, 1.85 }, { 3.95, 1.9 } }
-
+-- A coil of rope laid on the floor, its loose tail toward +X.
 local function ropePile(model, o: CFrame)
-	-- turned so the coil's local XY lies on the floor, local Z pointing down
-	local flat = o * CFrame.Angles(rad(90), 0, 0)
-	for _, l in PILE_LOOPS do
-		coil(model, flat, l[1], l[2], -l[3], l[4], PILE_ROLE, l[5], PILE_DIA, 1, PILE_SIDES)
-	end
-	local y = PILE_DIA / 2
-	for i = 1, #PILE_TAIL - 1 do
-		local p = V3(PILE_TAIL[i][1], y, PILE_TAIL[i][2])
-		local q = V3(PILE_TAIL[i + 1][1], y, PILE_TAIL[i + 1][2])
-		local over = (q - p).Unit * (PILE_DIA / 4)
-		rod(model, o, PILE_ROLE, p - over, q + over, PILE_DIA, "Tail", ART.shade(PILE_ROLE, -0.04))
-	end
-	local last, prev = PILE_TAIL[#PILE_TAIL], PILE_TAIL[#PILE_TAIL - 1]
-	local tip = V3(last[1], y, last[2])
-	local dir = (tip - V3(prev[1], y, prev[2])).Unit
-	rod(model, o, "GymTimberDark", tip - dir * 0.15, tip + dir * 0.35, PILE_DIA + 0.04, "Whipping")
+	ART.meshProp(model, "rope_pile", "Rope", o, 1)
 end
 
 -- Stacked cones are whole cones nested in each other, each turned a little.

@@ -297,14 +297,28 @@ ART.MESHES = {
 		{ role = "GymCone", mesh = "rbxassetid://87382787663724", size = Vector3.new(1.68, 2.24, 1.68), center = Vector3.new(0, 1.12, 0) },
 		{ role = "GymLine", mesh = "rbxassetid://136787076634347", size = Vector3.new(0.816, 0.54, 0.816), center = Vector3.new(0, 1.27, 0) },
 	},
+	-- The sharpened end of a giant pencil with a shaft 3.5 wide. Model asset 127618236347268.
+	pencil_tip = {
+		{ role = "Fang", mesh = "rbxassetid://116934428023990", size = Vector3.new(3.5, 2.7125, 3.5), center = Vector3.new(0, 1.3563, 0) },
+		{ role = "GymSteel", mesh = "rbxassetid://79441782309306", size = Vector3.new(1.4972, 1.8952, 1.4972), center = Vector3.new(0, 3.6601, 0) },
+	},
+	-- A coil of rope on the floor with a loose tail. Model asset 124599368104901.
+	rope_pile = {
+		{ role = "GymMatDark", mesh = "rbxassetid://78088575777455", size = Vector3.new(5.8025, 0.96, 3.9614), center = Vector3.new(1.0492, 0.46, 0.1293) },
+		{ role = "GymTimberDark", mesh = "rbxassetid://91027871366343", size = Vector3.new(0.4512, 0.48, 0.4811), center = Vector3.new(3.95, 0.19, 1.9) },
+	},
 } :: { [string]: { MeshPiece } }
 
 local meshTemplates: { [string]: MeshPart } = {}
 
--- Yields the first time a mesh is used. Parts are named `<prefix>_<role>`.
-function ART.meshProp(parent: Instance, prop: string, prefix: string, origin: CFrame, scale: number)
+-- Yields the first time a mesh is used. Parts are named `<prefix>_<role>` and
+-- returned in the table's order. `scale` may stretch an axis; `colors` nudges a
+-- role's colour (see ART.shade).
+function ART.meshProp(parent: Instance, prop: string, prefix: string, origin: CFrame, scale: number | Vector3, colors: { [string]: Color3 }?): { MeshPart }
 	local pieces = ART.MESHES[prop]
 	assert(pieces, "unknown mesh prop: " .. prop)
+	local by = if typeof(scale) == "Vector3" then scale else Vector3.one * scale
+	local made: { MeshPart } = {}
 	for _, piece in pieces do
 		local template = meshTemplates[piece.mesh]
 		if not template then
@@ -320,14 +334,30 @@ function ART.meshProp(parent: Instance, prop: string, prefix: string, origin: CF
 		part.Anchored = true
 		part.Massless = true
 		part.Material = pal[1]
-		part.Color = pal[2]
-		part.Size = piece.size * scale
-		part.CFrame = origin * CFrame.new(piece.center * scale)
+		part.Color = (colors and colors[piece.role]) or pal[2]
+		part.Size = piece.size * by
+		part.CFrame = origin * CFrame.new(piece.center * by)
 		part.CanCollide = false
 		part.CanQuery = false
 		part.CanTouch = false
 		part.Parent = parent
+		table.insert(made, part)
 	end
+	return made
+end
+
+-- Whether a part is one of ART.MESHES, for the audits.
+function ART.isMeshProp(part: Instance): boolean
+	if part:IsA("MeshPart") then
+		for _, pieces in ART.MESHES do
+			for _, piece in pieces do
+				if piece.mesh == part.MeshId then
+					return true
+				end
+			end
+		end
+	end
+	return false
 end
 
 -- The one cone of the game. `origin` is the middle of the base's underside. Part
@@ -1606,8 +1636,8 @@ function ART.lobbyAudit(pass: string): string
 			if #CollectionService:GetTags(d) > 0 or next(d:GetAttributes()) ~= nil then
 				problem(d:GetFullName() .. " carries a tag or an attribute")
 			end
-			if d:IsA("MeshPart") or d:IsA("UnionOperation") then
-				problem(d:GetFullName() .. " is not a primitive")
+			if (d:IsA("MeshPart") and not ART.isMeshProp(d)) or d:IsA("UnionOperation") then
+				problem(d:GetFullName() .. " is not a primitive or a mesh prop")
 			end
 		elseif not (d:IsA("Model") or d:IsA("Folder")) then
 			problem(d:GetFullName() .. " is a " .. d.ClassName)

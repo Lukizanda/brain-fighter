@@ -31,7 +31,8 @@ local TIP_CAP = -30.05 -- no pencil bounding box above this (the kill volume's t
 local FLOOR_H = -57.5 -- top of the art floor the pencils stand on
 local FLOOR_THICK = 3
 
--- Standing pencils: shaft 1, collar 1, cone 4, graphite point 4
+-- Standing pencils: shaft 1, collar 1, and the sharpened end, a mesh of 2 (pale
+-- wood and graphite)
 local PENCILS = { Stones = 40, Spit = 40, Overhang = 30 }
 local PENCILS_FALLBACK = 30
 local PENCIL_W = { 2.8, 4.2 }
@@ -42,12 +43,11 @@ local SHAFT_JITTER = 3.5
 local PENCIL_SINK = 0.4
 local PENCIL_LEAN = { 0.5, 6 } -- degrees
 local CONE_PER_WIDTH = 1.25 -- cone height over shaft width
-local CONE_INSET = 0.94 -- cone base over shaft width, so the collar's rim shows
+local CONE_INSET = 0.94 -- width of the end's clearance box over shaft width
+local TIP_MESH_W = 3.5 -- shaft width the pencil_tip mesh was modelled for
 local CONE_EMBED = 0.04
 local COLLAR_H = 0.9
 local COLLAR_PROUD = 0.4
-local POINT_SHARE = 0.38 -- share of the cone's height that is graphite
-local POINT_COVER = 1.14 -- the graphite pyramid over the pale tip
 local SHAFT_ROLES = { "GymWainscot", "GymVinyl" }
 local TONE = 0.03
 local GAP = 0.3 -- kept between a pencil and anything else
@@ -288,15 +288,6 @@ local function buildPit(
 		return part
 	end
 
-	-- A square pyramid standing on `base` (its up vector is the way it points):
-	-- four corner wedges, each with its apex (local +X, -Z) on the axis.
-	local function pyramid(role: string, name: string, base: CFrame, w: number, h: number, color: Color3)
-		for k = 0, 3 do
-			local cf = base * CFrame.Angles(0, k * math.pi / 2, 0) * CFrame.new(-w / 4, h / 2, w / 4)
-			prim(role, name .. "_" .. (k + 1), V3(w / 2, h, w / 2), cf, "CornerWedge", color)
-		end
-	end
-
 	------------------------------------------------------------------
 	-- Under the shelf
 	------------------------------------------------------------------
@@ -471,22 +462,17 @@ local function buildPit(
 		return true
 	end
 
-	-- Cone and point, standing on `base` (its up vector is the way they point).
+	-- The sharpened end, standing on `base` (its up vector is the way it points).
+	-- `w` is the shaft's width; a fallen pencil's end is a little longer for it.
 	local function sharpened(name: string, base: CFrame, w: number, h: number)
-		local color = ART.shade("Fang", rr(-TONE, TONE))
-		local first = #made + 1
-		pyramid("Fang", name .. "_Cone", base, w, h, color)
-		local tipH = h * POINT_SHARE
-		pyramid(
-			"GymSteel",
-			name .. "_Point",
-			base * CFrame.new(0, h - tipH, 0),
-			w * POINT_SHARE * POINT_COVER,
-			tipH * POINT_COVER,
-			ART.PAL.GymSteel[2]
-		)
-		for i = first, #made do
-			made[i].CastShadow = false
+		local colors = { Fang = ART.shade("Fang", rr(-TONE, TONE)) }
+		local s = w / TIP_MESH_W
+		local scale = V3(s, s * h / (w * CONE_PER_WIDTH), s)
+		for _, part in ART.meshProp(group, "pencil_tip", name .. "_Tip", base, scale, colors) do
+			part.CastShadow = false
+			count += 1
+			table.insert(made, part)
+			pace()
 		end
 	end
 
@@ -570,7 +556,7 @@ local function buildPit(
 			prim(role, "Shaft", boxes[1].size, boxes[1].cf)
 			local collar = prim("FangDark", "Collar", boxes[2].size, boxes[2].cf)
 			collar.CastShadow = false
-			sharpened(name, axis * CFrame.new(0, shaftH + COLLAR_H / 2 - CONE_EMBED, 0), cw, coneH)
+			sharpened(name, axis * CFrame.new(0, shaftH + COLLAR_H / 2 - CONE_EMBED, 0), w, coneH)
 
 			-- the whole pencil comes down together if any box pokes above the cap
 			local top = -math.huge
@@ -625,7 +611,7 @@ local function buildPit(
 			local role = SHAFT_ROLES[rng:NextInteger(1, #SHAFT_ROLES)]
 			prim(role, "Shaft", V3(w, shaftLen, w), axisCf(-half + shaftLen / 2))
 			prim("FangDark", "Collar", V3(w + COLLAR_PROUD, COLLAR_H, w + COLLAR_PROUD), axisCf(-half + shaftLen))
-			sharpened(name, axisCf(-half + shaftLen + COLLAR_H / 2 - CONE_EMBED), w * CONE_INSET, coneLen - COLLAR_H / 2)
+			sharpened(name, axisCf(-half + shaftLen + COLLAR_H / 2 - CONE_EMBED), w, coneLen - COLLAR_H / 2)
 			for i = first, #made do
 				table.insert(pencilParts, made[i])
 			end

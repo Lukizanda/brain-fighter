@@ -1,7 +1,7 @@
 """Build one prop: GLB for upload, manifest for the level-art scripts, preview.
 
 Run through build.sh. Fails if the prop is over its own MAX_TRIS, or if a mesh
-has degenerate triangles or neighbouring faces wound opposite ways.
+has degenerate triangles, neighbouring faces wound opposite ways, or is inside out.
 """
 import importlib
 import json
@@ -10,12 +10,14 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "props")]
 
 MIN_FACE_AREA = 1e-6
+# Roblox's importer gives a glTF mesh a half turn about the vertical.
+IMPORT_TURN = Matrix.Rotation(math.pi, 4, "Z")
 
 
 def linear(channel):
@@ -50,10 +52,18 @@ def check(name, parts, max_tris):
     for role, obj in parts.items():
         if any(p.area < MIN_FACE_AREA for p in obj.data.polygons):
             raise SystemExit(f"{name}/{role}: degenerate triangle")
-        for edge_faces in _edge_directions(obj.data).values():
-            if len(edge_faces) != len(set(edge_faces)):
-                raise SystemExit(f"{name}/{role}: neighbouring faces wound opposite ways")
+        edges = _edge_directions(obj.data).values()
+        if any(len(faces) != len(set(faces)) for faces in edges):
+            raise SystemExit(f"{name}/{role}: neighbouring faces wound opposite ways")
+        # Only a closed mesh has a volume to judge; look at an open one in Studio.
+        if all(len(faces) == 2 for faces in edges) and _volume(obj.data) < 0:
+            raise SystemExit(f"{name}/{role}: inside out")
     return total
+
+
+def _volume(mesh):
+    co = [v.co for v in mesh.vertices]
+    return sum(co[a].dot(co[b].cross(co[c])) for a, b, c in (p.vertices for p in mesh.polygons)) / 6
 
 
 def _edge_directions(mesh):
@@ -108,7 +118,11 @@ def main():
     for role, obj in parts.items():
         obj.data.materials.append(material(role, prop.PREVIEW_RGB[role]))
 
+    for obj in parts.values():
+        obj.data.transform(IMPORT_TURN)
     bpy.ops.export_scene.gltf(filepath=str(out / f"{name}.glb"), export_format="GLB", export_yup=True)
+    for obj in parts.values():
+        obj.data.transform(IMPORT_TURN)
     manifest = {"name": name, "tris": total, "parts": {r: describe(o) for r, o in parts.items()}}
     (out / f"{name}.json").write_text(json.dumps(manifest, indent=2) + "\n")
     render(out / f"{name}.png", list(parts.values()))

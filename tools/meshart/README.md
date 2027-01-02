@@ -29,8 +29,15 @@ preview only) and `build()`, which returns `{palette role: object}`. Helpers are
 2. Upload it with `open_cloud_invoke` as a `Model`, and insert it into
    `ServerStorage.DevContent` to read each part's `MeshId`. Scale and up axis arrive
    right (1 glTF unit = 1 stud); colour is dropped and yaw is arbitrary, which is fine.
+   The importer also turns the mesh data half round, which `build.py` undoes.
 3. Add the ids, sizes and centres to `ART.MESHES` in `tools/levelart/prelude.luau`,
    place the prop with `ART.meshProp`, and delete the inserted copy.
 
-Upload each prop once: copies only batch when they share a mesh id. A new mesh takes a
-moment to appear, so an empty first screenshot is not a failure.
+Notes:
+- Upload each prop once: copies only batch when they share a mesh id.
+- To fix a prop, `PATCH` its asset instead of uploading a second one. The insert tool
+  then returns the old version from cache: load the new one with
+  `InsertService:LoadAssetVersion(InsertService:GetLatestAssetVersionAsync(id))`, and
+  put its new mesh ids in `ART.MESHES`.
+- Look at every prop in Studio. Blender's preview draws both sides of a face, Roblox one.
+- A new mesh takes a moment to appear, so an empty first screenshot is not a failure.
