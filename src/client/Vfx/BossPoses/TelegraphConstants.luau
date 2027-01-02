@@ -77,7 +77,6 @@ local TelegraphConstants = {
 	-- The circle the slam will hit, on the ground for the whole warning.
 	SLAM_RING_COLOR = Color3.fromRGB(255, 55, 0),
 	SLAM_RING_STROKE_STUDS = 1,
-	SLAM_RING_FILL_TRANSPARENCY = 0.35,
 	FALLBACK_SLAM_RADIUS_STUDS = 22,
 
 	-- ── Leaping slam: crouch, jump, land as the slam does ──────
@@ -103,21 +102,10 @@ local TelegraphConstants = {
 	LEAP_TILT_RADIANS = math.rad(18),
 	FALLBACK_LEAP_FLIGHT_SEC = 0.8,
 
-	-- The client-only shadow on the ground under the slam.
-	SHADOW_NAME = "BossSlamShadow",
-	SHADOW_COLOR = Color3.fromRGB(0, 0, 0),
-	SHADOW_HEIGHT_STUDS = 0.2,
-	SHADOW_START_DIAMETER = 6,
-	-- Share of the slam's full radius the shadow reaches at the landing.
-	SHADOW_FULL_RADIUS_FRACTION = 0.9,
-	SHADOW_MAX_TRANSPARENCY = 0.85,
-	SHADOW_MIN_TRANSPARENCY = 0.4,
-	SHADOW_FADE_SEC = 0.35,
-	SHADOW_RAY_DISTANCE = 60,
-	-- Studs above the boss's root the ground ray starts from (clears the floor).
-	SHADOW_RAY_START_STUDS = 1,
-	-- Lift above the hit point so the disc does not z-fight the floor.
-	SHADOW_GROUND_CLEARANCE_STUDS = 0.08,
+	-- The ray that finds the floor a slam's circle lies on.
+	GROUND_RAY_DISTANCE = 60,
+	-- Studs above the boss's root the ray starts from (clears the floor).
+	GROUND_RAY_START_STUDS = 1,
 
 	-- ── Bomb lob: swell, gulp, spit ────────────────────────────
 	-- Violet, so it never reads as the volley's red.

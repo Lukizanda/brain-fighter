@@ -1,7 +1,7 @@
 ---
 type: design
 description: Phase 8 stage 11 plan (2026-11-18) for a boss whose movement says what it is about to do. The server keeps owning where the Brain is; each client animates its body on top through Motor6D.Transform (never replicated) from a few intent attributes. A rebuilt rig of native primitives (two lobes over a neon core, tracking eyes, a bending stem, orbiting neurons), one readable silhouette per attack, and two vulnerability windows (a stuck window after Ground Slam, a stagger when the ward breaks) where hits on the open core deal x1.5. Four stages; decisions made by the user the same day.
-updated: 2026-12-30
+updated: 2027-01-02
 ---
 
 # Boss movement
@@ -99,7 +99,7 @@ welded parts are replaced when the type spec says `body = "Brain"`.
 | Idle | Slow breathing scale, hover bob, eyes on the nearest player | It is watching me |
 | Moving | Leans into its velocity; bob frequency rises with speed | Where it is going |
 | Volley tell | Draws back and up, lobes glow red, recoils on every shot | Strafe |
-| Slam tell | Rises high, hangs while a ground shadow grows, drops with squash and stretch | Leave the circle |
+| Slam tell | Rises high, hangs while a line sweeps out to the circle's edge, drops with squash and stretch | Leave the circle |
 | Lob tell (was the spore tell until 2026-12-30) | Stem swells, the body gulps, then spits | Go *to* the landing ring |
 | Eating | Leans toward the letter, stem reaches out | Take the letter first |
 | Hit | Wobble scaled by the damage; a freeze stops all procedural motion | My hit landed |

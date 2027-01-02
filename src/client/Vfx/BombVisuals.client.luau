@@ -431,12 +431,10 @@ local function makeTimer(view: PuzzleView, centre: Vector3, groundY: number): Ti
 	gui.Parent = anchor
 	anchor.Parent = view.folder
 
-	local ring = CosmeticRing.new(Vector3.new(centre.X, groundY, centre.Z), {
+	local ring = CosmeticRing.warning(Vector3.new(centre.X, groundY, centre.Z), {
 		radius = K.TIMER_RING_RADIUS_STUDS,
 		color = K.TIMER_RING_COLOR,
 		strokeStuds = K.TIMER_RING_STROKE_STUDS,
-		outlineTransparency = K.TIMER_RING_OUTLINE_TRANSPARENCY,
-		fillTransparency = K.TIMER_RING_FILL_TRANSPARENCY,
 	})
 	ring.part.Parent = view.folder
 
@@ -672,12 +670,10 @@ local function updateRing(view: PuzzleView, letterView: LetterView, frame: Frame
 	letterView.ringY = groundY
 	local ringPosition = Vector3.new(letterView.pos.X, groundY + K.RING_LIFT_STUDS, letterView.pos.Z)
 	if letterView.ring == nil then
-		local ring = CosmeticRing.new(ringPosition, {
+		local ring = CosmeticRing.warning(ringPosition, {
 			radius = radius,
 			color = K.RING_COLOR,
 			strokeStuds = K.RING_STROKE_STUDS,
-			outlineTransparency = K.RING_OUTLINE_TRANSPARENCY,
-			fillTransparency = K.RING_FILL_TRANSPARENCY,
 		})
 		ring.part.Parent = letterView.folder
 		letterView.ring = ring

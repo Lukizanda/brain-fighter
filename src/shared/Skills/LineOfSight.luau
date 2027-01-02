@@ -89,7 +89,7 @@ end
 --
 -- Deliberately not "every visible part". The server and the caster's client
 -- must measure the same body, and the client adds parts of its own under a
--- rig (slam shadow, ward plates) and poses it locally; neither makes an
+-- rig (ward plates) and poses it locally; neither makes an
 -- animation joint or moves a joint's rest offsets.
 local function bodyBounds(model: Model): (Vector3?, Vector3?)
 	local root = model:FindFirstChild("HumanoidRootPart") or model.PrimaryPart

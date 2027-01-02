@@ -6,7 +6,7 @@
 -- Stage 11b — a body tell per attack from PendingAttack / WindupEndsAt, and
 -- leaning toward EatingAt (wiki/design/boss-movement.md). See PoseTypes for
 -- the contract: write only into `pose`; own any instances you make in
--- attach/detach (here, the slam's ground shadow).
+-- attach/detach (here, the slam's danger circle).
 --
 -- Every tell is a function of `r`, the seconds left until WindupEndsAt
 -- (workspace:GetServerTimeNow() time): it builds before r = 0, peaks at it,
@@ -17,10 +17,10 @@
 --   FireballVolley  draws back and up, lobes glow red, recoils on each shot
 --   GroundSlam      rises, hangs trembling, drops with stretch, lands in a
 --                   squash; the circle it will hit lies on the ground
---                   meanwhile and a shadow grows in it
+--                   meanwhile and a line sweeps out to its edge
 --   LeapSlam        crouches, jumps to where its target stood (LeapFrom, LeapTo)
---                   and lands like the slam; the circle and the shadow are
---                   there, not under the boss
+--                   and lands like the slam; the circle is there,
+--                   not under the boss
 --   BombLob         swells, gulps twice, then spits (violet, never the
 --                   volley's red: run TO the bomb, do not dodge)
 --   Eating          leans toward EatingAt, the stem reaches out
@@ -41,7 +41,6 @@ local LeapMotion = require(script.Parent.LeapMotion)
 local PoseTypes = require(script.Parent.PoseTypes)
 local SkillConstants = require(ReplicatedStorage.Shared.Skills.SkillConstants)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
-local makeInert = require(ReplicatedStorage.Shared.Vfx.makeInert)
 local spawnEffect = require(ReplicatedStorage.Shared.Vfx.spawnEffect)
 local C = require(script.Parent.TelegraphConstants)
 
@@ -50,7 +49,7 @@ local TAU = 2 * math.pi
 type Remembered = {
 	attack: string?,
 	endsAt: number,
-	-- Where the slam's shadow lies, found once when a slam is first seen.
+	-- The height of the floor the slam's circle lies on, found once when a slam is first seen.
 	groundY: number?,
 	-- A leap, nil for an attack that stays where it is.
 	leap: Leap?,
@@ -61,7 +60,6 @@ type Leap = { from: Vector3, to: Vector3 }
 
 type State = {
 	model: Model,
-	shadow: Part,
 	-- The slam's danger circle and the anchor of its rising sound, while it is
 	-- on its way.
 	ring: CosmeticRing.Ring?,
@@ -210,7 +208,7 @@ local function impactOf(t: number): number
 	return (1 - math.clamp(t / C.SLAM_LAND_RECOVER_SEC, 0, 1)) ^ 2
 end
 
--- Returns how far the slam is through its warning (0..1) for the shadow.
+-- Returns how far the slam is through its warning (0..1) for the circle.
 local function slamTell(pose: PoseTypes.Pose, r: number, clock: number): number
 	local total = slamTiming(BossConstants.GROUND_SLAM_ATTACK)
 	local t = -r
@@ -357,22 +355,18 @@ local function gulpTell(pose: PoseTypes.Pose, x: number)
 	pose.synapseGlow = math.max(pose.synapseGlow, C.EAT_GULP_GLOW * swell)
 end
 
--- ── Ground shadow ────────────────────────────────────────────────────
+-- ── Danger circle ────────────────────────────────────────────────────
 
 local function groundBelow(root: BasePart, model: Model): number
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = { model }
-	local start = root.Position + Vector3.new(0, C.SHADOW_RAY_START_STUDS, 0)
-	local hit = workspace:Raycast(start, Vector3.new(0, -C.SHADOW_RAY_DISTANCE, 0), params)
+	local start = root.Position + Vector3.new(0, C.GROUND_RAY_START_STUDS, 0)
+	local hit = workspace:Raycast(start, Vector3.new(0, -C.GROUND_RAY_DISTANCE, 0), params)
 	if hit then
 		return hit.Position.Y
 	end
-	return root.Position.Y - C.SHADOW_RAY_DISTANCE
-end
-
-local function hideShadow(shadow: Part)
-	shadow.Transparency = 1
+	return root.Position.Y - C.GROUND_RAY_DISTANCE
 end
 
 -- The ground under a slam, found once.
@@ -391,21 +385,22 @@ local function slamSpot(state: State, ctx: PoseTypes.Context): Vector3
 	return if leap then leap.to else ctx.root.Position
 end
 
-local function showRing(state: State, ctx: PoseTypes.Context, attack: string)
-	if not state.ring then
+-- Full size from the start: where to get out of comes first. `through` (0..1)
+-- is the sweep inside it, which says when.
+local function showRing(state: State, ctx: PoseTypes.Context, attack: string, through: number)
+	local ring = state.ring
+	if not ring then
 		local _, radius = slamTiming(attack)
 		local at = slamSpot(state, ctx)
-		local ring = CosmeticRing.new(Vector3.new(at.X, groundYFor(state, ctx), at.Z), {
+		local made = CosmeticRing.warning(Vector3.new(at.X, groundYFor(state, ctx), at.Z), {
 			radius = radius,
 			color = C.SLAM_RING_COLOR,
 			strokeStuds = C.SLAM_RING_STROKE_STUDS,
-			fillTransparency = C.SLAM_RING_FILL_TRANSPARENCY,
 		})
-		-- Filled from the start: where to get out of comes first. The shadow
-		-- growing inside it says when.
-		ring.setFill(1)
-		state.ring = ring
+		state.ring = made
+		ring = made
 	end
+	(ring :: CosmeticRing.Ring).setFill(through)
 end
 
 -- The attack is not coming: everything that said so goes now.
@@ -420,22 +415,7 @@ local function takeBack(state: State)
 		memory.attack = nil
 		dropSlamSound(state)
 		dropRing(state)
-		hideShadow(state.shadow)
 	end
-end
-
-local function showShadow(state: State, ctx: PoseTypes.Context, attack: string, grow: number, fade: number)
-	local _, radius = slamTiming(attack)
-	local at = slamSpot(state, ctx)
-	local groundY = groundYFor(state, ctx)
-	local diameter = C.SHADOW_START_DIAMETER
-		+ (radius * 2 * C.SHADOW_FULL_RADIUS_FRACTION - C.SHADOW_START_DIAMETER) * easeIn(grow)
-	local shadow = state.shadow
-	shadow.Size = Vector3.new(C.SHADOW_HEIGHT_STUDS, diameter, diameter)
-	shadow.CFrame = CFrame.new(at.X, groundY + C.SHADOW_GROUND_CLEARANCE_STUDS, at.Z)
-		* CFrame.Angles(0, 0, math.pi / 2)
-	local dark = C.SHADOW_MAX_TRANSPARENCY + (C.SHADOW_MIN_TRANSPARENCY - C.SHADOW_MAX_TRANSPARENCY) * grow
-	shadow.Transparency = dark + (1 - dark) * fade
 end
 
 -- ── The layer ────────────────────────────────────────────────────────
@@ -463,24 +443,15 @@ local function tailSec(attack: string): number
 	elseif attack == BossConstants.BOMB_LOB_ATTACK then
 		return C.LOB_SPIT_SEC
 	end
-	return math.max(C.SLAM_LAND_RECOVER_SEC, C.SHADOW_FADE_SEC)
+	return C.SLAM_LAND_RECOVER_SEC
 end
 
 local layer: PoseTypes.Layer = {
 	name = "Telegraph",
 
 	attach = function(model: Model): any
-		local shadow = Instance.new("Part")
-		shadow.Name = C.SHADOW_NAME
-		shadow.Shape = Enum.PartType.Cylinder
-		makeInert(shadow, true)
-		shadow.Material = Enum.Material.SmoothPlastic
-		shadow.Color = C.SHADOW_COLOR
-		shadow.Transparency = 1
-		shadow.Parent = model
 		local state: State = {
 			model = model,
-			shadow = shadow,
 			ring = nil,
 			slamSoundAt = nil,
 			remembered = { attack = nil, endsAt = 0, groundY = nil, leap = nil },
@@ -543,7 +514,6 @@ local layer: PoseTypes.Layer = {
 		end
 
 		-- A dead boss is posed by the death sequence (stage 11d), not by tells.
-		local shadowShown = false
 		local ringShown = false
 		if attack and ctx.alive then
 			local r = memory.endsAt - ctx.serverNow
@@ -553,15 +523,10 @@ local layer: PoseTypes.Layer = {
 				lobTell(pose, r)
 			elseif isSlam(attack) then
 				local leap = memory.leap
-				local grow = if leap then leapTell(pose, r, ctx, leap) else slamTell(pose, r, ctx.clock)
+				local through = if leap then leapTell(pose, r, ctx, leap) else slamTell(pose, r, ctx.clock)
 				if r > 0 then
-					showRing(state, ctx, attack)
+					showRing(state, ctx, attack, through)
 					ringShown = true
-				end
-				local fade = if r > 0 then 0 else math.clamp(-r / C.SHADOW_FADE_SEC, 0, 1)
-				if fade < 1 then
-					showShadow(state, ctx, attack, grow, fade)
-					shadowShown = true
 				end
 			end
 		end
@@ -573,9 +538,6 @@ local layer: PoseTypes.Layer = {
 			else
 				state.letGo = nil
 			end
-		end
-		if not shadowShown then
-			hideShadow(state.shadow)
 		end
 		if not ringShown then
 			dropRing(state)
@@ -618,9 +580,6 @@ local layer: PoseTypes.Layer = {
 		end
 		dropSlamSound(state)
 		dropRing(state)
-		if state.shadow then
-			state.shadow:Destroy()
-		end
 	end,
 }
 

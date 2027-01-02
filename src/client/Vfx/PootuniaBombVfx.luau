@@ -109,15 +109,22 @@ function PootuniaBombVfx.draw(marker: BasePart, isRival: boolean): Drawing?
 	local ahead = Vector3.new(ground.X - from.X, 0, ground.Z - from.Z)
 	local facing = if ahead.Magnitude > 0 then CFrame.lookAlong(Vector3.zero, ahead) else CFrame.identity
 
-	local style = if isRival then C.DangerRing else C.OwnSideRing
-	local ring = CosmeticRing.new(ground + Vector3.yAxis * C.BOMB_RING_LIFT_STUDS, {
-		radius = radius,
-		color = style.color,
-		fillColor = style.fillColor,
-		strokeStuds = style.strokeStuds,
-		outlineTransparency = style.outlineTransparency,
-		fillTransparency = style.fillTransparency,
-	})
+	local ringAt = ground + Vector3.yAxis * C.BOMB_RING_LIFT_STUDS
+	local ring = if isRival
+		then CosmeticRing.warning(ringAt, {
+			radius = radius,
+			color = C.DangerRing.color,
+			fillColor = C.DangerRing.fillColor,
+			strokeStuds = C.DangerRing.strokeStuds,
+		})
+		else CosmeticRing.new(ringAt, {
+			radius = radius,
+			color = C.OwnSideRing.color,
+			fillColor = C.OwnSideRing.fillColor,
+			strokeStuds = C.OwnSideRing.strokeStuds,
+			outlineTransparency = C.OwnSideRing.outlineTransparency,
+			fillTransparency = C.OwnSideRing.fillTransparency,
+		})
 	local baby = PootuniaRig.newBaby(isRival, MODEL_NAME)
 	ring.part.Parent = workspace
 

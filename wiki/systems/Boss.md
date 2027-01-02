@@ -463,7 +463,13 @@ player who is busy spelling or looking the other way.
 - **Pointer** near the screen's edge when the boss is out of view. In a leap it points its
   target at the boss, since they already stand in the circle, and everyone else at the circle.
 - **The slam's danger circle** is full size from the start, drawn by `BossPoses/Telegraph`
-  instead of broadcast, so it goes when the slam is taken back.
+  instead of broadcast, so it goes when the slam is taken back. It is a solid edge on the
+  exact reach with a barely tinted inside, and a line sweeps out from the centre to meet the
+  edge as the slam lands. Every ground warning shares this look (`CosmeticRing.warning`): the
+  lob's landing marker, the bomb's timer, a seeker's burst radius and a rival's Pootunia bomb.
+  Until 2027-01-02 the slam's was a mostly solid red disc with a black shadow growing over
+  it, and the planks cut through both: a ring sat 0.15 studs over the collision floor, and
+  floor art may rise 0.2. It now sits at 0.3.
 
 | Attack | Warning before | Now | Card |
 |---|---|---|---|

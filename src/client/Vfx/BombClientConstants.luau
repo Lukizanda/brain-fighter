@@ -151,8 +151,6 @@ local BombClientConstants = {
 	-- A hot outline and a light fill of the burst radius.
 	RING_COLOR = Color3.fromRGB(255, 70, 20),
 	RING_STROKE_STUDS = 0.6,
-	RING_OUTLINE_TRANSPARENCY = 0.05,
-	RING_FILL_TRANSPARENCY = 0.7,
 	-- The ring part sits this far over the probed ground.
 	RING_LIFT_STUDS = 0.15,
 	-- With no ground found under a seeker the ring hangs this far below it.
@@ -165,8 +163,6 @@ local BombClientConstants = {
 	TIMER_RING_RADIUS_STUDS = 10,
 	TIMER_RING_COLOR = Color3.fromRGB(255, 170, 40),
 	TIMER_RING_STROKE_STUDS = 0.5,
-	TIMER_RING_OUTLINE_TRANSPARENCY = 0.1,
-	TIMER_RING_FILL_TRANSPARENCY = 0.7,
 	-- The countdown is a PIXEL-sized BillboardGui (a stud-sized one covered most
 	-- of the screen), this far above the row's centre line.
 	COUNTDOWN_ABOVE_ROW_STUDS = 3.6,

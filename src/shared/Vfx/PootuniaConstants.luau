@@ -264,8 +264,6 @@ return {
 		color = Color3.fromRGB(214, 12, 92),
 		fillColor = Color3.fromRGB(255, 84, 156),
 		strokeStuds = 0.8,
-		outlineTransparency = 0,
-		fillTransparency = 0.45,
 	},
 	OwnSideRing = {
 		color = Color3.fromRGB(255, 196, 222),
@@ -277,7 +275,7 @@ return {
 
 	-- The stink cloud: soft gas over the whole circle, low enough to see a
 	-- fighter's head and the letters over it. The circle's edge stays under it,
-	-- its fill gone, until it stops hurting; then the gas thins out.
+	-- no more than a tint inside it, until it stops hurting; then the gas thins out.
 	Cloud = {
 		TEXTURE = "rbxasset://textures/particles/smoke_main.dds",
 		COLOR = ColorSequence.new({

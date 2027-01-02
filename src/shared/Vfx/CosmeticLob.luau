@@ -133,7 +133,7 @@ function CosmeticLob.launch(params: LobParams)
 		Debris:AddItem(pod, duration + K.CLEANUP_GRACE_SEC)
 		table.insert(pods, { pod = pod, origin = params.origin, arrival = landing.arrival })
 
-		local ring = CosmeticRing.new(landing.ground, {
+		local ring = CosmeticRing.warning(landing.ground, {
 			radius = params.markerRadius,
 			color = params.color,
 		})
