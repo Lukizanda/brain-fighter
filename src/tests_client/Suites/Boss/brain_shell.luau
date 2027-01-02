@@ -23,6 +23,9 @@ local BODY_COLOR = Color3.fromRGB(214, 48, 40)
 local NEXT_COLOR = Color3.fromRGB(20, 90, 200)
 local HIDDEN = 1
 local SETTLE_SEC = 0.2
+-- The groove floor and two sets of folds.
+local MESHES_PER_LOBE = 3
+local SQUASH = Vector3.new(1.2, 0.7, 1.2)
 
 return {
 	name = "brain_shell",
@@ -53,12 +56,20 @@ return {
 
 		assert(dress.shell:IsDescendantOf(workspace), "the shell is not in the world")
 		assert(not dress.shell:IsDescendantOf(boss), "the shell is under the Humanoid")
-		assert(#dress.lobeMeshes == #BrainBody.LOBE_PARTS, "a lobe has no drawn mesh")
+		assert(#dress.lobeMeshes == #BrainBody.LOBE_PARTS * MESHES_PER_LOBE, "a lobe is missing a mesh")
 		for _, entry in dress.lobeMeshes do
 			assert(not entry.mesh:IsDescendantOf(boss), "a lobe mesh the puppet scales is under the Humanoid")
 		end
-		for _, fold in dress.folds do
-			assert(not fold.mesh:IsDescendantOf(boss), "a fold the puppet scales is under the Humanoid")
+
+		-- A squash moves each mesh with its lobe, and rest puts it back.
+		ctx.BrainDress.scaleLobes(dress, SQUASH)
+		for _, entry in dress.lobeMeshes do
+			local middle = entry.offset + entry.mesh.Offset
+			assert(entry.mesh.Scale == SQUASH and middle:FuzzyEq(entry.offset * SQUASH), "a mesh left its lobe in a squash")
+		end
+		ctx.BrainDress.scaleLobes(dress, Vector3.one)
+		for _, entry in dress.lobeMeshes do
+			assert(entry.mesh.Offset == Vector3.zero, "a mesh did not come back to rest")
 		end
 
 		-- Asleep, a lid stands in front of each eye; awake, none is seen.
@@ -78,7 +89,10 @@ return {
 			assert(part.LocalTransparencyModifier == HIDDEN, part.Name .. " is drawn twice")
 			assert(not drawn[part], part.Name .. " counts as drawn while it is hidden")
 		end
-		assert(drawn[dress.folds[1].part], "ice and fire cannot find the folds")
+		for _, name in BrainBody.LOBE_PARTS do
+			local lobe = dress.shell:FindFirstChild(name)
+			assert(lobe and drawn[lobe], "ice and fire cannot find " .. name)
+		end
 
 		BrainBody.recolor(boss, NEXT_COLOR)
 		task.wait(SETTLE_SEC)

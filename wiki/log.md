@@ -2778,3 +2778,7 @@ Phase 20 stage 2 ([[design/build-plan]]): the 113 pencils in the boss pits keep 
 ## [2027-01-02] ingest | The tutorial room is built
 
 Phase 21 ([[design/tutorial]]): a new player starts in a private room, spells FIRE, absorbs it and hits a dummy; a fourth hub door replays it; an arrow then points to the Boss Fight door. `PlayerData` on a vendored ProfileStore holds the tutorial flag, the first saved data in the game (a mock in Studio). The playtest found the camera facing a side wall on arrival and a letter ring that did not draw; both fixed. 293/293; seen on desktop and a simulated iPhone. Place version 960. Updated systems/Lobby, systems/BlockSpawner, systems/Analytics, systems/ArenaInstancer, systems/GameMode, systems/Tutorial, design/persistence-progression, design/tech-debt-ledger, reference/studio-mcp.
+
+## [2027-01-02] ingest | Professor Brain's halves and folds are meshes
+
+Phase 20 stage 3 ([[design/build-plan]]): 6 Blender meshes (8,780 triangles) replace 162 ellipsoids; the user approved the renders. Winding folds with a bumpy outline, same size, same skeleton and hitboxes. The fold-stepping code went with the 160 parts. Fire and ice now sit on the lobes only. Seen in a bot boss round: idle, laser, frozen, burning, exposed, phase 2, death burst. Tests 292/293; the one failure is `NPC enters Combat when player is within engage range` (got Patrol), which does not involve the boss and was not rerun. Frame time not measured. The game page's images still show the old folds. Updated systems/Boss, design/game-page.

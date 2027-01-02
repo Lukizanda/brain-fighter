@@ -7,7 +7,7 @@
 -- each client can animate it (wiki/design/boss-movement.md). The server
 -- builds only the skeleton below; the folds, pupils, brows, mustache, cap
 -- and outline are welded on by each client (client/Vfx/BrainDress), which
--- keeps about 230 cosmetic parts off the network and out of every
+-- keeps about 50 cosmetic parts off the network and out of every
 -- server-side check.
 --
 --   HumanoidRootPart

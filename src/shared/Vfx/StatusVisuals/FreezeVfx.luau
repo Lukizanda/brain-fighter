@@ -49,8 +49,7 @@ local log = Logger.new("FreezeVfx")
 -- list silently produced zero shards on BossBrain (no "Head"/"UpperTorso"),
 -- which is why bosses looked un-encased.
 local MIN_PART_VOLUME = 0.5      -- studs³; filter out attachment-only stubs
--- The largest parts get ice, up to this many. Above an R15 rig's limb count;
--- it is there for the Brain, whose folds are some 160 parts.
+-- The largest parts get ice, up to this many. Above an R15 rig's limb count.
 local MAX_ICE_PARTS = 24
 
 local OVERSIZE       = 1.7

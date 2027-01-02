@@ -79,8 +79,9 @@ is and **no reshoot is required**. Four differences, all small at image size:
   by thin beams. The images have none.
 - The eyes, brows and mustache stand a little further forward, so the eyes
   bulge from the side. From the front the two look nearly the same.
-- Each fold band has 8 segments where the image model has 12. Side by side they
-  look nearly the same.
+- Since 2027-01-02 the game's folds are Blender meshes ([[systems/Boss]] § The
+  professor look); the page's images still show the older ellipsoid folds. The
+  "no reshoot" call above was made before that and has not been revisited.
 - The outline is drawn by the same two `Highlight`s. An earlier version of this
   page said Roblox skips them at low graphics quality; in Studio they still draw
   at the lowest level. Not checked on a phone.

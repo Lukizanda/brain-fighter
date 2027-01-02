@@ -73,9 +73,7 @@ type Puppet = {
 	joints: { [string]: Motor6D },
 	neurons: { Motor6D },
 	dress: BrainDress.Dress,
-	-- The lobe scale the folds were last drawn at.
-	foldScale: Vector3,
-	-- And the eyelids.
+	-- How shut the eyelids were last drawn.
 	eyesShut: number,
 	coreLight: PointLight?,
 	coreLightColor: Color3,
@@ -248,7 +246,6 @@ local function track(model: Model)
 		joints = joints,
 		neurons = neurons,
 		dress = dress,
-		foldScale = Vector3.one,
 		eyesShut = 0,
 		coreLight = coreLight,
 		coreLightColor = if coreLight then coreLight.Color else Color3.new(1, 1, 1),
@@ -340,25 +337,6 @@ local function aimEye(puppet: Puppet, jointName: string, target: Vector3?, uncla
 	local nextLook = current:Lerp(goal, alpha)
 	puppet.eyeLook[jointName] = nextLook
 	motor.Transform = nextLook * offset
-end
-
--- Keeps the folds on the surface of a lobe drawn at `scale`: each is moved
--- and stretched by its mesh, which costs no physics, unlike its weld.
-local function scaleFolds(puppet: Puppet, scale: Vector3)
-	if (scale - puppet.foldScale).Magnitude < C.FOLD_SCALE_STEP then
-		return
-	end
-	puppet.foldScale = scale
-	local stretch = scale - Vector3.one
-	for _, fold in puppet.dress.folds do
-		local rotation = fold.rotation
-		fold.mesh.Offset = rotation:VectorToObjectSpace(fold.offset * stretch)
-		fold.mesh.Scale = Vector3.new(
-			(rotation.XVector * scale).Magnitude,
-			(rotation.YVector * scale).Magnitude,
-			(rotation.ZVector * scale).Magnitude
-		)
-	end
 end
 
 -- How see-through the hit flash is this frame (1 = no flash).
@@ -524,10 +502,7 @@ local function step(puppet: Puppet, dt: number, now: number, serverNow: number, 
 	end
 	puppet.lobeScale = lobeScale
 	local scale = Vector3.new(breath * (1 + squash / 2), breath * (1 - squash), breath * (1 + squash / 2)) * lobeScale
-	for _, entry in puppet.dress.lobeMeshes do
-		entry.mesh.Scale = entry.base * scale
-	end
-	scaleFolds(puppet, scale)
+	BrainDress.scaleLobes(puppet.dress, scale)
 
 	-- The face stays on the front of the lobes, and the cap on top of them;
 	-- as the lobes fall open or collapse the cap comes to rest on the core.
@@ -659,5 +634,6 @@ local function destroy()
 	disable()
 end
 
+task.spawn(BrainDress.preload)
 enable()
 script.Destroying:Connect(destroy)

@@ -22,7 +22,8 @@ local BrainBodyConstants = {
 	-- ── Lobes ──────────────────────────────────────────────────
 	-- The part's size is what line of sight measures (LineOfSight reads the
 	-- jointed parts), so it covers the lobe with its folds. The ellipsoid
-	-- drawn inside it is smaller: LOBE_RADII, the floor of the grooves.
+	-- drawn inside it is smaller: LOBE_RADII. Clients draw the meshes below
+	-- in its place.
 	LOBE_SIZE = Vector3.new(5, 8, 9.5),
 	LOBE_RADII = Vector3.new(2.7, 3.3, 4.6),
 	LOBE_CENTRE_X = 2.3,
@@ -33,24 +34,25 @@ local BrainBodyConstants = {
 	GROOVE_DARKEN = 0.26,
 
 	-- ── Folds ──────────────────────────────────────────────────
-	-- Each band is a wavy ridge running front to back over a lobe, drawn as
-	-- a chain of ellipsoids. Bands go all the way round; the inner ones of
-	-- the two lobes meet and close the gap between them.
-	FOLD_BANDS = 10,
-	FOLD_SEGMENTS = 8,
-	-- How far toward each end of the lobe a band runs (1 = the tip).
-	FOLD_REACH = 0.93,
-	FOLD_WIGGLE_RADIANS = math.rad(11),
-	FOLD_WAVES = 2.5,
-	-- Phase step between neighbouring bands, so their waves do not line up.
-	FOLD_PHASE_STEP = 1.7,
-	FOLD_THICKNESS = 1.45,
-	-- Share of the thickness left at the very tip of the lobe.
-	FOLD_TIP_THICKNESS = 0.5,
-	-- Length of a segment as a multiple of its share of the band.
-	FOLD_OVERLAP = 1.9,
-	-- Every other band is this much lighter, so neighbours separate.
+	-- Every other fold is this much lighter, so neighbours separate.
 	FOLD_LIGHTEN = 0.07,
+	-- Meshes from tools/meshart/props/brain_lobes.py (asset 116123547947103),
+	-- drawn at the size they were modelled. `centre` is from the build's
+	-- manifest, in the lobe's own frame.
+	LEFT_LOBE_MESHES = {
+		groove = "rbxassetid://92118936048597",
+		folds = {
+			{ mesh = "rbxassetid://93548969997870", size = Vector3.new(5.9, 7.47, 9.3), centre = Vector3.new(-0.2187, 0.0459, 0.1377), light = false },
+			{ mesh = "rbxassetid://124806042431940", size = Vector3.new(6.23, 7.22, 9), centre = Vector3.new(-0.0656, -0.1941, -0.1962), light = true },
+		},
+	},
+	RIGHT_LOBE_MESHES = {
+		groove = "rbxassetid://77663156449898",
+		folds = {
+			{ mesh = "rbxassetid://108316387311250", size = Vector3.new(5.9, 7.47, 9.3), centre = Vector3.new(0.2187, 0.0459, 0.1377), light = false },
+			{ mesh = "rbxassetid://84851019713584", size = Vector3.new(6.23, 7.22, 9), centre = Vector3.new(0.0656, -0.1941, -0.1962), light = true },
+		},
+	},
 
 	-- ── Core ───────────────────────────────────────────────────
 	CORE_DIAMETER = 4.6,

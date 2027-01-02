@@ -18,21 +18,21 @@
 -- nothing to hang from, so BossPuppet drops it (`isAttached`).
 ----------------------------------------------------------------------
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local BrainBody = require(ReplicatedStorage.Shared.Boss.BrainBody)
 local C = require(ReplicatedStorage.Shared.Boss.BrainBodyConstants)
+local Logger = require(ReplicatedStorage.Shared.Core.Logger)
 local BodyShell = require(ReplicatedStorage.Shared.Vfx.BodyShell)
 local VfxConfig = require(ReplicatedStorage.Shared.Vfx.VfxConfig)
+
+local log = Logger.new("BrainDress")
 
 local BrainDress = {}
 
 export type Fold = {
 	part: Part,
-	mesh: SpecialMesh,
-	-- Place in the lobe's frame.
-	offset: Vector3,
-	rotation: CFrame,
 	-- Share of the way from the body colour to white.
 	lighten: number,
 }
@@ -49,8 +49,8 @@ export type Dress = {
 	link: ObjectValue,
 	-- The skeleton's parts that the shell stands in for.
 	replaced: { BasePart },
-	-- What the puppet scales, and each mesh's scale at rest.
-	lobeMeshes: { { mesh: SpecialMesh, base: Vector3 } },
+	-- What `scaleLobes` scales, and each mesh's middle in its lobe's frame.
+	lobeMeshes: { { mesh: SpecialMesh, offset: Vector3 } },
 	folds: { Fold },
 	lids: { Lid },
 	-- A part shows only the nearest Highlight above it, so any wash of
@@ -64,7 +64,6 @@ export type Dress = {
 }
 
 local SHELL_NAME = "BrainShell"
-local TAU = 2 * math.pi
 
 local function mirrored(v: Vector3, side: number): Vector3
 	return Vector3.new(v.X * side, v.Y, v.Z)
@@ -96,43 +95,63 @@ local function skin(dress: Dress, source: BasePart): (BasePart, SpecialMesh?)
 end
 
 -- ---------------------------------------------------------------
--- Folds
+-- Lobes and folds
 -- ---------------------------------------------------------------
 
--- The point `angle` round the lobe's long axis (0 = outer side, a quarter
--- turn = top, a half = inner side) and `t` along it (-1 front, 1 back).
-local function onLobe(side: number, angle: number, t: number): Vector3
-	local ring = math.sqrt(1 - t * t)
-	local radii = C.LOBE_RADII
-	return Vector3.new(side * radii.X * ring * math.cos(angle), radii.Y * ring * math.sin(angle), radii.Z * t)
+local function useMesh(mesh: SpecialMesh, meshId: string)
+	mesh.MeshType = Enum.MeshType.FileMesh
+	mesh.MeshId = meshId
+	mesh.Scale = Vector3.one
 end
 
-local function buildFolds(dress: Dress, lobe: BasePart, side: number)
-	for band = 1, C.FOLD_BANDS do
-		local angle = (band - 1) * TAU / C.FOLD_BANDS
-		local function point(i: number): (Vector3, number)
-			local t = C.FOLD_REACH * (2 * i / C.FOLD_SEGMENTS - 1)
-			local wave = math.sin(C.FOLD_WAVES * math.pi * t + band * C.FOLD_PHASE_STEP)
-			return onLobe(side, angle + C.FOLD_WIGGLE_RADIANS * wave, t), t
+-- Draws `lobe` with its groove floor and folds from `meshes`.
+local function buildLobe(dress: Dress, lobe: BasePart, meshes: typeof(C.LEFT_LOBE_MESHES))
+	local _, groove = skin(dress, lobe)
+	if groove then
+		useMesh(groove, meshes.groove)
+		table.insert(dress.lobeMeshes, { mesh = groove, offset = Vector3.zero })
+	end
+	for _, entry in meshes.folds do
+		local part, mesh = BrainBody.newEllipsoid("Fold", entry.size, lobe.Color, dress.shell)
+		useMesh(mesh, entry.mesh)
+		-- The lobe under it, the same size, carries the ice and the fire.
+		part:SetAttribute(VfxConfig.COSTUME_ATTRIBUTE, true)
+		BrainBody.weld(lobe, part, CFrame.new(entry.centre))
+		table.insert(dress.lobeMeshes, { mesh = mesh, offset = entry.centre })
+		table.insert(dress.folds, { part = part, lighten = if entry.light then C.FOLD_LIGHTEN else 0 })
+	end
+end
+
+-- Draws both lobes at `scale` of their rest size, about each lobe's middle.
+function BrainDress.scaleLobes(dress: Dress, scale: Vector3)
+	for _, entry in dress.lobeMeshes do
+		entry.mesh.Scale = scale
+		entry.mesh.Offset = entry.offset * (scale - Vector3.one)
+	end
+end
+
+-- Fetches the lobe meshes, so the first boss does not arrive without its
+-- folds. Yields.
+function BrainDress.preload()
+	local meshes: { Instance } = {}
+	local function add(meshId: string)
+		local mesh = Instance.new("SpecialMesh")
+		useMesh(mesh, meshId)
+		table.insert(meshes, mesh)
+	end
+	for _, lobe in { C.LEFT_LOBE_MESHES, C.RIGHT_LOBE_MESHES } do
+		add(lobe.groove)
+		for _, fold in lobe.folds do
+			add(fold.mesh)
 		end
-		for i = 0, C.FOLD_SEGMENTS - 1 do
-			local a, ta = point(i)
-			local b, tb = point(i + 1)
-			local middle = (ta + tb) / 2
-			local tip = C.FOLD_TIP_THICKNESS
-			local thickness = C.FOLD_THICKNESS * (tip + (1 - tip) * math.sqrt(1 - middle * middle))
-			local size = Vector3.new(thickness, thickness, (b - a).Magnitude * C.FOLD_OVERLAP)
-			local part, mesh = BrainBody.newEllipsoid("Fold", size, lobe.Color, dress.shell)
-			local at = CFrame.lookAt((a + b) / 2, b)
-			BrainBody.weld(lobe, part, at)
-			table.insert(dress.folds, {
-				part = part,
-				mesh = mesh,
-				offset = at.Position,
-				rotation = at.Rotation,
-				lighten = if band % 2 == 0 then 0 else C.FOLD_LIGHTEN,
-			})
+	end
+	ContentProvider:PreloadAsync(meshes, function(contentId: string, status: Enum.AssetFetchStatus)
+		if status ~= Enum.AssetFetchStatus.Success then
+			log:warn(string.format("%s did not load (%s)", contentId, status.Name))
 		end
+	end)
+	for _, mesh in meshes do
+		mesh:Destroy()
 	end
 end
 
@@ -303,17 +322,11 @@ function BrainDress.build(boss: Model): Dress?
 		instances = { faceOutline },
 		connections = {},
 	}
-	for _, name in BrainBody.LOBE_PARTS do
-		local _, mesh = skin(dress, parts[name])
-		if mesh then
-			table.insert(dress.lobeMeshes, { mesh = mesh, base = mesh.Scale })
-		end
-	end
+	buildLobe(dress, parts[N.LeftLobe], C.LEFT_LOBE_MESHES)
+	buildLobe(dress, parts[N.RightLobe], C.RIGHT_LOBE_MESHES)
 	for _, name in { N.Core, N.Cerebellum, N.Stem } do
 		skin(dress, parts[name])
 	end
-	buildFolds(dress, parts[N.LeftLobe], -1)
-	buildFolds(dress, parts[N.RightLobe], 1)
 	buildEye(dress, parts[N.LeftEye], -1)
 	buildEye(dress, parts[N.RightEye], 1)
 	buildLid(dress, parts[N.FacePivot], -1)

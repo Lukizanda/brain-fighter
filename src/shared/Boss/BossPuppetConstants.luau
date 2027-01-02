@@ -33,11 +33,6 @@ local BossPuppetConstants = {
 	BREATH_HZ = 0.3,
 	BREATH_SCALE = 0.035,        -- fraction of the lobes' size
 
-	-- The folds follow the lobes' scale in steps this big (a change smaller
-	-- than this moves none by more than 0.02 studs), so breathing does not
-	-- rewrite every one of them on every frame.
-	FOLD_SCALE_STEP = 0.004,
-
 	-- ── Face and cap ───────────────────────────────────────────
 	-- Studs from the middle of the brain to the front of the lobes and to
 	-- their top: how far a full doubling of the lobes would push each.
